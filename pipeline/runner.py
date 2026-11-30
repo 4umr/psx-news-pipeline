@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from . import analysis, briefs, context, editor, expectations, impact, intraday, official, street, watchers
-from .common import Alert, NewsItem, esc, hours_ago, in_window, link, log, now_pkt, to_pkt
+from .common import BREAKER, Alert, NewsItem, esc, heartbeat, hours_ago, in_window, link, log, now_pkt, result_within, to_pkt
 from .links import short
 from .scoring import Scorer, is_duplicate, is_stale, title_tokens
 from .sources import markets, news, sbp, scs
@@ -517,6 +517,40 @@ def loop_wanted(cfg: dict) -> bool:
     return bool(fl.get("enabled", True)) and (bool(fl.get("always_on", True)) or fast_window(cfg))
 
 
+WATCHDOG_LOG = "watchdog.log"  # written by .github/run_watchdog.sh when it had to stop a frozen pass
+
+
+def _watchdog_report(dry_run: bool) -> None:
+    """After the workflow's watchdog stopped a frozen pass and restarted the loop: tell the owner once, and keep
+    the event for the 23:45 self-audit."""
+    from .common import ROOT
+    p = ROOT / "state" / WATCHDOG_LOG
+    try:
+        lines = [ln.split() for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        p.unlink()
+    except OSError:
+        return
+    if not lines:
+        return
+    from .telegram import Sender
+    st = State()
+    ev = st.data.setdefault("watchdog", [])
+    when = []
+    for ln in lines:
+        try:
+            t, mins = int(ln[0]), int(ln[1])
+        except (ValueError, IndexError):
+            continue
+        ev.append({"t": t, "m": mins})
+        when.append(f"{datetime.fromtimestamp(t, now_pkt().tzinfo):%a %H:%M} (no sign of life for {mins} min)")
+    st.data["watchdog"] = ev[-50:]
+    st.save()
+    log.warning("watchdog restarted the loop: %s", "; ".join(when))
+    if when and not dry_run:
+        Sender().send_admin("<b>Loop restarted automatically</b>\nA check froze and was stopped by the watchdog: "
+                            + esc("; ".join(when)) + ". Monitoring continued in the same job; nothing for you to do.")
+
+
 def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bool:
     """The job that stays open, so nothing depends on GitHub's schedule (which runs hours late).
 
@@ -532,16 +566,20 @@ def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bo
     n = 0
     log.info("loop: every %ds in market hours (full pass every %d), every %ds otherwise, for up to %d minutes",
              every, full_every, idle, minutes)
+    _watchdog_report(dry_run)
     try:
         while loop_wanted(cfg) and time.time() < stop_at:
             t0 = time.time()
             fast = fast_window(cfg)
+            heartbeat()  # the workflow's watchdog restarts the loop when this file stops changing (a frozen pass)
             run_once(cfg, dry_run, light=fast and n % full_every != 0)
+            heartbeat(ping=not dry_run)  # a finished pass = proof of life for the outside monitor too
             n += 1
             # next pass one interval after this one STARTED, but always at least 5 seconds of rest
             wake = min(max(t0 + (every if fast_window(cfg) else idle), time.time() + 5), stop_at)
             from . import commands
             while time.time() < wake:
+                heartbeat()
                 if commands.wait(min(20.0, max(0.5, wake - time.time()))):
                     break  # the owner sent a command: answer it now, not at the next scheduled pass
                 if not fast and fast_window(cfg):
@@ -681,17 +719,36 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         from . import commands
         S("owner commands", commands.handle, state, sender, cfg, now)
 
-    with ThreadPoolExecutor(max_workers=5) as ex:
-        f_news = ex.submit(S, "news feeds", news.collect, cfg, not light, default=[])
-        f_sbp = ex.submit(S, "SBP", sbp.fetch, default=({}, [])) if want_sbp else None
-        f_res = ex.submit(S, "SCS results", scs.results, default=[])
-        f_mk = ex.submit(S, "global markets", markets.snapshot, list(cfg["global_markets"]), default={}) if not light else None
-        f_view = ex.submit(S, "KSE-100 view", scs.kse100_view, default=[])
-        sbp_snap, sbp_items = f_sbp.result() if f_sbp else ({}, [])
-        mk = f_mk.result() if f_mk else (state.snap("mk_last") or {})
-        view_now = f_view.result()
+    # The sources are fetched side by side, each with a time limit: a site that hangs (global markets froze the
+    # loop on 27 Nov 2026) is skipped for this pass instead of stopping it, and one that is late 3 passes in a
+    # row is left alone for 10 minutes (BREAKER). Leftover threads are abandoned, never waited for.
+    ex = ThreadPoolExecutor(max_workers=5)
+    t_sub = time.time()
+
+    def sub(name, limit, fn, *a, default=None):
+        if BREAKER.paused(name):
+            return None, limit, default
+        return ex.submit(S, name, fn, *a, default=default), limit, default
+
+    def got(name, job):
+        fut, limit, default = job
+        return default if fut is None else result_within(fut, limit - (time.time() - t_sub), name, default, errors)
+
+    try:
+        j_news = sub("news feeds", 80, news.collect, cfg, not light, default=[])
+        j_sbp = sub("SBP", 60, sbp.fetch, default=({}, [])) if want_sbp else (None, 0, ({}, []))
+        j_res = sub("SCS results", 45, scs.results, default=[])
+        j_mk = sub("global markets", 45, markets.snapshot, list(cfg["global_markets"]), default={}) if not light \
+            else (None, 0, None)
+        j_view = sub("KSE-100 view", 45, scs.kse100_view, default=[])
+        sbp_snap, sbp_items = got("SBP", j_sbp)
+        mk = (got("global markets", j_mk) or {}) if not light else (state.snap("mk_last") or {})
+        view_now = got("KSE-100 view", j_view) or []
         kse_symbols = {r.get("company_code") for r in view_now}
-        news_items = f_news.result()
+        news_items = got("news feeds", j_news) or []
+        res_rows = got("SCS results", j_res) or []
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
     if not light and mk:
         state.set_snap("mk_last", mk)  # light passes reuse the last global snapshot (card tiles, context)
     # feed freshness (the 23:45 self-audit reports a feed with nothing new for days)
@@ -739,7 +796,7 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
     alerts += S("unusual volume", watchers.unusual_volume, now, state, cfg, kse_symbols, default=[])
     if want_sbp:
         alerts += S("SBP changes", watchers.sbp_changes, sbp_snap, state, default=[])
-    alerts += S("corporate results", watchers.corporate_results, f_res.result(), state, kse_symbols, cfg, default=[])
+    alerts += S("corporate results", watchers.corporate_results, res_rows, state, kse_symbols, cfg, default=[])
     if not light:
         alerts += S("FIPI", watchers.fipi_alert, now, state, default=[])
         alerts += S("official data", official.official_data, now, state, cfg, default=[])

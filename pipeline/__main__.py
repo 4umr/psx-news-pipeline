@@ -38,6 +38,7 @@ def main() -> None:
     lp.add_argument("--minutes", type=int, default=0, help="stop after this long (default: config chunk_minutes)")
     lp.add_argument("--dry-run", action="store_true")
     au = sub.add_parser("auto", help="the scheduler's command: fast loop inside market hours, one pass outside")
+    au.add_argument("--minutes", type=int, default=0, help="stop after this long (the watchdog passes what is left)")
     au.add_argument("--dry-run", action="store_true")
     b = sub.add_parser("brief")
     b.add_argument("name", choices=["morning", "opening", "midday", "close", "results", "macro", "brokers", "week_ahead"])
@@ -156,16 +157,24 @@ def main() -> None:
         run_once(cfg, args.dry_run)  # never raises: errors are contained and reported privately
     elif args.cmd == "brief":
         run_once(cfg, args.dry_run, force_brief=args.name)
-    elif args.cmd == "loop":
-        from .runner import run_loop
-        run_loop(cfg, args.dry_run, args.minutes or None)
-    elif args.cmd == "auto":
+    elif args.cmd in ("loop", "auto"):
+        import logging as _logging
+        import os as _os
+        import signal as _signal
+
         from .runner import loop_wanted, run_loop, set_continue
-        if loop_wanted(cfg):
-            run_loop(cfg, args.dry_run)
+
+        def _stop(*_a):  # the watchdog (or GitHub) asks us to stop: finish through the normal save path
+            raise KeyboardInterrupt
+        _signal.signal(_signal.SIGTERM, _stop)
+        if args.cmd == "loop" or loop_wanted(cfg):
+            run_loop(cfg, args.dry_run, args.minutes or None)
         else:  # loop switched off (or outside market hours with always_on: false): one pass, no next job
             run_once(cfg, args.dry_run)
             set_continue(False)
+        # a source thread that hung was abandoned, not joined: exit now instead of waiting for it at shutdown
+        _logging.shutdown()
+        _os._exit(0)
     elif args.cmd == "test":
         s = Sender()
         if s.dry:

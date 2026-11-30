@@ -58,7 +58,7 @@ def wait(seconds: float) -> bool:
     """Sleep up to `seconds`, but return True at once if a new Telegram message is waiting (it is NOT consumed
     here: the next pass reads and answers it). Used by the loop between passes."""
     end = time.time() + seconds
-    adm = _admin()
+    adm = "" if os.environ.get("PIPELINE_REHEARSAL") else _admin()  # a rehearsal must never read the owner's messages
     while _OFFSET["next"] is not None and adm and end - time.time() >= 2:
         ups = _api("getUpdates", offset=_OFFSET["next"], timeout=int(end - time.time()), limit=10,
                    allowed_updates=["message"])
@@ -78,8 +78,8 @@ def wait(seconds: float) -> bool:
 def handle(state, sender, cfg: dict, now: datetime) -> int:
     """Read new messages; answer the owner's commands. Returns how many were answered."""
     adm = _admin()
-    if sender.dry or not adm or not (cfg.get("commands") or {}).get("enabled", True):
-        return 0
+    if sender.dry or not adm or not (cfg.get("commands") or {}).get("enabled", True) or os.environ.get("PIPELINE_REHEARSAL"):
+        return 0  # a rehearsal (test chat) must not take the owner's commands away from the live loop
     params = {"timeout": 0, "allowed_updates": ["message"]}
     if state.data.get("tg_offset"):
         params["offset"] = state.data["tg_offset"]

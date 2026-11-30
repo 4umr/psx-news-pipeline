@@ -651,6 +651,31 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
   equal-weight results); results expectations coverage is thin (1 preview stored); `analog_stats.json` still
   built with the old EPS parser.
 
+## Pipeline 2.0 (plan agreed 30 Nov 2026) + Phase 1 reliability
+- Review evidence (11-30 Nov): channel 3 members; 40 of 400 news posted (16 of them fuel prices); 173 held only
+  for an untrusted source; median news delay 11.5 min; Fri 27 Nov the loop froze at 12:45, GitHub killed the job at
+  13:26 ('cancelled' = no hand-over) and nothing ran until ~17:00; a dead feed (ARY 502) made each light pass 135 s.
+  Plan page: claude.ai/artifact/AZCSgzjgmxdDcYszegNT46 (5 phases). Umer's decisions: audience = newcomers AND
+  professionals; members read on WHATSAPP (he copy-pastes our text there, so the WhatsApp copy is the main product);
+  English only; research public, and check our calls' live performance; try the free Oracle Cloud server.
+- PHASE 1 (built 30 Nov): `.github/run_watchdog.sh` runs the pipeline step: state/heartbeat (written before,
+  during and after every pass by `common.heartbeat`) older than 15 min -> TERM, KILL after 30 s, line in
+  state/watchdog.log, loop restarted in the same job with the minutes left (`auto --minutes N`); work ends by minute
+  105 so save + hand-over always happen before GitHub's 125-min limit; crash -> restart after 30 s (max 3); state
+  backup every 10 min (as before). `runner._watchdog_report` tells the owner once and keeps state `watchdog`
+  (23:45 audit line). SIGTERM -> KeyboardInterrupt -> normal save path; loop/auto end with os._exit(0) (abandoned
+  threads are never joined).
+- `common.BREAKER` (3 failures in a row -> paused 30 min for feeds, 10 min for pass sources) and
+  `common.result_within` (time limit per source: news 80 s, SBP 60, results / markets / KSE-100 view 45);
+  `news.collect(limit=60)` skips late feeds; requests timeout (8, 20). Paused sources listed in the 23:45 audit.
+- `HEARTBEAT_URL` secret (optional): pinged after every pass (max once a minute, background thread); meant for a free
+  healthchecks.io check that alerts Umer when pings stop. Not set yet.
+- `check.yml`: on every push to main (code paths): compileall, bash -n of .github/*.sh, selftest; failure -> bot chat.
+- `rehearse.yml` (manual): copy of the live state from the state branch, never saved; posts go to secret
+  TELEGRAM_TEST_CHAT_ID (else the admin chat); env PIPELINE_REHEARSAL=1 -> no owner commands read, no heartbeat ping;
+  no GITHUB_TOKEN -> starts no workflows. Options: run, brief morning..week_ahead.
+- Self-test `guard_tests`: breaker 2/3/reset, 1-s time limit returns the fallback, a hanging feed skipped.
+
 ## Main-channel editor (built 2026-11-11) — AI tuning from the first live day
 - Evidence (10 Nov 2026, from `state.json` headlines + raw run logs): 14 news posts on the channel, ~4 worth it.
   Failures: same event from 2-3 outlets (petrol cut BR+ARY, Saudi fund BR+Minute Mirror), weak sites (Investify,

@@ -105,8 +105,11 @@ jobs:
           key: psx-lab-v1-${{ github.run_id }}
           restore-keys: psx-lab-v1-
 
-      # The pipeline runs in the background so that, while the fast loop is open, the state can be
-      # copied to the backup branch every 10 minutes.
+      # The pipeline runs under a watchdog (.github/run_watchdog.sh): a pass that shows no sign of life for
+      # 15 minutes is stopped and the loop starts again in this same job; the work ends by minute 105 so the
+      # state is always saved and the next job asked for before GitHub's 125-minute limit. While it runs, the
+      # state is copied to the backup branch every 10 minutes. HEARTBEAT_URL (optional secret): an outside
+      # monitor pinged after every pass, which alerts the owner if the pings stop.
       - name: Run pipeline
         id: run
         env:
@@ -114,16 +117,10 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          HEARTBEAT_URL: ${{ secrets.HEARTBEAT_URL }}
           GITHUB_TOKEN: ${{ github.token }}   # lets the loop start the swing / Stock of the Day workflows on time
           TZ: Asia/Karachi
-        run: |
-          python -m pipeline ${{ inputs.command || 'auto' }} &
-          pid=$!
-          while kill -0 $pid 2>/dev/null; do
-            for i in $(seq 60); do sleep 10; kill -0 $pid 2>/dev/null || break 2; done
-            bash .github/backup_state.sh "${{ github.repository }}" "${{ github.token }}"
-          done
-          wait $pid
+        run: bash .github/run_watchdog.sh "${{ inputs.command || 'auto' }}" "${{ github.repository }}" "${{ github.token }}"
 
       - name: Save state
         if: always() && hashFiles('state/state.json') != ''

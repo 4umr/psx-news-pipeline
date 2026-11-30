@@ -642,6 +642,52 @@ def session_tests() -> list[str]:
     return bad
 
 
+def guard_tests() -> list[str]:
+    """Phase 1 reliability guards: a failing source is paused, a slow one never holds up a pass."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from . import common
+    from .sources import news
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    b = common.Breaker()
+    b.bad("x"), b.bad("x")
+    ok("breaker: two failures do not pause", not b.paused("x"))
+    b.bad("x")
+    ok("breaker: three failures in a row pause the source", b.paused("x") and "x" in b.status())
+    b.ok("x")
+    ok("breaker: one success resumes it", not b.paused("x"))
+    ex = ThreadPoolExecutor(1)
+    t = time.time()
+    errs: list = []
+    got = common.result_within(ex.submit(time.sleep, 3), 1, "selftest slow source", "fallback", errs)
+    ok("time limit: a slow source returns the fallback after about 1 s",
+       got == "fallback" and time.time() - t < 2.5 and errs)
+    ex.shutdown(wait=False)
+    common.BREAKER.ok("selftest slow source")
+    # news: a feed that hangs is skipped at the time limit; the others still arrive
+    real = news._fetch_feed
+
+    def fake(name, url, pk, official, google=False):
+        if name == "slow":
+            time.sleep(4)
+        return [common.NewsItem(title=name, url=url, source=name, published=None, summary="", pk=pk)]
+    news._fetch_feed = fake
+    try:
+        t = time.time()
+        items = news.collect({"feeds": [{"name": "fast", "url": "u1"}, {"name": "slow", "url": "u2"}]}, False, limit=1)
+        ok("news: a hanging feed is skipped and the rest arrive in time",
+           [i.title for i in items] == ["fast"] and time.time() - t < 2.5)
+    finally:
+        news._fetch_feed = real
+        common.BREAKER.ok("u2")
+    return bad
+
+
 def live() -> list[str]:
     """The sources still look the way the code expects (a changed website is caught here)."""
     from . import checks
@@ -676,7 +722,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import calendar
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
 
 import feedparser
 
-from ..common import NewsItem, clean_ws, http, log, strip_source_suffix
+from ..common import BREAKER, NewsItem, clean_ws, http, log, strip_source_suffix
 
 
 def _entry_time(e) -> datetime | None:
@@ -25,14 +25,20 @@ FEED_STATS: dict[str, tuple[str, int, float | None]] = {}
 
 
 def _fetch_feed(name: str, url: str, pk: bool, official: bool, google: bool = False) -> list[NewsItem]:
-    try:
-        r = http().get(url, timeout=25)
-        r.raise_for_status()
-    except Exception as e:  # noqa: BLE001
-        log.warning("feed %s failed: %s", name, e)
+    if BREAKER.paused(url):  # failed 3 times in a row: left alone for 30 minutes (ARY 502s on 27 Nov held every pass)
         if not google:
             FEED_STATS[url] = (name, 0, None)
         return []
+    try:
+        r = http().get(url, timeout=(8, 20))
+        r.raise_for_status()
+    except Exception as e:  # noqa: BLE001
+        log.warning("feed %s failed: %s", name, str(e)[:160])
+        BREAKER.bad(url)
+        if not google:
+            FEED_STATS[url] = (name, 0, None)
+        return []
+    BREAKER.ok(url)
     parsed = feedparser.parse(r.content)
     items = []
     for e in parsed.entries:
@@ -62,7 +68,7 @@ def google_news_url(query: str) -> str:
             "&hl=en-PK&gl=PK&ceid=PK:en")
 
 
-def collect(cfg: dict, google: bool = True) -> list[NewsItem]:
+def collect(cfg: dict, google: bool = True, limit: int = 60) -> list[NewsItem]:
     """All RSS feeds, plus the Google News searches unless google=False (the fast loop's light passes
     skip them: Google rate-limits searches repeated every minute; the full pass still runs them)."""
     jobs = []
@@ -71,8 +77,18 @@ def collect(cfg: dict, google: bool = True) -> list[NewsItem]:
     for q in cfg.get("google_news", []) if google else []:
         jobs.append((f"GN:{q[:30]}", google_news_url(q), False, False, True))
     out: list[NewsItem] = []
-    with ThreadPoolExecutor(max_workers=10) as ex:
-        for res in ex.map(lambda j: _fetch_feed(*j), jobs):
-            out.extend(res)
-    log.info("news: %d raw items from %d sources", len(out), len(jobs))
+    ex = ThreadPoolExecutor(max_workers=10)
+    futs = {ex.submit(_fetch_feed, *j): j for j in jobs}
+    done, late = wait(futs, timeout=limit)
+    for f in futs:  # in the configured order
+        if f in done and not f.exception():
+            out.extend(f.result())
+    for f in late:  # a slow site never holds up the pass: skipped now, counted against its breaker
+        name, url = futs[f][0], futs[f][1]
+        log.warning("feed %s too slow (over %ds): skipped this pass", name, limit)
+        BREAKER.bad(url)
+        if not futs[f][4]:
+            FEED_STATS[url] = (name, 0, None)
+    ex.shutdown(wait=False, cancel_futures=True)
+    log.info("news: %d raw items from %d sources%s", len(out), len(jobs), f" ({len(late)} too slow)" if late else "")
     return out

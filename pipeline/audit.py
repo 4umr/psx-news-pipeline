@@ -19,6 +19,15 @@ def problems(state, cfg: dict, now: datetime) -> list[str]:
     if runs < expect:
         out.append(f"The loop ran {runs} passes today (normal: {'about 690' if weekday else 'about 143'}): the job "
                    "chain had gaps, so some news or alerts came late.")
+    from .common import BREAKER
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    wd = [e for e in state.data.get("watchdog") or [] if e.get("t", 0) >= start]
+    if wd:
+        out.append(f"The watchdog restarted a frozen loop {len(wd)} time(s) today (longest silence "
+                   f"{max(e.get('m', 0) for e in wd)} min).")
+    if paused := BREAKER.status():
+        out.append("Sources paused right now after repeated failures: "
+                   + ", ".join(f"{k.split('//')[-1][:40]} ({m} min left)" for k, m in paused.items()) + ".")
     for k in sorted(state.data.get("flags") or {}):
         if k.startswith("wfgaveup:") and k.endswith(day):
             wf = k.split(":")[1:-1]
