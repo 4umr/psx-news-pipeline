@@ -112,6 +112,8 @@ class State:
         closes = d["kse_closes"]
         d["kse_closes"] = dict(sorted(closes.items())[-30:])
         d["_saved"] = int(now)  # the workflow keeps whichever copy (cache or backup branch) is newer
+        import os
+        d["_host"] = os.environ.get("PIPELINE_HOST", "github").strip() or "github"  # server or GitHub (lease.py)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists():  # keep the previous good copy
             try:

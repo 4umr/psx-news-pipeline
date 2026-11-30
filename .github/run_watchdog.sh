@@ -35,7 +35,7 @@ while :; do
   while kill -0 "$pid" 2>/dev/null; do
     sleep 10
     now=$(date +%s)
-    if [ $((now - last_backup)) -ge 600 ]; then
+    if [ $((now - last_backup)) -ge "${BACKUP_SECONDS:-600}" ]; then
       bash .github/backup_state.sh "$repo" "$token" || true
       last_backup=$now
     fi

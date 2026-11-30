@@ -685,6 +685,11 @@ def guard_tests() -> list[str]:
     finally:
         news._fetch_feed = real
         common.BREAKER.ok("u2")
+    from . import lease
+    ok("lease: a server lease renewed 1 minute ago means the server runs the loop",
+       lease.server_alive({"host": "oracle", "t": time.time() - 60}))
+    ok("lease: a lease 15 minutes old means GitHub takes over", not lease.server_alive({"host": "oracle", "t": time.time() - 900}))
+    ok("lease: no lease (no server set up) means GitHub runs as before", not lease.server_alive({}))
     return bad
 
 

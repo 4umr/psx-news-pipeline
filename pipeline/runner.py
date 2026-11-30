@@ -551,6 +551,37 @@ def _watchdog_report(dry_run: bool) -> None:
                             + esc("; ".join(when)) + ". Monitoring continued in the same job; nothing for you to do.")
 
 
+def _take_over(lz: dict) -> None:
+    """GitHub starts running the loop because the Oracle server stopped renewing its lease."""
+    from . import lease
+    lease.take_newer_state()  # the server's last backup (at most 5 minutes old)
+    st = State()
+    first = not st.data.get("takeover_since")
+    if first:
+        st.data["takeover_since"] = int(time.time())
+        st.save()
+    silent = int((time.time() - float(lz.get("t", 0))) // 60)
+    log.warning("takeover: the Oracle server has been silent for %d minutes; GitHub runs the loop", silent)
+    if first:
+        Sender().send_admin(f"<b>Server silent for {silent} minutes</b>\nGitHub has taken over the news loop, so "
+                            "nothing is missed. It hands back automatically when the server returns. If this lasts "
+                            "hours, the Oracle server may be stopped: check it in the Oracle console.")
+
+
+def _yield_to_server() -> None:
+    """The Oracle server renewed its lease again: save, push the state with a '_yield' stamp, stand by."""
+    from . import lease
+    st = State()
+    since = st.data.pop("takeover_since", None)
+    st.data["_yield"] = int(time.time())
+    st.save()
+    lease.push_state()
+    log.info("standby: handed the loop back to the Oracle server")
+    if since:
+        Sender().send_admin(f"<b>Server back</b>\nThe Oracle server is running the news loop again (GitHub covered "
+                            f"{int((time.time() - since) // 60)} minutes).")
+
+
 def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bool:
     """The job that stays open, so nothing depends on GitHub's schedule (which runs hours late).
 
@@ -567,9 +598,34 @@ def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bo
     log.info("loop: every %ds in market hours (full pass every %d), every %ds otherwise, for up to %d minutes",
              every, full_every, idle, minutes)
     _watchdog_report(dry_run)
+    from . import lease
+    on_github = lease.host() == "github"
+    if not on_github and not dry_run:
+        lease.server_wait_for_github()  # GitHub ran while the server was away: let it hand back first
+    mode = None  # GitHub only: 'run' (doing the passes) or 'standby' (the Oracle server does them)
+    checked = 0.0
     try:
         while loop_wanted(cfg) and time.time() < stop_at:
             t0 = time.time()
+            if on_github and not dry_run:
+                lz = lease.read()
+                checked = time.time()
+                if lease.server_alive(lz):
+                    if mode == "run":
+                        _yield_to_server()
+                    if mode != "standby":
+                        log.info("standby: the Oracle server is running the loop; checking every 2 minutes")
+                    mode = "standby"
+                    end = min(time.time() + 120, stop_at)
+                    while time.time() < end:
+                        heartbeat()
+                        time.sleep(min(20, max(0.5, end - time.time())))
+                    continue
+                if lz is not None and mode != "run":
+                    _take_over(lz)  # a server is set up but silent: GitHub runs the loop until it is back
+                mode = "run"
+            elif not on_github:
+                lease.renew()
             fast = fast_window(cfg)
             heartbeat()  # the workflow's watchdog restarts the loop when this file stops changing (a frozen pass)
             run_once(cfg, dry_run, light=fast and n % full_every != 0)
@@ -580,6 +636,12 @@ def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bo
             from . import commands
             while time.time() < wake:
                 heartbeat()
+                if not on_github:
+                    lease.renew()  # at most every 2 minutes
+                elif mode == "run" and not dry_run and time.time() - checked > 90:
+                    checked = time.time()
+                    if lease.server_alive():
+                        break  # the server is back: hand back at the top of the loop
                 if commands.wait(min(20.0, max(0.5, wake - time.time()))):
                     break  # the owner sent a command: answer it now, not at the next scheduled pass
                 if not fast and fast_window(cfg):

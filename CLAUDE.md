@@ -675,6 +675,22 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
   TELEGRAM_TEST_CHAT_ID (else the admin chat); env PIPELINE_REHEARSAL=1 -> no owner commands read, no heartbeat ping;
   no GITHUB_TOKEN -> starts no workflows. Options: run, brief morning..week_ahead.
 - Self-test `guard_tests`: breaker 2/3/reset, 1-s time limit returns the fallback, a hanging feed skipped.
+- ORACLE SERVER (Phase 4 started 30 Nov): Umer's Oracle Cloud FREE TIER account (tenancy usd-systems, his own email,
+  home region Abu Dhabi, cannot be charged; existing VM n8n-host = E2.1.Micro 1 GB, his n8n, do not touch). Planned
+  server: psx-pipeline, VM.Standard.A1.Flex 1 OCPU / 6 GB (memory kept above 20% use so Oracle does not reclaim it as
+  idle), Ubuntu 24.04 aarch64, public subnet of n8n-host, SSH key ~/.ssh/psx in his Cloud Shell (RSA; Cloud Shell is
+  FIPS: no ed25519). 30 Nov: launch failed "Out of host capacity" (Arm, Abu Dhabi); retry loop in Cloud Shell.
+  Files: deploy/server_setup.sh (apt, 2 GB swap, PKT clock, clone to /opt/psx-pipeline, venv, service),
+  deploy/server_loop.sh (systemd psx-pipeline.service: git reset to origin/main, decrypt lab-data levels,
+  run_watchdog.sh auto with JOB_MINUTES 100 / BACKUP_SECONDS 300, backup, intraday release upload via gh),
+  /etc/psx-pipeline.env (from deploy/psx-pipeline.env.example; UMER pastes the secrets himself + a fine-grained
+  GitHub token for this repo: Contents RW, Actions RW).
+- HAND-OFF (`lease.py`): server renews lease.json on branch 'lease' every 2 min (`lease.renew`); GitHub's run_loop
+  checks it before every pass: fresh (< 10 min) -> standby (no passes, no Telegram polling); stale -> `_take_over`
+  (newest state from the branch, one admin note); server back -> `_yield_to_server` (state pushed with `_yield`).
+  Server start while GitHub ran (branch `_host` github, < 15 min) -> claims the lease, waits for `_yield` (12 min
+  max) -> takes that state. No lease branch = GitHub runs as before. State carries `_host`. backup_state.sh never
+  pushes over a newer branch copy (compares `_saved`), so a standby job cannot overwrite the server's state.
 - `record.py` / `lab --record` (lab.yml menu): every call's live record from stored scores (Lab AI views with SCS and
   momentum yardsticks, scan flags by section, scan AI views, underdog triggers, level alerts, swing signals open and
   closed, model portfolios) -> plain copy in the public run log (Umer chose public research) + bot chat.
