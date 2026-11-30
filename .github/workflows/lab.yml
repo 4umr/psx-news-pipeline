@@ -17,6 +17,7 @@ on:
         options:
           - lab
           - lab --morning
+          - lab --record
           - lab --morning --force
           - lab --force
           - lab --dry-run --force

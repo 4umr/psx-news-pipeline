@@ -675,6 +675,9 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
   TELEGRAM_TEST_CHAT_ID (else the admin chat); env PIPELINE_REHEARSAL=1 -> no owner commands read, no heartbeat ping;
   no GITHUB_TOKEN -> starts no workflows. Options: run, brief morning..week_ahead.
 - Self-test `guard_tests`: breaker 2/3/reset, 1-s time limit returns the fallback, a hanging feed skipped.
+- `record.py` / `lab --record` (lab.yml menu): every call's live record from stored scores (Lab AI views with SCS and
+  momentum yardsticks, scan flags by section, scan AI views, underdog triggers, level alerts, swing signals open and
+  closed, model portfolios) -> plain copy in the public run log (Umer chose public research) + bot chat.
 
 ## Main-channel editor (built 2026-11-11) — AI tuning from the first live day
 - Evidence (10 Nov 2026, from `state.json` headlines + raw run logs): 14 news posts on the channel, ~4 worth it.
