@@ -183,6 +183,31 @@ def cagr(vals: list, years: list[str]) -> float | None:
     return (b / a) ** (1 / (y1 - y0)) - 1
 
 
+def jumps(fin: dict | None) -> list[tuple[str, float, float | None]]:
+    """Years where equity rose 60%+ in one year (a merger, acquisition or new shares: more than profits can add):
+    [(year, equity change, sales change)]."""
+    if not fin:
+        return []
+    eq, rev, ys = fin["rows"].get("Total equity") or [], fin["rows"].get("Revenue") or [], fin["years"]
+    out = []
+    for i in range(1, len(eq)):
+        a, b = eq[i - 1], eq[i]
+        if a and b and a > 0 and b / a - 1 >= 0.6:
+            r = rev[i] / rev[i - 1] - 1 if len(rev) > i and rev[i] and rev[i - 1] and rev[i - 1] > 0 else None
+            out.append((ys[i], b / a - 1, r))
+    return out
+
+
+def jump_note(fin: dict | None) -> str:
+    j = jumps(fin)
+    if not j:
+        return ""
+    y, e, r = j[-1]
+    return (f"In {_fy(y)} equity rose {e * 100:.0f}%" + (f" and sales {r * 100:+.0f}%" if r is not None else "")
+            + " in one year: usually a merger, an acquisition or new shares, so growth over the period is not all "
+              "from the same business.")
+
+
 def dividends(d: dict) -> list[dict]:
     """Dividend record by year: % of face value, rupees per share, EPS and payout (PSX figures)."""
     fv = (d.get("profile") or {}).get("face_value")
@@ -250,7 +275,10 @@ def checklist(d: dict) -> list[tuple[str, str, str]]:
         span = f"{_fy(src_y[0])}-{_fy(src_y[-1])}"
         txt = ", ".join(x for x in (f"sales {gr * 100:+.0f}% a year" if gr is not None else "",
                                     f"profit {gp * 100:+.0f}% a year" if gp is not None else "") if x)
-        out.append(("Growth", f"{txt} ({span})", _mark(gp if gp is not None else gr, 0.0, -0.05) or "Info"))
+        jn = [j for j in jumps(fin) if str(j[0]) in {str(x) for x in src_y[1:]}]
+        if jn:
+            txt += f"; includes a jump in {_fy(jn[-1][0])} (equity {jn[-1][1] * 100:+.0f}% in one year: merger, acquisition or new shares)"
+        out.append(("Growth", f"{txt} ({span})", "Info" if jn else _mark(gp if gp is not None else gr, 0.0, -0.05) or "Info"))
     roe = (rat.get("Return on equity") or [None])[-1]
     snapv = next((p_["values"] for p_ in d.get("peers") or [] if p_.get("self")), None) or {}
     if roe is None and snapv.get("roe") is not None:
@@ -322,9 +350,13 @@ def checklist(d: dict) -> list[tuple[str, str, str]]:
         out.append(("Claims and contingencies", f"{len(cont)} material item(s) listed in the report pages read"
                     if cont else "None found in the report pages read", "Watch" if cont else "Info"))
     sh = rp.get("shareholding") or {}
-    spons = sponsor_share(sh)
+    names = [x for x in ((rp.get("parent") or {}).get("text"), ) if x]
+    spons = sponsor_share(sh, names)
+    if spons is None:
+        m_ = re.search(r"(\d+(?:\.\d+)?)\s*%", ((bg.get("sponsors") or {}).get("text") or ""))
+        spons = float(m_.group(1)) if m_ and 0 < float(m_.group(1)) <= 100 else None
     if spons is not None:
-        out.append(("Sponsor / group holding", f"{spons:.1f}% held by associated companies, sponsors and related parties",
+        out.append(("Sponsor / group holding", f"{spons:.1f}% held by the sponsor, parent or associated companies",
                     "Info"))
     ff = prof.get("free_float_pct")
     if ff:
@@ -347,13 +379,14 @@ def checklist(d: dict) -> list[tuple[str, str, str]]:
     return [(t, f, m or "Info") for t, f, m in out]
 
 
-def sponsor_share(sh: dict) -> float | None:
+def sponsor_share(sh: dict, names: list[str] | None = None) -> float | None:
     """Sum of the sponsor-type categories in the pattern of shareholding (associated companies, parent,
-    sponsors, related parties); None if none can be read."""
+    sponsors, related parties, or the parent named in the report); None if none can be read."""
     tot, seen = 0.0, False
+    keys = [n.lower().strip() for n in names or [] if len((n or "").strip()) >= 6]
     for r in sh.get("rows") or []:
         cat = (r.get("category") or "").lower()
-        if re.search(r"associated compan|sponsor|parent|holding compan|related part", cat):
+        if re.search(r"associated compan|sponsor|parent|holding compan|related part", cat)                 or any(k in cat or cat in k for k in keys if len(cat) >= 6):
             x = num(r.get("percent"))
             if x is not None and 0 <= x <= 100:
                 tot += x

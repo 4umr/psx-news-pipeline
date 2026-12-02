@@ -271,6 +271,10 @@ def validate(raw: dict, source: str) -> dict:
     if isinstance(gv, dict):
         out["governance"] = {k: _clean_item(gv.get(k) or {}, ["text"], source) if isinstance(gv.get(k), dict) else None
                              for k in ("chairman", "ceo", "cfo", "board", "ceo_pay")}
+        for k in ("chairman", "ceo", "cfo", "board"):  # titles or pointers are not facts ("Director / CFO",
+            v = (out["governance"].get(k) or {}).get("text", "")   # "details provided in the report")
+            if v and is_filler(v):
+                out["governance"][k] = None
         out["governance"]["related"] = _clean_list(gv.get("related"), ["text"], source, 4)
     else:
         out["governance"] = {}
@@ -279,6 +283,15 @@ def validate(raw: dict, source: str) -> dict:
 
 
 _FIG = re.compile(r"\(?-?[\d,]+(\.\d+)?\)?")
+_FILLER = re.compile(r"\b(provided in|given in|refer to|see (the )?(note|section|page)|details (are )?(in|provided)|"
+                     r"not (stated|given|available|disclosed))\b", re.I)
+_TITLES = re.compile(r"\b(director|directors|chief|financial|executive|officer|cfo|ceo|chairman|chairperson|managing|"
+                     r"company|secretary|and|the|of|mr|ms)\b")
+
+
+def is_filler(v: str) -> bool:
+    """True for a title without a name ("Director / CFO") or a pointer ("details provided in the report")."""
+    return bool(_FILLER.search(v or "") or not re.sub(_TITLES, "", (v or "").lower()).strip(" /&,.-()"))
 
 
 def _financials(f, source: str) -> dict | None:

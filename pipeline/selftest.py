@@ -590,6 +590,20 @@ def edge_tests() -> list[str]:
     ok("shareholding: sponsor categories summed", _close(dd.sponsor_share({"rows": [
         {"category": "Associated companies, undertakings and related parties", "percent": "50.5"},
         {"category": "General public", "percent": "30"}, {"category": "Parent company", "percent": "10"}]}), 60.5))
+    ok("shareholding: the parent named in the report counts (Fauji Foundation 43.70%)",
+       _close(dd.sponsor_share({"rows": [{"category": "Fauji Foundation", "percent": "43.70%"},
+                                         {"category": "General Public (Local)", "percent": "25.70%"}]},
+                               ["Fauji Foundation"]), 43.7))
+    jf = {"years": ["2022", "2023", "2024"], "rows": {"Total equity": [50e9, 62e9, 132e9],
+                                                      "Revenue": [109e9, 160e9, 374e9]}}
+    jj = dd.jumps(jf)
+    ok("merger jump: equity +113% in 2024 found, 2023 (+24%) not", len(jj) == 1 and jj[0][0] == "2024"
+       and _close(jj[0][1], 1.129, 0.01) and "merger" in dd.jump_note(jf))
+    from . import reader as rd
+    ok("governance: titles and pointers dropped, names kept",
+       rd.is_filler("Director / CFO") and rd.is_filler("Board composition details provided in report governance section")
+       and not rd.is_filler("Jahangir Piracha, Managing Director & Chief Executive Officer")
+       and not rd.is_filler("9 directors: 3 independent"))
     ok("learn card: rotates and wraps around", lst.data["learn_i"] == len(learn.LESSONS) and cards_ == [b"png"]
        and "Learn:" in txt)
     units, nav, turn = modelpf.rebalance(1.0, ["A", "B"], {"A": 10.0, "B": 20.0}, None)

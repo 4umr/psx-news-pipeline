@@ -258,7 +258,10 @@ def _bn(x) -> str:
 
 
 def _pct(x, dec: int = 1) -> str:
-    return "-" if x is None or x != x else f"{x * 100:+.{dec}f}%"
+    if x is None or x != x:
+        return "-"
+    v = round(x * 100, dec)
+    return f"{0:.{dec}f}%" if v == 0 else f"{v:+.{dec}f}%"
 
 
 def _fy(y) -> str:
@@ -645,7 +648,15 @@ def _story_page(p: Page, d: dict, rp: dict) -> None:
         ly = p.table(lx, ly, [half - 130, 130], [[clean(s_["source"]), _rs(s_.get("amount"))] for s_ in src[:8]],
                      header=["Source (standalone)", "Rs bn"], size=8.2, max_y=BOTTOM - 600)
     assets = rp.get("assets") or []
-    if assets:
+    if assets and not src:
+        ly = p.section(lx, ly, full, "What it owns (standalone balance sheet, Rs bn)")
+        a6 = [[clean(a_["item"]), _rs(a_.get("value"))] for a_ in assets[:6]]
+        a6 += [["", ""]] * (len(a6) % 2)
+        n2 = len(a6) // 2
+        ly = p.table(lx, ly, [half - 130, 130, GAP, half - 130, 130],
+                     [a6[i] + [""] + a6[i + n2] for i in range(n2)], size=8.2,
+                     align=["left", "right", "left", "left", "right"], max_y=BOTTOM - 600)
+    elif assets:
         ry = p.section(rx, ry, half, "What it owns (standalone balance sheet)")
         ry = p.table(rx, ry, [half - 130, 130], [[clean(a_["item"]), _rs(a_.get("value"))] for a_ in assets[:6]],
                      header=["Asset", "Rs bn"], size=8.2, max_y=BOTTOM - 600)
@@ -743,7 +754,7 @@ def _pc(x, dec=1) -> str:
 
 def _analysis_page(p: Page, d: dict, rp: dict, divs: list[dict], end: float) -> None:
     """Multi-year statements from the annual report (checked against PSX), ratios, cash, dividends, segments."""
-    from .deepdive import ITEMS, cagr, ratios
+    from .deepdive import ITEMS, cagr, jump_note, ratios
     full = W - 2 * M
     half = (full - GAP) / 2
     SP = 18
@@ -786,6 +797,8 @@ def _analysis_page(p: Page, d: dict, rp: dict, divs: list[dict], end: float) -> 
         if g:
             y = p.para(M, y, f"Growth {_fy(fin['years'][0])} to {_fy(fin['years'][-1])}: " + ", ".join(g) + ".",
                        full, size=8.6, bold=True, color=GREEN) + 4
+        if jn := jump_note(fin):
+            y = p.para(M, y, jn, full, size=8.2, color=DOWN) + 4
     ly = ry = y + 6
     # cash from operations against profit (the quality of earnings) | dividend record
     if fin and fin["rows"].get("Cash from operations"):
@@ -811,14 +824,41 @@ def _analysis_page(p: Page, d: dict, rp: dict, divs: list[dict], end: float) -> 
             p.rect(xx, ly - 6, 16, 3, col)
             p.text(xx + 22, ly, lab, 7.3, MUTED)
         ly += 16
+    elif fin and (rat := ratios(fin)) and any(k in rat for k in ("Gross margin", "Operating margin", "Net margin")):
+        ys = fin["years"][-6:]
+        k0 = len(fin["years"]) - len(ys)
+        ly = p.section(M, ly, half, "Margins by year, % of sales")
+        ax = p.fig.add_axes([(M + 30) / W, 1 - (ly + 190) / H, (half - 40) / W, 190 / H])
+        xs = np.arange(len(ys))
+        leg = []
+        for k, col in (("Gross margin", GOLD), ("Operating margin", GREEN), ("Net margin", INK)):
+            vals = (rat.get(k) or [])[k0:]
+            if vals and any(v is not None for v in vals):
+                ax.plot(xs, [v * 100 if v is not None else np.nan for v in vals], color=col, lw=1.8, marker="o", ms=3)
+                leg.append((k.split()[0].lower() + " margin", col))
+        ax.set_xticks(xs)
+        ax.set_xticklabels([_fy(x) for x in ys], fontsize=7.5, color=MUTED, family=FONT)
+        ax.tick_params(axis="y", labelsize=7, colors=MUTED, length=2)
+        ax.set_ylim(bottom=min(0, ax.get_ylim()[0]))
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        for sp in ("left", "bottom"):
+            ax.spines[sp].set_color(RULE)
+        ly += 190 + 46
+        for i, (lab, col) in enumerate(leg):
+            xx = M + 30 + i * 170
+            p.rect(xx, ly - 6, 16, 3, col)
+            p.text(xx + 22, ly, lab, 7.3, MUTED)
+        p.text(M, ly + 18, "Cash flow figures were not in the pages read.", 7.2, MUTED)
+        ly += 34
     if divs:
-        rx = M + half + GAP if fin and fin["rows"].get("Cash from operations") else M
+        rx = M + half + GAP if ly > y + 6 else M
         wd = half if rx != M else full
         ry = p.section(rx, ry, wd, "Dividend record (as filed with PSX)")
         rows = [[str(x["year"]) + (" so far" if x.get("partial") else ""), f"{x['pct']:.0f}%", f"{x['dps']:,.2f}" if x.get("dps") is not None else "-",
                  f"{x['eps']:,.2f}" if x.get("eps") is not None else "-", _pc(x.get("payout"), 0)] for x in divs]
-        ry = p.table(rx, ry, [wd * 0.28] + [wd * 0.18] * 4, rows,
-                     header=["Year", "% of FV", "Rs a share", "EPS (Rs)", "Payout"], size=8.2)
+        ry = p.table(rx, ry, [wd * 0.24] + [wd * 0.19] * 4, rows,
+                     header=["Year", "% of FV", "Rs/share", "EPS", "Payout"], size=8.2)
         fv_ = (d.get("profile") or {}).get("face_value")
         p.text(rx, ry + 4, f"Rs a share = dividend % x face value (Rs {fv_:,.0f})." if fv_ else
                "Face value not available: rupee amounts not shown.", 7.2, MUTED)
@@ -850,10 +890,13 @@ def _value_page(p: Page, d: dict, end: float) -> None:
         def f(x, kind):
             if x is None:
                 return "-"
-            return {"bn": f"{x / 1e9:,.0f}", "x": f"{x:,.1f}", "%": f"{x:,.1f}%", "r": f"{x:+.0f}%"}[kind]
+            if kind == "r":
+                return "0%" if round(x) == 0 else f"{round(x):+.0f}%"
+            return {"bn": f"{x / 1e9:,.0f}", "x": f"{x:,.1f}", "%": f"{x:,.1f}%"}[kind]
         rows, cols = [], []
         for r in peers:
-            rows.append([f"{clean(r['name'])[:34]} ({r['sym']})", f(r.get("mcap"), "bn"), f(r.get("pe"), "x"),
+            nm = re.sub(r"\s*[\(\[]?\b(Consolidated|Consol|Cons)\b\.?[\)\]]?", "", clean(r["name"]), flags=re.I).strip(" -")
+            rows.append([f"{nm[:34]} ({r['sym']})", f(r.get("mcap"), "bn"), f(r.get("pe"), "x"),
                          f(r.get("pb"), "x"), f(r.get("roe"), "%"), f(r.get("dy"), "%"), f(r.get("r12"), "r")])
             cols.append([GREEN] * 7 if r["self"] else [None] * 7)
         others = [r for r in peers if not r["self"]]
@@ -869,9 +912,9 @@ def _value_page(p: Page, d: dict, end: float) -> None:
         y = p.table(M, y, [full - 6 * cw] + [cw] * 6, rows,
                     header=["Company", "Mkt cap Rs bn", "P/E", "P/B", "ROE", "Div. yield", "12M return"],
                     size=8.2, colors=cols, max_y=end - 600)
-        p.text(M, y + 4, "Peers = the largest listed companies in the same PSX sector. Figures from scstrade company "
-                         "snapshots (P/E on the last full year).", 7.2, MUTED)
-        y += 24
+        y = p.para(M, y + 4, "Peers = the largest listed companies in the same PSX sector. Figures from scstrade "
+                             "company snapshots (P/E on the last full year; group figures where a company has "
+                             "subsidiaries).", full, size=7.2, color=MUTED) + 4
     vh = d.get("val_hist") or {}
     ly = ry = y + 8
     vrows = []
@@ -888,9 +931,13 @@ def _value_page(p: Page, d: dict, end: float) -> None:
         ly = p.table(M, ly, [half * 0.7, half * 0.3], vrows, size=8.4)
         if vh.get("now") and vh.get("usual"):
             ch = vh["now"] / vh["usual"] - 1
+            why = ("A P/E below its usual can mean cheap shares or profits expected to fall; check the results trend."
+                   if ch < -0.1 else
+                   "A P/E above its usual means the market pays more for each rupee of profit: it expects growth, or "
+                   "profits fell while the price held up; check which." if ch > 0.1 else
+                   "The P/E is close to its usual level.")
             ly = p.para(M, ly, f"The P/E is {abs(ch) * 100:.0f}% {'below' if ch < 0 else 'above'} its own usual level. "
-                        "A low P/E can mean cheap shares or falling profits ahead; check the results trend.",
-                        half, size=8, color=MUTED)
+                        + why, half, size=8, color=MUTED)
     snapv = next((r_["values"] for r_ in peers if r_.get("self")), None) or {}
     keys = ["eve", "ps", "beta", "gpm", "npm", "ebitdam", "roa", "roce", "cr", "qr", "dc", "pr", "cps", "cfps", "etr"]
     srows = []
@@ -919,10 +966,11 @@ def _value_page(p: Page, d: dict, end: float) -> None:
 
 def _owner_page(p: Page, d: dict, rp: dict, end: float) -> None:
     """Who owns the company, who runs it, related-party dealings, and the latest PSX announcements."""
+    from .reader import is_filler
     full = W - 2 * M
     half = (full - GAP) / 2
     SP = 18
-    y = _page_title(p, d, "Ownership, governance and announcements")
+    y = _page_title(p, d, "Ownership and governance")
     sh = rp.get("shareholding") or {}
     rows = sh.get("rows") or []
     ly = ry = y
@@ -954,14 +1002,16 @@ def _owner_page(p: Page, d: dict, rp: dict, end: float) -> None:
     grows = []
     for k, lab in (("chairman", "Chairman"), ("ceo", "Chief executive"), ("cfo", "Chief financial officer"),
                    ("board", "Board"), ("ceo_pay", "Chief executive's pay (year)")):
-        if (gv.get(k) or {}).get("text"):
+        if (gv.get(k) or {}).get("text") and not is_filler(gv[k]["text"]):
             grows.append([lab, clean(gv[k]["text"])])
     if not grows:
         grows = [[r_, n_] for n_, r_ in prof.get("people", [])[:4]]
     if prof.get("auditor"):
         grows.append(["Auditor", re.sub(r"M/s\.?|Chartered Accountants.*", "", prof["auditor"]).strip(" ,")])
     if prof.get("registrar"):
-        grows.append(["Share registrar", clean(prof["registrar"]).split(",")[0]])
+        reg = clean(prof["registrar"]).split(",")[0]
+        grows.append(["Share registrar", re.sub(r"\b(Limited|Ltd\.?)\s.*$", r"\1",
+                                                reg).strip()])
     if grows:
         y = p.section(M, y + SP, full, "Board and management")
         y = p.table(M, y, [280, full - 280], grows, size=8.3, align=["left", "left"], bold_first=True, max_y=end - 300)

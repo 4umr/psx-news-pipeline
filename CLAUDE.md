@@ -757,6 +757,12 @@ everything we need to know about a company before investing"
 - sotd.collect adds fin, val_hist (trailing P/E now from research.valuation, state/stock_pe.csv usual, sector
   median now/usual), peers, filings. PSX profile retried 45/60/90 s (2 Dec: PSX dropped GitHub's connections for
   minutes; preview #145 built nothing).
+- FFC review fixes (2 Dec): `deepdive.jumps` / `jump_note` (equity +60% in a year = merger, acquisition or new
+  shares: FFC FY24 FFBL merger +113%; growth marked Info and a red line on the analysis page); P/E wording by
+  direction (FFC usual 3.7 is real: scstrade group EPS, 2022-23 P/E 3-4); margins chart when no cash flow;
+  `reader.is_filler` drops title-only / pointer governance rows (also at render time for cached reports);
+  sponsor share matches the parent's name; peers' "Cons" stripped; story page assets in two pairs when no income
+  table. Windows Bash tool collapses "\\" in heredocs: write Python edit scripts with the Write tool.
 
 ## Main-channel editor (built 2026-11-11) — AI tuning from the first live day
 - Evidence (10 Nov 2026, from `state.json` headlines + raw run logs): 14 news posts on the channel, ~4 worth it.
