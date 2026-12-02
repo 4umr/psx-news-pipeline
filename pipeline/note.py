@@ -394,8 +394,10 @@ def _title(p: Page, d: dict, price_day: datetime) -> float:
 
 
 def _page_title(p: Page, d: dict, title: str) -> float:
-    p.text(M, 152, f"{d['name']} ({d['sym']})", 15, GREEN, bold=True)
-    p.text(W - M, 152, title, 10, MUTED, ha="right")
+    name = f"{d['name']} ({d['sym']})"
+    p.text(M, 152, name, 15, GREEN, bold=True)
+    if text_w(name, 15, True) + text_w(title, 10) + 40 <= W - 2 * M:  # long names: the sections carry the topic
+        p.text(W - M, 152, title, 10, MUTED, ha="right")
     p.rule(M, 166, W - M, color=GREEN, lw=1.2)
     return 190
 
@@ -410,9 +412,11 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
     meta = {"date_long": f"{pub.day} {pub:%B %Y}",
             "tag": f"{d['sector']}  |  {'KMI-30  |  ' if d.get('kmi') else ''}PSX: {d['sym']}"}
     tech = d.get("ta") or {}
-    total = 2 + (1 if tech else 0) + (1 if rp else 0)
-    pages = [Page(i, total, meta) for i in range(1, total + 1)]   # summary, financials, technical, business
+    story = bool(rp) and has_story(rp)
+    total = 2 + (1 if tech else 0) + (1 if story else 0) + (1 if rp else 0)
+    pages = [Page(i, total, meta) for i in range(1, total + 1)]   # summary, financials, technical, story, business
     tech_page = pages[2] if tech else None
+    story_page = pages[-2] if story else None
     biz_page = pages[-1] if rp else None
     SP = 18  # space between blocks
 
@@ -541,6 +545,9 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
             _disclosures(p, rp, max(ly, ry) + SP)
         return _finish(pages, f"{d['name']} ({d['sym']}) research note")
 
+    if story_page:
+        _story_page(story_page, d, rp)
+
     # ================= business and outlook (last page)
     p = biz_page
     y = _page_title(p, d, "Business, outlook and risks")
@@ -583,6 +590,92 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
         y, _ = p.bullets(M, y, risks[:5], full, size=8.8, gap=6, max_y=disc_top - 10)
     _disclosures(p, rp, disc_top)
     return _finish(pages, f"{d['name']} ({d['sym']}) research note")
+
+
+def has_story(rp: dict) -> bool:
+    return bool((rp.get("story") or {}).get("text") or rp.get("profit_sources") or rp.get("holdings")
+                or any((rp.get("background") or {}).values()))
+
+
+def _rs(v: str) -> str:
+    """A report amount as Rs bn when its unit is clear, else exactly as written."""
+    from .reader import rupees
+    x = rupees(v or "")
+    if x is None:
+        return clean(v or "") or "-"
+    return f"{x / 1e9:,.1f}" if abs(x) >= 5e7 else f"{x / 1e9:,.2f}"
+
+
+def _story_page(p: Page, d: dict, rp: dict) -> None:
+    """Company story, where the income comes from, what it owns (and what listed stakes are worth today), and a
+    background check. Everything from the annual report (checked against its pages) or PSX data."""
+    full = W - 2 * M
+    half = (full - GAP) / 2
+    lx, rx = M, M + half + GAP
+    SP = 18
+    y = _page_title(p, d, "Story, earnings and holdings")
+    st = (rp.get("story") or {}).get("text")
+    if st:
+        y = p.section(M, y, full, "The story so far")
+        y = p.para(M, y, fit_sentences(st, full, 9.3, 8), full, size=9.3) + 4
+    ly = ry = y + (SP if st else 0)
+    period = (rp.get("report") or {}).get("period", "")
+    src = rp.get("profit_sources") or []
+    if src:
+        ly = p.section(lx, ly, half, "Where the income comes from" + (f" ({period})" if period else ""))
+        ly = p.table(lx, ly, [half - 130, 130], [[clean(s_["source"]), _rs(s_.get("amount"))] for s_ in src[:8]],
+                     header=["Source (standalone)", "Rs bn"], size=8.2, max_y=BOTTOM - 600)
+    assets = rp.get("assets") or []
+    if assets:
+        ry = p.section(rx, ry, half, "What it owns (standalone balance sheet)")
+        ry = p.table(rx, ry, [half - 130, 130], [[clean(a_["item"]), _rs(a_.get("value"))] for a_ in assets[:6]],
+                     header=["Asset", "Rs bn"], size=8.2, max_y=BOTTOM - 600)
+    y = max(ly, ry)
+    hold = rp.get("holdings") or []
+    stakes = d.get("stakes") or {}
+    mv = {r_["name"]: r_ for r_ in stakes.get("rows") or []}
+    if hold:
+        y = p.section(M, y + SP, full, "Investments in other companies")
+        rows = []
+        for h in hold[:10]:
+            m_ = mv.get(h["name"])
+            rows.append([clean(h["name"]) + (f" ({m_['sym']})" if m_ else ""), clean(h.get("what") or "-"),
+                         clean(h.get("stake") or "-"), _rs(h.get("value")) if h.get("value") else "-",
+                         f"{m_['value'] / 1e9:,.1f}" if m_ else "-"])
+        y = p.table(M, y, [300, full - 300 - 3 * 130, 130, 130, 130], rows,
+                    header=["Company", "Business", "Stake", "Book, Rs bn", "Market, Rs bn"], size=7.9,
+                    align=["left", "left", "right", "right", "right"], max_y=BOTTOM - 330)
+        if stakes.get("total"):
+            share = stakes.get("share_of_mcap")
+            line = (f"At today's PSX prices the listed stakes above are worth Rs {stakes['total'] / 1e9:,.1f} bn"
+                    + (f", equal to {share * 100:,.0f}% of {d['sym']}'s own market value of Rs {d['mcap'] / 1e9:,.1f} bn."
+                       if share and d.get("mcap") else "."))
+            y = p.para(M, y, line, full, size=8.6, bold=True, color=GREEN) + 2
+        y = p.para(M, y, "Book value = what the company paid or carries the stake at in its own accounts. Market "
+                         "value = stake x the listed company's shares x today's price (listed companies only).",
+                   full, size=7.4, color=MUTED)
+    # background check: the report's own statements plus PSX records
+    bg = rp.get("background") or {}
+    prof = d.get("profile") or {}
+    chk = []
+    owner = (bg.get("sponsors") or {}).get("text") or (rp.get("parent") or {}).get("text")
+    if owner:
+        chk.append(["Owner / sponsor", clean(owner)])
+    aud = re.sub(r"M/s\.?|Chartered Accountants.*", "", prof.get("auditor") or "").strip(" ,")
+    op = (bg.get("audit") or {}).get("text")
+    if aud or op:
+        chk.append(["Auditor and opinion", "; ".join(x for x in (aud, clean(op or "")) if x)])
+    if r_ := (bg.get("rating") or {}).get("text"):
+        chk.append(["Credit rating", clean(r_)])
+    cont = [clean(c_["text"]) for c_ in bg.get("contingencies") or []]
+    if cont:
+        chk.append(["Tax, legal and other claims", " | ".join(cont[:3])])
+    chk.append(["PSX defaulter list", "Yes: the company is on PSX's defaulter list" if d.get("defaulter")
+                else "Not on PSX's defaulter list"])
+    if prof.get("free_float_pct"):
+        chk.append(["Free float", f"{prof['free_float_pct']:.1f}% of shares are available to trade"])
+    y = p.section(M, y + SP, full, "Background check")
+    p.table(M, y, [230, full - 230], chk, size=8.2, align=["left", "left"], max_y=BOTTOM - 10, bold_first=True)
 
 
 def _tech_page(p: Page, d: dict, t: dict, reserve: bool = False) -> None:

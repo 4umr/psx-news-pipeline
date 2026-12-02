@@ -721,6 +721,22 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
 - Not built yet: monthly public scorecard of our calls (record.py -> channel), trusted-source review
   (held 171 of 400: UrduPoint, Investify, Daily Pakistan... rightly; TradingView = Reuters copies, Bol News: ask).
 
+## Company story page (built 2 Dec 2026) - Umer: "back story, where they earn, what they own and its value,
+plans, a proper background check (FFC is fertilizer but invested in a lot of businesses)"
+- `reader.py` VERSION 3 (every cached report is read again once): also sends the standalone profit or loss
+  statement, the investment notes (subsidiaries / associates, up to 3 pages), the other-income note, the auditor's
+  report, contingencies and credit rating pages (`select`, extra budget 40k chars). New JSON: story, profit_sources
+  (source + amount), holdings (name, what, stake, carrying value, listed), assets (main standalone lines),
+  background (sponsors, audit opinion, rating, contingencies). Same checks: every number/year must be in the pages.
+  `reader.rupees()` turns 'Rs 9,000,000 thousand' into rupees; a bare number without a unit is not trusted.
+- `sotd.stake_values`: holdings matched to PSX symbols by name ('Limited/Ltd/Company' removed; exact, or one name
+  starting the other with 10+ letters; never one word) and valued at stake % x that company's market value today;
+  total vs the company's own market value. d["stakes"], d["defaulter"].
+- `note._story_page` = new page before "Business, outlook and risks" (only when the report gave any of it): the
+  story so far, where the income comes from (Rs bn), what it owns, investments in other companies (book vs market
+  value, sum line), background check (owner, auditor + opinion, rating, claims, PSX defaulter list, free float).
+  Notes now have up to 5 pages. Same page for /note requests from the bot chat (stock.yml preview).
+
 ## Main-channel editor (built 2026-11-11) — AI tuning from the first live day
 - Evidence (10 Nov 2026, from `state.json` headlines + raw run logs): 14 news posts on the channel, ~4 worth it.
   Failures: same event from 2-3 outlets (petrol cut BR+ARY, Saudi fund BR+Minute Mirror), weak sites (Investify,

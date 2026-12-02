@@ -59,13 +59,32 @@ def select(pages: list[str]) -> list[tuple[int, str]]:
     # the balance sheet (first two 'statement of financial position' pages) for debt, cash and equity
     bs = [i for i, t in enumerate(pages) if "statement of financial position" in t.lower()
           and ("borrowing" in t.lower() or "financing" in t.lower() or "deposits" in t.lower())][:2]
-    for i in bs:
-        if i not in keep:
+    # v3 (Dec 2026, Umer: "where they earn, what they own, its value, a proper background check"): the
+    # statement of profit or loss, the notes on investments and other income, the auditor's opinion, and the
+    # contingencies / credit rating pages. The standalone statements come first in Pakistani annual reports,
+    # so the first matches are the standalone ones.
+    low = [t.lower() for t in pages]
+    extra = []
+    for test, n in ((lambda t: "statement of profit or loss" in t and ("revenue" in t or "sales" in t
+                                                                       or "mark-up" in t or "income" in t), 1),
+                    (lambda t: ("long term investment" in t or "long-term investment" in t
+                                or "investment in subsidiar" in t or "investments in subsidiar" in t
+                                or "investment in associate" in t or "investments in associate" in t)
+                     and ("%" in t or "holding" in t) and "statement of financial position" not in t, 3),
+                    (lambda t: "other income" in t and ("dividend" in t or "interest" in t or "profit on" in t)
+                     and "statement of profit or loss" not in t, 1),
+                    (lambda t: "independent auditor" in t and "opinion" in t, 1),
+                    (lambda t: "contingenc" in t and "commitment" in t, 1),
+                    (lambda t: "credit rating" in t or "entity rating" in t or "pacra" in t or "vis credit" in t, 1)):
+        extra += [i for i, t in enumerate(low) if test(t)][:n]
+    for i in bs + extra:
+        if i not in keep and size + len(pages[i]) <= BUDGET + 40_000:
             keep.append(i)
+            size += len(pages[i])
     return [(i, pages[i]) for i in sorted(keep)]
 
 
-VERSION = 2  # bump when the prompt changes: cached summaries are then read again
+VERSION = 3  # bump when the prompt changes: cached summaries are then read again (3: story, earnings, holdings)
 
 PROMPT = """You are preparing the facts for a plain, neutral company profile for Pakistani retail investors.
 Use ONLY the annual report pages below. Do not use outside knowledge. Do not give opinions or advice.
@@ -94,9 +113,29 @@ Return JSON:
  "future": [{{"text": "plans, projects, expansions, targets and their timelines as stated by the company", "p": 0}}],
  "risks": [{{"text": "risks or challenges the company itself names", "p": 0}}],
  "balance_sheet": {{"borrowings": "total borrowings / financing as written, with unit", "cash": "cash and bank as written",
-                   "equity": "total equity as written", "basis": "standalone or consolidated", "p": 0}}
+                   "equity": "total equity as written", "basis": "standalone or consolidated", "p": 0}},
+ "story": {{"text": "4 to 6 sentences: when and by whom the company was set up, how it grew (acquisitions, new
+            businesses, listing), and what it is today", "p": 0}},
+ "profit_sources": [{{"source": "where income or profit comes from: each main revenue line, dividend income,
+            share of profit of associates, interest / profit on investments, other income", "amount": "figure as
+            written with unit, for the year reported", "p": 0}}],
+ "holdings": [{{"name": "company invested in (subsidiary, associate, joint venture or other long-term
+            investment)", "what": "its business, at most 8 words", "stake": "% held if stated",
+            "value": "carrying value in the company's own (standalone) balance sheet, as written with unit",
+            "listed": "yes if the notes say it is a listed / quoted company, else no", "p": 0}}],
+ "assets": [{{"item": "main asset line of the standalone balance sheet (property, plant and equipment, long-term
+            investments, short-term investments, cash, receivables, stock in trade)", "value": "as written with
+            unit", "p": 0}}],
+ "background": {{"sponsors": {{"text": "who owns or controls the company (sponsor, group, government)", "p": 0}},
+                "audit": {{"text": "the auditor's opinion on the standalone statements: unmodified, qualified, adverse
+                          or disclaimer, plus any emphasis of matter and its subject", "p": 0}},
+                "rating": {{"text": "credit rating, agency and date if stated", "p": 0}},
+                "contingencies": [{{"text": "material tax cases, lawsuits, guarantees or claims, with amounts", "p": 0}}]}}
 }}
-At most: 6 segments, 8 locations, 4 capacity, 8 subsidiaries, 6 milestones, 5 this_year, 6 future, 5 risks.
+At most: 6 segments, 8 locations, 4 capacity, 8 subsidiaries, 6 milestones, 5 this_year, 6 future, 5 risks,
+8 profit_sources, 10 holdings, 6 assets, 4 contingencies.
+Profit sources, holdings and assets: use the UNCONSOLIDATED (standalone) statements and their notes; copy amounts
+exactly with their unit (for example "Rs 12,345,678 thousand" or "Rs 1,234 million").
 
 Pages:
 {pages}
@@ -162,7 +201,53 @@ def validate(raw: dict, source: str) -> dict:
         if not any(bs.get(k) for k in ("borrowings", "cash", "equity")):
             bs = None
     out["balance_sheet"] = bs
+    s = raw.get("story") or {}
+    out["story"] = _clean_item(s, ["text"], source) if isinstance(s, dict) else None
+    out["profit_sources"] = _figures(_clean_list(raw.get("profit_sources"), ["source", "amount"], source, 8), "amount")
+    out["holdings"] = _figures(_clean_list(raw.get("holdings"), ["name", "what", "stake", "value", "listed"], source, 10),
+                               "value")
+    out["assets"] = _figures(_clean_list(raw.get("assets"), ["item", "value"], source, 6), "value")
+    bg = raw.get("background") or {}
+    if isinstance(bg, dict):
+        out["background"] = {k: _clean_item(bg.get(k) or {}, ["text"], source) if isinstance(bg.get(k), dict) else None
+                             for k in ("sponsors", "audit", "rating")}
+        out["background"]["contingencies"] = _clean_list(bg.get("contingencies"), ["text"], source, 4)
+    else:
+        out["background"] = {}
     return out
+
+
+def _figures(items: list[dict], key: str) -> list[dict]:
+    """An amount must be a short figure with a digit ('Rs 12,345 million'), never a sentence."""
+    for d in items:
+        v = d.get(key, "")
+        if v and (len(v) > 45 or not re.search(r"\d", v)):
+            d[key] = ""
+    return items
+
+
+_UNITS = {"thousand": 1e3, "000": 1e3, "million": 1e6, "mn": 1e6, "m": 1e6, "billion": 1e9, "bn": 1e9, "b": 1e9}
+
+
+def rupees(v: str) -> float | None:
+    """'Rs 12,345,678 thousand' -> 12345678000.0; '(Rupees in '000) 1,234' style -> thousands. None if unclear."""
+    if not v:
+        return None
+    m = re.search(r"\(?\s*(-?[\d,]+(?:\.\d+)?)\s*\)?\s*(thousand|million|billion|mn|bn|'?000|m|b)?\b", v.replace("Rs.", "Rs"),
+                  re.I)
+    if not m:
+        return None
+    try:
+        x = float(m.group(1).replace(",", ""))
+    except ValueError:
+        return None
+    unit = (m.group(2) or "").lower().strip("'")
+    if not unit:
+        low = v.lower()
+        unit = next((u for u in ("thousand", "million", "billion") if u in low), "")
+    if not unit:
+        return None  # a bare number without a unit is not trusted
+    return x * _UNITS.get(unit, 1)
 
 
 def read(sym: str, name: str, cfg: dict, force: bool = False) -> dict | None:
@@ -199,7 +284,7 @@ def read(sym: str, name: str, cfg: dict, force: bool = False) -> dict | None:
         for k, v in d.items():
             if isinstance(v, list):
                 n += len(v)
-            elif isinstance(v, dict) and k == "group":
+            elif isinstance(v, dict) and k in ("group", "background"):
                 n += count(v)
             elif v:
                 n += 1

@@ -546,6 +546,18 @@ def edge_tests() -> list[str]:
     lst.data = {"learn_i": len(learn.LESSONS) - 1}
     with mock.patch("pipeline.cards.alert_card", return_value=b"png"):
         txt, cards_, cap = learn.build({"brand": {"name": "PAKISTAN INVESTORS"}}, lst, {})
+    from . import reader, sotd
+    ok("report amounts: thousand / million read, a bare number refused",
+       reader.rupees("Rs 90,000,000 thousand") == 9e10 and reader.rupees("Rs 1,234 million") == 1.234e9
+       and reader.rupees("1,234") is None)
+    import pandas as _pd
+    sv = sotd.stake_values({"holdings": [{"name": "Askari Bank Limited", "stake": "43.15%"},
+                                         {"name": "Fauji Fresh n Freeze Limited", "stake": "100%"},
+                                         {"name": "Bank", "stake": "10%"}]},
+                           _pd.DataFrame([{"sym": "AKBL", "mcap": 120e9}]),
+                           {"AKBL": "Askari Bank Ltd.", "FFC": "Fauji Fertilizer Company Ltd. Consolidated"}, "FFC", 800e9)
+    ok("listed stake valued at today's price; unlisted and one-word names never guessed",
+       sv and len(sv["rows"]) == 1 and abs(sv["total"] - 51.78e9) < 1 and abs(sv["share_of_mcap"] - 0.0647) < 0.001)
     ok("learn card: rotates and wraps around", lst.data["learn_i"] == len(learn.LESSONS) and cards_ == [b"png"]
        and "Learn:" in txt)
     units, nav, turn = modelpf.rebalance(1.0, ["A", "B"], {"A": 10.0, "B": 20.0}, None)
