@@ -78,13 +78,17 @@ max_per_topic_in_digest: 3   # e.g. at most 3 petrol-price stories per digest
 # Scheduled briefs (Pakistan time). days: 0=Mon ... 6=Sun
 # ---------------------------------------------------------------------
 briefs:
-  morning:    {time: "08:45", days: [0, 1, 2, 3, 4]}
-  opening:    {time: "10:00", days: [0, 1, 2, 3, 4], grace: 1}   # opening bell (skipped if later than 11:00)
-  midday:     {time: "12:30", days: [0, 1, 2, 3, 4]}
-  brokers:    {time: "13:00", days: [0, 1, 2, 3, 4], grace: 5}   # broker research headlines, credited
-  close:      {time: "17:15", days: [0, 1, 2, 3, 4]}
-  results:    {time: "18:30", days: [0, 1, 2, 3, 4], grace: 4}   # results tracker, only on days with results
+  # Pipeline 2.0 daily rhythm (Dec 2026): 08:30 before the bell, 10:15 opening read, 13:00 midday + broker
+  # views, 17:00 market in 60 seconds, 18:00 Stock of the Day, 20:00 results wrap; breaking items only between.
+  morning:    {time: "08:30", days: [0, 1, 2, 3, 4]}
+  opening:    {time: "10:15", days: [0, 1, 2, 3, 4], grace: 1}   # opening read (skipped if later than 11:15)
+  midday:     {time: "13:00", days: [0, 1, 2, 3, 4]}
+  brokers:    {time: "13:05", days: [0, 1, 2, 3, 4], grace: 3}   # broker research headlines, credited
+                                                                # (KSE Alert refuses GitHub since 28 Nov 2026)
+  close:      {time: "17:00", days: [0, 1, 2, 3, 4]}   # "PSX Market in 60 Seconds"
+  results:    {time: "20:00", days: [0, 1, 2, 3, 4], grace: 3}   # results wrap, only on days with results
   week_ahead: {time: "19:00", days: [6]}
+  learn:      {time: "12:00", days: [5], grace: 6}  # Saturday: one lesson from our tested PSX research
 # The macro dashboard is posted automatically right after each monthly CPI release.
 
 # ---------------------------------------------------------------------
@@ -95,15 +99,18 @@ market_hours: {start: "09:15", end: "16:45"} # window for intraday checks (PKT)
 
 # Alert when any KSE-100 stock moves this much intraday (PSX circuit is ~10%)
 big_stock_move_pct: 7.5
+big_moves_need_reason: true    # channel only when a filing, results or news explains the move; the rest -> you
 big_moves_batch_minutes: 45     # mid/small caps during the session: one card at most every 45 min (or at 6 stocks)
 # Unusual volume: alert when a KSE-100/watchlist stock trades this multiple of its 10-day average
 unusual_volume_x: 3.0
+unusual_volume_channel: false  # volume alone tested with no edge: the after-close card goes to you
 # PSX company filings: company pages checked per pass (watchlist, companies with results due and the
 # top-10 by index weight every pass; the rest rotates through the KSE-100 and then every liquid mid and
 # small cap). The fast loop's light passes use the smaller number (about 8 pages a minute).
 psx_filings_per_run: 25
 psx_filings_per_pass_light: 8
 psx_filings_roundup: "17:30"    # routine filings (insider dealings, notices) -> ONE card after the close, Mon-Fri
+psx_filings_roundup_channel: false  # routine end-of-day filings card -> you (material info still posts at once)
 psx_filings_roundup_max: 40     # ...or earlier if this many pile up; material information posts at once
 results_filing_wait_minutes: 10 # a results filing waits this long for the full results card (EPS vs last year);
                                 # if that card covers the company, the bare filing card is not posted
@@ -131,6 +138,7 @@ fast_loop:
 official_data:
   enabled: true
   fuel: true
+  fuel_post_min_rs: 5   # own channel post only if petrol or diesel moves Rs 5+; smaller -> morning card line
   remit: true
   bop: true
   autos: true
@@ -220,6 +228,8 @@ watchlist:
   # MEBL: 4
   # HUBC: 4
 
+# Pipeline 2.0: only these get their own channel post; other global moves go to you
+global_channel_markets: ["BZ=F", "GC=F", "DX-Y.NYB"]
 global_markets:
   # symbol: [display name, unit/prefix, alert threshold % daily move]
   "BZ=F":     ["Brent oil", "$", 3.0]

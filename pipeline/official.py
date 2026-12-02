@@ -54,6 +54,9 @@ def _note(what: str, detail: str) -> Alert:
 
 
 # ---------------------------------------------------------------- fuel
+MIN_RS = [5.0]  # official_data(): config official_data.fuel_post_min_rs
+
+
 def _fuel(now: datetime, st: dict) -> list[Alert] | None:
     d = src.fuel_prices()
     if d is None:
@@ -73,6 +76,7 @@ def _fuel(now: datetime, st: dict) -> list[Alert] | None:
         st["sus"] = d["effective"]
         return [_note(NAMES["fuel"], f"price change above 30% ({old['prices']} -> {d['prices']})")]
     st["data"] = d
+    st["chg"] = chg  # for the morning card's fuel line (briefs.fuel_line)
     eff = datetime.strptime(d["effective"], "%Y-%m-%d")
     day = f"{eff.day} {eff:%b}"
     was = datetime.strptime(old["effective"], "%Y-%m-%d")
@@ -102,7 +106,11 @@ def _fuel(now: datetime, st: dict) -> list[Alert] | None:
     text = (header("⛽", title, f"Fuel prices · effective {day} {eff:%Y}") + "\n"
             + "\n".join(f"{FUEL_LABEL[k]}: <b>Rs {v:,.2f}</b> per litre ({move(k)})" for k, v in d["prices"].items())
             + f"\n\n💡 {why}\n🔗 {link(src.FUEL_URL, 'Pakistan State Oil')}")
-    return [Alert(text, 9, f"fuel:{d['effective']}", tags=["FuelPrices"], extra={"card": card})]
+    # Pipeline 2.0 (16 of 40 channel news posts in Nov were fuel prices; PSO now changes prices almost daily):
+    # a separate channel post only when petrol or diesel moves by fuel_post_min_rs (Rs 5) or more; smaller
+    # changes go to the owner and appear as one line in the next morning card.
+    big = max(abs(chg.get("petrol") or 0), abs(chg.get("diesel") or 0)) >= float(MIN_RS[0])
+    return [Alert(text, 9, f"fuel:{d['effective']}", tags=["FuelPrices"], extra={"card": card}, admin=not big)]
 
 
 # ---------------------------------------------------------------- remittances
@@ -337,6 +345,7 @@ def official_data(now: datetime, state, cfg: dict) -> list[Alert]:
     if not conf.get("enabled", True):
         return []
     od = state.data.setdefault("official", {})
+    MIN_RS[0] = float(conf.get("fuel_post_min_rs", 5))
     alerts: list[Alert] = []
     for name, fn in WATCHERS:
         if not conf.get(name, True):

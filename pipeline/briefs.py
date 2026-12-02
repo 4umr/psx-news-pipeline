@@ -486,6 +486,28 @@ def _sector_line(view: list[dict], act: list[dict]) -> str:
     return f"Leading sector: {secs[0][0]} ({secs[0][2]:+.0f} pts) · Lagging: {secs[-1][0]} ({secs[-1][2]:+.0f} pts)"
 
 
+def fuel_line(state: State, days: int = 3) -> str:
+    """'Fuel: petrol Rs 310.00 (down Rs 2.00), diesel Rs 340.00 (down Rs 1.00) from 2 Dec' for the morning card.
+    Pipeline 2.0: small fuel changes no longer get their own channel post, so the morning card carries them."""
+    st = (state.data.get("official") or {}).get("fuel") or {}
+    d, chg = st.get("data"), st.get("chg")
+    if not d or chg is None or not d.get("effective"):
+        return ""
+    eff = datetime.strptime(d["effective"], "%Y-%m-%d")
+    if (now_pkt().replace(tzinfo=None) - eff).days > days:
+        return ""
+
+    def mv(k: str) -> str:
+        c = chg.get(k)
+        return "unchanged" if not c else f"{'up' if c > 0 else 'down'} Rs {abs(c):,.2f}"
+
+    p = d.get("prices") or {}
+    if "petrol" not in p or "diesel" not in p:
+        return ""
+    return (f"Fuel: petrol Rs {p['petrol']:,.2f} ({mv('petrol')}), diesel Rs {p['diesel']:,.2f} ({mv('diesel')}) "
+            f"from {eff.day} {eff:%b}")
+
+
 def _auctions(state: State) -> list[tuple[str, str]]:
     """[(date, auction name)] from SBP's upcoming-auction panel, today or later."""
     today = now_pkt().date()
@@ -512,6 +534,8 @@ def morning(cfg: dict, state: State, mk: dict, view=None, title: str = "Morning 
     caldata = calendar_data(now, 1)
     cal, n_board, n_bc = calendar_block(now, 1, caldata)
     g = glance(idx, state, mk)
+    if fl := fuel_line(state):
+        g = (g + chr(10) if g else "") + f"• {esc(fl)}"
     macro = macro_block(state, forex.open_market())
     gmk = {}
     if cfg.get("brand", {}).get("cards", True):
@@ -537,6 +561,8 @@ def morning(cfg: dict, state: State, mk: dict, view=None, title: str = "Morning 
         if sig := w.rate_signal(state.snap("sbp") or {}):
             hl.append(sig)
         hl += [a for a in _agenda(state, n_board, n_bc) if not ("MPC" in a and any("MPC" in x for x in hl))]
+        if fl := fuel_line(state):
+            hl.append(fl)
         ctx = {"title2": "Morning brief" if title == "Morning Brief" else title, "idx": idx,
                "sbp": state.snap("sbp") or {}, "cpi": state.snap("cpi"), "mk": mk, "gmk": {**gmk, **mk},
                "hist": scs.index_history(45)[-22:], "headlines": card_headlines(cfg, state, 16, 8),
@@ -545,6 +571,8 @@ def morning(cfg: dict, state: State, mk: dict, view=None, title: str = "Morning 
                          hl + _agenda(state, n_board, n_bc), view, {**gmk, **mk})
         if pts:
             ctx["highlights"], ctx["highlights_title"] = pts, "What to watch today"
+            if (fl := fuel_line(state)) and not any("petrol" in x.lower() for x in pts):
+                ctx["highlights"] = pts[:4] + [fl]
         cards = _safe_card(morning_cards, cfg, now, ctx)
     else:
         pts = []
@@ -581,10 +609,11 @@ def close(cfg: dict, state: State, mk: dict, view: list[dict] | None = None):
         log.info("close brief waits: scstrade's end-of-day tables still show the previous session")
         return None, None, ""
     fipi_today = (state.snap("fipi_last") or {}).get("date") == f"{now:%Y-%m-%d}"
-    cal, _, _ = calendar_block(nxt, 1)
+    caldata = calendar_data(nxt, 1)
+    cal, _, _ = calendar_block(nxt, 1, caldata)
     st = state if fipi_today else _NoFipi(state)
     g = glance(idx, st, mk)
-    text = (header("🔔", "PSX Closing Wrap", f"{now:%A, %d %B %Y}") + "\n"
+    long_text = (header("🔔", "PSX Closing Wrap", f"{now:%A, %d %B %Y}") + "\n"
             + (f"{section('⚡', 'At a glance')}\n{g}\n\n" if g else "")
             + f"{section('📈', 'Indices')}\n{psx_block(idx)}\n\n"
             + (f"{breadth_block(act)}\n\n" if act else "")
@@ -625,7 +654,64 @@ def close(cfg: dict, state: State, mk: dict, view: list[dict] | None = None):
         cards = _safe_card(close_cards, cfg, now, ctx)
     else:
         pts = []
-    return text, cards, brief_caption(cfg, f"<b>PSX Market Close</b> · {now:%A %d %b %Y}", state, 10, intro=pts)
+    if not cfg.get("brand", {}).get("market60", True):
+        return long_text, cards, brief_caption(cfg, f"<b>PSX Market Close</b> · {now:%A %d %b %Y}", state, 10, intro=pts)
+    # Pipeline 2.0: the closing text (and so the WhatsApp copy) is the short 'Market in 60 Seconds'; the long wrap
+    # is no longer sent. The album caption carries the same text when it fits Telegram's caption limit.
+    text = market60(cfg, state, now, idx, view, act, pts, fipi_today, nxt, caldata)
+    from .telegram import Sender
+    cap = text if Sender.fits_caption(text) else brief_caption(
+        cfg, f"<b>PSX Market in 60 Seconds</b> · {now:%A %d %b %Y}", state, 10, intro=pts)
+    return text, cards, cap
+
+
+def market60(cfg: dict, state: State, now: datetime, idx: list[dict], view: list[dict], act: list[dict],
+             why: list[str], fipi_today: bool, nxt: datetime, caldata=None) -> str:
+    """Pipeline 2.0 'PSX Market in 60 Seconds': the closing post written to be read and forwarded on WhatsApp
+    (Umer copies our text into his groups). Short lines, numbers first, one idea per line."""
+    k = _kse(idx)
+    out = [header("📊", "PSX Market in 60 Seconds", f"{now:%A, %d %B %Y}")]
+    if k:
+        chg, close = k["kse_index_change"], k["kse_index_close"]
+        pct = chg / (close - chg) * 100 if close != chg else 0
+        out.append(f"<b>KSE-100: {close:,.0f}</b> ({chg:+,.0f} pts, {pct:+.2f}%)")
+        out.append(f"Day range {k['kse_index_low']:,.0f} to {k['kse_index_high']:,.0f}")
+    if act:
+        up = sum(1 for r in act if (r.get("trading_change") or 0) > 0)
+        dn = sum(1 for r in act if (r.get("trading_change") or 0) < 0)
+        vol = sum(r.get("trading_vol") or 0 for r in act) / 1e6
+        out.append(f"{up} stocks up, {dn} down · volume {vol:,.0f}m shares")
+    if why:
+        out += ["", "<b>Why it moved</b>"] + [f"• {esc(x)}" for x in why[:3]]
+    pos, neg = w.contributors(view, 3)
+    if pos or neg:
+        fmt = lambda rows: ", ".join(f"{r['company_code']} {r['NetIndexPoint']:+.0f}" for r in rows) or "none"  # noqa: E731
+        out += ["", f"Lifted the index: {esc(fmt(pos))} pts", f"Dragged it: {esc(fmt(neg))} pts"]
+    secs = sector_rows(view, act)
+    if len(secs) >= 2:
+        out.append(f"Best sector: {esc(secs[0][0])} ({secs[0][1]:+.1f}%) · Worst: {esc(secs[-1][0])} ({secs[-1][1]:+.1f}%)")
+    rows = [r for r in view if r.get("LDCP") and r.get("CurrentPrice")]
+    rows.sort(key=lambda r: r["CurrentPrice"] / r["LDCP"])
+    pc = lambda r: f"{r['company_code']} {(r['CurrentPrice'] / r['LDCP'] - 1) * 100:+.1f}%"  # noqa: E731
+    if g := [r for r in reversed(rows[-3:]) if r["CurrentPrice"] > r["LDCP"]]:
+        out.append("Top KSE-100 gainers: " + esc(", ".join(pc(r) for r in g)))
+    if lo := [r for r in rows[:3] if r["CurrentPrice"] < r["LDCP"]]:
+        out.append("Top KSE-100 losers: " + esc(", ".join(pc(r) for r in lo)))
+    f = state.snap("fipi_last") if fipi_today else None
+    if f and (net := (f.get("summary") or {}).get("FIPI", {}).get("net")) is not None:
+        out.append(f"Foreign investors: net {'buyers' if net > 0 else 'sellers'} of ${abs(net):.2f}m")
+    by_day, bcs = caldata or calendar_data(nxt, 1)
+    boards = [c for codes in by_day.values() for c in codes]
+    nl = []
+    if boards:
+        nl.append("results due from " + ", ".join(boards[:8]) + (f" and {len(boards) - 8} more" if len(boards) > 8 else ""))
+    if bcs:
+        nl.append(count(len(bcs), "payout ex-date"))
+    if (m := w.next_mpc(state, now)) and (m - now.date()).days <= 7:
+        nl.append(f"SBP rate decision {m:%a %d %b}")
+    if nl:
+        out += ["", f"<b>Next session ({nxt:%a %d %b})</b>: " + esc("; ".join(nl))]
+    return "\n".join(out) + footer(cfg)
 
 
 class _NoFipi:
@@ -1067,8 +1153,13 @@ def brokers(cfg: dict, state: State, mk: dict, view=None):
         lines.pop()
 
 
+def _learn(cfg: dict, state: State, mk: dict, view=None):
+    from . import learn
+    return learn.build(cfg, state, mk, view)
+
+
 BUILDERS = {"morning": morning, "opening": opening, "midday": midday, "close": close, "results": results,
-            "macro": macro, "brokers": brokers, "week_ahead": week_ahead}
+            "macro": macro, "brokers": brokers, "week_ahead": week_ahead, "learn": _learn}
 
 
 def due(cfg: dict, state: State, now: datetime, grace_hours: int = 3) -> list[str]:

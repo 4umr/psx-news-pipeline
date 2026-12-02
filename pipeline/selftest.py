@@ -520,6 +520,34 @@ def edge_tests() -> list[str]:
     n2 = len(watchers.global_moves({"BZ=F": {"pct": -3.7, "date": "2026-11-23", "last": 89.18}}, st, cfg))
     n3 = len(watchers.global_moves({"BZ=F": {"pct": -6.0, "date": "2026-11-24", "last": 85.00}}, st, cfg))
     ok("one alert per oil move; again only when the fall grows by another threshold", (n1, n2, n3) == (1, 0, 1))
+    # Pipeline 2.0: 30 Nov - 1 Dec Brent went out three times for one fall ($90.84, $88.93, $89.21) because each
+    # new 18-hour window measured from an old close; now the price must move another threshold since the last alert
+    st.data["g_last"] = {"BZ=F": {"ts": int(_t.time()) - 19 * 3600, "pct": -4.8, "px": 90.84}}
+    cfg = {"global_markets": {"BZ=F": ("Brent oil", "$", 3.0), "^VIX": ("VIX", "", 20.0)}}
+    r1 = watchers.global_moves({"BZ=F": {"pct": -6.8, "date": "2026-12-01", "last": 88.93}}, st, cfg)
+    st.data["g_last"]["BZ=F"]["ts"] = int(_t.time()) - 19 * 3600
+    r2 = watchers.global_moves({"BZ=F": {"pct": -6.7, "date": "2026-12-02", "last": 85.00}}, st, cfg)
+    r3 = watchers.global_moves({"^VIX": {"pct": 25.0, "date": "2026-12-02", "last": 30.0}}, st, cfg)
+    ok("same oil fall not re-alerted from a rolled daily bar; a further 4.4% fall is",
+       len(r1) == 0 and len(r2) == 1 and not r2[0].admin)
+    ok("markets other than oil, gold and the dollar index go to the owner only", len(r3) == 1 and r3[0].admin)
+    from . import official
+    fst = {"data": {"effective": "2026-12-01", "prices": {"petrol": 310.0, "diesel": 341.0}}}
+    with mock.patch.object(official.src, "fuel_prices",
+                           return_value={"effective": "2026-12-02", "prices": {"petrol": 310.0, "diesel": 340.0}}):
+        small = official._fuel(now, fst)
+    with mock.patch.object(official.src, "fuel_prices",
+                           return_value={"effective": "2026-12-16", "prices": {"petrol": 318.5, "diesel": 340.0}}):
+        large = official._fuel(now, fst)
+    ok("fuel: a Rs 1 change goes to the owner, a Rs 8.50 change to the channel",
+       small and small[0].admin and large and not large[0].admin and fst["chg"]["petrol"] == 8.5)
+    from . import learn
+    lst = State.__new__(State)
+    lst.data = {"learn_i": len(learn.LESSONS) - 1}
+    with mock.patch("pipeline.cards.alert_card", return_value=b"png"):
+        txt, cards_, cap = learn.build({"brand": {"name": "PAKISTAN INVESTORS"}}, lst, {})
+    ok("learn card: rotates and wraps around", lst.data["learn_i"] == len(learn.LESSONS) and cards_ == [b"png"]
+       and "Learn:" in txt)
     units, nav, turn = modelpf.rebalance(1.0, ["A", "B"], {"A": 10.0, "B": 20.0}, None)
     ok("model portfolio: first purchase costs 0.4%", _close(nav, 0.996) and _close(units["A"], 0.0498))
     v = modelpf.value(units, {"A": 20.0, "B": 20.0})

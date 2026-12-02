@@ -22,6 +22,7 @@ on:
           - brief macro
           - brief brokers
           - brief week_ahead
+          - brief learn
 
 concurrency:
   group: psx-rehearse

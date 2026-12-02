@@ -858,6 +858,20 @@ def stock_moves(now, state: State, cfg: dict, view: list[dict]) -> list[Alert]:
     except Exception as e:  # noqa: BLE001
         log.warning("move reasons failed: %s", e)
         why = {}
+    # Pipeline 2.0 (30 Nov 2026 review: 8-10 "stocks moving sharply" cards a day, most with "no filing or news
+    # found"): the channel gets a move only when a public reason was found (or a watchlist stock); the rest go to
+    # the owner and show up in the opening, midday and closing cards' movers.
+    out = []
+    if cfg.get("big_moves_need_reason", True):
+        quiet = [h for h in hits if not why.get(h[0]) and not h[3]]
+        hits = [h for h in hits if why.get(h[0]) or h[3]]
+        if quiet:
+            out.append(Alert(header("⚡", "Big moves with no reason found (kept off the channel)", f"{now:%H:%M} PKT")
+                             + "\n" + "\n".join(f"<b>{esc(c)}</b> {p:+.2f}% to Rs {cur:,.2f}"
+                                                + (" (KSE-100)" if k else "") for c, p, cur, _, k in quiet),
+                             6, "stocks_quiet", admin=True))
+        if not hits:
+            return out
     lines = []
     for code, pct, cur, mine, in_kse in hits:
         tags = ", ".join(t for t in ("KSE-100" if in_kse else "", "watchlist" if mine else "",
@@ -874,7 +888,7 @@ def stock_moves(now, state: State, cfg: dict, view: list[dict]) -> list[Alert]:
                 for code, pct, cur, mine, in_kse in hits],
             "why": "Reasons come from PSX filings, today's results and news. When none is found, be careful with rumours.",
             "source": "PSX via SCS Trade, PSX filings, news"}
-    return [Alert(text, 8, "stocks", tags=["StockAlert"], extra={"card": card})]
+    return out + [Alert(text, 8, "stocks", tags=["StockAlert"], extra={"card": card})]
 
 
 # ---------------------------------------------------------------- PBS: CPI / SPI with numbers
@@ -1283,7 +1297,11 @@ def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = Fa
                        or len(routine) >= int(cfg.get("psx_filings_roundup_max", 40)))
     if due:
         state.set_flag(flag)
-        out.append(_filings_alert([(x["sym"], x["f"]) for x in routine], px, wl, kse_set, roundup=True))
+        ra = _filings_alert([(x["sym"], x["f"]) for x in routine], px, wl, kse_set, roundup=True)
+        # Pipeline 2.0: material information and results stay on the channel at once; the routine end-of-day
+        # roundup (insider dealings, notices) goes to the owner unless switched back on
+        ra.admin = not cfg.get("psx_filings_roundup_channel", False)
+        out.append(ra)
         routine = []
     state.data["filings_pending"] = routine + held
     return out
@@ -1426,7 +1444,9 @@ def unusual_volume(now, state: State, cfg: dict, kse100: set[str]) -> list[Alert
             "why": "Volume spikes often come with news: check filings and headlines. On PSX a volume burst on its own has "
                    "not predicted further gains (2010-2026 test), and after weak results it was followed by underperformance.",
             "source": "PSX via SCS Trade"}
-    return [Alert(text, 8, "volume", tags=["UnusualVolume", "KSE100"], extra={"card": card})]
+    # Pipeline 2.0: volume alone tested with no edge (2010-2026) -> private unless switched back on
+    return [Alert(text, 8, "volume", tags=["UnusualVolume", "KSE100"], extra={"card": card},
+                  admin=not cfg.get("unusual_volume_channel", False))]
 
 
 def next_mpc(state: State, now):
@@ -1453,6 +1473,9 @@ GLOBAL_WHY = {
 }
 
 
+GLOBAL_CHANNEL = ("BZ=F", "GC=F", "DX-Y.NYB")
+
+
 def global_moves(mk: dict, state: State, cfg: dict) -> list[Alert]:
     alerts = []
     for sym, (name, unit, th) in cfg["global_markets"].items():
@@ -1469,8 +1492,17 @@ def global_moves(mk: dict, state: State, cfg: dict) -> list[Alert]:
         if last and time.time() - last["ts"] < 18 * 3600 and not (
                 (d["pct"] > 0) == (last["pct"] > 0) and abs(d["pct"]) >= abs(last["pct"]) + th):
             continue
+        # Brent's one fall went out three times in 36 hours (30 Nov 04:17 -4.8% at $90.84, 22:26 -6.8% at $88.93,
+        # 1 Dec 16:26 -6.7% at $89.21): each new daily bar still measured the move from the old close. Within 3 days
+        # a market is alerted again only if the PRICE has moved another full threshold since the last alert.
+        if last and last.get("px") and time.time() - last["ts"] < 72 * 3600 \
+                and abs(d["last"] / last["px"] - 1) * 100 < th:
+            continue
         state.set_flag(k)
-        state.data["g_last"][sym] = {"ts": int(time.time()), "pct": float(d["pct"])}
+        state.data["g_last"][sym] = {"ts": int(time.time()), "pct": float(d["pct"]), "px": float(d["last"])}
+        # Pipeline 2.0: only oil, gold and the dollar index are separate channel posts; the rest go to the
+        # owner (they still appear in the morning card)
+        private = sym not in set(cfg.get("global_channel_markets") or GLOBAL_CHANNEL)
         val = f"{unit}{d['last']:,.2f}" if unit == "$" else f"{d['last']:,.2f}{unit if unit == '%' else ''}"
         alerts.append(Alert(
             header("🌐", f"{name} {fmt_pct(d['pct'], 1)}", "Global market move") + "\n"
@@ -1480,7 +1512,7 @@ def global_moves(mk: dict, state: State, cfg: dict) -> list[Alert]:
                             "kicker": "Global market move",
                             "title": f"{name} {'jumps' if d['pct'] > 0 else 'drops'} {abs(d['pct']):.1f}% to {val}",
                             "stats": [(name, val, None), ("Daily change", f"{d['pct']:+.1f}%", d["pct"])],
-                            "why": GLOBAL_WHY.get(sym, ""), "source": "Yahoo Finance"}}))
+                            "why": GLOBAL_WHY.get(sym, ""), "source": "Yahoo Finance"}}, admin=private))
     if alerts:
         log.info("global alerts: %d", len(alerts))
     return alerts

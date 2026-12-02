@@ -29,6 +29,7 @@ on:
           - brief macro
           - brief brokers
           - brief week_ahead
+          - brief learn
           - about
           - chats
 

@@ -41,7 +41,7 @@ def main() -> None:
     au.add_argument("--minutes", type=int, default=0, help="stop after this long (the watchdog passes what is left)")
     au.add_argument("--dry-run", action="store_true")
     b = sub.add_parser("brief")
-    b.add_argument("name", choices=["morning", "opening", "midday", "close", "results", "macro", "brokers", "week_ahead"])
+    b.add_argument("name", choices=["morning", "opening", "midday", "close", "results", "macro", "brokers", "week_ahead", "learn"])
     b.add_argument("--dry-run", action="store_true")
     tp = sub.add_parser("test")
     tp.add_argument("--admin-only", action="store_true", help="only message the private admin chat")

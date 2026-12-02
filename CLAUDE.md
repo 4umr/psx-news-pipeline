@@ -679,7 +679,12 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
   home region Abu Dhabi, cannot be charged; existing VM n8n-host = E2.1.Micro 1 GB, his n8n, do not touch). Planned
   server: psx-pipeline, VM.Standard.A1.Flex 1 OCPU / 6 GB (memory kept above 20% use so Oracle does not reclaim it as
   idle), Ubuntu 24.04 aarch64, public subnet of n8n-host, SSH key ~/.ssh/psx in his Cloud Shell (RSA; Cloud Shell is
-  FIPS: no ed25519). 30 Nov: launch failed "Out of host capacity" (Arm, Abu Dhabi); retry loop in Cloud Shell.
+  FIPS: no ed25519). 30 Nov: launch failed "Out of host capacity" (Arm, Abu Dhabi); Cloud Shell closes after 60 min
+  without typing, so since 1 Dec the retry runs ON UMER'S LAPTOP: `deploy/oracle_launch_retry.py` (pythonw, hidden,
+  every 60 s, 120 s on 429, 14 days; stops when an instance 'psx-pipeline' exists and writes its IP to
+  ~/.oci/psx_server.txt; log ~/.oci/psx_launch.log). Oracle API key made locally (~/.oci/oci_api_key.pem, never
+  leaves the laptop; public key uploaded with Umer's OK, fingerprint b7:49:...:95), config ~/.oci/config. SSH key for
+  the server from the laptop: ~/.ssh/psx_oracle (RSA 4096). Real python: AppData\Local\Python\pythoncore-3.14-64.
   Files: deploy/server_setup.sh (apt, 2 GB swap, PKT clock, clone to /opt/psx-pipeline, venv, service),
   deploy/server_loop.sh (systemd psx-pipeline.service: git reset to origin/main, decrypt lab-data levels,
   run_watchdog.sh auto with JOB_MINUTES 100 / BACKUP_SECONDS 300, backup, intraday release upload via gh),
@@ -694,6 +699,27 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
 - `record.py` / `lab --record` (lab.yml menu): every call's live record from stored scores (Lab AI views with SCS and
   momentum yardsticks, scan flags by section, scan AI views, underdog triggers, level alerts, swing signals open and
   closed, model portfolios) -> plain copy in the public run log (Umer chose public research) + bot chat.
+
+## Phase 2 (built 2 Dec 2026): a clean channel for copying to WhatsApp
+- Umer (2 Dec): the Telegram channel is ONLY his; he copies its posts into his main WhatsApp groups (the readers).
+  So no Telegram growth work (QR code drawn only if `brand.channel_link` is set: left empty on purpose).
+- Rhythm (config `briefs`): 08:30 morning, 10:15 opening, 13:00 midday, 13:05 broker views, 17:00 close,
+  20:00 results wrap, Saturday 12:00 `learn` (`learn.py`: one lesson a week from our tested research, LESSONS
+  list, numbers only from finished tests, state `learn_i`), Sunday 19:00 week ahead.
+- Close = "PSX Market in 60 Seconds" (`briefs.market60`): short WhatsApp-ready text (index, range, breadth,
+  why it moved (AI), index movers, best/worst sector, top KSE-100 gainers/losers, FIPI if out, next session);
+  it is the album caption when it fits and the WhatsApp copy. `brand.market60: false` = old long wrap.
+- Cut to the owner (admin chat) instead of the channel: big stock moves with NO reason found
+  (`big_moves_need_reason`; was 8-10 cards a day), unusual volume (`unusual_volume_channel`), the 17:30 routine
+  filings roundup (`psx_filings_roundup_channel`; material info + results still post at once), global moves other
+  than Brent/gold/DXY (`global_channel_markets`), fuel changes under Rs 5 (`official_data.fuel_post_min_rs`; shown
+  as a line on the morning card, `briefs.fuel_line`, state official.fuel.chg).
+- Global moves: within 3 days a market re-alerts only if the PRICE moved another threshold since the last alert
+  (`g_last.px`; Brent's one fall went out 3 times on 30 Nov - 1 Dec).
+- Broker Views: ksealert.com's Cloudflare answers GitHub with 403 since ~28 Nov (works from home). A 403 pauses
+  the source 6 h (BREAKER) instead of asking every minute; card returns only from a host it accepts.
+- Not built yet: monthly public scorecard of our calls (record.py -> channel), trusted-source review
+  (held 171 of 400: UrduPoint, Investify, Daily Pakistan... rightly; TradingView = Reuters copies, Bol News: ask).
 
 ## Main-channel editor (built 2026-11-11) — AI tuning from the first live day
 - Evidence (10 Nov 2026, from `state.json` headlines + raw run logs): 14 news posts on the channel, ~4 worth it.
