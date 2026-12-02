@@ -718,8 +718,11 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
   (`g_last.px`; Brent's one fall went out 3 times on 30 Nov - 1 Dec).
 - Broker Views: ksealert.com's Cloudflare answers GitHub with 403 since ~28 Nov (works from home). A 403 pauses
   the source 6 h (BREAKER) instead of asking every minute; card returns only from a host it accepts.
-- Not built yet: monthly public scorecard of our calls (record.py -> channel), trusted-source review
-  (held 171 of 400: UrduPoint, Investify, Daily Pakistan... rightly; TradingView = Reuters copies, Bol News: ask).
+- MONTHLY SCORECARD (built 2 Dec): `scorecard.py`, called by lab.run after scoring; first Lab run of a month posts
+  last month's card + caption to the MAIN channel (WhatsApp copy to admin), flag calls.json `scorecard`. Every
+  family scored 5 sessions after the call (20 shown too); level alerts, swing (closed, after costs), model
+  portfolios, SCS/momentum yardsticks. Manual: lab.yml `lab --scorecard --preview` / `lab --scorecard`.
+- TradingView added to editor.trusted_sources (Umer, 2 Dec). Bol News still untrusted.
 
 ## Company story page (built 2 Dec 2026) - Umer: "back story, where they earn, what they own and its value,
 plans, a proper background check (FFC is fertilizer but invested in a lot of businesses)"

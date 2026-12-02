@@ -599,6 +599,20 @@ def edge_tests() -> list[str]:
     jj = dd.jumps(jf)
     ok("merger jump: equity +113% in 2024 found, 2023 (+24%) not", len(jj) == 1 and jj[0][0] == "2024"
        and _close(jj[0][1], 1.129, 0.01) and "merger" in dd.jump_note(jf))
+    from . import scorecard as sc_
+    labx = {"calls": [{"date": "2026-11-12", "view": "Outperform", "r5": 2.0, "r20": -1.0},
+                      {"date": "2026-11-13", "view": "Underperform", "r5": -3.0},
+                      {"date": "2026-11-16", "view": "Neutral", "r5": 1.0},
+                      {"date": "2026-10-30", "view": "Outperform", "r5": -1.0}],
+            "calls_scan": [{"date": "2026-11-17", "kind": "warning", "view": "Underperform", "r5": 4.0}]}
+    cx = sc_.collect("2026-11", labx, {}, {}, (0, {}))
+    mt_, at_ = sc_._totals(cx)
+    ok("scorecard: 4 of 5 calls in November, 3 of 4 right; per call +2.5% in the call's direction (since start)",
+       mt_["n"] == 4 and _close(mt_["right"], 75.0) and at_["n"] == 5 and _close(at_["avg"], (2 + 3 - 1 - 4) / 4)
+       and cx["fam"]["calls"]["all20"]["n"] == 1 and sc_.prev_month("2026-12-03") == "2026-11")
+    stx = {"calls": [{"date": "2026-12-01"}]}
+    sc_.monthly({}, stx, None, "2026-12-03")
+    ok("scorecard: nothing made last month -> no post, month marked done", stx.get("scorecard") == "2026-12")
     from . import reader as rd
     ok("governance: titles and pointers dropped, names kept",
        rd.is_filler("Director / CFO") and rd.is_filler("Board composition details provided in report governance section")

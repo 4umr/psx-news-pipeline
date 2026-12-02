@@ -564,7 +564,7 @@ topics:
 # The editor in front of the main channel (pipeline/editor.py). Important news reaches the channel only
 # from these outlets (or official releases); everything else still goes to your admin chat.
 editor:
-  trusted_sources: '(business ?recorder|brecorder|\bdawn\b|tribune|\bthe news\b|thenews|propakistani|\bgeo (news|tv)\b|^geo$|\bary\b|arab news|reuters|bloomberg|profit by pakistan|pakistan today|mettis|samaa|\bthe nation\b|dunya|\baaj\b|associated press of pakistan|^app$|\bap news\b|\bafp\b|financial times|wall street journal|\bwsj\b|cnbc|nikkei|al jazeera|\bbbc\b|trade chronicle|friday times|state bank|\bsbp\b|\bpbs\b|\bpsx\b|secp|ministry of|finance division|\bpid\b)'
+  trusted_sources: '(business ?recorder|brecorder|\bdawn\b|tribune|\bthe news\b|thenews|propakistani|\bgeo (news|tv)\b|^geo$|\bary\b|arab news|reuters|bloomberg|profit by pakistan|pakistan today|mettis|samaa|\bthe nation\b|dunya|\baaj\b|associated press of pakistan|^app$|\bap news\b|\bafp\b|financial times|tradingview|wall street journal|\bwsj\b|cnbc|nikkei|al jazeera|\bbbc\b|trade chronicle|friday times|state bank|\bsbp\b|\bpbs\b|\bpsx\b|secp|ministry of|finance division|\bpid\b)'
   min_materiality: 4        # AI score 1-5: 4 = moves a sector or a big company, 5 = the whole market
   max_per_topic_day: 3      # main-channel news posts per topic per day (score-10 news is exempt)
   topic_gap_hours: 3        # without AI: no second post on a topic within this many hours

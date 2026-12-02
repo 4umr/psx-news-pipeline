@@ -18,6 +18,8 @@ on:
           - lab
           - lab --morning
           - lab --record
+          - lab --scorecard --preview
+          - lab --scorecard
           - lab --morning --force
           - lab --force
           - lab --dry-run --force

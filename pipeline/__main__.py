@@ -61,6 +61,9 @@ def main() -> None:
     lb.add_argument("--analyse", default="", help="any stock(s), comma-separated: full analysis now, always sent")
     lb.add_argument("--morning", action="store_true", help="pre-open message: last night's levels + what is new")
     lb.add_argument("--record", action="store_true", help="our calls' live track record (run log + bot chat)")
+    lb.add_argument("--scorecard", action="store_true", help="monthly public scorecard of our calls (channel)")
+    lb.add_argument("--preview", action="store_true", help="with --scorecard: bot chat only")
+    lb.add_argument("--month", default="", help="with --scorecard: YYYY-MM (default last month)")
     sub.add_parser("selftest", help="check every Research Lab formula and the data sources")
     pf = sub.add_parser("portfolio", help="portfolio review (holdings from --file, or the PORTFOLIO value the bot sends)")
     pf.add_argument("--file", default="", help="holdings: text, CSV or Excel file")
@@ -77,6 +80,10 @@ def main() -> None:
     bt.add_argument("--notify-changes", action="store_true", help="send the report only if a live rule's verdict changed")
     args = p.parse_args()
 
+    if args.cmd == "lab" and args.scorecard:
+        from .scorecard import run as scorecard
+        scorecard(load_config(), args.dry_run, args.preview, args.month)
+        return
     if args.cmd == "lab" and args.record:
         from .record import run as record
         record(args.dry_run)
