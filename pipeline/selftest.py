@@ -558,6 +558,38 @@ def edge_tests() -> list[str]:
                            {"AKBL": "Askari Bank Ltd.", "FFC": "Fauji Fertilizer Company Ltd. Consolidated"}, "FFC", 800e9)
     ok("listed stake valued at today's price; unlisted and one-word names never guessed",
        sv and len(sv["rows"]) == 1 and abs(sv["total"] - 51.78e9) < 1 and abs(sv["share_of_mcap"] - 0.0647) < 0.001)
+    from . import deepdive as dd
+    ok("deep research: units and figures read ('(1,234)' negative, Rs '000 = thousand)",
+       dd.unit_mult("Rupees in million") == 1e6 and dd.unit_mult("(Rupees '000)") == 1e3 and dd.unit_mult("x") is None
+       and dd.num("(1,234.5)") == -1234.5 and dd.num("-") is None and dd.canon("Profit after taxation") == "Profit after tax")
+    prof_ = {"annual": {"2024": {"Sales": 100_000_000.0, "Profit after Taxation": 10_000_000.0},
+                        "2025": {"Sales": 120_000_000.0, "Profit after Taxation": 13_000_000.0}}}
+    fin_rp = {"financials": {"unit": "Rs in million", "basis": "standalone", "years": ["2025", "2024"], "rows": [
+        {"item": "Revenue", "values": ["120,000", "100,000"]}, {"item": "Profit after tax", "values": ["13,000", "10,000"]},
+        {"item": "Total equity", "values": ["52,000", "48,000"]}, {"item": "Total assets", "values": ["90,000", "80,000"]},
+        {"item": "Operating profit", "values": ["20,000", "16,000"]}, {"item": "Finance cost", "values": ["(2,000)", "(2,000)"]},
+        {"item": "Cash from operations", "values": ["11,700", "9,000"]}]}}
+    ft = dd.fin_table(fin_rp, prof_)
+    rt = dd.ratios(ft) if ft else {}
+    ok("multi-year statements: years put in order, profit checked against PSX (4 figures), ratios by hand "
+       "(ROE 25%, interest cover 10x, cash cover 90%)",
+       ft and ft["years"] == ["2024", "2025"] and ft["checked"] == 4 and _close(rt["Return on equity"][-1], 0.25)
+       and _close(rt["Interest cover"][-1], 10.0) and _close(rt["Cash from operations / profit"][-1], 0.9))
+    import copy
+    bad_rp = copy.deepcopy(fin_rp)
+    bad_rp["financials"]["rows"][1]["values"][0] = "15,500"
+    ok("a statement table that disagrees with PSX is not shown", dd.fin_table(bad_rp, prof_) is None)
+    ok("growth per year: 100 -> 121 over 2 years = 10%", _close(dd.cagr([100, 110, 121], ["2023", "2024", "2025"]), 0.10))
+    ck = dict((t, m) for t, f, m in dd.checklist({"profile": {"annual": {"2024": {"Profit after Taxation": -5.0},
+                                                                         "2025": {"Profit after Taxation": -2.0}},
+                                                              "free_float_pct": 8.0},
+                                                  "adtv": 5e6, "defaulter": True, "sector": "CEMENT"}))
+    ok("checklist: two loss years, 8% free float, Rs 5m a day, defaulter -> Flag / Flag / Watch / Flag",
+       ck.get("Profit record") == "Flag" and ck.get("Free float") == "Flag" and ck.get("Trading liquidity") == "Watch"
+       and ck.get("PSX defaulter list") == "Flag")
+    ok("shareholding: sponsor categories summed", _close(dd.sponsor_share({"rows": [
+        {"category": "Associated companies, undertakings and related parties", "percent": "50.5"},
+        {"category": "General public", "percent": "30"}, {"category": "Parent company", "percent": "10"}]}), 60.5))
     ok("learn card: rotates and wraps around", lst.data["learn_i"] == len(learn.LESSONS) and cards_ == [b"png"]
        and "Learn:" in txt)
     units, nav, turn = modelpf.rebalance(1.0, ["A", "B"], {"A": 10.0, "B": 20.0}, None)

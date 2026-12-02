@@ -737,6 +737,27 @@ plans, a proper background check (FFC is fertilizer but invested in a lot of bus
   value, sum line), background check (owner, auditor + opinion, rating, claims, PSX defaulter list, free float).
   Notes now have up to 5 pages. Same page for /note requests from the bot chat (stock.yml preview).
 
+## Industry-grade note (built 2 Dec 2026) - Umer: "fine if the report gets large, proper industry grade research,
+everything we need to know about a company before investing"
+- `deepdive.py` + reader VERSION 4 (extra pages: six-year summary, cash flow statement, segment note, pattern of
+  shareholding, board composition, CEO pay, related parties; JSON adds financials {unit, basis, years, rows},
+  segment_results, shareholding, governance, industry; every figure must be in the pages sent).
+- `deepdive.fin_table`: units read ('Rs in million', "'000"), brackets = negative, years oldest first; checks equity
+  <= assets, gross <= revenue, current <= total assets; profit and sales CROSS-CHECKED with PSX's filed figures
+  (3%): a standalone table that disagrees is NOT shown (logged); consolidated tables shown labelled as group.
+  `ratios` (margins, ROE, ROA, debt/equity on borrowings, current ratio, interest cover, cash from operations /
+  profit, free cash flow, payout), `cagr`, `dividends` (% x face value, payout, latest year 'so far'), `peers`
+  (largest same-sector stocks, scstrade snapshots), `checklist` (OK / Watch / Flag by stated rules of thumb; only
+  the price-trend rule is tested; never a rating), `sponsor_share`.
+- Note pages now (up to 9): summary, Before you invest: checklist, financials (PSX), financial analysis (multi-year
+  statements, ratios, profit vs cash chart, dividend record, segments), valuation and peers (peer table + median,
+  P/E vs own 5-year usual and sector, scstrade ratios; scstrade's debt/equity NOT used: it counts all liabilities),
+  technical, story, ownership/governance/announcements (shareholding + bars, board, CEO pay, related parties,
+  latest PSX filings via psx.company), business/outlook/industry/risks + disclosures (height from the text).
+- sotd.collect adds fin, val_hist (trailing P/E now from research.valuation, state/stock_pe.csv usual, sector
+  median now/usual), peers, filings. PSX profile retried 45/60/90 s (2 Dec: PSX dropped GitHub's connections for
+  minutes; preview #145 built nothing).
+
 ## Main-channel editor (built 2026-11-11) — AI tuning from the first live day
 - Evidence (10 Nov 2026, from `state.json` headlines + raw run logs): 14 news posts on the channel, ~4 worth it.
   Failures: same event from 2-3 outlets (petrol cut BR+ARY, Saudi fund BR+Minute Mirror), weak sites (Investify,

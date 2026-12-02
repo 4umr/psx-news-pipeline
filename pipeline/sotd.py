@@ -132,9 +132,11 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
     """Everything the cards and the web page need, from official data. Raises if the basics are missing."""
     from .site import quick_facts
     prof = psx.profile(sym)
-    if not prof or not prof.get("name"):  # PSX may refuse for a minute after a burst: wait once and retry
-        import time
-        time.sleep(45)
+    import time
+    for wait in (45, 60, 90):  # PSX sometimes drops GitHub's connections for a few minutes (2 Dec 2026): retry
+        if prof and prof.get("name"):
+            break
+        time.sleep(wait)
         prof = psx.profile(sym)
     if not prof or not prof.get("name"):
         raise RuntimeError(f"PSX profile for {sym} not available")
@@ -208,8 +210,44 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
             stakes = stake_values(report, df, names, sym, float(last["mcap"]) if pd.notna(last.get("mcap")) else None)
         except Exception as e:  # noqa: BLE001 - the note works without it
             log.warning("listed stake values for %s failed: %s", sym, e)
+    # deeper research (Dec 2026): checked multi-year statements, peers, P/E history, recent PSX announcements
+    from . import deepdive
+    fin = deepdive.fin_table(report, prof) if report else None
+    val_hist = {}
+    try:
+        lv = v[v["date"] == v["date"].max()]
+        row = lv[lv["sym"] == sym]
+        if len(row) and pd.notna(row["pe"].iloc[0]):
+            val_hist["now"] = float(row["pe"].iloc[0])
+        val_hist["usual"] = research.load_stock_history().get(sym)
+        sec_map = {s: (x or "").strip().title() for s, x in sectors.items()}
+        now_pe = research.sector_pe(lv, sec_map, min_adtv, weekly=False)
+        hit = now_pe[now_pe["sector"] == sector_name]
+        if len(hit):
+            val_hist["sector"] = float(hit["median"].iloc[0])
+            val_hist["sector_n"] = int(hit["count"].iloc[0])
+            sh_ = research.load_sector_history()
+            if sh_ is not None:
+                hh = sh_[sh_["sector"] == sector_name]["median"]
+                if len(hh) >= 52:
+                    val_hist["sector_usual"] = float(hh.median())
+    except Exception as e:  # noqa: BLE001
+        log.warning("valuation history for %s failed: %s", sym, e)
+    peer_rows = []
+    try:
+        mc = df.dropna(subset=["mcap"]).groupby("sym")["mcap"].last().to_dict()
+        peer_rows = deepdive.peers(sym, sector_name, sectors, mc)
+    except Exception as e:  # noqa: BLE001
+        log.warning("peers for %s failed: %s", sym, e)
+    filings = []
+    try:
+        pc = psx.company(sym) or {}
+        filings = [f for f in pc.get("filings") or [] if f.get("title")][:12]
+    except Exception as e:  # noqa: BLE001
+        log.warning("PSX announcements for %s failed: %s", sym, e)
     logo = LOGOS / f"{sym}.png"
     return {
+        "fin": fin, "val_hist": val_hist, "peers": peer_rows, "filings": filings,
         "stakes": stakes, "defaulter": "defaulter" in (prof.get("name") or "").lower(),
         "sym": sym, "name": prof["name"], "sector": sector_name, "profile": prof, "date": f"{end:%Y-%m-%d}",
         "price": float(last["c"]), "chg": float(last["chg"]) if pd.notna(last["chg"]) else 0.0,

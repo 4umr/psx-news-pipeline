@@ -75,16 +75,32 @@ def select(pages: list[str]) -> list[tuple[int, str]]:
                      and "statement of profit or loss" not in t, 1),
                     (lambda t: "independent auditor" in t and "opinion" in t, 1),
                     (lambda t: "contingenc" in t and "commitment" in t, 1),
-                    (lambda t: "credit rating" in t or "entity rating" in t or "pacra" in t or "vis credit" in t, 1)):
+                    (lambda t: "credit rating" in t or "entity rating" in t or "pacra" in t or "vis credit" in t, 1),
+                    # v4 (Umer: "industry grade research, everything before investing"): multi-year summary,
+                    # cash flow statement, segment note, pattern of shareholding, board, CEO pay, related parties
+                    (lambda t: ("six years" in t or "six year" in t or "6 years" in t or "key financial data" in t
+                                or "financial highlights" in t or "horizontal analysis" in t or "key figures" in t)
+                     and sum(c.isdigit() for c in t) > 200, 2),
+                    (lambda t: ("statement of cash flows" in t or "cash flow statement" in t)
+                     and "operating activities" in t, 1),
+                    (lambda t: ("operating segment" in t or "segment information" in t or "segment analysis" in t
+                                or "segment results" in t) and sum(c.isdigit() for c in t) > 150, 1),
+                    (lambda t: "pattern of shareholding" in t or "categories of shareholders" in t
+                     or "categories of share holders" in t, 2),
+                    (lambda t: "independent director" in t and ("female" in t or "total number of directors" in t
+                                                                or "composition" in t), 1),
+                    (lambda t: "remuneration" in t and "chief executive" in t and "director" in t, 1),
+                    (lambda t: "related part" in t and "transactions" in t and sum(c.isdigit() for c in t) > 120, 1)):
         extra += [i for i, t in enumerate(low) if test(t)][:n]
     for i in bs + extra:
-        if i not in keep and size + len(pages[i]) <= BUDGET + 40_000:
+        if i not in keep and size + len(pages[i]) <= BUDGET + 90_000:
             keep.append(i)
             size += len(pages[i])
     return [(i, pages[i]) for i in sorted(keep)]
 
 
-VERSION = 3  # bump when the prompt changes: cached summaries are then read again (3: story, earnings, holdings)
+VERSION = 4  # bump when the prompt changes: cached summaries are then read again (3: story, earnings, holdings;
+#              4: multi-year statements, segment results, shareholding, governance, industry)
 
 PROMPT = """You are preparing the facts for a plain, neutral company profile for Pakistani retail investors.
 Use ONLY the annual report pages below. Do not use outside knowledge. Do not give opinions or advice.
@@ -130,10 +146,34 @@ Return JSON:
                 "audit": {{"text": "the auditor's opinion on the standalone statements: unmodified, qualified, adverse
                           or disclaimer, plus any emphasis of matter and its subject", "p": 0}},
                 "rating": {{"text": "credit rating, agency and date if stated", "p": 0}},
-                "contingencies": [{{"text": "material tax cases, lawsuits, guarantees or claims, with amounts", "p": 0}}]}}
+                "contingencies": [{{"text": "material tax cases, lawsuits, guarantees or claims, with amounts", "p": 0}}]}},
+ "financials": {{"unit": "the unit printed with the figures, e.g. Rs in million or Rupees in thousand",
+                "basis": "standalone or consolidated", "years": ["oldest year", "...", "latest year"],
+                "rows": [{{"item": "one of: Revenue, Gross profit, Operating profit, Finance cost, Profit before tax,
+                         Profit after tax, Total assets, Total equity, Total borrowings, Current assets, Current
+                         liabilities, Cash from operations, Capital expenditure, Dividends paid",
+                         "values": ["the figure for each year in the same order as years, copied exactly, brackets
+                                   kept for negatives, empty string if not given"]}}], "p": 0}},
+ "segment_results": [{{"segment": "business segment", "revenue": "segment revenue as written with unit",
+                      "profit": "segment profit or result as written with unit", "p": 0}}],
+ "shareholding": {{"date": "date of the pattern of shareholding",
+                  "rows": [{{"category": "shareholder category as written", "percent": "percentage held", "p": 0}}]}},
+ "governance": {{"chairman": {{"text": "name", "p": 0}}, "ceo": {{"text": "name and title", "p": 0}},
+                "cfo": {{"text": "name", "p": 0}},
+                "board": {{"text": "number of directors and how many are independent, non-executive, executive and
+                          female", "p": 0}},
+                "ceo_pay": {{"text": "total remuneration of the chief executive for the year, with unit", "p": 0}},
+                "related": [{{"text": "main related-party transactions of the year with amounts", "p": 0}}]}},
+ "industry": [{{"text": "the industry as the company describes it: size, demand, market share, competitors,
+               regulation and pricing", "p": 0}}]
 }}
 At most: 6 segments, 8 locations, 4 capacity, 8 subsidiaries, 6 milestones, 5 this_year, 6 future, 5 risks,
-8 profit_sources, 10 holdings, 6 assets, 4 contingencies.
+8 profit_sources, 10 holdings, 6 assets, 4 contingencies, 6 segment_results, 10 shareholding rows, 4 related,
+5 industry.
+Financials: use the multi-year summary page (six years at a glance, key financial data, horizontal analysis) if it
+is in the pages, for every year it shows; otherwise the two years shown in the standalone statements (including
+the statement of cash flows). Use the standalone figures; set basis to consolidated only if only consolidated
+figures are given. Leave out any item that is not in the pages.
 Profit sources, holdings and assets: use the UNCONSOLIDATED (standalone) statements and their notes; copy amounts
 exactly with their unit (for example "Rs 12,345,678 thousand" or "Rs 1,234 million").
 
@@ -214,7 +254,65 @@ def validate(raw: dict, source: str) -> dict:
         out["background"]["contingencies"] = _clean_list(bg.get("contingencies"), ["text"], source, 4)
     else:
         out["background"] = {}
+    out["financials"] = _financials(raw.get("financials"), source)
+    out["segment_results"] = _figures(_figures(_clean_list(raw.get("segment_results"), ["segment", "revenue", "profit"],
+                                                           source, 6), "revenue"), "profit")
+    sh = raw.get("shareholding") or {}
+    if isinstance(sh, dict):
+        rows = [r for r in _clean_list(sh.get("rows"), ["category", "percent"], source, 10)
+                if re.fullmatch(r"\(?\d+(\.\d+)?\s*%?\)?", r.get("percent", "").strip())]
+        tot = sum(float(re.sub(r"[^\d.]", "", r["percent"]) or 0) for r in rows)
+        date = analysis._clean(sh.get("date", "")) if isinstance(sh.get("date"), str) else ""
+        out["shareholding"] = {"date": date if date and _ok(date, source) else "", "rows": rows} \
+            if rows and tot <= 100.5 else {}
+    else:
+        out["shareholding"] = {}
+    gv = raw.get("governance") or {}
+    if isinstance(gv, dict):
+        out["governance"] = {k: _clean_item(gv.get(k) or {}, ["text"], source) if isinstance(gv.get(k), dict) else None
+                             for k in ("chairman", "ceo", "cfo", "board", "ceo_pay")}
+        out["governance"]["related"] = _clean_list(gv.get("related"), ["text"], source, 4)
+    else:
+        out["governance"] = {}
+    out["industry"] = _clean_list(raw.get("industry"), ["text"], source, 5)
     return out
+
+
+_FIG = re.compile(r"\(?-?[\d,]+(\.\d+)?\)?")
+
+
+def _financials(f, source: str) -> dict | None:
+    """Multi-year statement rows: every value must be a bare figure found in the pages, one per year."""
+    if not isinstance(f, dict):
+        return None
+    years = [str(y).strip() for y in f.get("years") or []]
+    if len(years) < 2 or not all(re.search(r"(?:19|20)\d{2}", y) and _years_ok(y, source) for y in years):
+        return None
+    rows = []
+    for r in f.get("rows") or []:
+        if not isinstance(r, dict) or not isinstance(r.get("values"), list) or len(r["values"]) != len(years):
+            continue
+        vals = []
+        for v in r["values"]:
+            v = str(v or "").strip().replace("Rs.", "").replace("Rs", "").strip()
+            if v in ("", "-", "n/a", "N/A", "--"):
+                vals.append("")
+            elif _FIG.fullmatch(v) and analysis.numbers_ok(v.strip("()"), source):
+                vals.append(v)
+            else:
+                vals = None  # one unchecked figure: the whole row goes
+                break
+        if vals and sum(1 for v in vals if v) >= 2:
+            rows.append({"item": analysis._clean(r.get("item", ""))[:40], "values": vals})
+    unit = analysis._clean(f.get("unit", ""))[:40] if isinstance(f.get("unit"), str) else ""
+    if not rows or not unit:
+        return None
+    try:
+        p = int(f.get("p") or 0)
+    except (TypeError, ValueError):
+        p = 0
+    return {"unit": unit, "basis": analysis._clean(f.get("basis", ""))[:20] if isinstance(f.get("basis"), str) else "",
+            "years": years, "rows": rows, "p": p}
 
 
 def _figures(items: list[dict], key: str) -> list[dict]:
@@ -284,7 +382,7 @@ def read(sym: str, name: str, cfg: dict, force: bool = False) -> dict | None:
         for k, v in d.items():
             if isinstance(v, list):
                 n += len(v)
-            elif isinstance(v, dict) and k in ("group", "background"):
+            elif isinstance(v, dict) and k in ("group", "background", "governance"):
                 n += count(v)
             elif v:
                 n += 1
