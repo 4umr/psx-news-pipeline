@@ -19,6 +19,15 @@ def problems(state, cfg: dict, now: datetime) -> list[str]:
     if runs < expect:
         out.append(f"The loop ran {runs} passes today (normal: {'about 690' if weekday else 'about 143'}): the job "
                    "chain had gaps, so some news or alerts came late.")
+    from .common import BREAKER
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    wd = [e for e in state.data.get("watchdog") or [] if e.get("t", 0) >= start]
+    if wd:
+        out.append(f"The watchdog restarted a frozen loop {len(wd)} time(s) today (longest silence "
+                   f"{max(e.get('m', 0) for e in wd)} min).")
+    if paused := BREAKER.status():
+        out.append("Sources paused right now after repeated failures: "
+                   + ", ".join(f"{k.split('//')[-1][:40]} ({m} min left)" for k, m in paused.items()) + ".")
     for k in sorted(state.data.get("flags") or {}):
         if k.startswith("wfgaveup:") and k.endswith(day):
             wf = k.split(":")[1:-1]
@@ -59,6 +68,11 @@ def problems(state, cfg: dict, now: datetime) -> list[str]:
                 and str(r.get("why", "")).startswith("AI unavailable"))
     if no_ai >= 3:
         out.append(f"{no_ai} important news items could not be read by the AI today (Gemini busy or failing).")
+    missed = [m for m in state.data.get("corro_missed", []) if m.get("ts", 0) >= start - 6 * 3600]
+    if missed:
+        out.append(f"{len(missed)} important stor{'y' if len(missed) == 1 else 'ies'} seen only on untrusted sites "
+                   "found no trusted report within 6 hours (kept off the channel; check them in the bot chat): "
+                   + "; ".join(f"'{m['t'][:70]}' ({m['s']})" for m in missed[:3]))
     return out
 
 

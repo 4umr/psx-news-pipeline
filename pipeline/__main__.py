@@ -38,9 +38,10 @@ def main() -> None:
     lp.add_argument("--minutes", type=int, default=0, help="stop after this long (default: config chunk_minutes)")
     lp.add_argument("--dry-run", action="store_true")
     au = sub.add_parser("auto", help="the scheduler's command: fast loop inside market hours, one pass outside")
+    au.add_argument("--minutes", type=int, default=0, help="stop after this long (the watchdog passes what is left)")
     au.add_argument("--dry-run", action="store_true")
     b = sub.add_parser("brief")
-    b.add_argument("name", choices=["morning", "opening", "midday", "close", "results", "macro", "brokers", "week_ahead"])
+    b.add_argument("name", choices=["morning", "opening", "midday", "close", "results", "macro", "brokers", "week_ahead", "learn"])
     b.add_argument("--dry-run", action="store_true")
     tp = sub.add_parser("test")
     tp.add_argument("--admin-only", action="store_true", help="only message the private admin chat")
@@ -59,6 +60,10 @@ def main() -> None:
     lb.add_argument("--symbols", default="", help="comma-separated; default config lab.symbols")
     lb.add_argument("--analyse", default="", help="any stock(s), comma-separated: full analysis now, always sent")
     lb.add_argument("--morning", action="store_true", help="pre-open message: last night's levels + what is new")
+    lb.add_argument("--record", action="store_true", help="our calls' live track record (run log + bot chat)")
+    lb.add_argument("--scorecard", action="store_true", help="monthly public scorecard of our calls (channel)")
+    lb.add_argument("--preview", action="store_true", help="with --scorecard: bot chat only")
+    lb.add_argument("--month", default="", help="with --scorecard: YYYY-MM (default last month)")
     sub.add_parser("selftest", help="check every Research Lab formula and the data sources")
     pf = sub.add_parser("portfolio", help="portfolio review (holdings from --file, or the PORTFOLIO value the bot sends)")
     pf.add_argument("--file", default="", help="holdings: text, CSV or Excel file")
@@ -75,6 +80,14 @@ def main() -> None:
     bt.add_argument("--notify-changes", action="store_true", help="send the report only if a live rule's verdict changed")
     args = p.parse_args()
 
+    if args.cmd == "lab" and args.scorecard:
+        from .scorecard import run as scorecard
+        scorecard(load_config(), args.dry_run, args.preview, args.month)
+        return
+    if args.cmd == "lab" and args.record:
+        from .record import run as record
+        record(args.dry_run)
+        return
     if args.cmd == "lab" and args.morning:
         from .lab import morning
         morning(load_config(), args.dry_run, args.force)
@@ -156,16 +169,24 @@ def main() -> None:
         run_once(cfg, args.dry_run)  # never raises: errors are contained and reported privately
     elif args.cmd == "brief":
         run_once(cfg, args.dry_run, force_brief=args.name)
-    elif args.cmd == "loop":
-        from .runner import run_loop
-        run_loop(cfg, args.dry_run, args.minutes or None)
-    elif args.cmd == "auto":
+    elif args.cmd in ("loop", "auto"):
+        import logging as _logging
+        import os as _os
+        import signal as _signal
+
         from .runner import loop_wanted, run_loop, set_continue
-        if loop_wanted(cfg):
-            run_loop(cfg, args.dry_run)
+
+        def _stop(*_a):  # the watchdog (or GitHub) asks us to stop: finish through the normal save path
+            raise KeyboardInterrupt
+        _signal.signal(_signal.SIGTERM, _stop)
+        if args.cmd == "loop" or loop_wanted(cfg):
+            run_loop(cfg, args.dry_run, args.minutes or None)
         else:  # loop switched off (or outside market hours with always_on: false): one pass, no next job
             run_once(cfg, args.dry_run)
             set_continue(False)
+        # a source thread that hung was abandoned, not joined: exit now instead of waiting for it at shutdown
+        _logging.shutdown()
+        _os._exit(0)
     elif args.cmd == "test":
         s = Sender()
         if s.dry:

@@ -1,4 +1,6 @@
-"""Stock of the Day as a brokerage-style research note (3 A4 pages: PNG for Telegram + one PDF).
+"""Stock of the Day as a brokerage-style research note (up to 9 A4 pages: PNG for Telegram + one PDF; since
+2 Dec 2026 also a checklist before investing, multi-year financial analysis, valuation and peers, ownership and
+governance pages: see deepdive.py).
 
 Layout follows the usual sell-side company note: a firm header band, title block with a factual headline,
 a left sidebar of key data and price performance, a main column of short written sections and the financial
@@ -256,7 +258,10 @@ def _bn(x) -> str:
 
 
 def _pct(x, dec: int = 1) -> str:
-    return "-" if x is None or x != x else f"{x * 100:+.{dec}f}%"
+    if x is None or x != x:
+        return "-"
+    v = round(x * 100, dec)
+    return f"{0:.{dec}f}%" if v == 0 else f"{v:+.{dec}f}%"
 
 
 def _fy(y) -> str:
@@ -355,6 +360,7 @@ DISCLOSURE = ("This note is prepared by PAKISTAN INVESTORS from the company's fi
               "a recommendation or an offer to buy or sell any security. The setup label, zones, targets and fair "
               "value on the technical page come from fixed, rule-based formulas on public data (explained on that page); "
               "zones and targets are chart levels that have not been tested, and the fair value is a model estimate. "
+              "Checklist marks are common analyst rules of thumb, not a rating. "
               "Financial figures are as filed by the company with PSX (standalone); statements about the business, "
               "plans and risks are the company's own, taken from its annual report. Past performance does not "
               "indicate future results. Readers should check the official filings and seek independent advice "
@@ -394,8 +400,10 @@ def _title(p: Page, d: dict, price_day: datetime) -> float:
 
 
 def _page_title(p: Page, d: dict, title: str) -> float:
-    p.text(M, 152, f"{d['name']} ({d['sym']})", 15, GREEN, bold=True)
-    p.text(W - M, 152, title, 10, MUTED, ha="right")
+    name = f"{d['name']} ({d['sym']})"
+    p.text(M, 152, name, 15, GREEN, bold=True)
+    if text_w(name, 15, True) + text_w(title, 10) + 40 <= W - 2 * M:  # long names: the sections carry the topic
+        p.text(W - M, 152, title, 10, MUTED, ha="right")
     p.rule(M, 166, W - M, color=GREEN, lw=1.2)
     return 190
 
@@ -410,11 +418,28 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
     meta = {"date_long": f"{pub.day} {pub:%B %Y}",
             "tag": f"{d['sector']}  |  {'KMI-30  |  ' if d.get('kmi') else ''}PSX: {d['sym']}"}
     tech = d.get("ta") or {}
-    total = 2 + (1 if tech else 0) + (1 if rp else 0)
-    pages = [Page(i, total, meta) for i in range(1, total + 1)]   # summary, financials, technical, business
-    tech_page = pages[2] if tech else None
-    biz_page = pages[-1] if rp else None
+    story = bool(rp) and has_story(rp)
+    from . import deepdive
+    divs_rec = deepdive.dividends(d)
+    has_analysis = bool(d.get("fin")) or len(divs_rec) >= 2 or bool(rp.get("segment_results"))
+    has_value = len(d.get("peers") or []) >= 2 or bool((d.get("val_hist") or {}).get("now"))
+    has_owner = bool((rp.get("shareholding") or {}).get("rows") or any((rp.get("governance") or {}).values())
+                     or d.get("filings"))
+    order = (["summary", "check", "fin"] + (["analysis"] if has_analysis else []) + (["value"] if has_value else [])
+             + (["tech"] if tech else []) + (["story"] if story else []) + (["owner"] if has_owner else [])
+             + (["biz"] if rp else []))
+    pages = [Page(i, len(order), meta) for i in range(1, len(order) + 1)]
+    P = dict(zip(order, pages))
+    last = order[-1]
+    tech_page, story_page, biz_page = P.get("tech"), P.get("story"), P.get("biz")
     SP = 18  # space between blocks
+    _check_page(P["check"], d)
+    if has_analysis:
+        _analysis_page(P["analysis"], d, rp, divs_rec, BOTTOM - 190 if last == "analysis" else BOTTOM)
+    if has_value:
+        _value_page(P["value"], d, BOTTOM - 190 if last == "value" else BOTTOM)
+    if has_owner:
+        _owner_page(P["owner"], d, rp, BOTTOM - 190 if last == "owner" and not rp else BOTTOM)
 
     # ================= page 1: summary (sidebar of key data, main column of the story)
     p = pages[0]
@@ -477,8 +502,8 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
         my, shown = p.bullets(x, my, fut, mw, size=9, max_y=BOTTOM)
         fut_left = fut[shown:]
 
-    # ================= page 2: financials
-    p = pages[1]
+    # ================= financials (PSX filings)
+    p = P["fin"]
     full = W - 2 * M
     half = (full - GAP) / 2
     lx, rx = M, M + half + GAP
@@ -533,18 +558,18 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
         ry, _ = p.bullets(rx, ry, ev[:4], half, size=8.6, gap=6, max_y=BOTTOM)
 
     if tech:
-        _tech_page(tech_page, d, tech, reserve=not rp)
+        _tech_page(tech_page, d, tech, reserve=last == "tech")
     if not rp:
-        if tech:
-            _disclosures(tech_page, rp, BOTTOM - 150)
-        else:
-            _disclosures(p, rp, max(ly, ry) + SP)
+        _disclosures(P[last], rp, max(ly, ry) + SP if last == "fin" else BOTTOM - 150)
         return _finish(pages, f"{d['name']} ({d['sym']}) research note")
+
+    if story_page:
+        _story_page(story_page, d, rp)
 
     # ================= business and outlook (last page)
     p = biz_page
     y = _page_title(p, d, "Business, outlook and risks")
-    disc_top = BOTTOM - 150
+    disc_top = BOTTOM - 185
     ly = ry = y
     limit = disc_top - 330
     locs = _locations(rp)
@@ -577,6 +602,10 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
     if fut_left:
         y = p.section(M, y + SP, full, "Outlook and projects (continued)")
         y, _ = p.bullets(M, y, fut_left, full, size=8.8, gap=6, max_y=disc_top - 140)
+    ind = [clean(i_["text"]) for i_ in (rp.get("industry") or [])]
+    if ind and disc_top - y > 200:
+        y = p.section(M, y + SP, full, "Industry and competition (as stated by the company)")
+        y, _ = p.bullets(M, y, ind, full, size=8.8, gap=6, max_y=disc_top - 130)
     risks = [clean(r_["text"]) for r_ in (rp.get("risks") or [])]
     if risks:
         y = p.section(M, y + SP, full, "Key risks (as stated by the company)")
@@ -585,11 +614,426 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
     return _finish(pages, f"{d['name']} ({d['sym']}) research note")
 
 
+def has_story(rp: dict) -> bool:
+    return bool((rp.get("story") or {}).get("text") or rp.get("profit_sources") or rp.get("holdings")
+                or any((rp.get("background") or {}).values()))
+
+
+def _rs(v: str) -> str:
+    """A report amount as Rs bn when its unit is clear, else exactly as written."""
+    from .reader import rupees
+    x = rupees(v or "")
+    if x is None:
+        return clean(v or "") or "-"
+    return f"{x / 1e9:,.1f}" if abs(x) >= 5e7 else f"{x / 1e9:,.2f}"
+
+
+def _story_page(p: Page, d: dict, rp: dict) -> None:
+    """Company story, where the income comes from, what it owns (and what listed stakes are worth today), and a
+    background check. Everything from the annual report (checked against its pages) or PSX data."""
+    full = W - 2 * M
+    half = (full - GAP) / 2
+    lx, rx = M, M + half + GAP
+    SP = 18
+    y = _page_title(p, d, "Story, earnings and holdings")
+    st = (rp.get("story") or {}).get("text")
+    if st:
+        y = p.section(M, y, full, "The story so far")
+        y = p.para(M, y, fit_sentences(st, full, 9.3, 8), full, size=9.3) + 4
+    ly = ry = y + (SP if st else 0)
+    period = (rp.get("report") or {}).get("period", "")
+    src = rp.get("profit_sources") or []
+    if src:
+        ly = p.section(lx, ly, half, "Where the income comes from" + (f" ({period})" if period else ""))
+        ly = p.table(lx, ly, [half - 130, 130], [[clean(s_["source"]), _rs(s_.get("amount"))] for s_ in src[:8]],
+                     header=["Source (standalone)", "Rs bn"], size=8.2, max_y=BOTTOM - 600)
+    assets = rp.get("assets") or []
+    if assets and not src:
+        ly = p.section(lx, ly, full, "What it owns (standalone balance sheet, Rs bn)")
+        a6 = [[clean(a_["item"]), _rs(a_.get("value"))] for a_ in assets[:6]]
+        a6 += [["", ""]] * (len(a6) % 2)
+        n2 = len(a6) // 2
+        ly = p.table(lx, ly, [half - 130, 130, GAP, half - 130, 130],
+                     [a6[i] + [""] + a6[i + n2] for i in range(n2)], size=8.2,
+                     align=["left", "right", "left", "left", "right"], max_y=BOTTOM - 600)
+    elif assets:
+        ry = p.section(rx, ry, half, "What it owns (standalone balance sheet)")
+        ry = p.table(rx, ry, [half - 130, 130], [[clean(a_["item"]), _rs(a_.get("value"))] for a_ in assets[:6]],
+                     header=["Asset", "Rs bn"], size=8.2, max_y=BOTTOM - 600)
+    y = max(ly, ry)
+    hold = rp.get("holdings") or []
+    stakes = d.get("stakes") or {}
+    mv = {r_["name"]: r_ for r_ in stakes.get("rows") or []}
+    if hold:
+        y = p.section(M, y + SP, full, "Investments in other companies")
+        rows = []
+        for h in hold[:10]:
+            m_ = mv.get(h["name"])
+            rows.append([clean(h["name"]) + (f" ({m_['sym']})" if m_ else ""), clean(h.get("what") or "-"),
+                         clean(h.get("stake") or "-"), _rs(h.get("value")) if h.get("value") else "-",
+                         f"{m_['value'] / 1e9:,.1f}" if m_ else "-"])
+        y = p.table(M, y, [300, full - 300 - 3 * 130, 130, 130, 130], rows,
+                    header=["Company", "Business", "Stake", "Book, Rs bn", "Market, Rs bn"], size=7.9,
+                    align=["left", "left", "right", "right", "right"], max_y=BOTTOM - 330)
+        if stakes.get("total"):
+            share = stakes.get("share_of_mcap")
+            line = (f"At today's PSX prices the listed stakes above are worth Rs {stakes['total'] / 1e9:,.1f} bn"
+                    + (f", equal to {share * 100:,.0f}% of {d['sym']}'s own market value of Rs {d['mcap'] / 1e9:,.1f} bn."
+                       if share and d.get("mcap") else "."))
+            y = p.para(M, y, line, full, size=8.6, bold=True, color=GREEN) + 2
+        y = p.para(M, y, "Book value = what the company paid or carries the stake at in its own accounts. Market "
+                         "value = stake x the listed company's shares x today's price (listed companies only).",
+                   full, size=7.4, color=MUTED)
+    # background check: the report's own statements plus PSX records
+    bg = rp.get("background") or {}
+    prof = d.get("profile") or {}
+    chk = []
+    owner = (bg.get("sponsors") or {}).get("text") or (rp.get("parent") or {}).get("text")
+    if owner:
+        chk.append(["Owner / sponsor", clean(owner)])
+    aud = re.sub(r"M/s\.?|Chartered Accountants.*", "", prof.get("auditor") or "").strip(" ,")
+    op = (bg.get("audit") or {}).get("text")
+    if aud or op:
+        chk.append(["Auditor and opinion", "; ".join(x for x in (aud, clean(op or "")) if x)])
+    if r_ := (bg.get("rating") or {}).get("text"):
+        chk.append(["Credit rating", clean(r_)])
+    cont = [clean(c_["text"]) for c_ in bg.get("contingencies") or []]
+    if cont:
+        chk.append(["Tax, legal and other claims", " | ".join(cont[:3])])
+    chk.append(["PSX defaulter list", "Yes: the company is on PSX's defaulter list" if d.get("defaulter")
+                else "Not on PSX's defaulter list"])
+    if prof.get("free_float_pct"):
+        chk.append(["Free float", f"{prof['free_float_pct']:.1f}% of shares are available to trade"])
+    y = p.section(M, y + SP, full, "Background check")
+    p.table(M, y, [230, full - 230], chk, size=8.2, align=["left", "left"], max_y=BOTTOM - 10, bold_first=True)
+
+
+MARK_COL = {"OK": UP, "Watch": GOLD, "Flag": DOWN, "Info": MUTED}
+
+
+def _check_page(p: Page, d: dict) -> None:
+    """Before you invest: every fact an investor should check, marked OK / Watch / Flag by a plain rule of thumb."""
+    from .deepdive import checklist
+    full = W - 2 * M
+    y = _page_title(p, d, "Before you invest: checklist")
+    rows = checklist(d)
+    y = p.section(M, y, full, "Checklist before investing")
+    y = p.para(M, y, "The facts an investor should know before buying this share, from the company's filings, its "
+                     "annual report and market data. Each is marked by a common analyst rule of thumb (listed below): "
+                     "OK, Watch (look closer) or Flag (a known warning sign). The marks are not a rating or a "
+                     "recommendation, and only the price trend rule has been tested on PSX data.",
+               full, size=8.6, color=MUTED) + 4
+    tally = {k: sum(1 for r in rows if r[2] == k) for k in ("OK", "Watch", "Flag")}
+    x = M
+    for k in ("OK", "Watch", "Flag"):
+        p.rect(x, y, 150, 44, LIGHT)
+        p.rect(x, y, 5, 44, MARK_COL[k], z=2)
+        p.text(x + 18, y + 30, f"{tally[k]}  {k}", 13, MARK_COL[k], bold=True)
+        x += 170
+    y += 62
+    cols = [[None, None, MARK_COL.get(r[2])] for r in rows]
+    y = p.table(M, y, [300, full - 300 - 110, 110], [[t, clean(f), m] for t, f, m in rows], header=["Check", "Finding", "Mark"],
+                size=8.6, align=["left", "left", "right"], colors=cols, bold_first=True,
+                max_y=BOTTOM - 300)
+    y = p.section(M, y + 14, full, "Rules of thumb behind the marks")
+    rules = ["Profit record: OK with no loss year; Watch with one; Flag with two or more, or a loss in the latest year.",
+             "Return on equity: OK at or above the required return (10-year PIB yield + 5%); Watch up to 5 points "
+             "below; Flag lower. Cash backing: cash from operations OK at 80%+ of profit over 3 years, Watch 50-80%.",
+             "Debt (not banks or insurers): OK below 0.5x equity, Watch to 1.5x, Flag above. Interest cover: OK 4x+, "
+             "Watch 1.5-4x. Current ratio: OK 1.2x+, Watch 1.0-1.2x, Flag below 1.",
+             "Dividends: OK if paid in all or all but one of the last years. Free float: OK 20%+, Watch 10-20%. "
+             "Trading: OK at Rs 10 m+ a day, Watch Rs 2-10 m, Flag below (hard to sell in size).",
+             "Price trend (tested on PSX 2012-2026): stage 4 downtrends were followed by about -1.1% against similar "
+             "stocks over 3 months; good results with a stage 2 uptrend did +8.1%."]
+    p.bullets(M, y, rules, full, size=7.9, gap=4, max_y=BOTTOM - 4)
+
+
+def _pc(x, dec=1) -> str:
+    return "-" if x is None else f"{x * 100:.{dec}f}%"
+
+
+def _analysis_page(p: Page, d: dict, rp: dict, divs: list[dict], end: float) -> None:
+    """Multi-year statements from the annual report (checked against PSX), ratios, cash, dividends, segments."""
+    from .deepdive import ITEMS, cagr, jump_note, ratios
+    full = W - 2 * M
+    half = (full - GAP) / 2
+    SP = 18
+    y = _page_title(p, d, "Financial analysis")
+    fin = d.get("fin")
+    if fin:
+        ys = fin["years"][-6:]
+        k0 = len(fin["years"]) - len(ys)
+        y = p.section(M, y, full, f"Statements over {len(ys)} years (annual report, Rs bn, {fin['basis']})")
+        rows = [[it] + [f"{v / 1e9:,.1f}" if v is not None else "-" for v in fin["rows"][it][k0:]]
+                for it in ITEMS if it in fin["rows"]]
+        cw = min(150, (full - 280) / len(ys))
+        y = p.table(M, y, [full - cw * len(ys)] + [cw] * len(ys), rows, header=["Rs bn"] + [_fy(x) for x in ys],
+                    size=8.3, max_y=end - 500)
+        note = (f"Profit and sales agree with the company's filings with PSX for {fin['checked']} figure(s)."
+                if fin.get("checked") else "")
+        if fin.get("group"):
+            note = "Group (consolidated) figures from the annual report; PSX's own table shows the standalone company."
+        per = (rp.get("report") or {}).get("period", "")
+        src = "Source: annual report" + (f" {per}" if per else "") + (f", page {fin['p']}" if fin.get("p") else "")
+        p.text(M, y + 6, clean(f"{src}. {note}"), 7.2, MUTED)
+        y += 24
+        rat = ratios(fin)
+        if rat:
+            def fmt(k, v):
+                if v is None:
+                    return "-"
+                if k.startswith("Free cash"):
+                    return f"{v:,.1f}"
+                if k in ("Debt to equity", "Current ratio", "Interest cover"):
+                    return f"{v:,.2f}x" if k != "Interest cover" else f"{v:,.1f}x"
+                return f"{v * 100:.0f}%" if abs(v) >= 0.095 or k.startswith("Cash") or k.startswith("Payout") else f"{v * 100:.1f}%"
+            rrows = [[k] + [fmt(k, x) for x in v[k0:]] for k, v in rat.items()]
+            y = p.section(M, y + 6, full, "Ratios by year")
+            y = p.table(M, y, [full - cw * len(ys)] + [cw] * len(ys), rrows, header=["Ratio"] + [_fy(x) for x in ys],
+                        size=8.3, max_y=end - 330)
+        g = [(lab, cagr(fin["rows"].get(k) or [], fin["years"])) for lab, k in
+             (("sales", "Revenue"), ("profit", "Profit after tax"), ("equity", "Total equity"))]
+        g = [f"{lab} {x * 100:+.1f}% a year" for lab, x in g if x is not None]
+        if g:
+            y = p.para(M, y, f"Growth {_fy(fin['years'][0])} to {_fy(fin['years'][-1])}: " + ", ".join(g) + ".",
+                       full, size=8.6, bold=True, color=GREEN) + 4
+        if jn := jump_note(fin):
+            y = p.para(M, y, jn, full, size=8.2, color=DOWN) + 4
+    ly = ry = y + 6
+    # cash from operations against profit (the quality of earnings) | dividend record
+    if fin and fin["rows"].get("Cash from operations"):
+        ys = fin["years"][-6:]
+        k0 = len(fin["years"]) - len(ys)
+        pat = fin["rows"]["Profit after tax"][k0:]
+        ocf = fin["rows"]["Cash from operations"][k0:]
+        ly = p.section(M, ly, half, "Profit vs cash from operations, Rs bn")
+        ax = p.fig.add_axes([(M + 30) / W, 1 - (ly + 190) / H, (half - 40) / W, 190 / H])
+        xs = np.arange(len(ys))
+        ax.bar(xs - 0.2, [v / 1e9 if v is not None else 0 for v in pat], width=0.38, color=GREEN)
+        ax.bar(xs + 0.2, [v / 1e9 if v is not None else 0 for v in ocf], width=0.38, color=GOLD)
+        ax.set_xticks(xs)
+        ax.set_xticklabels([_fy(x) for x in ys], fontsize=7.5, color=MUTED, family=FONT)
+        ax.tick_params(axis="y", labelsize=7, colors=MUTED, length=2)
+        ax.axhline(0, color=RULE, lw=0.8)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        for sp in ("left", "bottom"):
+            ax.spines[sp].set_color(RULE)
+        ly += 190 + 46
+        for lab, col, xx in (("profit after tax", GREEN, M + 30), ("cash from operations", GOLD, M + 200)):
+            p.rect(xx, ly - 6, 16, 3, col)
+            p.text(xx + 22, ly, lab, 7.3, MUTED)
+        ly += 16
+    elif fin and (rat := ratios(fin)) and any(k in rat for k in ("Gross margin", "Operating margin", "Net margin")):
+        ys = fin["years"][-6:]
+        k0 = len(fin["years"]) - len(ys)
+        ly = p.section(M, ly, half, "Margins by year, % of sales")
+        ax = p.fig.add_axes([(M + 30) / W, 1 - (ly + 190) / H, (half - 40) / W, 190 / H])
+        xs = np.arange(len(ys))
+        leg = []
+        for k, col in (("Gross margin", GOLD), ("Operating margin", GREEN), ("Net margin", INK)):
+            vals = (rat.get(k) or [])[k0:]
+            if vals and any(v is not None for v in vals):
+                ax.plot(xs, [v * 100 if v is not None else np.nan for v in vals], color=col, lw=1.8, marker="o", ms=3)
+                leg.append((k.split()[0].lower() + " margin", col))
+        ax.set_xticks(xs)
+        ax.set_xticklabels([_fy(x) for x in ys], fontsize=7.5, color=MUTED, family=FONT)
+        ax.tick_params(axis="y", labelsize=7, colors=MUTED, length=2)
+        ax.set_ylim(bottom=min(0, ax.get_ylim()[0]))
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        for sp in ("left", "bottom"):
+            ax.spines[sp].set_color(RULE)
+        ly += 190 + 46
+        for i, (lab, col) in enumerate(leg):
+            xx = M + 30 + i * 170
+            p.rect(xx, ly - 6, 16, 3, col)
+            p.text(xx + 22, ly, lab, 7.3, MUTED)
+        p.text(M, ly + 18, "Cash flow figures were not in the pages read.", 7.2, MUTED)
+        ly += 34
+    if divs:
+        rx = M + half + GAP if ly > y + 6 else M
+        wd = half if rx != M else full
+        ry = p.section(rx, ry, wd, "Dividend record (as filed with PSX)")
+        rows = [[str(x["year"]) + (" so far" if x.get("partial") else ""), f"{x['pct']:.0f}%", f"{x['dps']:,.2f}" if x.get("dps") is not None else "-",
+                 f"{x['eps']:,.2f}" if x.get("eps") is not None else "-", _pc(x.get("payout"), 0)] for x in divs]
+        ry = p.table(rx, ry, [wd * 0.24] + [wd * 0.19] * 4, rows,
+                     header=["Year", "% of FV", "Rs/share", "EPS", "Payout"], size=8.2)
+        fv_ = (d.get("profile") or {}).get("face_value")
+        p.text(rx, ry + 4, f"Rs a share = dividend % x face value (Rs {fv_:,.0f})." if fv_ else
+               "Face value not available: rupee amounts not shown.", 7.2, MUTED)
+        ry += 20
+    y = max(ly, ry) + 4
+    seg = rp.get("segment_results") or []
+    if seg and end - y > 120:
+        y = p.section(M, y + 6, full, "Segment results (annual report, Rs bn)")
+        y = p.table(M, y, [full - 2 * 220, 220, 220],
+                    [[clean(s_["segment"]), _rs(s_.get("revenue")) if s_.get("revenue") else "-",
+                      _rs(s_.get("profit")) if s_.get("profit") else "-"] for s_ in seg],
+                    header=["Segment", "Revenue", "Profit / result"], size=8.3, max_y=end)
+    if not fin:
+        p.para(M, min(end - 40, y + 10), "The multi-year table from the annual report is not shown: it was not found "
+               "in the pages read, or its figures did not agree with the company's filings with PSX.",
+               full, size=7.6, color=MUTED, max_y=end)
+
+
+def _value_page(p: Page, d: dict, end: float) -> None:
+    """Sector peers, P/E against its own history and the sector, and the company's ratios (scstrade snapshot)."""
+    from .sources.scs_deep import FIELDS
+    full = W - 2 * M
+    half = (full - GAP) / 2
+    y = _page_title(p, d, "Valuation and peers")
+    peers = d.get("peers") or []
+    if len(peers) >= 2:
+        y = p.section(M, y, full, f"{d['sector']}: the company and its largest listed peers")
+
+        def f(x, kind):
+            if x is None:
+                return "-"
+            if kind == "r":
+                return "0%" if round(x) == 0 else f"{round(x):+.0f}%"
+            return {"bn": f"{x / 1e9:,.0f}", "x": f"{x:,.1f}", "%": f"{x:,.1f}%"}[kind]
+        rows, cols = [], []
+        for r in peers:
+            nm = re.sub(r"\s*[\(\[]?\b(Consolidated|Consol|Cons)\b\.?[\)\]]?", "", clean(r["name"]), flags=re.I).strip(" -")
+            rows.append([f"{nm[:34]} ({r['sym']})", f(r.get("mcap"), "bn"), f(r.get("pe"), "x"),
+                         f(r.get("pb"), "x"), f(r.get("roe"), "%"), f(r.get("dy"), "%"), f(r.get("r12"), "r")])
+            cols.append([GREEN] * 7 if r["self"] else [None] * 7)
+        others = [r for r in peers if not r["self"]]
+
+        def med(k):
+            xs = sorted(r[k] for r in others if r.get(k) is not None)
+            return xs[len(xs) // 2] if len(xs) % 2 else (xs[len(xs) // 2 - 1] + xs[len(xs) // 2]) / 2 if xs else None
+        if len(others) >= 2:
+            rows.append(["Peer median", "-", f(med("pe"), "x"), f(med("pb"), "x"), f(med("roe"), "%"),
+                         f(med("dy"), "%"), f(med("r12"), "r")])
+            cols.append([MUTED] * 7)
+        cw = 118
+        y = p.table(M, y, [full - 6 * cw] + [cw] * 6, rows,
+                    header=["Company", "Mkt cap Rs bn", "P/E", "P/B", "ROE", "Div. yield", "12M return"],
+                    size=8.2, colors=cols, max_y=end - 600)
+        y = p.para(M, y + 4, "Peers = the largest listed companies in the same PSX sector. Figures from scstrade "
+                             "company snapshots (P/E on the last full year; group figures where a company has "
+                             "subsidiaries).", full, size=7.2, color=MUTED) + 4
+    vh = d.get("val_hist") or {}
+    ly = ry = y + 8
+    vrows = []
+    if vh.get("now"):
+        vrows.append(["Trailing P/E now", f"{vh['now']:.1f}"])
+    if vh.get("usual"):
+        vrows.append(["Its own usual (5-year median)", f"{vh['usual']:.1f}"])
+    if vh.get("sector"):
+        vrows.append([f"Sector median now ({vh.get('sector_n', 0)} stocks)", f"{vh['sector']:.1f}"])
+    if vh.get("sector_usual"):
+        vrows.append(["Sector usual (median since 2018)", f"{vh['sector_usual']:.1f}"])
+    if vrows:
+        ly = p.section(M, ly, half, "P/E against its history and sector")
+        ly = p.table(M, ly, [half * 0.7, half * 0.3], vrows, size=8.4)
+        if vh.get("now") and vh.get("usual"):
+            ch = vh["now"] / vh["usual"] - 1
+            why = ("A P/E below its usual can mean cheap shares or profits expected to fall; check the results trend."
+                   if ch < -0.1 else
+                   "A P/E above its usual means the market pays more for each rupee of profit: it expects growth, or "
+                   "profits fell while the price held up; check which." if ch > 0.1 else
+                   "The P/E is close to its usual level.")
+            ly = p.para(M, ly, f"The P/E is {abs(ch) * 100:.0f}% {'below' if ch < 0 else 'above'} its own usual level. "
+                        + why, half, size=8, color=MUTED)
+    snapv = next((r_["values"] for r_ in peers if r_.get("self")), None) or {}
+    keys = ["eve", "ps", "beta", "gpm", "npm", "ebitdam", "roa", "roce", "cr", "qr", "dc", "pr", "cps", "cfps", "etr"]
+    srows = []
+    for k in keys:
+        if snapv.get(k) is None:
+            continue
+        lab, unit = FIELDS[k]
+        v = snapv[k]
+        srows.append([lab, f"{v:,.2f}x" if unit == "x" else f"{v:,.1f}%" if unit == "%" else
+                      f"Rs {v:,.2f}" if unit == "Rs" else f"{v:,.2f}"])
+    if srows:
+        rx = M + half + GAP if vrows else M
+        wd = half if vrows else full
+        ry = p.section(rx, ry, wd, "Company ratios (scstrade snapshot)")
+        ry = p.table(rx, ry, [wd * 0.65, wd * 0.35], srows[:14], size=8.2, max_y=end - 60)
+    y = max(ly, ry) + 10
+    fv = (d.get("ta") or {}).get("fv") or {}
+    if fv.get("fair") and end - y > 120:
+        y = p.section(M, y, full, "Fair value in one line (details on the technical analysis page)")
+        txt = (f"Model value Rs {fv['fair']:,.2f} if today's returns on equity last ({fv['upside']:+.0f}% vs the price)"
+               + (f"; Rs {fv['fade']:,.2f} if they fade to the required return over {fv.get('fade_years', 10)} years "
+                  f"({fv['fade_upside']:+.0f}%)" if fv.get("fade") is not None else "")
+               + f". Required return {fv['coe'] * 100:.2f}% (10-year PIB yield + 5%). A model estimate, not a target.")
+        p.para(M, y, txt, full, size=8.6, max_y=end)
+
+
+def _owner_page(p: Page, d: dict, rp: dict, end: float) -> None:
+    """Who owns the company, who runs it, related-party dealings, and the latest PSX announcements."""
+    from .reader import is_filler
+    full = W - 2 * M
+    half = (full - GAP) / 2
+    SP = 18
+    y = _page_title(p, d, "Ownership and governance")
+    sh = rp.get("shareholding") or {}
+    rows = sh.get("rows") or []
+    ly = ry = y
+    if rows:
+        ly = p.section(M, ly, half, "Shareholding pattern" + (f" ({clean(sh['date'])})" if sh.get("date") else ""))
+        vals = []
+        for r in rows:
+            try:
+                vals.append(float(re.sub(r"[^\d.]", "", r["percent"])))
+            except ValueError:
+                vals.append(0.0)
+        trs = [[clean(r["category"]), f"{v:,.2f}%"] for r, v in zip(rows, vals)]
+        ly = p.table(M, ly, [half - 110, 110], trs, size=8, align=["left", "right"], max_y=end - 500)
+        # bars on the right, largest first (drawn as plain rectangles: label line, bar, value)
+        order_ = sorted(zip(vals, [clean(r["category"]) for r in rows]), reverse=True)[:8]
+        if order_:
+            bx = M + half + GAP
+            ry = p.section(bx, ry, half, "Largest holders, % of shares")
+            top_v = max(v for v, _ in order_) or 1
+            for v, lab in order_:
+                p.text(bx, ry + 13, lab[:52] + ("..." if len(lab) > 52 else ""), 7.6, INK)
+                p.rect(bx, ry + 20, max(2, (half - 80) * v / top_v), 12, GREEN)
+                p.text(bx + max(2, (half - 80) * v / top_v) + 8, ry + 31, f"{v:.1f}%", 7.6, MUTED)
+                ry += 44
+            ry += 6
+    y = max(ly, ry)
+    gv = rp.get("governance") or {}
+    prof = d.get("profile") or {}
+    grows = []
+    for k, lab in (("chairman", "Chairman"), ("ceo", "Chief executive"), ("cfo", "Chief financial officer"),
+                   ("board", "Board"), ("ceo_pay", "Chief executive's pay (year)")):
+        if (gv.get(k) or {}).get("text") and not is_filler(gv[k]["text"]):
+            grows.append([lab, clean(gv[k]["text"])])
+    if not grows:
+        grows = [[r_, n_] for n_, r_ in prof.get("people", [])[:4]]
+    if prof.get("auditor"):
+        grows.append(["Auditor", re.sub(r"M/s\.?|Chartered Accountants.*", "", prof["auditor"]).strip(" ,")])
+    if prof.get("registrar"):
+        reg = clean(prof["registrar"]).split(",")[0]
+        grows.append(["Share registrar", re.sub(r"\b(Limited|Ltd\.?)\s.*$", r"\1",
+                                                reg).strip()])
+    if grows:
+        y = p.section(M, y + SP, full, "Board and management")
+        y = p.table(M, y, [280, full - 280], grows, size=8.3, align=["left", "left"], bold_first=True, max_y=end - 300)
+    rel = [clean(r_["text"]) for r_ in gv.get("related") or []]
+    if rel and end - y > 200:
+        y = p.section(M, y + SP, full, "Related-party dealings (annual report)")
+        y, _ = p.bullets(M, y, rel, full, size=8.3, gap=5, max_y=end - 260)
+    fil = d.get("filings") or []
+    if fil and end - y > 120:
+        y = p.section(M, y + SP, full, "Latest announcements on PSX")
+        kinds = {"results": "Results", "board": "Board meeting", "other": "Other"}
+        fil = sorted(fil, key=lambda f_: f_["date"], reverse=True)
+        frows = [[datetime.strptime(f_["date"], "%Y-%m-%d").strftime("%d %b %Y"), kinds.get(f_.get("kind"), ""),
+                  clean(f_["title"])[:140]] for f_ in fil]
+        p.table(M, y, [130, 140, full - 270], frows, size=8, align=["left", "left", "left"], max_y=end)
+
+
 def _tech_page(p: Page, d: dict, t: dict, reserve: bool = False) -> None:
     """Technical analysis and valuation: chart, setup and levels, fair value, chart read, patterns, evidence."""
     full = W - 2 * M
     half = (full - GAP) / 2
-    end = BOTTOM - 160 if reserve else BOTTOM   # room for the disclosures when this is the last page
+    end = BOTTOM - 190 if reserve else BOTTOM   # room for the disclosures when this is the last page
     y = _page_title(p, d, "Technical analysis and valuation")
     px_ = t.get("px") or []
     su, fv, ch, pt = t.get("setup") or {}, t.get("fv") or {}, t.get("chart") or {}, t.get("patterns") or {}
@@ -735,15 +1179,16 @@ def _tech_page(p: Page, d: dict, t: dict, reserve: bool = False) -> None:
 
 
 def _disclosures(p: Page, rp: dict, y: float) -> None:
-    y = max(y, BOTTOM - 150)
-    p.rule(M, y, W - M, color=GREEN, lw=1)
-    p.text(M, y + 24, "DISCLOSURES", 8, GREEN, bold=True)
-    src = "Sources: company filings with PSX" + (f"; annual report {rp['report']['period']}" if rp.get("report") else "") + \
-          "; prices from the Pakistan Stock Exchange."
+    src = "Sources: company filings with PSX" + (f"; annual report {rp['report']['period']}" if rp.get("report") else "") +           "; prices from the Pakistan Stock Exchange; peer figures and company ratios from scstrade.com."
     text = DISCLOSURE if rp else (DISCLOSURE.replace(", its latest annual report and exchange price data", " and exchange price data")
                                   .replace("; statements about the business, plans and risks are the company's own, taken "
                                            "from its annual report", ""))
-    p.para(M, y + 34, text + " " + src, W - 2 * M, size=7.2, color=MUTED, lead=1.4)
+    body = text + " " + src
+    need = 34 + len(wrap(body, W - 2 * M, 7.2)) * px(7.2) * 1.4 + 10
+    y = max(y, BOTTOM - need)
+    p.rule(M, y, W - M, color=GREEN, lw=1)
+    p.text(M, y + 24, "DISCLOSURES", 8, GREEN, bold=True)
+    p.para(M, y + 34, body, W - 2 * M, size=7.2, color=MUTED, lead=1.4)
 
 
 def _finish(pages: list[Page], title: str) -> tuple[list[bytes], bytes]:

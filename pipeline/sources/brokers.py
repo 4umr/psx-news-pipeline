@@ -17,12 +17,20 @@ URL = "https://ksealert.com/Research"
 def reports() -> list[dict]:
     """[{date, broker, title, url, kind}] newest first ([] if the page can't be read)."""
     from bs4 import BeautifulSoup
+    from ..common import BREAKER
+    # Since about 28 Nov 2026 KSE Alert's Cloudflare answers GitHub's servers with 403 (it still answers home
+    # connections). The 13:00 brief asked every minute for 5 hours. A refusal is respected: no new try for 6 hours.
+    if BREAKER.paused(URL):
+        return []
     try:
         r = http().get(URL, timeout=25)
+        if r.status_code == 403:
+            BREAKER.bad(URL, fails=1, pause=6 * 3600)
         r.raise_for_status()
     except Exception as e:  # noqa: BLE001
         log.warning("broker research list failed: %s", e)
         return []
+    BREAKER.ok(URL)
     out = []
     for row in BeautifulSoup(r.content, "lxml").select("article.krch-row"):
         t = row.find("time")

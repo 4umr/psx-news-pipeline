@@ -1,0 +1,64 @@
+name: Rehearsal (test chat)
+
+# Shows what the channel WOULD get, on the current code, without touching the live system:
+# - reads a copy of the live state from the backup branch and never saves it back;
+# - every post goes to the test chat (secret TELEGRAM_TEST_CHAT_ID; if not set, to the owner's bot chat);
+# - never reads the owner's bot commands, never starts other workflows, never pings the outside monitor.
+# Use it after a change, e.g. "brief close" to see tonight's closing album before it goes out.
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "What to rehearse"
+        type: choice
+        default: run
+        options:
+          - run
+          - brief morning
+          - brief opening
+          - brief midday
+          - brief close
+          - brief results
+          - brief macro
+          - brief brokers
+          - brief week_ahead
+          - brief learn
+
+concurrency:
+  group: psx-rehearse
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt || (sleep 20 && pip install -r requirements.txt)
+
+      - name: Copy of the live state (read only)
+        run: |
+          mkdir -p state
+          if git fetch --depth=1 origin state 2>/dev/null; then
+            git show FETCH_HEAD:state.json > state/state.json && echo "Using a copy of the live state" || rm -f state/state.json
+          fi
+
+      - name: Rehearse
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID || secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID || secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIPELINE_REHEARSAL: "1"
+          TZ: Asia/Karachi
+        run: python -m pipeline ${{ inputs.command }}

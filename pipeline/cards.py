@@ -68,6 +68,23 @@ LEVEL_COL = {"High": "#d64545", "Medium": "#b8862a", "Low": "#5d7387"}
 TONE_COL = {"Positive": "#2f9e5b", "Negative": "#d64545", "Mixed": "#b8862a", "Neutral": "#5d7387"}
 
 
+_QR_CACHE: dict[str, object] = {}
+
+
+def _qr_matrix(url: str):
+    """QR code rows (1 = dark) for the channel link, or None (no link set / segno not installed)."""
+    url = (url or "").strip()
+    if not url.startswith("http"):
+        return None
+    if url not in _QR_CACHE:
+        try:
+            import segno
+            _QR_CACHE[url] = [list(r) for r in segno.make(url, error="m", micro=False).matrix]
+        except Exception:  # noqa: BLE001 - no QR is better than no card
+            _QR_CACHE[url] = None
+    return _QR_CACHE[url]
+
+
 def sp(s: str) -> str:
     """Letter-spaced caps (the brand's wide-tracked look)."""
     return " ".join(s.upper())
@@ -226,18 +243,34 @@ class Card:
         navs = [(self.t.get("nav", "MARKETS"), "bars" if self.t.get("nav") != "GLOBAL MARKETS" else "globe"),
                 ("INSIGHTS", "search"), ("EDUCATION", "book"), ("COMMUNITY", "people")]
         cw = (self.R - self.L) / 4
+        b = self.cfg.get("brand", {})
+        qr = _qr_matrix(b.get("channel_link") or "")
         for i, (label, icon) in enumerate(navs):
             cx = self.L + cw * (i + 0.5)
-            self._icon(icon, cx, y0 + 52, 46)
-            self.text(cx, y0 + 98, sp(label), 9.5, CREAM, ha="center", alpha=0.9)
+            if qr is not None and i == len(navs) - 1:
+                # Pipeline 2.0: a scan-to-join code on every card, so a forwarded image brings readers back
+                self._qr(qr, cx, y0 + 54, 74)
+                self.text(cx, y0 + 112, sp("SCAN TO JOIN"), 9.5, CREAM, ha="center", alpha=0.9, bold=True)
+            else:
+                self._icon(icon, cx, y0 + 52, 46)
+                self.text(cx, y0 + 98, sp(label), 9.5, CREAM, ha="center", alpha=0.9)
             if i:
                 self.line(self.L + cw * i, y0 + 24, self.L + cw * i, y0 + 112, alpha=0.6)
-        b = self.cfg.get("brand", {})
         self.text(self.L, self.H - 30, "Sources: PSX · SBP · PBS · NCCPL", 10.5, self.t["muted"])
         if b.get("channel_link"):
             self.text(self.W / 2, self.H - 30, clean(b["channel_link"]).replace("https://", ""), 10.5,
                       self.t["accent2"], ha="center")
         self.text(self.R, self.H - 30, "Information only · not investment advice", 10.5, self.t["muted"], ha="right")
+
+    def _qr(self, m, cx: float, cy: float, s: float):
+        """Draw a QR matrix (rows of 0/1) as a square of side s px centred on (cx, cy), with a white quiet zone."""
+        n = len(m)
+        self.rect(cx - s / 2 - 6, cy - s / 2 - 6, s + 12, s + 12, "#ffffff", radius=6, z=6)
+        ax = self.axes(cx - s / 2, cy - s / 2, s, s, z=7)
+        ax.imshow(1 - np.array(m, dtype=float), cmap="gray", vmin=0, vmax=1, interpolation="nearest",
+                  extent=[0, n, 0, n])
+        ax.set_xlim(0, n)
+        ax.set_ylim(0, n)
 
     def _icon(self, kind: str, cx: float, cy: float, s: float):
         ax = self.axes(cx - s / 2, cy - s / 2, s, s, z=7)

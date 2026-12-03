@@ -1,0 +1,93 @@
+"""Weekly "Learn" card (Pipeline 2.0): one short lesson from our own tested PSX research.
+
+Every number below comes from the back-tests recorded in CLAUDE.md (PSX prices 2010-2026, results history,
+returns measured against similar stocks bought the same day, after costs where stated). Nothing is new or
+estimated here: a lesson is only added after its test is done. Lessons rotate (state `learn_i`), one a week.
+Information only: past results, not a recommendation.
+"""
+from __future__ import annotations
+
+from .common import esc, now_pkt
+from .state import State
+from .style import footer, header
+
+SRC = "PAKISTAN INVESTORS research: PSX prices and company results, 2010-2026"
+
+# (title, kicker line, stats [(label, value, number for colour)], rows [(label, text, value, number)], lesson)
+LESSONS = [
+    ("A volume spike on its own is not a buy signal",
+     [("Stocks with a volume burst", "-1.3%", -1.3), ("Years it beat similar stocks", "0 of 19", None)],
+     [("Burst", "3x normal value traded and up 3% on the day: 60 sessions later vs similar stocks", "-1.3%", -1.3),
+      ("Weak results", "Same burst within 90 days of weak results", "-3.9%", -3.9),
+      ("Backed", "Burst + good results + price at or below 1.2x book value (small sample, 20 sessions)", "+4.7%", 4.7)],
+     "Heavy volume often comes with news. Check the filing and the latest results before reading anything into it."),
+    ("Good results plus a strong price reaction",
+     [("Beat similar stocks by", "+6.2%", 6.2), ("Years positive", "9 of 9", None)],
+     [("The rule", "Profit per share up 50%+ (or back to profit) and the stock up 3%+ on results day", "", None),
+      ("60 sessions", "Average vs similar mid and small caps", "+6.2%", 6.2),
+      ("But", "Only half of the cases beat; the median case gained +0.5%", "50%", None)],
+     "The average is lifted by a few big winners. It works as a group of stocks, not as a sure thing on one."),
+    ("Chart patterns alone did not beat the market",
+     [("Double bottom", "about 0%", None), ("Head and shoulders top", "-3.8%", -3.8)],
+     [("2x bottom", "60 sessions after the pattern, vs similar stocks", "~0%", None),
+      ("Triangle up", "Ascending triangle, test", "-1.4%", -1.4),
+      ("Cup", "Cup and handle, same test", "-0.5%", -0.5),
+      ("H&S top", "Head and shoulders top, a real warning: worked in only 2 of 12 years", "-3.8%", -3.8)],
+     "On PSX, popular bullish patterns gave no edge after costs. Some bearish ones were useful warnings."),
+    ("Strong quarters tend to repeat",
+     [("Strong after strong", "41%", None), ("Strong for any company", "23%", None)],
+     [("After strong", "Chance the next one is strong too", "41%", None),
+      ("Any company", "Normal chance of a strong quarter", "23%", None),
+      ("After weak", "Chance the next one is weak too", "36%", None)],
+     "Earnings momentum is real: the last result tells you something about the next one, but far from all."),
+    ("Gold as a cushion for PSX investors",
+     [("Gold in PKR, a year", "16.8%", None), ("Worst fall, gold", "-34%", -34)],
+     [("KSE-100", "Price index, 2008-2026, a year; worst fall -64%", "14.3%", None),
+      ("Gold (PKR)", "2008-2026, a year; worst fall -34%", "16.8%", None),
+      ("T-bills", "2008-2026, a year", "11.2%", None),
+      ("Bad months", "Gold in the KSE-100's worst 15% of months, on average", "+3.2%", 3.2)],
+     "Gold and PSX often move apart, so a small gold share has softened the worst stock market falls."),
+    ("Which stock-picking styles worked on PSX",
+     [("Earnings growth", "+8.8% a yr", 8.8), ("Cheap P/E", "+1.2% a yr", 1.2)],
+     [("Growth", "Earnings growth, best fifth vs all liquid stocks; 14 of 16 years positive", "+8.8%", 8.8),
+      ("Momentum", "Best 12-month risers (skipping the last month)", "+4.7%", 4.7),
+      ("Cheap P/E", "Not reliable across years", "+1.2%", 1.2),
+      ("Low swings", "Low volatility: similar return, much smaller falls (-34% to -39% vs -57%)", "~0%", None)],
+     "Growing profits mattered most. A low P/E on its own was not enough on PSX in 2010-2026."),
+    ("A stop-loss can cost more than it saves",
+     [("Without a stop", "18.1% a yr", None), ("With a -15% stop", "14.8% a yr", None)],
+     [("Test", "10-stock results-based portfolio, 2018-2026", "", None),
+      ("No stop", "Return a year", "18.1%", None),
+      ("Stop -15%", "Return a year: many stocks recovered after being sold", "14.8%", None)],
+     "Sizing each position and spreading across stocks protected better than a fixed stop in this test."),
+    ("Prices do not fall by the full dividend",
+     [("Collect the dividend", "+0.4%", 0.4), ("Years positive", "7 of 9", None)],
+     [("Ex-date", "Bought before the ex-date: return including the dividend vs similar stocks", "+0.4%", 0.4),
+      ("After costs", "Below a typical 0.75% trading cost", "", None)],
+     "A small, steady effect, but not enough to trade on after brokerage, taxes and spreads."),
+    ("Falling stocks keep falling more often than not",
+     [("Entering a downtrend", "-1.1%", -1.1), ("False bounce (spring)", "-1.5%", -1.5)],
+     [("Downtrend", "Stage 4: price under a falling 30-week average, 60 sessions later", "-1.1%", -1.1),
+      ("Large caps", "Large caps in a downtrend", "-1.6%", -1.6),
+      ("Spring", "A dip below support that snaps back, 20 sessions later; 0 of 15 years positive", "-1.5%", -1.5)],
+     "Buying a stock because it has fallen a lot has, on average, been early rather than cheap."),
+]
+
+
+def build(cfg: dict, state: State, mk: dict, view=None):
+    """(text for WhatsApp, [card], caption). Rotates through LESSONS."""
+    from . import cards
+    now = now_pkt()
+    i = int(state.data.get("learn_i", 0)) % len(LESSONS)
+    title, stats, rows, lesson = LESSONS[i]
+    spec = {"theme": "economy", "kicker": "Learn · tested on PSX data", "title": title,
+            "stats": [(a, b, c) for a, b, c in stats], "rows_title": "What we found", "rows": rows,
+            "why": lesson + " Past results, not a promise of future returns.", "source": SRC}
+    png = cards.alert_card(cfg, spec, now, None)
+    lines = [header("📘", f"Learn: {title}", "Tested on PSX data, 2010-2026")]
+    for label, text, value, _ in rows:
+        lines.append(f"• <b>{esc(label)}</b>: {esc(text)}" + (f" ({esc(value)})" if value else ""))
+    lines += ["", f"<b>The lesson</b>: {esc(lesson)}"]
+    text = "\n".join(lines) + footer(cfg)
+    state.data["learn_i"] = i + 1
+    return text, [png], text

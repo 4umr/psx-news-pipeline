@@ -222,13 +222,26 @@ def levels_tests() -> list[str]:
                                           {"date": "2026-11-12", "kind": "warning", "r5": -3.0}]})
     ok("scan record: asset-backed 2, average +0.5%, 50% right; warnings 1, 100% right",
        "asset-backed 2, average +0.5% vs KSE-100, 50% right" in rec and "warnings 1, average -3.0% vs KSE-100, 100% right" in rec)
+    from datetime import datetime as _dt
+    from datetime import timedelta as _td
+    from datetime import timezone as _tz
+    from unittest import mock as _mock
+
     from .sources import scs as _scs
     v20 = [{"company_code": f"S{i}", "CurrentPrice": 101.0, "LDCP": 100.0} for i in range(20)]
-    ok("all-stock table still yesterday's (shows the previous close) -> not today",
-       _scs.activity_is_today([{"company_code": f"S{i}", "trading_close": 100.0} for i in range(20)], v20) is False)
-    ok("all-stock table updated after the close -> today",
-       _scs.activity_is_today([{"company_code": f"S{i}", "trading_close": 101.0} for i in range(20)], v20) is True)
-    ok("too few moving stocks to tell -> unknown", _scs.activity_is_today([], v20[:5]) is None)
+    # the check depends on the clock (before 16:00 on a weekday it is never today's): pin the time, so the test
+    # gives the same answer whenever it runs (23 Nov 2026: it failed during market hours and would have stopped
+    # every on-request Lab run before 16:00)
+    _pkt = _tz(_td(hours=5))
+    with _mock.patch("pipeline.common.now_pkt", return_value=_dt(2026, 11, 20, 18, 0, tzinfo=_pkt)):
+        ok("all-stock table still yesterday's (shows the previous close) -> not today",
+           _scs.activity_is_today([{"company_code": f"S{i}", "trading_close": 100.0} for i in range(20)], v20) is False)
+        ok("all-stock table updated after the close -> today",
+           _scs.activity_is_today([{"company_code": f"S{i}", "trading_close": 101.0} for i in range(20)], v20) is True)
+        ok("too few moving stocks to tell -> unknown", _scs.activity_is_today([], v20[:5]) is None)
+    with _mock.patch("pipeline.common.now_pkt", return_value=_dt(2026, 11, 20, 9, 17, tzinfo=_pkt)):
+        ok("before 16:00 on a weekday the end-of-day table is never today's (20 Nov 09:17 case)",
+           _scs.activity_is_today([{"company_code": f"S{i}", "trading_close": 101.0} for i in range(20)], v20) is False)
     from . import levelwatch as lw
     buy = {"side": "buy", "zone": (98.0, 100.94), "risk": 93.1, "r1": 104.0, "r2": 110.0}
     ok("level alert: inside the buy zone at 100", [e for e, _ in lw.events(buy, 100.0)] == ["in_zone"])
@@ -463,6 +476,176 @@ def plan_tests() -> list[str]:
     return bad
 
 
+def edge_tests() -> list[str]:
+    """23 Nov 2026 fixes: trusted news not blocked by a weak site's earlier copy, corroboration retries, one global
+    alert per move, private state sealed, model portfolio arithmetic."""
+    import os
+    import tempfile
+    import time as _t
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from unittest import mock
+
+    from . import editor, modelpf, runner, watchers
+    from .common import NewsItem
+    from .scoring import is_duplicate, title_tokens
+    from .state import State
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    st = State(Path(tempfile.mkdtemp()) / "s.json")
+    st.add_title(title_tokens("IMF approves $497 mln loan for Pakistan after bailout review"), "imf", weak=True)
+    t2 = title_tokens("IMF approves $497 million loan tranche for Pakistan after review")
+    ok("a trusted report is not a duplicate of a weak site's copy", not is_duplicate(t2, st.strong_titles(), "imf"))
+    ok("a weak site's second copy still is", is_duplicate(t2, st.titles, "imf"))
+    now = datetime.now(timezone.utc)
+    st.data["corro_queue"] = [
+        {"t": "IMF approves $497 mln loan for Pakistan", "u": "u1", "s": "Yeni Safak", "sc": 9, "topic": "imf",
+         "l": "IMF", "n": 1, "pub": None, "first": int(_t.time()) - 25 * 60},
+        {"t": "Old story", "u": "u2", "s": "X", "sc": 9, "topic": "imf", "l": "IMF", "n": 3, "pub": None,
+         "first": int(_t.time()) - 7 * 3600}]
+    alt = NewsItem(title="IMF board approves $497m for Pakistan", url="u3", source="Reuters", published=None,
+                   summary="", pk=True)
+    with mock.patch.object(editor, "corroborate", return_value=alt):
+        out = runner._corroboration_retries(st, {}, now)
+    ok("retry at 20+ minutes finds the trusted report and feeds it to the editor",
+       len(out) == 1 and out[0].source == "Reuters" and out[0].topic == "imf")
+    ok("a story with no trusted report after 6 hours is listed as missed, not kept forever",
+       st.data["corro_queue"] == [] and st.data.get("corro_missed", [{}])[-1].get("t") == "Old story")
+    cfg = {"global_markets": {"BZ=F": ("Brent oil", "$", 2.5)}}
+    n1 = len(watchers.global_moves({"BZ=F": {"pct": -3.3, "date": "2026-11-20", "last": 88.99}}, st, cfg))
+    n2 = len(watchers.global_moves({"BZ=F": {"pct": -3.7, "date": "2026-11-23", "last": 89.18}}, st, cfg))
+    n3 = len(watchers.global_moves({"BZ=F": {"pct": -6.0, "date": "2026-11-24", "last": 85.00}}, st, cfg))
+    ok("one alert per oil move; again only when the fall grows by another threshold", (n1, n2, n3) == (1, 0, 1))
+    # Pipeline 2.0: 30 Nov - 1 Dec Brent went out three times for one fall ($90.84, $88.93, $89.21) because each
+    # new 18-hour window measured from an old close; now the price must move another threshold since the last alert
+    st.data["g_last"] = {"BZ=F": {"ts": int(_t.time()) - 19 * 3600, "pct": -4.8, "px": 90.84}}
+    cfg = {"global_markets": {"BZ=F": ("Brent oil", "$", 3.0), "^VIX": ("VIX", "", 20.0)}}
+    r1 = watchers.global_moves({"BZ=F": {"pct": -6.8, "date": "2026-12-01", "last": 88.93}}, st, cfg)
+    st.data["g_last"]["BZ=F"]["ts"] = int(_t.time()) - 19 * 3600
+    r2 = watchers.global_moves({"BZ=F": {"pct": -6.7, "date": "2026-12-02", "last": 85.00}}, st, cfg)
+    r3 = watchers.global_moves({"^VIX": {"pct": 25.0, "date": "2026-12-02", "last": 30.0}}, st, cfg)
+    ok("same oil fall not re-alerted from a rolled daily bar; a further 4.4% fall is",
+       len(r1) == 0 and len(r2) == 1 and not r2[0].admin)
+    ok("markets other than oil, gold and the dollar index go to the owner only", len(r3) == 1 and r3[0].admin)
+    from . import official
+    fst = {"data": {"effective": "2026-12-01", "prices": {"petrol": 310.0, "diesel": 341.0}}}
+    with mock.patch.object(official.src, "fuel_prices",
+                           return_value={"effective": "2026-12-02", "prices": {"petrol": 310.0, "diesel": 340.0}}):
+        small = official._fuel(now, fst)
+    with mock.patch.object(official.src, "fuel_prices",
+                           return_value={"effective": "2026-12-16", "prices": {"petrol": 318.5, "diesel": 340.0}}):
+        large = official._fuel(now, fst)
+    ok("fuel: a Rs 1 change goes to the owner, a Rs 8.50 change to the channel",
+       small and small[0].admin and large and not large[0].admin and fst["chg"]["petrol"] == 8.5)
+    from . import learn
+    lst = State.__new__(State)
+    lst.data = {"learn_i": len(learn.LESSONS) - 1}
+    with mock.patch("pipeline.cards.alert_card", return_value=b"png"):
+        txt, cards_, cap = learn.build({"brand": {"name": "PAKISTAN INVESTORS"}}, lst, {})
+    from . import reader, sotd
+    ok("report amounts: thousand / million read, a bare number refused",
+       reader.rupees("Rs 90,000,000 thousand") == 9e10 and reader.rupees("Rs 1,234 million") == 1.234e9
+       and reader.rupees("1,234") is None)
+    import pandas as _pd
+    sv = sotd.stake_values({"holdings": [{"name": "Askari Bank Limited", "stake": "43.15%"},
+                                         {"name": "Fauji Fresh n Freeze Limited", "stake": "100%"},
+                                         {"name": "Bank", "stake": "10%"}]},
+                           _pd.DataFrame([{"sym": "AKBL", "mcap": 120e9}]),
+                           {"AKBL": "Askari Bank Ltd.", "FFC": "Fauji Fertilizer Company Ltd. Consolidated"}, "FFC", 800e9)
+    ok("listed stake valued at today's price; unlisted and one-word names never guessed",
+       sv and len(sv["rows"]) == 1 and abs(sv["total"] - 51.78e9) < 1 and abs(sv["share_of_mcap"] - 0.0647) < 0.001)
+    from . import deepdive as dd
+    ok("deep research: units and figures read ('(1,234)' negative, Rs '000 = thousand)",
+       dd.unit_mult("Rupees in million") == 1e6 and dd.unit_mult("(Rupees '000)") == 1e3 and dd.unit_mult("x") is None
+       and dd.num("(1,234.5)") == -1234.5 and dd.num("-") is None and dd.canon("Profit after taxation") == "Profit after tax")
+    prof_ = {"annual": {"2024": {"Sales": 100_000_000.0, "Profit after Taxation": 10_000_000.0},
+                        "2025": {"Sales": 120_000_000.0, "Profit after Taxation": 13_000_000.0}}}
+    fin_rp = {"financials": {"unit": "Rs in million", "basis": "standalone", "years": ["2025", "2024"], "rows": [
+        {"item": "Revenue", "values": ["120,000", "100,000"]}, {"item": "Profit after tax", "values": ["13,000", "10,000"]},
+        {"item": "Total equity", "values": ["52,000", "48,000"]}, {"item": "Total assets", "values": ["90,000", "80,000"]},
+        {"item": "Operating profit", "values": ["20,000", "16,000"]}, {"item": "Finance cost", "values": ["(2,000)", "(2,000)"]},
+        {"item": "Cash from operations", "values": ["11,700", "9,000"]}]}}
+    ft = dd.fin_table(fin_rp, prof_)
+    rt = dd.ratios(ft) if ft else {}
+    ok("multi-year statements: years put in order, profit checked against PSX (4 figures), ratios by hand "
+       "(ROE 25%, interest cover 10x, cash cover 90%)",
+       ft and ft["years"] == ["2024", "2025"] and ft["checked"] == 4 and _close(rt["Return on equity"][-1], 0.25)
+       and _close(rt["Interest cover"][-1], 10.0) and _close(rt["Cash from operations / profit"][-1], 0.9))
+    import copy
+    bad_rp = copy.deepcopy(fin_rp)
+    bad_rp["financials"]["rows"][1]["values"][0] = "15,500"
+    ok("a statement table that disagrees with PSX is not shown", dd.fin_table(bad_rp, prof_) is None)
+    ok("growth per year: 100 -> 121 over 2 years = 10%", _close(dd.cagr([100, 110, 121], ["2023", "2024", "2025"]), 0.10))
+    ck = dict((t, m) for t, f, m in dd.checklist({"profile": {"annual": {"2024": {"Profit after Taxation": -5.0},
+                                                                         "2025": {"Profit after Taxation": -2.0}},
+                                                              "free_float_pct": 8.0},
+                                                  "adtv": 5e6, "defaulter": True, "sector": "CEMENT"}))
+    ok("checklist: two loss years, 8% free float, Rs 5m a day, defaulter -> Flag / Flag / Watch / Flag",
+       ck.get("Profit record") == "Flag" and ck.get("Free float") == "Flag" and ck.get("Trading liquidity") == "Watch"
+       and ck.get("PSX defaulter list") == "Flag")
+    ok("shareholding: sponsor categories summed", _close(dd.sponsor_share({"rows": [
+        {"category": "Associated companies, undertakings and related parties", "percent": "50.5"},
+        {"category": "General public", "percent": "30"}, {"category": "Parent company", "percent": "10"}]}), 60.5))
+    ok("shareholding: the parent named in the report counts (Fauji Foundation 43.70%)",
+       _close(dd.sponsor_share({"rows": [{"category": "Fauji Foundation", "percent": "43.70%"},
+                                         {"category": "General Public (Local)", "percent": "25.70%"}]},
+                               ["Fauji Foundation"]), 43.7))
+    jf = {"years": ["2022", "2023", "2024"], "rows": {"Total equity": [50e9, 62e9, 132e9],
+                                                      "Revenue": [109e9, 160e9, 374e9]}}
+    jj = dd.jumps(jf)
+    ok("merger jump: equity +113% in 2024 found, 2023 (+24%) not", len(jj) == 1 and jj[0][0] == "2024"
+       and _close(jj[0][1], 1.129, 0.01) and "merger" in dd.jump_note(jf))
+    from . import scorecard as sc_
+    labx = {"calls": [{"date": "2026-11-12", "view": "Outperform", "r5": 2.0, "r20": -1.0},
+                      {"date": "2026-11-13", "view": "Underperform", "r5": -3.0},
+                      {"date": "2026-11-16", "view": "Neutral", "r5": 1.0},
+                      {"date": "2026-10-30", "view": "Outperform", "r5": -1.0}],
+            "calls_scan": [{"date": "2026-11-17", "kind": "warning", "view": "Underperform", "r5": 4.0}]}
+    cx = sc_.collect("2026-11", labx, {}, {}, (0, {}))
+    mt_, at_ = sc_._totals(cx)
+    ok("scorecard: 4 of 5 calls in November, 3 of 4 right; per call +2.5% in the call's direction (since start)",
+       mt_["n"] == 4 and _close(mt_["right"], 75.0) and at_["n"] == 5 and _close(at_["avg"], (2 + 3 - 1 - 4) / 4)
+       and cx["fam"]["calls"]["all20"]["n"] == 1 and sc_.prev_month("2026-12-03") == "2026-11")
+    stx = {"calls": [{"date": "2026-12-01"}]}
+    sc_.monthly({}, stx, None, "2026-12-03")
+    ok("scorecard: nothing made last month -> no post, month marked done", stx.get("scorecard") == "2026-12")
+    from . import reader as rd
+    ok("governance: titles and pointers dropped, names kept",
+       rd.is_filler("Director / CFO") and rd.is_filler("Board composition details provided in report governance section")
+       and not rd.is_filler("Jahangir Piracha, Managing Director & Chief Executive Officer")
+       and not rd.is_filler("9 directors: 3 independent"))
+    ok("learn card: rotates and wraps around", lst.data["learn_i"] == len(learn.LESSONS) and cards_ == [b"png"]
+       and "Learn:" in txt)
+    units, nav, turn = modelpf.rebalance(1.0, ["A", "B"], {"A": 10.0, "B": 20.0}, None)
+    ok("model portfolio: first purchase costs 0.4%", _close(nav, 0.996) and _close(units["A"], 0.0498))
+    v = modelpf.value(units, {"A": 20.0, "B": 20.0})
+    ok("A doubles -> value 1.494", _close(v, 1.494))
+    u2, nav2, turn2 = modelpf.rebalance(v, ["A", "C"], {"A": 20.0, "B": 20.0, "C": 5.0}, units)
+    ok("switch B -> C: traded 100% of value, cost 0.4%, turnover 50%", _close(nav2, 1.494 * 0.996) and _close(turn2, 0.5))
+    key = os.environ.get("TELEGRAM_BOT_TOKEN")
+    try:
+        os.environ["TELEGRAM_BOT_TOKEN"] = "selftest-key"
+        p = Path(tempfile.mkdtemp()) / "state.json"
+        s1 = State(p)
+        s1.data["level_log"] = [{"sym": "FFC"}]
+        s1.save()
+        raw = p.read_text(encoding="utf-8")
+        ok("private research alerts are encrypted in the public state file", "level_log" not in raw and "_private" in raw)
+        ok("and read back with the key", State(p).data.get("level_log") == [{"sym": "FFC"}])
+    except Exception as e:  # noqa: BLE001  (openssl missing locally)
+        bad.append(f"state sealing could not run ({type(e).__name__})")
+    finally:
+        if key is None:
+            os.environ.pop("TELEGRAM_BOT_TOKEN", None)
+        else:
+            os.environ["TELEGRAM_BOT_TOKEN"] = key
+    return bad
+
+
 def session_tests() -> list[str]:
     """Which session the live data is about (the 13 / 19 Nov 2026 'PSX closed today' mistake, the 09:15
     pre-open 'stocks moving sharply' card), replayed with the real numbers of 18-20 Nov 2026."""
@@ -559,6 +742,57 @@ def session_tests() -> list[str]:
     return bad
 
 
+def guard_tests() -> list[str]:
+    """Phase 1 reliability guards: a failing source is paused, a slow one never holds up a pass."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from . import common
+    from .sources import news
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    b = common.Breaker()
+    b.bad("x"), b.bad("x")
+    ok("breaker: two failures do not pause", not b.paused("x"))
+    b.bad("x")
+    ok("breaker: three failures in a row pause the source", b.paused("x") and "x" in b.status())
+    b.ok("x")
+    ok("breaker: one success resumes it", not b.paused("x"))
+    ex = ThreadPoolExecutor(1)
+    t = time.time()
+    errs: list = []
+    got = common.result_within(ex.submit(time.sleep, 3), 1, "selftest slow source", "fallback", errs)
+    ok("time limit: a slow source returns the fallback after about 1 s",
+       got == "fallback" and time.time() - t < 2.5 and errs)
+    ex.shutdown(wait=False)
+    common.BREAKER.ok("selftest slow source")
+    # news: a feed that hangs is skipped at the time limit; the others still arrive
+    real = news._fetch_feed
+
+    def fake(name, url, pk, official, google=False):
+        if name == "slow":
+            time.sleep(4)
+        return [common.NewsItem(title=name, url=url, source=name, published=None, summary="", pk=pk)]
+    news._fetch_feed = fake
+    try:
+        t = time.time()
+        items = news.collect({"feeds": [{"name": "fast", "url": "u1"}, {"name": "slow", "url": "u2"}]}, False, limit=1)
+        ok("news: a hanging feed is skipped and the rest arrive in time",
+           [i.title for i in items] == ["fast"] and time.time() - t < 2.5)
+    finally:
+        news._fetch_feed = real
+        common.BREAKER.ok("u2")
+    from . import lease
+    ok("lease: a server lease renewed 1 minute ago means the server runs the loop",
+       lease.server_alive({"host": "oracle", "t": time.time() - 60}))
+    ok("lease: a lease 15 minutes old means GitHub takes over", not lease.server_alive({"host": "oracle", "t": time.time() - 900}))
+    ok("lease: no lease (no server set up) means GitHub runs as before", not lease.server_alive({}))
+    return bad
+
+
 def live() -> list[str]:
     """The sources still look the way the code expects (a changed website is caught here)."""
     from . import checks
@@ -593,7 +827,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

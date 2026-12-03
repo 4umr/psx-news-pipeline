@@ -1,0 +1,17 @@
+[Unit]
+Description=PSX news pipeline (main host; GitHub Actions stands by)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/opt/psx-pipeline
+EnvironmentFile=/etc/psx-pipeline.env
+ExecStart=/bin/bash /opt/psx-pipeline/deploy/server_loop.sh
+Restart=always
+RestartSec=30
+KillMode=mixed
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

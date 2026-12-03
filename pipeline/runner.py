@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from . import analysis, briefs, context, editor, expectations, impact, intraday, official, street, watchers
-from .common import Alert, NewsItem, esc, hours_ago, in_window, link, log, now_pkt, to_pkt
+from .common import BREAKER, Alert, NewsItem, esc, heartbeat, hours_ago, in_window, link, log, now_pkt, result_within, to_pkt
 from .links import short
 from .scoring import Scorer, is_duplicate, is_stale, title_tokens
 from .sources import markets, news, sbp, scs
@@ -41,10 +41,13 @@ def _news_alerts(items: list[NewsItem], state: State, cfg: dict) -> tuple[list[N
         if it.topic in global_topics and it.score < cfg["min_score_instant"] and recent_topics.get(it.topic, 0) >= cap:
             continue
         toks = title_tokens(it.title)
-        if is_duplicate(toks, state.titles, it.topic):
+        weak = not editor.trusted(it, cfg)
+        # a trusted report is only a duplicate of an earlier TRUSTED one; a weak site's earlier version of the same
+        # story must not block it (see State.add_title)
+        if is_duplicate(toks, state.titles if weak else state.strong_titles(), it.topic):
             continue
         recent_topics[it.topic] = recent_topics.get(it.topic, 0) + 1
-        state.add_title(toks, it.topic)
+        state.add_title(toks, it.topic, weak)
         state.add_headline({"t": it.title, "u": it.url, "s": it.source, "sc": it.score,
                             "l": it.label, "topic": it.topic, "ts": int(time.time())})
         picked.append(it)
@@ -65,6 +68,49 @@ def _news_alerts(items: list[NewsItem], state: State, cfg: dict) -> tuple[list[N
     if cfg.get("news_mode", "instant") == "instant":
         return instant, digest[:60]  # overflow is queued and posted over the next runs
     return instant, digest[: cfg["max_digest_items"]]
+
+
+CORRO_RETRY_MIN = (20, 45, 90, 180, 360)   # minutes after first sight at which to search again
+
+
+def _corroboration_retries(state: State, cfg: dict, now: datetime) -> list[NewsItem]:
+    """Queued important stories (score >= editor.corroborate_min_score) that only an untrusted site had: search
+    Google News again for a trusted report at 20, 45, 90, 180 and 360 minutes. Found -> the trusted article goes
+    through the normal editor + AI checks (unless a trusted feed already brought it). Not found in 6 hours -> it
+    is listed in the daily report (corro_missed), so a miss is visible instead of silent."""
+    q = state.data.get("corro_queue") or []
+    out, keep = [], []
+    t_now = time.time()
+    for r in q:
+        age = (t_now - r["first"]) / 60
+        n = r.get("n", 1)
+        if age > CORRO_RETRY_MIN[-1] + 30 or n > len(CORRO_RETRY_MIN):
+            missed = state.data.setdefault("corro_missed", [])
+            missed.append({"t": r["t"], "s": r["s"], "ts": r["first"]})
+            state.data["corro_missed"] = missed[-30:]
+            continue
+        if age < CORRO_RETRY_MIN[n - 1]:
+            keep.append(r)
+            continue
+        it = NewsItem(title=r["t"], url=r["u"], source=r["s"], summary=r.get("sm", ""), pk=True,
+                      published=datetime.fromtimestamp(r["pub"], tz=now.tzinfo) if r.get("pub") else None)
+        it.score, it.topic, it.label = r["sc"], r["topic"], r["l"]
+        alt = editor.corroborate(it, cfg, state)
+        r["n"] = n + 1
+        if not alt:
+            keep.append(r)
+            continue
+        toks = title_tokens(alt.title)
+        if is_duplicate(toks, state.strong_titles(), it.topic):
+            log.info("corroboration: a trusted report of '%s' already came in", r["t"][:60])
+            continue
+        state.add_title(toks, it.topic, False)
+        alt.score, alt.topic, alt.label = r["sc"], r["topic"], r["l"]
+        alt.published = it.published
+        log.info("corroborated later by %s: %s", alt.source, alt.title[:80])
+        out.append(alt)
+    state.data["corro_queue"] = keep
+    return out
 
 
 # ---------------------------------------------------------------- formatting
@@ -471,6 +517,71 @@ def loop_wanted(cfg: dict) -> bool:
     return bool(fl.get("enabled", True)) and (bool(fl.get("always_on", True)) or fast_window(cfg))
 
 
+WATCHDOG_LOG = "watchdog.log"  # written by .github/run_watchdog.sh when it had to stop a frozen pass
+
+
+def _watchdog_report(dry_run: bool) -> None:
+    """After the workflow's watchdog stopped a frozen pass and restarted the loop: tell the owner once, and keep
+    the event for the 23:45 self-audit."""
+    from .common import ROOT
+    p = ROOT / "state" / WATCHDOG_LOG
+    try:
+        lines = [ln.split() for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        p.unlink()
+    except OSError:
+        return
+    if not lines:
+        return
+    from .telegram import Sender
+    st = State()
+    ev = st.data.setdefault("watchdog", [])
+    when = []
+    for ln in lines:
+        try:
+            t, mins = int(ln[0]), int(ln[1])
+        except (ValueError, IndexError):
+            continue
+        ev.append({"t": t, "m": mins})
+        when.append(f"{datetime.fromtimestamp(t, now_pkt().tzinfo):%a %H:%M} (no sign of life for {mins} min)")
+    st.data["watchdog"] = ev[-50:]
+    st.save()
+    log.warning("watchdog restarted the loop: %s", "; ".join(when))
+    if when and not dry_run:
+        Sender().send_admin("<b>Loop restarted automatically</b>\nA check froze and was stopped by the watchdog: "
+                            + esc("; ".join(when)) + ". Monitoring continued in the same job; nothing for you to do.")
+
+
+def _take_over(lz: dict) -> None:
+    """GitHub starts running the loop because the Oracle server stopped renewing its lease."""
+    from . import lease
+    lease.take_newer_state()  # the server's last backup (at most 5 minutes old)
+    st = State()
+    first = not st.data.get("takeover_since")
+    if first:
+        st.data["takeover_since"] = int(time.time())
+        st.save()
+    silent = int((time.time() - float(lz.get("t", 0))) // 60)
+    log.warning("takeover: the Oracle server has been silent for %d minutes; GitHub runs the loop", silent)
+    if first:
+        Sender().send_admin(f"<b>Server silent for {silent} minutes</b>\nGitHub has taken over the news loop, so "
+                            "nothing is missed. It hands back automatically when the server returns. If this lasts "
+                            "hours, the Oracle server may be stopped: check it in the Oracle console.")
+
+
+def _yield_to_server() -> None:
+    """The Oracle server renewed its lease again: save, push the state with a '_yield' stamp, stand by."""
+    from . import lease
+    st = State()
+    since = st.data.pop("takeover_since", None)
+    st.data["_yield"] = int(time.time())
+    st.save()
+    lease.push_state()
+    log.info("standby: handed the loop back to the Oracle server")
+    if since:
+        Sender().send_admin(f"<b>Server back</b>\nThe Oracle server is running the news loop again (GitHub covered "
+                            f"{int((time.time() - since) // 60)} minutes).")
+
+
 def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bool:
     """The job that stays open, so nothing depends on GitHub's schedule (which runs hours late).
 
@@ -486,16 +597,51 @@ def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bo
     n = 0
     log.info("loop: every %ds in market hours (full pass every %d), every %ds otherwise, for up to %d minutes",
              every, full_every, idle, minutes)
+    _watchdog_report(dry_run)
+    from . import lease
+    on_github = lease.host() == "github"
+    if not on_github and not dry_run:
+        lease.server_wait_for_github()  # GitHub ran while the server was away: let it hand back first
+    mode = None  # GitHub only: 'run' (doing the passes) or 'standby' (the Oracle server does them)
+    checked = 0.0
     try:
         while loop_wanted(cfg) and time.time() < stop_at:
             t0 = time.time()
+            if on_github and not dry_run:
+                lz = lease.read()
+                checked = time.time()
+                if lease.server_alive(lz):
+                    if mode == "run":
+                        _yield_to_server()
+                    if mode != "standby":
+                        log.info("standby: the Oracle server is running the loop; checking every 2 minutes")
+                    mode = "standby"
+                    end = min(time.time() + 120, stop_at)
+                    while time.time() < end:
+                        heartbeat()
+                        time.sleep(min(20, max(0.5, end - time.time())))
+                    continue
+                if lz is not None and mode != "run":
+                    _take_over(lz)  # a server is set up but silent: GitHub runs the loop until it is back
+                mode = "run"
+            elif not on_github:
+                lease.renew()
             fast = fast_window(cfg)
+            heartbeat()  # the workflow's watchdog restarts the loop when this file stops changing (a frozen pass)
             run_once(cfg, dry_run, light=fast and n % full_every != 0)
+            heartbeat(ping=not dry_run)  # a finished pass = proof of life for the outside monitor too
             n += 1
             # next pass one interval after this one STARTED, but always at least 5 seconds of rest
             wake = min(max(t0 + (every if fast_window(cfg) else idle), time.time() + 5), stop_at)
             from . import commands
             while time.time() < wake:
+                heartbeat()
+                if not on_github:
+                    lease.renew()  # at most every 2 minutes
+                elif mode == "run" and not dry_run and time.time() - checked > 90:
+                    checked = time.time()
+                    if lease.server_alive():
+                        break  # the server is back: hand back at the top of the loop
                 if commands.wait(min(20.0, max(0.5, wake - time.time()))):
                     break  # the owner sent a command: answer it now, not at the next scheduled pass
                 if not fast and fast_window(cfg):
@@ -635,17 +781,36 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         from . import commands
         S("owner commands", commands.handle, state, sender, cfg, now)
 
-    with ThreadPoolExecutor(max_workers=5) as ex:
-        f_news = ex.submit(S, "news feeds", news.collect, cfg, not light, default=[])
-        f_sbp = ex.submit(S, "SBP", sbp.fetch, default=({}, [])) if want_sbp else None
-        f_res = ex.submit(S, "SCS results", scs.results, default=[])
-        f_mk = ex.submit(S, "global markets", markets.snapshot, list(cfg["global_markets"]), default={}) if not light else None
-        f_view = ex.submit(S, "KSE-100 view", scs.kse100_view, default=[])
-        sbp_snap, sbp_items = f_sbp.result() if f_sbp else ({}, [])
-        mk = f_mk.result() if f_mk else (state.snap("mk_last") or {})
-        view_now = f_view.result()
+    # The sources are fetched side by side, each with a time limit: a site that hangs (global markets froze the
+    # loop on 27 Nov 2026) is skipped for this pass instead of stopping it, and one that is late 3 passes in a
+    # row is left alone for 10 minutes (BREAKER). Leftover threads are abandoned, never waited for.
+    ex = ThreadPoolExecutor(max_workers=5)
+    t_sub = time.time()
+
+    def sub(name, limit, fn, *a, default=None):
+        if BREAKER.paused(name):
+            return None, limit, default
+        return ex.submit(S, name, fn, *a, default=default), limit, default
+
+    def got(name, job):
+        fut, limit, default = job
+        return default if fut is None else result_within(fut, limit - (time.time() - t_sub), name, default, errors)
+
+    try:
+        j_news = sub("news feeds", 80, news.collect, cfg, not light, default=[])
+        j_sbp = sub("SBP", 60, sbp.fetch, default=({}, [])) if want_sbp else (None, 0, ({}, []))
+        j_res = sub("SCS results", 45, scs.results, default=[])
+        j_mk = sub("global markets", 45, markets.snapshot, list(cfg["global_markets"]), default={}) if not light \
+            else (None, 0, None)
+        j_view = sub("KSE-100 view", 45, scs.kse100_view, default=[])
+        sbp_snap, sbp_items = got("SBP", j_sbp)
+        mk = (got("global markets", j_mk) or {}) if not light else (state.snap("mk_last") or {})
+        view_now = got("KSE-100 view", j_view) or []
         kse_symbols = {r.get("company_code") for r in view_now}
-        news_items = f_news.result()
+        news_items = got("news feeds", j_news) or []
+        res_rows = got("SCS results", j_res) or []
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
     if not light and mk:
         state.set_snap("mk_last", mk)  # light passes reuse the last global snapshot (card tiles, context)
     # feed freshness (the 23:45 self-audit reports a feed with nothing new for days)
@@ -693,7 +858,7 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
     alerts += S("unusual volume", watchers.unusual_volume, now, state, cfg, kse_symbols, default=[])
     if want_sbp:
         alerts += S("SBP changes", watchers.sbp_changes, sbp_snap, state, default=[])
-    alerts += S("corporate results", watchers.corporate_results, f_res.result(), state, kse_symbols, cfg, default=[])
+    alerts += S("corporate results", watchers.corporate_results, res_rows, state, kse_symbols, cfg, default=[])
     if not light:
         alerts += S("FIPI", watchers.fipi_alert, now, state, default=[])
         alerts += S("official data", official.official_data, now, state, cfg, default=[])
@@ -778,6 +943,9 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
             back.score, back.topic, back.label = r["sc"], r["topic"], r["l"]
             tries[back.title], firsts[back.title] = r["n"], r["first"]
             instant.insert(0, back)
+    # Important stories seen only on untrusted sites: look again for a trusted report over the next 6 hours
+    for back in S("corroboration retries", _corroboration_retries, state, cfg, now, default=[]) or []:
+        instant.insert(0, back)
     if instant and not ctx_text and analysis.available(cfg):
         ctx_text = S("market context", context.build, state, view_now, mk, default="") or ""
 

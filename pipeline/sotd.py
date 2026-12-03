@@ -13,6 +13,7 @@ website. Information only: no buy or sell views.
 from __future__ import annotations
 
 import json
+import re
 from datetime import timedelta
 
 import pandas as pd
@@ -131,9 +132,11 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
     """Everything the cards and the web page need, from official data. Raises if the basics are missing."""
     from .site import quick_facts
     prof = psx.profile(sym)
-    if not prof or not prof.get("name"):  # PSX may refuse for a minute after a burst: wait once and retry
-        import time
-        time.sleep(45)
+    import time
+    for wait in (45, 60, 90):  # PSX sometimes drops GitHub's connections for a few minutes (2 Dec 2026): retry
+        if prof and prof.get("name"):
+            break
+        time.sleep(wait)
         prof = psx.profile(sym)
     if not prof or not prof.get("name"):
         raise RuntimeError(f"PSX profile for {sym} not available")
@@ -200,8 +203,52 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
             report = reader.read(sym, prof["name"], cfg)
         except Exception as e:  # noqa: BLE001
             log.warning("annual report reading failed for %s: %s", sym, e)
+    stakes = None
+    if report:
+        try:
+            names = {(r.get("company_code") or "").strip(): r.get("company_name") or "" for r in scs.daily_activity()}
+            stakes = stake_values(report, df, names, sym, float(last["mcap"]) if pd.notna(last.get("mcap")) else None)
+        except Exception as e:  # noqa: BLE001 - the note works without it
+            log.warning("listed stake values for %s failed: %s", sym, e)
+    # deeper research (Dec 2026): checked multi-year statements, peers, P/E history, recent PSX announcements
+    from . import deepdive
+    fin = deepdive.fin_table(report, prof) if report else None
+    val_hist = {}
+    try:
+        lv = v[v["date"] == v["date"].max()]
+        row = lv[lv["sym"] == sym]
+        if len(row) and pd.notna(row["pe"].iloc[0]):
+            val_hist["now"] = float(row["pe"].iloc[0])
+        val_hist["usual"] = research.load_stock_history().get(sym)
+        sec_map = {s: (x or "").strip().title() for s, x in sectors.items()}
+        now_pe = research.sector_pe(lv, sec_map, min_adtv, weekly=False)
+        hit = now_pe[now_pe["sector"] == sector_name]
+        if len(hit):
+            val_hist["sector"] = float(hit["median"].iloc[0])
+            val_hist["sector_n"] = int(hit["count"].iloc[0])
+            sh_ = research.load_sector_history()
+            if sh_ is not None:
+                hh = sh_[sh_["sector"] == sector_name]["median"]
+                if len(hh) >= 52:
+                    val_hist["sector_usual"] = float(hh.median())
+    except Exception as e:  # noqa: BLE001
+        log.warning("valuation history for %s failed: %s", sym, e)
+    peer_rows = []
+    try:
+        mc = df.dropna(subset=["mcap"]).groupby("sym")["mcap"].last().to_dict()
+        peer_rows = deepdive.peers(sym, sector_name, sectors, mc)
+    except Exception as e:  # noqa: BLE001
+        log.warning("peers for %s failed: %s", sym, e)
+    filings = []
+    try:
+        pc = psx.company(sym) or {}
+        filings = [f for f in pc.get("filings") or [] if f.get("title")][:12]
+    except Exception as e:  # noqa: BLE001
+        log.warning("PSX announcements for %s failed: %s", sym, e)
     logo = LOGOS / f"{sym}.png"
     return {
+        "fin": fin, "val_hist": val_hist, "peers": peer_rows, "filings": filings,
+        "stakes": stakes, "defaulter": "defaulter" in (prof.get("name") or "").lower(),
         "sym": sym, "name": prof["name"], "sector": sector_name, "profile": prof, "date": f"{end:%Y-%m-%d}",
         "price": float(last["c"]), "chg": float(last["chg"]) if pd.notna(last["chg"]) else 0.0,
         "mcap": float(last["mcap"]) if pd.notna(last.get("mcap")) else None, "tier": last["tier"],
@@ -215,6 +262,45 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
         "events": events, "report": report, "logo": str(logo) if logo.exists() else "",
         "kmi": sym in (kmi or set()),
     }
+
+
+_DROP = {"limited", "ltd", "company", "co", "the", "plc", "pvt", "private", "consolidated", "formerly"}
+
+
+def norm_name(s: str) -> str:
+    s = re.sub(r"\(.*?\)", " ", (s or "").lower())
+    return " ".join(w for w in re.findall(r"[a-z0-9]+", s) if w not in _DROP)
+
+
+def stake_values(report: dict | None, df: pd.DataFrame, names: dict[str, str], own_sym: str,
+                 own_mcap: float | None) -> dict | None:
+    """Listed holdings valued at today's PSX prices: stake % x the holding's market value (shares x price).
+    {"rows": [{name, sym, pct, value}], "total", "share_of_mcap"}; None if nothing listed could be matched.
+    Matching: the report's company name against PSX names with 'Limited/Ltd/Company' removed, exact or one
+    starting with the other (10+ letters); never a guess on one word."""
+    hold = (report or {}).get("holdings") or []
+    if not hold or df is None or df.empty:
+        return None
+    idx = {norm_name(n): s for s, n in names.items() if n and s != own_sym}
+    last = df.dropna(subset=["mcap"]).groupby("sym").tail(1).set_index("sym") if "mcap" in df else None
+    rows = []
+    for h in hold:
+        pct_m = re.search(r"(\d+(?:\.\d+)?)\s*%", h.get("stake") or "")
+        key = norm_name(h.get("name", ""))
+        if not pct_m or not key:
+            continue
+        sym = idx.get(key) or next((s for k, s in idx.items() if len(k) >= 10 and len(key) >= 10
+                                    and (k.startswith(key) or key.startswith(k))), None)
+        if not sym or last is None or sym not in last.index:
+            continue
+        pct = float(pct_m.group(1))
+        if not 0 < pct <= 100:
+            continue
+        rows.append({"name": h["name"], "sym": sym, "pct": pct, "value": pct / 100 * float(last.loc[sym, "mcap"])})
+    if not rows:
+        return None
+    total = sum(r["value"] for r in rows)
+    return {"rows": rows, "total": total, "share_of_mcap": total / own_mcap if own_mcap else None}
 
 
 def _facts(prof: dict, divs: list, hist: pd.DataFrame, adtv, min_adtv: float, quick_facts) -> list[tuple[str, str]]:

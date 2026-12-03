@@ -618,6 +618,155 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
   cut 70% -> 45%, projection 2,395.08, model sector cap + rounding + keep, trim 2,000 shares). Sample: lab.yml
   input `sample-plan`; local `PORTFOLIO=sample-plan python -m pipeline portfolio --dry-run` -> out/plan.
 
+## System audit 2026-11-23 (Umer: "check the whole system, weaknesses, what stops us getting an edge")
+- Evidence: last 100 workflow runs all green (19-23 Nov), no component errors, all 21 feeds fresh, ~690 passes per
+  weekday, news median delay 8 min from publication, 33 of 236 news items posted (93 kept as untrusted source).
+- BIGGEST MISS: 'IMF approves $497 mln loan for Pakistan' (Sun 22 Nov 17:06) never reached the channel. It came
+  first from Yeni Safak (untrusted), and `_news_alerts` de-duplicated BEFORE the trust check, so every later
+  trusted report of the same story was silently dropped as a duplicate. Fix: `State.add_title(..., weak)` marks
+  titles from untrusted sources; a trusted item is only de-duplicated against `state.strong_titles()`.
+  Plus `editor.before_ai` queues important untrusted stories (score >= corroborate_min_score 9) in `corro_queue`
+  and `runner._corroboration_retries` searches Google News again at 20/45/90/180/360 min (cap 12 searches/h);
+  found -> the trusted article goes through the normal editor + AI; not found -> `corro_missed` -> 23:45 audit line.
+- Repeated global alerts (Brent -3.3% Fri, -3.7% and -3.0% Mon; gold twice Mon): futures' daily bar date rolls, so
+  the date key re-alerted the same move. `watchers.global_moves`: one alert per market per 18 h unless the move grew
+  by another full threshold (state `g_last`).
+- PRIVACY: the state file is backed up to the PUBLIC `state` branch and held the Research Lab's level alerts (buy
+  zone / target / fails-below hits), their price log and command counters. `State._sealed` / `_unseal`: keys in
+  `state.PRIVATE` (level_log, level_alerts, price_checks, tg_dispatch, tg_offset) are stored encrypted in `_private`
+  (pf.encrypt, key = bot token); without the key nothing is written in the clear (old sealed copy kept).
+- Self-test bug from 20 Nov: `scs.activity_is_today` returns False before 16:00 on weekdays, so two level tests failed
+  whenever the self-test ran in market hours, which stops on-request Lab runs (`lab.run` runs the self-test first).
+  The tests now pin the clock (mock pipeline.common.now_pkt) and a test covers the before-16:00 rule.
+- EDGE: `modelpf.py` = live forward test (paper) of the two portfolios that tested best ("Core growth", "Core
+  defensive", pf/select.py): 20 stocks, equal weight, rebuilt every 63 sessions, 0.4% cost a side, value from
+  adjusted closes every session, benchmarks KSE-100 and the equal-weight liquid universe. State
+  state/model_pf.json (swing cache + encrypted swing-data). Runs at the end of `swing.scan`; private message on
+  start / rebuild days and Fridays (holdings with return since entry, week, since start, next rebuild). First
+  start: the swing scan of 23 Nov 2026. Judge after 2-3 rebuilds, not weeks.
+- Self-test `edge_tests`: weak-vs-trusted dedupe, retry finds a trusted report at 25 min, 6-hour expiry ->
+  missed, oil alerts 1/0/1, model portfolio cost 0.996 / value 1.494 / switch cost + 50% turnover, state sealing.
+- Known limits, not fixed: the repo is public (code and research docs can be copied; a private repo would not have
+  the free minutes the always-on loop needs); back-tests use only stocks listed today (survivorship flatters
+  equal-weight results); results expectations coverage is thin (1 preview stored); `analog_stats.json` still
+  built with the old EPS parser.
+
+## Pipeline 2.0 (plan agreed 30 Nov 2026) + Phase 1 reliability
+- Review evidence (11-30 Nov): channel 3 members; 40 of 400 news posted (16 of them fuel prices); 173 held only
+  for an untrusted source; median news delay 11.5 min; Fri 27 Nov the loop froze at 12:45, GitHub killed the job at
+  13:26 ('cancelled' = no hand-over) and nothing ran until ~17:00; a dead feed (ARY 502) made each light pass 135 s.
+  Plan page: claude.ai/artifact/AZCSgzjgmxdDcYszegNT46 (5 phases). Umer's decisions: audience = newcomers AND
+  professionals; members read on WHATSAPP (he copy-pastes our text there, so the WhatsApp copy is the main product);
+  English only; research public, and check our calls' live performance; try the free Oracle Cloud server.
+- PHASE 1 (built 30 Nov): `.github/run_watchdog.sh` runs the pipeline step: state/heartbeat (written before,
+  during and after every pass by `common.heartbeat`) older than 15 min -> TERM, KILL after 30 s, line in
+  state/watchdog.log, loop restarted in the same job with the minutes left (`auto --minutes N`); work ends by minute
+  105 so save + hand-over always happen before GitHub's 125-min limit; crash -> restart after 30 s (max 3); state
+  backup every 10 min (as before). `runner._watchdog_report` tells the owner once and keeps state `watchdog`
+  (23:45 audit line). SIGTERM -> KeyboardInterrupt -> normal save path; loop/auto end with os._exit(0) (abandoned
+  threads are never joined).
+- `common.BREAKER` (3 failures in a row -> paused 30 min for feeds, 10 min for pass sources) and
+  `common.result_within` (time limit per source: news 80 s, SBP 60, results / markets / KSE-100 view 45);
+  `news.collect(limit=60)` skips late feeds; requests timeout (8, 20). Paused sources listed in the 23:45 audit.
+- `HEARTBEAT_URL` secret (optional): pinged after every pass (max once a minute, background thread); meant for a free
+  healthchecks.io check that alerts Umer when pings stop. Not set yet.
+- `check.yml`: on every push to main (code paths): compileall, bash -n of .github/*.sh, selftest; failure -> bot chat.
+- `rehearse.yml` (manual): copy of the live state from the state branch, never saved; posts go to secret
+  TELEGRAM_TEST_CHAT_ID (else the admin chat); env PIPELINE_REHEARSAL=1 -> no owner commands read, no heartbeat ping;
+  no GITHUB_TOKEN -> starts no workflows. Options: run, brief morning..week_ahead.
+- Self-test `guard_tests`: breaker 2/3/reset, 1-s time limit returns the fallback, a hanging feed skipped.
+- ORACLE SERVER (Phase 4 started 30 Nov): Umer's Oracle Cloud FREE TIER account (tenancy usd-systems, his own email,
+  home region Abu Dhabi, cannot be charged; existing VM n8n-host = E2.1.Micro 1 GB, his n8n, do not touch). Planned
+  server: psx-pipeline, VM.Standard.A1.Flex 1 OCPU / 6 GB (memory kept above 20% use so Oracle does not reclaim it as
+  idle), Ubuntu 24.04 aarch64, public subnet of n8n-host, SSH key ~/.ssh/psx in his Cloud Shell (RSA; Cloud Shell is
+  FIPS: no ed25519). 30 Nov: launch failed "Out of host capacity" (Arm, Abu Dhabi); Cloud Shell closes after 60 min
+  without typing, so since 1 Dec the retry runs ON UMER'S LAPTOP: `deploy/oracle_launch_retry.py` (pythonw, hidden,
+  every 60 s, 120 s on 429, 14 days; stops when an instance 'psx-pipeline' exists and writes its IP to
+  ~/.oci/psx_server.txt; log ~/.oci/psx_launch.log). Oracle API key made locally (~/.oci/oci_api_key.pem, never
+  leaves the laptop; public key uploaded with Umer's OK, fingerprint b7:49:...:95), config ~/.oci/config. SSH key for
+  the server from the laptop: ~/.ssh/psx_oracle (RSA 4096). Real python: AppData\Local\Python\pythoncore-3.14-64.
+  Files: deploy/server_setup.sh (apt, 2 GB swap, PKT clock, clone to /opt/psx-pipeline, venv, service),
+  deploy/server_loop.sh (systemd psx-pipeline.service: git reset to origin/main, decrypt lab-data levels,
+  run_watchdog.sh auto with JOB_MINUTES 100 / BACKUP_SECONDS 300, backup, intraday release upload via gh),
+  /etc/psx-pipeline.env (from deploy/psx-pipeline.env.example; UMER pastes the secrets himself + a fine-grained
+  GitHub token for this repo: Contents RW, Actions RW).
+- HAND-OFF (`lease.py`): server renews lease.json on branch 'lease' every 2 min (`lease.renew`); GitHub's run_loop
+  checks it before every pass: fresh (< 10 min) -> standby (no passes, no Telegram polling); stale -> `_take_over`
+  (newest state from the branch, one admin note); server back -> `_yield_to_server` (state pushed with `_yield`).
+  Server start while GitHub ran (branch `_host` github, < 15 min) -> claims the lease, waits for `_yield` (12 min
+  max) -> takes that state. No lease branch = GitHub runs as before. State carries `_host`. backup_state.sh never
+  pushes over a newer branch copy (compares `_saved`), so a standby job cannot overwrite the server's state.
+- `record.py` / `lab --record` (lab.yml menu): every call's live record from stored scores (Lab AI views with SCS and
+  momentum yardsticks, scan flags by section, scan AI views, underdog triggers, level alerts, swing signals open and
+  closed, model portfolios) -> plain copy in the public run log (Umer chose public research) + bot chat.
+
+## Phase 2 (built 2 Dec 2026): a clean channel for copying to WhatsApp
+- Umer (2 Dec): the Telegram channel is ONLY his; he copies its posts into his main WhatsApp groups (the readers).
+  So no Telegram growth work (QR code drawn only if `brand.channel_link` is set: left empty on purpose).
+- Rhythm (config `briefs`): 08:30 morning, 10:15 opening, 13:00 midday, 13:05 broker views, 17:00 close,
+  20:00 results wrap, Saturday 12:00 `learn` (`learn.py`: one lesson a week from our tested research, LESSONS
+  list, numbers only from finished tests, state `learn_i`), Sunday 19:00 week ahead.
+- Close = "PSX Market in 60 Seconds" (`briefs.market60`): short WhatsApp-ready text (index, range, breadth,
+  why it moved (AI), index movers, best/worst sector, top KSE-100 gainers/losers, FIPI if out, next session);
+  it is the album caption when it fits and the WhatsApp copy. `brand.market60: false` = old long wrap.
+- Cut to the owner (admin chat) instead of the channel: big stock moves with NO reason found
+  (`big_moves_need_reason`; was 8-10 cards a day), unusual volume (`unusual_volume_channel`), the 17:30 routine
+  filings roundup (`psx_filings_roundup_channel`; material info + results still post at once), global moves other
+  than Brent/gold/DXY (`global_channel_markets`), fuel changes under Rs 5 (`official_data.fuel_post_min_rs`; shown
+  as a line on the morning card, `briefs.fuel_line`, state official.fuel.chg).
+- Global moves: within 3 days a market re-alerts only if the PRICE moved another threshold since the last alert
+  (`g_last.px`; Brent's one fall went out 3 times on 30 Nov - 1 Dec).
+- Broker Views: ksealert.com's Cloudflare answers GitHub with 403 since ~28 Nov (works from home). A 403 pauses
+  the source 6 h (BREAKER) instead of asking every minute; card returns only from a host it accepts.
+- MONTHLY SCORECARD (built 2 Dec): `scorecard.py`, called by lab.run after scoring; first Lab run of a month posts
+  last month's card + caption to the MAIN channel (WhatsApp copy to admin), flag calls.json `scorecard`. Every
+  family scored 5 sessions after the call (20 shown too); level alerts, swing (closed, after costs), model
+  portfolios, SCS/momentum yardsticks. Manual: lab.yml `lab --scorecard --preview` / `lab --scorecard`.
+- TradingView added to editor.trusted_sources (Umer, 2 Dec). Bol News still untrusted.
+
+## Company story page (built 2 Dec 2026) - Umer: "back story, where they earn, what they own and its value,
+plans, a proper background check (FFC is fertilizer but invested in a lot of businesses)"
+- `reader.py` VERSION 3 (every cached report is read again once): also sends the standalone profit or loss
+  statement, the investment notes (subsidiaries / associates, up to 3 pages), the other-income note, the auditor's
+  report, contingencies and credit rating pages (`select`, extra budget 40k chars). New JSON: story, profit_sources
+  (source + amount), holdings (name, what, stake, carrying value, listed), assets (main standalone lines),
+  background (sponsors, audit opinion, rating, contingencies). Same checks: every number/year must be in the pages.
+  `reader.rupees()` turns 'Rs 9,000,000 thousand' into rupees; a bare number without a unit is not trusted.
+- `sotd.stake_values`: holdings matched to PSX symbols by name ('Limited/Ltd/Company' removed; exact, or one name
+  starting the other with 10+ letters; never one word) and valued at stake % x that company's market value today;
+  total vs the company's own market value. d["stakes"], d["defaulter"].
+- `note._story_page` = new page before "Business, outlook and risks" (only when the report gave any of it): the
+  story so far, where the income comes from (Rs bn), what it owns, investments in other companies (book vs market
+  value, sum line), background check (owner, auditor + opinion, rating, claims, PSX defaulter list, free float).
+  Notes now have up to 5 pages. Same page for /note requests from the bot chat (stock.yml preview).
+
+## Industry-grade note (built 2 Dec 2026) - Umer: "fine if the report gets large, proper industry grade research,
+everything we need to know about a company before investing"
+- `deepdive.py` + reader VERSION 4 (extra pages: six-year summary, cash flow statement, segment note, pattern of
+  shareholding, board composition, CEO pay, related parties; JSON adds financials {unit, basis, years, rows},
+  segment_results, shareholding, governance, industry; every figure must be in the pages sent).
+- `deepdive.fin_table`: units read ('Rs in million', "'000"), brackets = negative, years oldest first; checks equity
+  <= assets, gross <= revenue, current <= total assets; profit and sales CROSS-CHECKED with PSX's filed figures
+  (3%): a standalone table that disagrees is NOT shown (logged); consolidated tables shown labelled as group.
+  `ratios` (margins, ROE, ROA, debt/equity on borrowings, current ratio, interest cover, cash from operations /
+  profit, free cash flow, payout), `cagr`, `dividends` (% x face value, payout, latest year 'so far'), `peers`
+  (largest same-sector stocks, scstrade snapshots), `checklist` (OK / Watch / Flag by stated rules of thumb; only
+  the price-trend rule is tested; never a rating), `sponsor_share`.
+- Note pages now (up to 9): summary, Before you invest: checklist, financials (PSX), financial analysis (multi-year
+  statements, ratios, profit vs cash chart, dividend record, segments), valuation and peers (peer table + median,
+  P/E vs own 5-year usual and sector, scstrade ratios; scstrade's debt/equity NOT used: it counts all liabilities),
+  technical, story, ownership/governance/announcements (shareholding + bars, board, CEO pay, related parties,
+  latest PSX filings via psx.company), business/outlook/industry/risks + disclosures (height from the text).
+- sotd.collect adds fin, val_hist (trailing P/E now from research.valuation, state/stock_pe.csv usual, sector
+  median now/usual), peers, filings. PSX profile retried 45/60/90 s (2 Dec: PSX dropped GitHub's connections for
+  minutes; preview #145 built nothing).
+- FFC review fixes (2 Dec): `deepdive.jumps` / `jump_note` (equity +60% in a year = merger, acquisition or new
+  shares: FFC FY24 FFBL merger +113%; growth marked Info and a red line on the analysis page); P/E wording by
+  direction (FFC usual 3.7 is real: scstrade group EPS, 2022-23 P/E 3-4); margins chart when no cash flow;
+  `reader.is_filler` drops title-only / pointer governance rows (also at render time for cached reports);
+  sponsor share matches the parent's name; peers' "Cons" stripped; story page assets in two pairs when no income
+  table. Windows Bash tool collapses "\\" in heredocs: write Python edit scripts with the Write tool.
+
 ## Main-channel editor (built 2026-11-11) — AI tuning from the first live day
 - Evidence (10 Nov 2026, from `state.json` headlines + raw run logs): 14 news posts on the channel, ~4 worth it.
   Failures: same event from 2-3 outlets (petrol cut BR+ARY, Saudi fund BR+Minute Mirror), weak sites (Investify,

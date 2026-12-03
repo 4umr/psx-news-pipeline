@@ -687,6 +687,33 @@ LEVEL_NAMES = {"in_zone": "in the buy zone", "target1": "target 1 reached", "tar
                "failed": "fails-below line broken", "sell_zone": "in the sell zone", "broke": "support broken"}
 
 
+LEVEL_RISK = ("failed", "sell_zone", "broke")
+
+
+def level_stats(idx: dict, lg: list[dict] | None = None) -> tuple[int, dict[str, list[tuple[str, float]]]]:
+    """(alerts logged, {kind: [(alert date, stock minus KSE-100 % after 5 sessions)]}) for the level alerts."""
+    from .state import State
+    lg = (lg if lg is not None else (State().data.get("level_log") or []))[-300:]
+    out: dict[str, list[tuple[str, float]]] = {}
+    if not lg or not idx:
+        return len(lg or []), out
+    days = sorted(idx)
+    hist = {}
+    for e in lg:
+        later = [d for d in days if d > e["d"]]
+        if len(later) < 5 or e["d"] not in idx:
+            continue
+        if e["sym"] not in hist:
+            hist[e["sym"]] = {r[0]: r[2] for r in _history(e["sym"], 120)}
+        exit_d = later[4]
+        px = hist[e["sym"]].get(exit_d)
+        if not px:
+            continue
+        rel = (px / e["px"] - 1) * 100 - (idx[exit_d] / (e.get("kse") or idx[e["d"]]) - 1) * 100
+        out.setdefault(e["ev"], []).append((e["d"], rel))
+    return len(lg), out
+
+
 def level_record(idx: dict) -> str:
     """The level alerts' own record (news pipeline state, read only): for each kind of alert, how the stock did
     against the KSE-100 from the alert price to the close 5 sessions later. Buy-side alerts are right when the
@@ -925,6 +952,11 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
         dossiers = dict(zip(syms, ex.map(lambda x: _try(dossier, x, shared, cfg), syms)))
     if not only:
         score(st, idx, {x: d["px"] for x, d in dossiers.items() if d})
+        try:  # first run of a new month: last month's public scorecard on the channel
+            from . import scorecard
+            scorecard.monthly(cfg, st, s, session)
+        except Exception:  # noqa: BLE001
+            log.exception("scorecard failed")
     sb = scoreboard(st)
     sent = st.setdefault("sent", {})
     out_cards: list[tuple[str, bytes, str]] = []

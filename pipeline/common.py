@@ -179,3 +179,85 @@ def date_from_ms(s: str) -> datetime | None:
 def week_range(t: datetime, days: int = 7) -> tuple[datetime, datetime]:
     start = t.replace(hour=0, minute=0, second=0, microsecond=0)
     return start, start + timedelta(days=days)
+
+
+# ---------------------------------------------------------------- reliability guards (Phase 1, 30 Nov 2026)
+# Friday 27 Nov 2026: one dead feed (ARY, HTTP 502) was retried on every pass, so the '60-second' pass took
+# 135 s; at 12:45 a download then froze, nothing noticed, and GitHub killed the job at 13:26. The chain stayed
+# down until about 17:00. These helpers keep one bad source from slowing or stopping everything.
+
+class Breaker:
+    """Pauses a source after `fails` failures in a row, for `pause` seconds; one success resets it."""
+
+    def __init__(self) -> None:
+        self._st: dict[str, list] = {}  # key -> [failures in a row, paused until (epoch)]
+
+    def paused(self, key: str) -> bool:
+        import time
+        st = self._st.get(key)
+        return bool(st and st[1] > time.time())
+
+    def ok(self, key: str) -> None:
+        if self._st.pop(key, None):
+            log.info("source back: %s", key)
+
+    def bad(self, key: str, fails: int = 3, pause: float = 1800) -> None:
+        import time
+        st = self._st.setdefault(key, [0, 0.0])
+        st[0] += 1
+        if st[0] >= fails and st[1] <= time.time():
+            st[1] = time.time() + pause
+            log.warning("source paused for %d minutes after %d failures in a row: %s", pause // 60, st[0], key)
+
+    def status(self) -> dict[str, int]:
+        """{key: minutes left} for paused sources."""
+        import time
+        return {k: int((v[1] - time.time()) // 60) + 1 for k, v in self._st.items() if v[1] > time.time()}
+
+
+BREAKER = Breaker()
+
+
+def result_within(fut, seconds: float, name: str, default=None, errors: list | None = None):
+    """A background task's result, or `default` if it is not ready in time (the task is left behind; the pass
+    goes on). A late or failing source counts against the breaker; three in a row pause it for 10 minutes."""
+    from concurrent.futures import TimeoutError as FutTimeout
+    try:
+        out = fut.result(timeout=max(1.0, seconds))
+    except FutTimeout:
+        log.warning("%s too slow (over %ds): skipped this pass", name, int(seconds))
+        BREAKER.bad(name, pause=600)
+        if errors is not None:
+            errors.append(f"{name}: too slow, skipped this pass")
+        return default
+    BREAKER.ok(name)
+    return out
+
+
+_BEAT = {"ping": 0.0}
+
+
+def heartbeat(ping: bool = False) -> None:
+    """Proof of life. Writes the time to state/heartbeat (the workflow's watchdog restarts the loop when it gets
+    old) and, with ping=True, calls HEARTBEAT_URL (an outside monitor such as healthchecks.io that tells the owner
+    when the pings stop) at most once a minute, in the background, never blocking."""
+    import os
+    import threading
+    import time
+    try:
+        p = ROOT / "state" / "heartbeat"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(str(int(time.time())), encoding="utf-8")
+    except OSError:
+        pass
+    url = os.environ.get("HEARTBEAT_URL", "").strip()
+    if not ping or not url or os.environ.get("PIPELINE_REHEARSAL") or time.time() - _BEAT["ping"] < 60:
+        return
+    _BEAT["ping"] = time.time()
+
+    def go() -> None:
+        try:
+            requests.get(url, timeout=10)
+        except Exception:  # noqa: BLE001  a monitor that is down must never affect the pipeline
+            pass
+    threading.Thread(target=go, daemon=True).start()
