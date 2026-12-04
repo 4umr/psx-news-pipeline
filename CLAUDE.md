@@ -810,6 +810,20 @@ for any stock from Telegram; and automatically find which stocks can be traded a
 - Self-test `trade_tests` (prefix trade:): level order, risk from mid-range, READY rule, short history, follow-up
   by hand (+8.30% target, -6.13% stop, missed, resume).
 
+## Daily data archive (built 4 Dec 2026) - `archive.py`, Umer: "collect the history you need for accuracy"
+- What disappears unless saved on the day, one gzip CSV per kind per day in the PUBLIC release 'archive'
+  (public data only): archive-news (every headline of the day + the editor's decision, reason, AI materiality,
+  kind, level; state keeps only 36 h of headlines / 400 decisions), archive-filings (state events of the day),
+  archive-psx (PSX's official closing file: all listed symbols incl. later delistings = survivorship-free prices
+  from now on), archive-snap (Lab radar: scstrade snapshot values of ~380 stocks + EPS quarters = point-in-time
+  fundamentals). News/filings/PSX: news loop after 23:30 PKT (`daily`, flag archive:<day>), files in
+  state/intraday (cache path list unchanged: changing it would reset the cache), uploaded by pipeline.yml's
+  archive step (archive-* -> release 'archive', the rest -> 'intraday'; server_loop.sh the same). Snapshots:
+  `archive.snapshots` in underdog.radar -> state/lab/archive -> lab.yml step 'Archive fundamentals snapshots'.
+  Local copies kept 10 days. Self-test `archive_tests`.
+- PSX's old closing files (before 2020) answered 403 from home on 4 Dec after a few quick requests: do not
+  retry or work around it; 2020+ dates worked. scstrade history (2008+) stays the long price source.
+
 ## Company story page (built 2 Dec 2026) - Umer: "back story, where they earn, what they own and its value,
 plans, a proper background check (FFC is fertilizer but invested in a lot of businesses)"
 - `reader.py` VERSION 3 (every cached report is read again once): also sends the standalone profit or loss

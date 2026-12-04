@@ -6,7 +6,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from . import analysis, briefs, context, editor, expectations, impact, intraday, official, street, watchers
+from . import analysis, archive, briefs, context, editor, expectations, impact, intraday, official, street, watchers
 from .common import BREAKER, Alert, NewsItem, esc, heartbeat, hours_ago, in_window, link, log, now_pkt, result_within, to_pkt
 from .links import short
 from .scoring import Scorer, is_duplicate, is_stale, title_tokens
@@ -826,6 +826,7 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
     if intraday.session_open(now) and not bootstrap:
         S("intraday record", lambda: intraday.record(now, scs.live_activity(view_now)[0], view_now))
     S("intraday housekeeping", intraday.housekeeping, now)
+    S("daily archive", archive.daily, state, now)
     S("PSX screener probe", _screener_probe, now, state, view_now)
     if not bootstrap:  # after the close: were all prices posted today inside the day's real range?
         rc = S("reality check", watchers.reality_check, now, state)

@@ -841,6 +841,23 @@ def trade_tests() -> list[str]:
     return bad
 
 
+def archive_tests() -> list[str]:
+    """Daily archive (archive.py): headlines joined with the editor's decision; decisions whose headline left the
+    36-hour list are kept; other days left out."""
+    from . import archive
+    bad = []
+
+    class St:
+        data = {"headlines": [{"t": "A", "ts": 1000, "s": "Dawn", "u": "x", "topic": "imf", "sc": 9},
+                              {"t": "B", "ts": 5000, "s": "Dawn"}],
+                "news_log": [{"t": "A", "ts": 1001, "d": "posted", "why": "", "mat": 4},
+                             {"t": "C", "ts": 1200, "d": "admin", "why": "untrusted", "s": "X"}]}
+    rows = archive.news_rows(St, 0, 2000)
+    if [r["title"] for r in rows] != ["A", "C"] or rows[0]["decision"] != "posted" or rows[1]["reason"] != "untrusted":
+        bad.append("news rows: headline + decision joined, gone headline kept, other day dropped")
+    return bad
+
+
 def data_tests() -> list[str]:
     """Phase 3 (Dec 2026): market calendar, PSX's closing file, PBS trade workbook, sector figures in news."""
     import io
@@ -975,7 +992,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"sources: {x}" for x in data_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

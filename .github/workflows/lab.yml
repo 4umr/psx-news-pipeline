@@ -119,6 +119,29 @@ jobs:
             python -m pipeline ${{ inputs.command || 'lab' }}
           fi
 
+      # Point-in-time fundamentals (archive.py): the radar's snapshot of ~380 stocks -> public release 'archive'
+      - name: Archive fundamentals snapshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(state/lab/archive/snap-*.csv.gz)
+          [ ${#files[@]} -eq 0 ] && { echo "No snapshot file"; exit 0; }
+          if ! gh release view archive >/dev/null 2>&1; then
+            gh release create archive --title "Daily data archive" --latest=false \
+              --notes "One file per kind per day: archive-news (every headline the pipeline saw and what it did with it), archive-filings (PSX company filings), archive-psx (PSX's official closing file, all listed symbols), archive-snap (scstrade fundamentals snapshot of about 380 stocks). Public data collected by the pipeline." \
+              || { echo "Could not create the archive release (will retry next run)"; exit 0; }
+          fi
+          have=$(gh release view archive --json assets --jq '.assets[].name' 2>/dev/null || true)
+          tmp=$(mktemp -d)
+          for f in "${files[@]}"; do
+            n="archive-$(basename "$f")"
+            if printf '%s\n' "$have" | grep -qx "$n"; then continue; fi
+            cp "$f" "$tmp/$n"
+            gh release upload archive "$tmp/$n" && echo "Archived $n" || echo "Upload of $n failed (will retry next run)"
+          done
+
       - name: Keep the news pipeline's state out of this workflow
         if: always()
         run: rm -f state/state.json state/state.bak

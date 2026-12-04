@@ -313,6 +313,11 @@ def radar(cfg: dict, session: str, policy_rate: float | None, watch: list[str] |
     cand = sorted({c for c, r in act.items() if (r.get("trading_close") or 0) * (r.get("trading_vol") or 0) >= 0.5e6} | set(watch))
     with ThreadPoolExecutor(4) as ex:
         snaps = {s: sn for s, sn in zip(cand, ex.map(scs_deep.snapshot, cand)) if sn}
+    try:  # point-in-time fundamentals history (archive.py; uploaded by lab.yml to the public release 'archive')
+        from . import archive
+        archive.snapshots(session, snaps, act)
+    except Exception:  # noqa: BLE001
+        log.exception("archive: snapshot file failed")
     cost = fairvalue.coe(cfg, policy_rate)
     rows, skipped = [], {}
     for s, sn in snaps.items():
