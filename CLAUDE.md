@@ -765,8 +765,20 @@ buy 14.30-14.70, stop 14.00 closing, TP1 15.50-15.90; it hit TP1 on 2 Dec, after
   filter): target 28%, -0.64%. + volume 1.5x: no better. + GOOD results: -0.23% (9/16 yrs); BAD results -0.77%.
   Winners +8.9% avg, stop losers -6.4% (planned risk 4.6%: 45% of stop exits closed 1%+ below the line).
   => chart-level calls alone do not beat holding the market on PSX; channels show the ~41% that hit. Our engine
-  already draws the same levels (FFL 24 Nov: zone 14.01-14.43, targets 15.05 / 15.70). Not tested yet: these
-  stop/target exits on our TESTED entries (results momentum) vs the tested 60-session hold.
+  already draws the same levels (FFL 24 Nov: zone 14.01-14.43, targets 15.05 / 15.70).
+- LEVEL EXITS ON OUR TESTED ENTRIES (scratch resultslevels2.py: exact backtest entries = signals.features with
+  market-cap tiers + earnings.event_rows, Rs 10m, no-fill skip; yardstick = same-tier liquid stocks, same open to
+  same exit day; 2010-2026). Excess vs similar, results_momentum / results_reaction / earn_accel:
+  hold 60 +3.4 / +4.7 / +1.6% (2018-26: +4.7 / +4.5 / +1.8, close to the stored +6.2 / +5.0 / +3.0);
+  closing stop under the 10-day low +3.2 / +4.9 / +1.5 (37 / 31 / 57% stopped, worst tenth -17.7 vs -18.8%: barely
+  safer); stop 10% below entry +2.7 / +3.5 / +1.0 (worse); recipe target +1.2 / +2.1 / +1.1; stop + target (the
+  channel call) +1.2 / +2.0 / +0.8; fixed +15% target +1.1 / +1.3 / +1.1 (61% "hit", median trade +14% but the
+  average halves). Limit order in the support zone instead of the next open (resultslevels.py) filled only 26 / 22%
+  (earn_accel 59%); the missed signals were the best (+4.0 / +4.9 / +5.8% held). Planned risk to the 10-day low after
+  a results jump is a median 16-17% (earn_accel 7%).
+  => targets cut the edge by half or more (the edge comes from a few large winners: median excess is negative, the
+  average positive); stops neither help nor hurt much; waiting for a pullback misses the best ones. Keep the
+  tested rule (next open, hold 60 sessions). Levels stay information (where the idea is wrong), never the exit.
 
 ## Company story page (built 2 Dec 2026) - Umer: "back story, where they earn, what they own and its value,
 plans, a proper background check (FFC is fertilizer but invested in a lot of businesses)"
