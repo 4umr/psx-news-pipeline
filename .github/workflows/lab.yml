@@ -16,6 +16,7 @@ on:
         default: lab
         options:
           - lab
+          - trade
           - lab --morning
           - lab --record
           - lab --scorecard --preview
@@ -105,10 +106,13 @@ jobs:
           TZ: Asia/Karachi
           SYMBOL: ${{ inputs.symbol }}
           PORTFOLIO: ${{ inputs.portfolio }}
+          COMMAND: ${{ inputs.command }}
         run: |
           SYMBOL=$(printf '%s' "$SYMBOL" | tr -cd 'A-Za-z0-9,')
           if [ -n "$PORTFOLIO" ]; then
             python -m pipeline portfolio
+          elif [ -n "$SYMBOL" ] && [ "$COMMAND" = "trade" ]; then
+            python -m pipeline trade "$SYMBOL"
           elif [ -n "$SYMBOL" ]; then
             python -m pipeline lab --analyse "$SYMBOL"
           else

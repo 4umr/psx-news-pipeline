@@ -18,7 +18,7 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
 
 ## Code map (`pipeline/`)
 - `__main__.py` CLI: `python -m pipeline run|loop|brief <name>|test [--admin-only]|chats|about [--dry-run]`.
-- Owner commands from his phone: send a ticker (STCL), /note X, /portfolio + holdings (or a CSV/Excel file), /plan, /levels,
+- Owner commands from his phone: send a ticker (STCL), /trade X (trade card), /note X, /portfolio + holdings (or a CSV/Excel file), /plan, /levels,
   /status, /help to the bot chat (`commands.py`).
   `--dry-run` writes messages to `out/preview.txt` and cards to `out/*.png` (no Telegram).
 - `runner.py` one pass: collect → watchers → news scoring → send. Every component wrapped in `_safe()`; state always
@@ -779,6 +779,36 @@ buy 14.30-14.70, stop 14.00 closing, TP1 15.50-15.90; it hit TP1 on 2 Dec, after
   => targets cut the edge by half or more (the edge comes from a few large winners: median excess is negative, the
   average positive); stops neither help nor hurt much; waiting for a pullback misses the best ones. Keep the
   tested rule (next open, hold 60 sessions). Levels stay information (where the idea is wrong), never the exit.
+
+## Trade cards (built 4 Dec 2026) - `tradecard.py`, Umer: "the trade card like I showed you, exact; on request
+for any stock from Telegram; and automatically find which stocks can be traded and send their cards"
+- Layout of the Trade Flow FFL card (brand style, `cards.alert_card`): buy range (limit orders, valid 5 sessions),
+  stop loss (CLOSING basis), Target 1 / Target 2 (1% band under the level), risk Low/Medium/High (ATR 14 < 2% /
+  < 3.5%; a 5% move today or -8% in 5 sessions = High), allocation 4-5 / 3-5 / 2-3%, type swing 2-6 weeks,
+  reward/risk, cancelled-if, "how the levels were found" (labelled levels), results line (scan._last_result) and
+  the tested record line (41% target / 53% stop, no better than the market). Caption = WhatsApp-ready text.
+- Levels (`plan`): below the price = swing lows (11-session pivots, 250 sessions), 10/20-day lows, 50/100/200-day
+  averages, middle of the 120-day range (old highs count too: polarity); S = nearest at or below the price,
+  cluster = levels within 3% under S; range = cluster low .. S x 1.01 (min 1.5% wide); stop under the next level
+  within 4% (x 0.995) else range low x 0.98; T1 = first level 4%+ above mid-range, T2 next 4%+ above T1 within
+  30%. All ratios from the rounded card numbers. READY = price in the range or <= 3% above, price > 200-day and
+  50-day > 200-day, T1 >= 1.5x risk; else WAIT + reasons (the on-request card is always sent).
+- `/trade SYM` (aliases t, tc, setup, call) in the bot chat: made in the news loop (scstrade history via
+  lab._history + adjust_jumps; live price from psx.live_screener / KSE-100 view after the open; today's
+  unfinished bar dropped), reply photo + caption within ~1 minute; cap commands.trade_per_day 25; asks logged
+  in state `trade_req` (PRIVATE, sealed). Move reason (watchers.move_reasons) when |today| >= 3%.
+- `python -m pipeline trade SYM[,SYM] [--dry-run]`; lab.yml menu 'trade' + symbol.
+- Evening scan in swing.yml (`tradecard.scan` after the model portfolios): liquid (Rs 10m) stocks not locked up,
+  READY plans, no card for the same stock within 14 days, weak last result (big_down / to_loss) skipped, GOOD
+  last result first then reward/risk, max `trade_cards.max_per_day` 3, to `trade_cards.chat` (admin = bot chat,
+  default; channel = main channel). Cards logged in the swing state `trade_cards` (encrypted swing-data backup);
+  `follow` each evening: waiting -> open (filled at min(open, top of range)) / missed after 5 sessions; open ->
+  target 1 (band) / stopped (close under stop) / time limit 40 sessions; 0.6% cost; follow-up message on changes
+  + Fridays with `record`. Local replay from 27 Nov: CLVL, JATM, EFERT carded; CLVL target 1 next day.
+- 4 Dec MLCF example: fell 6.2% on the court ruling upholding Punjab's 6% cement royalty (Mettis); the card made
+  on 3 Dec's close (buy 104.3-107.4, stop 102) would already be broken: cards say which close they are from.
+- Self-test `trade_tests` (prefix trade:): level order, risk from mid-range, READY rule, short history, follow-up
+  by hand (+8.30% target, -6.13% stop, missed, resume).
 
 ## Company story page (built 2 Dec 2026) - Umer: "back story, where they earn, what they own and its value,
 plans, a proper background check (FFC is fertilizer but invested in a lot of businesses)"

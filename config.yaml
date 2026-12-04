@@ -181,6 +181,12 @@ level_alerts:
 commands:
   enabled: true
   max_per_day: 12   # on-request workflow runs a day (protects the free GitHub minutes)
+  trade_per_day: 25 # /trade cards a day (made in the news loop, no workflow)
+
+trade_cards:        # tradecard.py: signal-channel style cards (buy range, closing stop, targets)
+  enabled: true     # evening scan in swing.yml: ready setups among liquid stocks + follow-up of earlier cards
+  max_per_day: 3
+  chat: admin       # admin = the bot chat (private); channel = the main channel
 
 start_workflows:
   - {workflow: swing.yml, command: "swing", time: "17:40", days: [0, 1, 2, 3, 4]}

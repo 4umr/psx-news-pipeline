@@ -610,6 +610,12 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("swing: model portfolios failed")
         notes.append(f"Model portfolio update failed today ({type(e).__name__}).")
+    try:  # trade cards: follow-up of earlier cards, then today's ready setups (tradecard.py)
+        from . import tradecard
+        tradecard.scan(cfg, df, sess, s, st, min_adtv, force)
+    except Exception as e:  # noqa: BLE001
+        log.exception("swing: trade cards failed")
+        notes.append(f"Trade cards failed today ({type(e).__name__}).")
     if notes:
         s.send_admin("<b>Swing scanner check</b>\n" + "\n".join(esc(n) for n in notes))
     st["last_scan"] = f"{sess:%Y-%m-%d}"

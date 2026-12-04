@@ -793,6 +793,54 @@ def guard_tests() -> list[str]:
     return bad
 
 
+def trade_tests() -> list[str]:
+    """Trade cards (tradecard.py): level order on a synthetic chart, the follow-up worked by hand."""
+    import math
+
+    import pandas as pd
+
+    from . import tradecard
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    days = pd.bdate_range("2025-01-01", periods=260)
+    px = []
+    for i, d in enumerate(days):  # uptrend 50 -> 100 with a 20-session wave of +-4%
+        c = (50 + 50 * i / 259) * (1 + 0.04 * math.sin(i * 2 * math.pi / 20))
+        px.append((f"{d:%Y-%m-%d}", c, c, 1e6, c * 1.01, c * 0.99))
+    p = tradecard.plan(px)
+    ok("plan: levels in order (stop < range < target 1 < target 2)",
+       p and "lo" in p and p["stop"] < p["lo"] < p["hi"] and (p["t1"] is None or p["t1"] * 0.99 > p["hi"])
+       and (p["t2"] is None or p["t2"] > p["t1"]))
+    ok("plan: risk measured from the middle of the range to the stop",
+       p and abs(p["risk"] - (p["mid"] / p["stop"] - 1)) < 1e-9 and abs(p["mid"] - (p["lo"] + p["hi"]) / 2) < 0.01)
+    ok("plan: READY needs Target 1 >= 1.5x the risk", p and (p["status"] != "READY" or p["rew1"] >= 1.5 * p["risk"]))
+    ok("plan: too little history gives no plan", tradecard.plan(px[:100]) is None)
+    bars = lambda rows: pd.DataFrame([{"sym": "X", "date": pd.Timestamp(f"2026-01-{i + 2:02d}"), "o": o, "h": h, "l": l,  # noqa: E731
+                                       "c": c} for i, (o, h, l, c) in enumerate(rows)])
+    card = lambda: {"sym": "X", "date": "2026-01-01", "status": "waiting", "lo": 98.0, "hi": 100.0, "stop": 95.0,  # noqa: E731
+                    "t1": 110.0, "t2": None}
+    a = card()
+    tradecard.follow([a], bars([(102, 103, 101, 102), (101, 101, 99, 100), (100, 109.5, 99, 105)]))
+    ok("follow: filled at the top of the range, target 1 band 108.90: +8.30% after 0.6% costs",
+       a["status"] == "closed" and a["entry"] == 100.0 and a["how"] == "target 1" and abs(a["result"] - 0.083) < 1e-9)
+    b = card()
+    tradecard.follow([b], bars([(99.5, 100, 99, 99.5), (97, 97, 93.5, 94)]))
+    ok("follow: close under the stop = stopped at that close (-6.13% after costs)",
+       b["how"] == "stopped" and b["entry"] == 99.5 and abs(b["result"] - (94 / 99.5 - 1 - 0.006)) < 1e-4)
+    m = card()
+    tradecard.follow([m], bars([(103, 104, 101, 103)] * 6))
+    ok("follow: never in the range for 5 sessions = missed", m["status"] == "missed")
+    w = card()
+    tradecard.follow([w], bars([(103, 104, 101, 103)] * 2))
+    tradecard.follow([w], bars([(103, 104, 101, 103)] * 2 + [(100, 101, 99.8, 100.5)]))
+    ok("follow: a second run continues where the first stopped (seen sessions skipped)",
+       w["status"] == "open" and w["entry"] == 100.0 and w["seen"] == 3)
+    return bad
+
+
 def data_tests() -> list[str]:
     """Phase 3 (Dec 2026): market calendar, PSX's closing file, PBS trade workbook, sector figures in news."""
     import io
@@ -927,7 +975,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"sources: {x}" for x in data_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:
