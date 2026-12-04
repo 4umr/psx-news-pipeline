@@ -754,6 +754,20 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
   (1 May 2026), auction parse, calendar week, payout line, PSX file parse, PBS workbook + bad balance refused,
   sector figures, once-a-month rule, trade news coverage.
 
+## Signal-channel call style TESTED (4 Dec 2026) - Umer showed a "Trade Flow Advisors" FFL card (24 Nov:
+buy 14.30-14.70, stop 14.00 closing, TP1 15.50-15.90; it hit TP1 on 2 Dec, after a low of 14.01 on 30 Nov)
+- Recipe (scratch callstyle.py / callstyle2.py, data/history_long 2010-11 Nov 2026, liquid Rs 5m+, adjusted, tier
+  costs): support = 10-day low, buy limit min(close, S x 1.05) for 5 sessions, stop S x 0.998 on a CLOSE, target =
+  lower of 60-day high / 50% of the 120-day range that is 4%+ above entry, reward >= risk; 'momentum' = close >
+  20 and 50-day averages, MACD > signal, RSI 50-70; 40-session limit. Reproduces the FFL card's levels.
+- RESULT: 7,970 trades, target hit 41%, stop 53%, net +0.31% a trade (median -4.1%), vs the equal-weight liquid
+  market -0.42% a trade, beat it 44%, positive in 4 of 17 years, both halves negative. Levels only (no momentum
+  filter): target 28%, -0.64%. + volume 1.5x: no better. + GOOD results: -0.23% (9/16 yrs); BAD results -0.77%.
+  Winners +8.9% avg, stop losers -6.4% (planned risk 4.6%: 45% of stop exits closed 1%+ below the line).
+  => chart-level calls alone do not beat holding the market on PSX; channels show the ~41% that hit. Our engine
+  already draws the same levels (FFL 24 Nov: zone 14.01-14.43, targets 15.05 / 15.70). Not tested yet: these
+  stop/target exits on our TESTED entries (results momentum) vs the tested 60-session hold.
+
 ## Company story page (built 2 Dec 2026) - Umer: "back story, where they earn, what they own and its value,
 plans, a proper background check (FFC is fertilizer but invested in a lot of businesses)"
 - `reader.py` VERSION 3 (every cached report is read again once): also sends the standalone profit or loss
