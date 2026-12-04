@@ -62,7 +62,7 @@ def _page(title: str, body: str, depth: int = 0, asof: str = "") -> str:
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{H(title)} | PAKISTAN INVESTORS</title>
 <link rel="stylesheet" href="{up}style.css"></head><body>
 <header><div class="wrap top"><a class="brand" href="{up}index.html">PAKISTAN INVESTORS<small>DATA HUB</small></a>
-<nav><a href="{up}index.html">Screener</a><a href="{up}stock-of-the-day.html">Stock of the Day</a><a href="{up}sectors.html">Sectors</a><a href="{up}results.html">Results</a><a href="{up}about.html">About</a></nav>
+<nav><a href="{up}index.html">Screener</a><a href="{up}stock-of-the-day.html">Stock of the Day</a><a href="{up}sectors.html">Sectors</a><a href="{up}results.html">Results</a><a href="{up}calendar.html">Calendar</a><a href="{up}about.html">About</a></nav>
 </div></header><main class="wrap">{body}</main>
 <footer class="wrap">Data: PSX via SCS Trade and dps.psx.com.pk. {('Updated ' + H(asof) + '. ') if asof else ''}
 Information only, not investment advice. Check the official filing before acting.</footer></body></html>"""
@@ -239,6 +239,10 @@ def build(cfg: dict) -> int:
         log.exception("Stock of the Day pages failed")
     _sectors(v[v["date"] == last_d], {s: (act.get(s, {}).get("sector_name") or "") for s in syms}, min_adtv, asof)
     _results_page(by_sym, meet, meet_lab, today, act, asof, now)
+    try:
+        _calendar_page(asof, now, set(today.index))
+    except Exception:  # noqa: BLE001  the calendar must not take the site down
+        log.exception("calendar page failed")
     _about(asof)
     log.info("site: %d company pages built", len(rows))
     return len(rows)
@@ -300,6 +304,32 @@ def _results_page(by_sym, meet, meet_lab, today, act, asof, now) -> None:
             f'</table></div></div><div class="panel"><h2>Recent results</h2><div class="scroll"><table><tr><th class=l>Date</th>'
             f'<th class=l>Symbol</th><th class=l>Period</th><th>EPS vs a year earlier</th></tr>{rr}</table></div></div>')
     (OUT / "results.html").write_text(_page("Results calendar", body, 0, asof), encoding="utf-8")
+
+
+def _calendar_page(asof: str, now, listed: set[str], days: int = 30) -> None:
+    """Economic and corporate calendar for the next 30 days (marketcal: SBP, PBS, Fed, holidays, results, ex-dates)."""
+    from . import marketcal
+    evs = marketcal.events(now.date(), days)
+    kinds = {"holiday": "PSX closed", "policy": "SBP policy", "auction": "Auction", "global": "Global",
+             "data": "Data release", "fuel": "Fuel prices", "results": "Results", "payout": "Ex-dates"}
+
+    def what(e):
+        if not e["items"]:
+            return H(e["what"]) + (" <span class=sub>(expected)</span>" if e["expected"] and "expected" not in e["what"] else "")
+        links = []
+        for it in e["items"]:
+            sym = it.split(" (")[0]
+            links.append(f'<a href="s/{H(sym)}.html">{H(it)}</a>' if sym in listed else H(it))
+        return H(e["what"].split(" (")[0]) + ": " + ", ".join(links)
+
+    rows = "".join(f'<tr><td class=l>{e["d"]:%a %d %b}</td><td class=l>{kinds.get(e["kind"], "")}</td>'
+                   f'<td class=l>{what(e)}</td></tr>' for e in evs)
+    body = (f'<h1>Market <span>calendar</span></h1><p class="sub">The next {days} days: SBP policy and auctions, data '
+            'releases, US Fed decisions, PSX holidays, results and payout ex-dates. "Expected" marks the usual '
+            'release day; the publisher can move it. Eid holidays are not shown: the government announces them nearer the date.</p>'
+            '<div class="panel"><div class="scroll"><table><tr><th class=l>Day</th><th class=l>Type</th>'
+            f'<th class=l>Event</th></tr>{rows or "<tr><td class=l>Nothing scheduled</td></tr>"}</table></div></div>')
+    (OUT / "calendar.html").write_text(_page("Market calendar", body, 0, asof), encoding="utf-8")
 
 
 def _about(asof: str) -> None:

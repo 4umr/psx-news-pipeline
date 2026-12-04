@@ -248,6 +248,13 @@ def update_live(now: datetime | None = None, keep_days: int = 800) -> pd.DataFra
         else:
             new = fetch(syms, gap_start.to_pydatetime(), complete.to_pydatetime())
         if new.empty or new["sym"].nunique() < 0.5 * len(syms):
+            # scstrade failed: PSX's own end-of-day file has the same prices and reference prices (second source)
+            alt = psx_sessions(syms, max(gap_start, complete - pd.Timedelta(days=20)), complete)
+            if len(alt) and alt["sym"].nunique() >= 0.6 * len(syms):
+                log.warning("price database: scstrade gave %d symbols; used PSX's closing file for %s to %s",
+                            new["sym"].nunique() if len(new) else 0, alt["date"].min().date(), alt["date"].max().date())
+                new = alt
+        if new.empty or new["sym"].nunique() < 0.5 * len(syms):
             log.error("price database: update for %s returned %d symbols, not saved", complete.date(),
                       new["sym"].nunique() if len(new) else 0)
             df.attrs["stale"] = True
@@ -266,6 +273,39 @@ def update_live(now: datetime | None = None, keep_days: int = 800) -> pd.DataFra
     save(df, LIVE_PATH)
     df.attrs["sectors"] = sectors
     return df
+
+
+def psx_sessions(syms, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
+    """Sessions start..end (weekdays with a file) from PSX's own closing file, in the database's columns."""
+    from .sources import psxfile
+    want = set(syms)
+    rows = []
+    for d in pd.bdate_range(start, end):
+        for r in psxfile.closing(d.date()) or []:
+            if r["sym"] in want:
+                rows.append((d, r["sym"], r["o"], r["h"], r["l"], r["c"], r["v"], r["ref"]))
+    return pd.DataFrame(rows, columns=COLS)
+
+
+def cross_check(df: pd.DataFrame, tol: float = 0.005) -> str | None:
+    """Compare the latest session in the database with PSX's own closing file. Returns a warning when more
+    than 2% of the stocks differ by over 0.5% (a wrong or shifted day from the main source), "" when they agree,
+    None when PSX's file is not available yet."""
+    from .sources import psxfile
+    if df is None or df.empty:
+        return None
+    last = df["date"].max()
+    day = df[df["date"] == last]
+    n, bad = psxfile.compare(dict(zip(day["sym"], day["c"])), last.date(), tol)
+    if n < 100:
+        log.info("price cross-check: PSX file for %s not available yet (%d compared)", last.date(), n)
+        return None
+    log.info("price cross-check %s: %d stocks compared with PSX's file, %d differ", last.date(), n, len(bad))
+    if len(bad) <= max(3, 0.02 * n):
+        return ""
+    eg =", ".join(f"{s} {c:g} vs {p:g}" for s, c, p in bad[:5])
+    return (f"Price check: {len(bad)} of {n} closes for {last:%d %b} differ from PSX's own closing file by more "
+            f"than {tol:.1%} (e.g. {eg}). The main source may have stored a wrong day.")
 
 
 def build_history(start: str = "2018-01-01") -> pd.DataFrame:

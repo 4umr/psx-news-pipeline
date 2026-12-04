@@ -35,6 +35,8 @@ def _news_alerts(items: list[NewsItem], state: State, cfg: dict) -> tuple[list[N
         if is_stale(it.title, it.url, it.published, now):
             continue
         scorer.score(it)
+        if it.score < cfg["min_score_instant"] and editor.sector_figure(it.title):
+            it.score = cfg["min_score_instant"]  # a month's cement / oil / fertilizer figures: editor + AI decide
         if it.score < cfg["min_score_digest"]:
             continue
         # Global stories (Fed, oil...) come in waves of 30+ near-identical takes: keep the first few

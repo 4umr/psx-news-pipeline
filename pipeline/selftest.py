@@ -793,6 +793,106 @@ def guard_tests() -> list[str]:
     return bad
 
 
+def data_tests() -> list[str]:
+    """Phase 3 (Dec 2026): market calendar, PSX's closing file, PBS trade workbook, sector figures in news."""
+    import io
+    import zipfile
+    from datetime import date, datetime
+
+    import openpyxl
+
+    from . import editor, marketcal
+    from .common import NewsItem
+    from .sources import official, psxfile
+    bad = []
+    # Fed calendar: second meeting day, cross-month meetings ('Apr/May 30-1') and notation votes skipped
+    html = ('<div class="panel"><div class="panel-heading"><h4>2027 FOMC Meetings</h4></div>'
+            '<div class="fomc-meeting"><div class="fomc-meeting__month">January</div><div class="fomc-meeting__date">26-27</div></div>'
+            '<div class="fomc-meeting"><div class="fomc-meeting__month">Apr/May</div><div class="fomc-meeting__date">30-1*</div></div>'
+            '<div class="fomc-meeting"><div class="fomc-meeting__month">August</div><div class="fomc-meeting__date">5 (notation vote)</div></div></div>')
+    if marketcal.parse_fed(html) != ["2027-01-27", "2027-05-01"]:
+        bad.append(f"Fed calendar parse {marketcal.parse_fed(html)}")
+    if marketcal.holiday(date(2026, 12, 25)) != "Quaid-e-Azam Day" or marketcal.holiday(date(2027, 12, 25)):
+        bad.append("holiday: 25 Dec 2026 (Friday) closed, 25 Dec 2027 (Saturday) not listed")
+    may = {e["what"].split(" (")[0] for e in marketcal.regular(date(2026, 5, 4))}  # 1 May (Friday) is a holiday
+    if "CPI inflation for last month" not in may:
+        bad.append(f"CPI on the first WORKING day: {may}")
+    thu = [e["what"] for e in marketcal.regular(date(2026, 12, 17))]
+    if not any("reserves" in x for x in thu) or not any("Current account" in x for x in thu):
+        bad.append(f"Thursday 17 Dec: reserves + current account, got {thu}")
+    if not any(e["kind"] == "fuel" for e in marketcal.regular(date(2026, 12, 31))):
+        bad.append("petrol revision on the last day of the month")
+    au = marketcal.auctions({"upcoming_auctions": "MTB 09-Dec-26 PIB Auction (Fixed Rate) 16-Dec-26"})
+    if au != [(date(2026, 12, 9), "T-bill auction"), (date(2026, 12, 16), "Fixed-rate PIB auction")]:
+        bad.append(f"auction panel parse {au}")
+    evs = marketcal.events(date(2026, 12, 7), 7, sbp_snap={"upcoming_auctions": "MTB 09-Dec-26"}, mpc=["2026-12-14"],
+                           boards=[{"date": datetime(2026, 12, 8), "company_code": "FFC"}],
+                           payouts=[{"date": datetime(2026, 12, 9), "company_code": "UBL", "bm_dividend": "110%"}])
+    kinds = [(e["d"].day, e["kind"]) for e in evs]
+    for want in ((8, "results"), (9, "auction"), (9, "payout"), (10, "data"), (11, "data")):
+        if want not in kinds:
+            bad.append(f"calendar week of 7 Dec misses {want}: {kinds}")
+    if any(k == "policy" for _, k in kinds):
+        bad.append("MPC of 14 Dec inside the week of 7-13 Dec")
+    if marketcal.line(next(e for e in evs if e["kind"] == "payout"), with_day=False) != "Payout ex-dates: UBL (div 110%)":
+        bad.append(f"payout line {marketcal.line(next(e for e in evs if e['kind'] == 'payout'), with_day=False)}")
+    # PSX closing file: futures and other days left out, LDCP kept as the reference price
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("closing11.lis", "03DEC2026|FFC|0807|Fauji Fert|560|566|558|563.5|1200000|561.2|||\n"
+                                    "03DEC2026|AGP-DEC|40|AGP Limited|0.0|0|0|153.64|0|154.4|||\n"
+                                    "02DEC2026|UBL|0807|UBL|400|401|399|400.5|100|399|||\n")
+    rows = psxfile.parse(buf.getvalue(), date(2026, 12, 3))
+    if [(r["sym"], r["c"], r["ref"], r["v"]) for r in rows] != [("FFC", 563.5, 561.2, 1200000)]:
+        bad.append(f"PSX closing file parse {rows}")
+    # PBS trade workbook: tables read, exports - imports must equal the balance
+    def wb(balance_now: float) -> bytes:
+        w = openpyxl.Workbook()
+        ws = w.active
+        ws.append(["  November, 2026"])
+        for t in ("Table-1: Monthly Trend (MoM)", "Table-2: Yearly Trend (YoY)", "Table-3: Cumulative Trend "):
+            ws.append([t])
+            ws.append(["Exports", 781345, 2825, 679556, 2420, 14.98, 16.74])
+            ws.append(["Imports", 1938143, 6997, 1491677, 5306, 29.93, 31.87])
+            ws.append(["Balance of Trade (Trade Deficit)", -1156798, balance_now, -812121, -2886, 42.44, 44.56])
+        b = io.BytesIO()
+        w.save(b)
+        return b.getvalue()
+    d = official.parse_trade(wb(-4172))
+    if not d or d["label"] != "November 2026" or d["fy"] != "FY27" or d["n_months"] != 5 or \
+            d["yoy"]["exports"]["pct"] != 16.74 or d["yoy"]["balance"]["now"] != -4172:
+        bad.append(f"PBS trade parse {d}")
+    if official.parse_trade(wb(-4000)) is not None:
+        bad.append("PBS trade: a balance that does not add up must be refused")
+    # monthly sector figures: recognised, car sales left to the PAMA card, forecasts / prices not
+    cases = {"OMC sales dip 1pc in November as diesel demand remains under pressure: AHL": "oil",
+             "Cement despatches rise 12% YoY in November 2026": "cement", "Urea offtake falls 20pc in October": "fertilizer",
+             "Car sales jump 40% in November": "", "Cement makers may raise prices": "", "Petrol price cut by Rs 5 from December 1": ""}
+    for t, want in cases.items():
+        if editor.sector_figure(t) != want:
+            bad.append(f"sector figure {t!r}: {editor.sector_figure(t)!r}")
+
+    class _St:
+        data = {"official": {}, "flags": {}}
+
+        def flag(self, k):
+            return k in self.data["flags"]
+
+        def set_flag(self, k):
+            self.data["flags"][k] = 1
+    st = _St()
+    it = NewsItem(title="OMC sales dip 1pc in November as diesel demand remains under pressure: AHL", url="u", source="Business Recorder")
+    ai = {"relevant": True, "stale": False, "kind": "analysis", "same_event": "", "materiality": 3, "confirmed": True}
+    first, second = editor.after_ai(it, ai, "ok", st, {}), editor.after_ai(it, ai, "ok", st, {})
+    if first != "" or "already posted" not in second:
+        bad.append(f"sector figures: first {first!r}, second {second!r}")
+    tr = NewsItem(title="Trade deficit widens 45% to $4.17bn in November", url="u", source="Dawn")
+    tx = NewsItem(title="Textile exports and imports: textile exports up 8% in November", url="u", source="Dawn")
+    if not editor.official_covered(tr, st, {}) or editor.official_covered(tx, st, {}):
+        bad.append("trade news covered by the PBS card (textile exports stay news)")
+    return bad
+
+
 def live() -> list[str]:
     """The sources still look the way the code expects (a changed website is caught here)."""
     from . import checks
@@ -827,7 +927,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

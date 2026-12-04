@@ -3,6 +3,7 @@
   fuel     petrol / diesel prices (PSO price list)            checked every 20 minutes
   remit    workers' remittances (SBP)                         hourly
   bop      current account and trade (SBP balance of payments) hourly
+  trade    exports, imports, trade deficit (PBS monthly summary) hourly
   autos    vehicle sales by company (PAMA)                    every 2 hours
   nepra    power regulator decisions (tariffs, fuel charges)  hourly
   ogra     oil and gas regulator price notices (RLNG, LPG)    hourly
@@ -21,10 +22,11 @@ from .common import Alert, esc, link, log, now_utc
 from .sources import official as src
 from .style import header
 
-CHECK_MINUTES = {"fuel": 20, "remit": 60, "bop": 60, "autos": 120, "nepra": 60, "ogra": 60}
+CHECK_MINUTES = {"fuel": 20, "remit": 60, "bop": 60, "trade": 60, "autos": 120, "nepra": 60, "ogra": 60}
 FRESH_DAYS = 3
 FAILS_BEFORE_NOTE = 8
 NAMES = {"fuel": "Fuel prices (PSO)", "remit": "Remittances (SBP)", "bop": "Balance of payments (SBP)",
+         "trade": "Merchandise trade (PBS)",
          "autos": "Vehicle sales (PAMA)", "nepra": "NEPRA decisions", "ogra": "OGRA price notices"}
 FUEL_LABEL = {"petrol": "Petrol", "diesel": "High-speed diesel", "kerosene": "Kerosene", "ldo": "Light diesel oil"}
 FUEL_SHORT = {"kerosene": "Kerosene", "ldo": "Light diesel"}
@@ -154,6 +156,46 @@ def _remit(now: datetime, st: dict) -> list[Alert] | None:
             + f"\n{d['fy']} so far: <b>{_usd(d['fytd'])}</b>" + (f" ({_p(ytd, 1)})" if ytd is not None else "")
             + f"\n\n💡 {why}\n🔗 {link(src.SBP_DATA_PAGE, 'State Bank of Pakistan')}")
     return [Alert(text, 9, f"remit:{key}", tags=["Remittances"], extra={"card": card})]
+
+
+# ---------------------------------------------------------------- merchandise trade (PBS)
+def _trade(now: datetime, st: dict) -> list[Alert] | None:
+    d = src.trade()
+    if d is None:
+        return None
+    key = f"{d['year']}-{d['month']:02d}"
+    old = st.get("key")
+    if old == key or (old and key < old):
+        return []
+    st["key"] = key
+    m = d.get("modified")
+    if not old and not (m and (now_utc() - m).total_seconds() < 86400):  # first sighting: only a same-day file
+        return []
+    y, ytd, mom = d["yoy"], d["ytd"], d["mom"]
+    gap, gap_ly = -y["balance"]["now"], -y["balance"]["base"]
+    title = (f"Trade deficit {_usd(gap)} in {d['label']}, "
+             f"{'wider' if gap > gap_ly else 'narrower'} than {_usd(gap_ly)} a year ago")
+    why = ("Exports earn dollars and imports spend them. A wider goods deficit means more demand for dollars, which "
+           "weighs on the rupee and reserves unless remittances cover it. PBS figures are provisional and come about "
+           "two weeks before SBP's balance of payments.")
+    ex, im = y["exports"], y["imports"]
+    stats = [("Exports", _usd(ex["now"]), ex["pct"], f"{_p(ex['pct'], 1)} on last year"),
+             ("Imports", _usd(im["now"]), None, f"{_p(im['pct'], 1)} on last year"),
+             ("Trade deficit", _usd(gap), None, f"{_usd(gap_ly)} a year ago")]
+    rows = [(f"{name} {d['fy']}", f"{_usd(abs(ytd[k]['now']))} vs {_usd(abs(ytd[k]['base']))} a year earlier",
+             _p(ytd[k]["pct"]), ytd[k]["pct"] if k == "exports" else None)
+            for k, name in (("exports", "Exports"), ("imports", "Imports"), ("balance", "Deficit"))]
+    rows.append((f"Vs {src.MONTH_NAMES[(d['month'] - 2) % 12 + 1]}", f"exports {_p(mom['exports']['pct'], 1)}, imports {_p(mom['imports']['pct'], 1)}", "", None))
+    card = {"theme": "economy", "kicker": f"Merchandise trade · {d['label']}", "title": title, "stats": stats,
+            "rows_title": f"Fiscal year to date ({d['n_months']} months)", "rows": rows, "why": why,
+            "source": "Pakistan Bureau of Statistics (provisional)"}
+    text = (header("🚢", title, f"Merchandise trade · {d['label']}") + "\n"
+            + f"Exports: <b>{_usd(ex['now'])}</b> ({_p(ex['pct'], 1)} on last year)\n"
+            + f"Imports: <b>{_usd(im['now'])}</b> ({_p(im['pct'], 1)} on last year)\n"
+            + f"Trade deficit: <b>{_usd(gap)}</b> ({_usd(gap_ly)} a year ago)\n"
+            + f"{d['fy']} so far: deficit <b>{_usd(-ytd['balance']['now'])}</b> ({_p(ytd['balance']['pct'], 1)})"
+            + f"\n\n💡 {why}\n🔗 {link(d['url'], 'Pakistan Bureau of Statistics')}")
+    return [Alert(text, 9, f"trade:{key}", tags=["Trade"], extra={"card": card})]
 
 
 # ---------------------------------------------------------------- balance of payments
@@ -337,7 +379,7 @@ def _ogra(now: datetime, st: dict) -> list[Alert] | None:
     return _regulator("ogra", src.ogra_items(), now, st)
 
 
-WATCHERS = (("fuel", _fuel), ("remit", _remit), ("bop", _bop), ("autos", _autos), ("nepra", _nepra), ("ogra", _ogra))
+WATCHERS = (("fuel", _fuel), ("remit", _remit), ("bop", _bop), ("trade", _trade), ("autos", _autos), ("nepra", _nepra), ("ogra", _ogra))
 
 
 def official_data(now: datetime, state, cfg: dict) -> list[Alert]:

@@ -141,6 +141,7 @@ official_data:
   fuel_post_min_rs: 5   # own channel post only if petrol or diesel moves Rs 5+; smaller -> morning card line
   remit: true
   bop: true
+  trade: true     # PBS monthly exports, imports and trade deficit (first working days of the month)
   autos: true
   nepra: true     # NEPRA tariff / fuel charges decisions and notifications (hourly)
   ogra: true      # OGRA RLNG, LPG and gas price notices (hourly)

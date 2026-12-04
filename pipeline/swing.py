@@ -527,6 +527,16 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
         return
     sess = raw["date"].max()
     st = _load()
+    if st.get("price_check") != f"{sess:%Y-%m-%d}":
+        try:  # second source: PSX's own closing file must agree with what was stored (once per session)
+            warn = prices.cross_check(raw)
+            if warn is not None:  # None = PSX's file not out yet: try again on the next run
+                if warn:
+                    s.send_admin("<b>Swing scanner check</b>\n" + esc(warn))
+                st["price_check"] = f"{sess:%Y-%m-%d}"
+                _save(st)
+        except Exception:  # noqa: BLE001
+            log.exception("swing: price cross-check failed")
     if st.get("last_scan") == f"{sess:%Y-%m-%d}" and not force:
         log.info("swing: session %s already scanned", sess.date())
         return

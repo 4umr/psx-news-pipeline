@@ -724,6 +724,36 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
   portfolios, SCS/momentum yardsticks. Manual: lab.yml `lab --scorecard --preview` / `lab --scorecard`.
 - TradingView added to editor.trusted_sources (Umer, 2 Dec). Bol News still untrusted.
 
+## Phase 3 (built 4 Dec 2026): calendar, second price source, trade card, sector figures
+- Member bot skipped (readers are on WhatsApp). Sources probed from GitHub with probe.yml first (all below answer).
+- `marketcal.py` = one event list: SBP MPC (snap mpc), auctions (snap sbp upcoming_auctions), board meetings and
+  ex-dates (scstrade), US Fed decisions (federalreserve.gov fomccalendars, parsed, state `fomc` weekly, FED_KNOWN
+  fallback 2026-27), PSX closed on fixed national days (5 Feb, 23 Mar, 1 May, 14 Aug, 9 Nov, 25 Dec; Eid not
+  shown), usual release days marked "expected" (checked vs our records: reserves Thursday evening, SPI Friday
+  afternoon, CPI first working day, PBS trade first working days, current account ~17th, petrol 15th / month end).
+  Used by: morning album card 2 "Today's Calendar" (`cards.calendar_card`, Today + Coming up 15 days) and the
+  morning text/AI facts; Sunday week ahead (Key dates, Data releases; the week-ahead card is now calendar_card
+  with 2-line wrapping); website `calendar.html` (30 days, nav link "Calendar", stock links).
+- SECOND PRICE SOURCE `sources/psxfile.py`: PSX's own end-of-day file dps.psx.com.pk/download/mkt_summary/
+  YYYY-MM-DD.Z (zip, date|sym|sector|name|o|h|l|c|v|LDCP; futures sector 40 dropped; 404 on non-trading days).
+  LDCP = the adjusted reference price (3 Dec: 490/490 closes and refs equal to scstrade; SNGP/ZAL/FASM ex-dates
+  equal). scstrade's history rounds to 1 decimal (max gap 0.05%). `prices.update_live` falls back to it when
+  scstrade returns too few symbols (`psx_sessions`); `prices.cross_check` (swing scan, once per session, state
+  swing `price_check`) warns the owner when > 2% of closes differ by > 0.5%; None = file not out yet (retry).
+- TRADE CARD (`official.py` watcher `trade`, hourly): PBS 'Summary on merchandise trade statistics' workbook
+  (link from PBS home page post 'monthly-summary-on-foreign-trade-statistics-for-<mon>-<year>', 2 Dec for Nov):
+  exports / imports / deficit, MoM, YoY, fiscal year to date; checks exports - imports = balance ($2m), ranges.
+  First sighting posts only a same-day file. Editor `official_covered`: trade-deficit news repeating it -> admin
+  (textile / IT / rice exports stay news).
+- SECTOR FIGURES from news (`editor.sector_figure`: oil/OMC sales, cement despatches, urea/DAP offtake, power
+  generation, textile exports, with a figure and a period; car sales left to PAMA): score raised to instant in
+  runner, the AI's kind 'analysis' accepted (brokerage-compiled data), materiality >= 3, once per sector per month
+  (flag `sector:<name>:<YYYY-MM>`). Missed before: 'OMC sales dip 1pc in November ...: AHL' (2 Dec).
+- Not built yet: KSE-100 rebalancing preview, IPO tracker (no source answering), MUFAP / NCCPL (blocked).
+- Self-test `data_tests` (prefix 'sources:'): Fed parse incl. cross-month, holidays, CPI on the first working day
+  (1 May 2026), auction parse, calendar week, payout line, PSX file parse, PBS workbook + bad balance refused,
+  sector figures, once-a-month rule, trade news coverage.
+
 ## Company story page (built 2 Dec 2026) - Umer: "back story, where they earn, what they own and its value,
 plans, a proper background check (FFC is fertilizer but invested in a lot of businesses)"
 - `reader.py` VERSION 3 (every cached report is read again once): also sends the standalone profit or loss
@@ -952,7 +982,9 @@ everything we need to know about a company before investing"
 
 ## Data sources that DON'T work (don't retry)
 dps.psx.com.pk/announcements POST (403), SECP & IMF sites (403), APP feeds (403 from GitHub), Profit/Mettis RSS (404),
-Yahoo `^KSE` (no data). Gold per tola: sources disagree — intentionally not shown.
+Yahoo `^KSE` (no data). Gold per tola: sources disagree — intentionally not shown. MUFAP and NCCPL (403 from home
+AND GitHub, Cloudflare, 4 Dec 2026), eipo.psx.com.pk (JavaScript only), OCAC statistics (answer, but monthly sales
+PDFs are ~2 months late: news reports come within days).
 
 ## Dev gotchas
 - Windows + Git Bash: long heredocs with Python often fail ("unexpected EOF") → write a script to the scratchpad and run it.
