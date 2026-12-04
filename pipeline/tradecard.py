@@ -132,21 +132,40 @@ def plan(px: list[tuple], price: float | None = None, chg: float | None = None) 
             "level": level, "alloc": alloc, "atr": atr, "ma": ma, "up": up}
 
 
+def _fit(why: str, room: int) -> str:
+    """The wait reasons that fit the card's two lines (whole reasons, in order; the caption keeps them all)."""
+    out = ""
+    for r in why.split("; "):
+        r = r.replace(" (price under the 200-day average, or the 50-day under the 200-day)", "")
+        if out and len(out) + 2 + len(r) > room:
+            break
+        out = f"{out}; {r}" if out else r
+    return out
+
+
 def _target(x: float | None) -> str:
     return f"{_f(x * 0.99)} - {_f(x)}" if x else "n/a"
 
 
 def spec(sym: str, name: str, p: dict, when: datetime, results: dict | None = None, reason: str = "",
-         source: str = "") -> dict:
-    """alert_card spec for one plan."""
+         source: str = "", news: dict | None = None) -> dict:
+    """alert_card spec for one plan. news = newsrisk.check() (company and sector news of the last 7 days)."""
+    from . import newsrisk
     ready = p["status"] == "READY"
     head = (("in the buy range" if p["where"] == "in" else "near the buy range") if ready
-            else "levels to watch, wait")
+            else "news risk, wait" if p.get("news_risk") else "levels to watch, wait")
     rows = [("Price now", f"Rs {_f(p['price'])}" + (f", {p['chg']:+.1f}% today" if p.get("chg") is not None else "")
              + f" (levels from the close of {pd.Timestamp(p['asof']):%d %b})", "", None),
-            ("Status", "Ready: buy only inside the range" if ready else "Wait: " + p["why"], "", None)]
+            ("Status", "Ready: buy only inside the range" if ready else "Wait: " + _fit(p["why"], 125), "", None)]
+    if news and news.get("negative"):
+        it = news["negative"][0]
+        rows.append(("News risk", f"{'Sector' if it['scope'] == 'sector' else 'Company'}: {newsrisk.line(it, 80)}. "
+                     "Levels predate it and may not hold.", "", -1))
     if reason:
         rows.append(("Why it moved", reason, "", None))
+    other = [it for it in (news or {}).get("items", []) if it not in (news or {}).get("negative", [])[:1]][:1]
+    if other:
+        rows.append(("Recent news", newsrisk.line(other[0], 120), "", None))
     if results:
         tag = {"big_up": "strong", "turnaround": "back to profit", "big_down": "weak", "to_loss": "turned to a loss"}
         good = results["cls"] in ("big_up", "turnaround")
@@ -185,8 +204,9 @@ def spec(sym: str, name: str, p: dict, when: datetime, results: dict | None = No
             "source": source or "PSX prices (scstrade), own calculation"}
 
 
-def caption(sym: str, name: str, p: dict) -> str:
+def caption(sym: str, name: str, p: dict, news: dict | None = None) -> str:
     """Short WhatsApp-ready text in the signal-channel order."""
+    from . import newsrisk
     lines = [f"<b>{esc(sym)}</b> | {esc(name)}" + ("" if p["status"] == "READY" else " (wait)"),
              f"Buy: {_f(p['lo'])} - {_f(p['hi'])}",
              f"Stop loss: {_f(p['stop'])} (closing basis)"]
@@ -196,6 +216,8 @@ def caption(sym: str, name: str, p: dict) -> str:
     lines.append(f"Risk: {p['level']} | Allocation: {lo_a}-{hi_a}% | Swing (2-6 weeks)")
     if p["status"] != "READY":
         lines.append(f"Wait: {esc(p['why'])}")
+    if news and news.get("negative"):
+        lines.append(f"News risk: {esc(newsrisk.line(news['negative'][0]))}")
     lines.append("<i>Info only, not investment advice.</i>")
     return "\n".join(lines)
 
@@ -264,9 +286,24 @@ def build(sym: str, now: datetime, state=None) -> tuple[bytes | None, str, dict 
             reason = watchers.move_reasons([sym], {sym: name}, state, now).get(sym, "")
         except Exception:  # noqa: BLE001
             log.warning("trade card: move reason failed")
+    news = news_for(sym, name, p, px, today)
     cfg = load_config()
-    png = cards.alert_card(cfg, spec(sym, name, p, now, results, reason), now)
-    return png, caption(sym, name, p), p
+    png = cards.alert_card(cfg, spec(sym, name, p, now, results, reason, news=news), now)
+    return png, caption(sym, name, p, news), p
+
+
+def news_for(sym: str, name: str, p: dict, px: list[tuple], today: str) -> dict | None:
+    """Company + sector news of the last 7 days (newsrisk); negative news turns the plan to WAIT, risk High."""
+    from . import newsrisk
+    try:
+        sector, peers = newsrisk.sector_of(sym)
+        fell5 = (p["price"] / px[-5][2] - 1) * 100 if len(px) >= 5 and px[-5][2] else None
+        news = newsrisk.check(sym, name, sector, peers, fell5, today=today)
+    except Exception:  # noqa: BLE001
+        log.exception("trade card: news check failed for %s", sym)
+        return None
+    newsrisk.apply(p, news)
+    return news
 
 
 def request(sym: str, state, now: datetime) -> tuple[bytes | None, str]:
@@ -377,29 +414,44 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, min_
         if p and p.get("status") == "READY":
             ready.append((sym, p))
     ready.sort(key=lambda x: -(x[1]["rew1"] / x[1]["risk"]))
-    picked = []
+    picked, held = [], []
+    day_s = f"{sess:%Y-%m-%d}"
     for sym, p in ready[:12]:
-        res = dscan._last_result(sym, f"{sess:%Y-%m-%d}")
+        res = dscan._last_result(sym, day_s)
         if res and res["cls"] in ("big_down", "to_loss"):
             continue  # weak last result: a tested warning, no card
         picked.append((0 if res and res["cls"] in ("big_up", "turnaround") else 1, sym, p, res))
     picked.sort(key=lambda x: x[0])
-    picked = picked[: int(tc.get("max_per_day", 3))]
+    final = []
+    for k, sym, p, res in picked:  # news check only for the candidates (two Google searches each, memoised)
+        if len(final) >= int(tc.get("max_per_day", 3)):
+            break
+        name = _name(sym)
+        rows = _px_rows(hist[hist["sym"] == sym].sort_values("date"))
+        news = news_for(sym, name, p, rows, day_s)
+        if news and news.get("risk"):
+            from . import newsrisk
+            held.append(f"{sym}: {newsrisk.line(news['negative'][0])}")
+            continue  # fresh negative company / sector news: the levels were set before it
+        final.append((k, sym, p, res, name, news))
+    picked = final
     to_channel = tc.get("chat") == "channel"
     when = datetime.now()
-    for _, sym, p, res in picked:
-        name = _name(sym)
+    for _, sym, p, res, name, news in picked:
         png = cards.alert_card(cfg, spec(sym, name, p, when, res,
-                                         source=f"PSX closing prices {sess:%d %b %Y}, own calculation"), when)
-        cap = caption(sym, name, p)
+                                         source=f"PSX closing prices {sess:%d %b %Y}, own calculation",
+                                         news=news), when)
+        cap = caption(sym, name, p, news)
         (sender.send_photo if to_channel else sender.send_admin_photo)(png, cap, name=f"trade_{sym}")
         book.append({"sym": sym, "date": f"{sess:%Y-%m-%d}", "status": "waiting", "lo": p["lo"], "hi": p["hi"],
                      "stop": p["stop"], "t1": p["t1"], "t2": p["t2"], "close": p["price"],
                      "results": bool(res and res["cls"] in ("big_up", "turnaround"))})
-    if changes or (picked and sess.dayofweek == 4) or (sess.dayofweek == 4 and book):
-        lines = ["<b>Trade cards: follow-up</b>"] + [esc(x) for x in changes] + ["", esc(record(book))]
-        sender.send_admin("\n".join(lines))
+    if changes or held or (picked and sess.dayofweek == 4) or (sess.dayofweek == 4 and book):
+        lines = ["<b>Trade cards: follow-up</b>"] + [esc(x) for x in changes]
+        if held:
+            lines += ["", "Chart setups held back for fresh negative news (no card):"] + [esc(x) for x in held]
+        sender.send_admin("\n".join(lines + ["", esc(record(book))]))
     st["trade_cards"] = [c for c in book if c["status"] in ("waiting", "open")
                          or c["date"] >= f"{sess - pd.Timedelta(days=400):%Y-%m-%d}"]
     st["tc_day"] = f"{sess:%Y-%m-%d}"
-    log.info("trade cards: %d ready, %d sent, %d follow-up changes", len(ready), len(picked), len(changes))
+    log.info("trade cards: %d ready, %d sent, %d held for news, %d follow-up changes", len(ready), len(picked), len(held), len(changes))

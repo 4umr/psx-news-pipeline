@@ -809,6 +809,18 @@ for any stock from Telegram; and automatically find which stocks can be traded a
   on 3 Dec's close (buy 104.3-107.4, stop 102) would already be broken: cards say which close they are from.
 - Self-test `trade_tests` (prefix trade:): level order, risk from mid-range, READY rule, short history, follow-up
   by hand (+8.30% target, -6.13% stop, missed, resume).
+- NEWS RISK (`newsrisk.py`, 4 Dec 2026; Umer asked whether the MLCF card knew the Federal Constitutional Court had
+  upheld Punjab's 6% cement royalty that day: it did not, and the pipeline's headline list never had the story
+  because it matched no topic). Every card now searches Google News (7 days, own date filter): company ("core
+  name" OR SYM; a name or ticker alone needs a Pakistan or sector word: not Maple Leaf Foods / FFC basketball;
+  generic names like 'Oil & Gas', 'United Bank' use the ticker + 'L') and sector (`SECTORS` words + Pakistan +
+  policy/legal words; items naming a sector PEER are that peer's news; banks need the plural). Tone by rules:
+  adverse vs relief words ('strikes down / cuts ... royalty' = relief). Risk = negative company news, or a
+  DECIDED sector policy/legal change (`POLICY_ADVERSE`, not `SPECULATIVE` proposals / hearings, not routine fuel
+  prices or levy collections for OMCs); mixed company news + a 5% fall in 5 sessions counts too. Risk -> red
+  "News risk" row, status WAIT, risk High (2-3%); evening scan sends no card and lists it in the follow-up as
+  "held back". Other news = one "Recent news" row. Not back-tested: a caution. Self-test `news_risk_tests`.
+  Checked 4 Dec: MLCF/LUCK royalty, UBL US action, MEBL IHC super-tax petition flagged; FFC, SYS, OGDC clean.
 
 ## Daily data archive (built 4 Dec 2026) - `archive.py`, Umer: "collect the history you need for accuracy"
 - What disappears unless saved on the day, one gzip CSV per kind per day in the PUBLIC release 'archive'

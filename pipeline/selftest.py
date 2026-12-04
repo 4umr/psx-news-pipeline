@@ -841,6 +841,50 @@ def trade_tests() -> list[str]:
     return bad
 
 
+def news_risk_tests() -> list[str]:
+    """Trade-card news check (newsrisk.py) on the real 3-4 Dec 2026 headlines, offline (search replaced)."""
+    from . import newsrisk
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    def row(t, d="2026-12-04", s="news"):
+        return {"title": t, "date": d, "source": s}
+    sector = [row("FCC upholds Punjab's 6% cement royalty", s="Mettis Global"),
+              row("Pioneer Cement seeks policy intervention over Pakistan solar storage duty dispute"),
+              row("Pakistan's cement sales hit five-year November high of 4.3 million tonnes"),
+              row("FCC to announce verdict in Punjab cement royalty case tomorrow", "2026-12-03"),
+              row("India raises cement duty"),
+              row("Super tax on cement makers upheld", "2026-10-01")]
+    company = [row("Maple Leaf Foods names COO"), row("Maple Leaf Cement profit rises 36%")]
+    fake = lambda q: sector if "royalty OR" in q else company  # noqa: E731
+    r = newsrisk.check("MLCF", "Maple Leaf Cement Factory", "CEMENT", ["Pioneer Cement", "Lucky Cement"],
+                       search=fake, today="2026-12-04")
+    titles = [i["title"] for i in r["items"]]
+    ok("royalty ruling is a sector risk", r["risk"] and r["negative"][0]["title"].startswith("FCC upholds"))
+    ok("peer's own news dropped", not any("Pioneer" in t for t in titles))
+    ok("Maple Leaf Foods dropped, Maple Leaf Cement kept",
+       "Maple Leaf Foods names COO" not in titles and "Maple Leaf Cement profit rises 36%" in titles)
+    ok("foreign and old items dropped", not any("India" in t or "Super tax" in t for t in titles))
+    ok("announcement of a hearing is not a risk", all("tomorrow" not in i["title"] for i in r["negative"]))
+    calm = newsrisk.check("MLCF", "Maple Leaf Cement Factory", "CEMENT", [], search=lambda q: sector[2:3],
+                          today="2026-12-04")
+    ok("good sector news is no risk", not calm["risk"] and calm["items"])
+    p = {"status": "READY", "why": "", "level": "Low", "alloc": (4, 5)}
+    newsrisk.apply(p, r)
+    ok("risk turns the card to WAIT, High, 2-3%", p["status"] == "WAIT" and p["level"] == "High" and p["alloc"] == (2, 3))
+    banks = [row("US targets Pakistani bank's dollar operations over sanctions evasion"),
+             row("Govt imposes 10% extra tax on banks")]
+    rb = newsrisk.check("MEBL", "Meezan Bank", "COMMERCIAL BANKS", [], search=lambda q: banks if "OR" in q and "banks" in q
+                        else [row("IHC dismisses Meezan Bank petition against super tax")], today="2026-12-04")
+    ok("one bank's story is not the sector's", all("Pakistani bank's" not in i["title"] for i in rb["negative"]))
+    ok("bank tax and company court loss flagged", len(rb["negative"]) == 2)
+    ok("tone rules", newsrisk.tone("Govt cuts cement duty") == "positive" and newsrisk.tone("Govt imposes levy") == "negative")
+    return bad
+
+
 def archive_tests() -> list[str]:
     """Daily archive (archive.py): headlines joined with the editor's decision; decisions whose headline left the
     36-hour list are kept; other days left out."""
@@ -992,7 +1036,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:
