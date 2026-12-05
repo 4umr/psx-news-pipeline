@@ -378,6 +378,9 @@ def _results_hits(rows, yoy, act, state: State, kse100: set[str], cfg: dict, mov
         if not a or a["cls"] not in earnings.GOOD or values.get(code, 0) < min_val:
             continue
         pm = move(code)
+        if r.get("date"):   # results season mode: watch its reaction day for the tested 3% rise
+            from . import season
+            season.add(state, code, a, r["date"].date(), r.get("bm_time") or "")
         hits.append(f"<b>{esc(code)}</b>{' (KSE-100)' if code in kse100 else ''} {esc(a['label'])}: "
                     f"{esc(earnings.eps_line(a))}" + (f"; stock {pm:+.1f}% so far today" if pm is not None else ""))
     if not hits:

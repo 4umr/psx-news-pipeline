@@ -843,6 +843,12 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         msg = S("holdings watch", holdwatch.check, now, state, cfg)
         if msg:
             sender.send_admin(msg)
+        from . import season   # results season mode: results due (morning), tested rule met (in session)
+        for name, fn in (("results due", lambda: season.due(now, state, cfg)),
+                         ("results rule", lambda: season.trigger(now, state, cfg, view_now))):
+            msg = S(name, fn)
+            if msg:
+                sender.send_admin(msg)
 
     if not light:
         _health(cfg, state, sender, {

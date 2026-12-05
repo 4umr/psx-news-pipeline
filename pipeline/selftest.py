@@ -931,6 +931,78 @@ def holdwatch_tests() -> list[str]:
     return bad
 
 
+def season_tests() -> list[str]:
+    """Results season mode (season.py): reaction day, the 3% trigger (once, large caps skipped, limit warning),
+    results due list, sector scoreboard, broker expectation labels."""
+    from datetime import date as _d
+    from datetime import datetime as _dt
+
+    from . import expectations, season
+    from .common import PKT
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    class St:
+        def __init__(self):
+            self.data = {}
+
+        def flag(self, k):
+            return k in self.data.setdefault("flags", {})
+
+        def set_flag(self, k):
+            self.data.setdefault("flags", {})[k] = 1
+    ok("result in the session reacts the same day", season.reaction_day(_d(2026, 12, 7), "11:00 A.M") == _d(2026, 12, 7))
+    ok("result after the close reacts the next session", season.reaction_day(_d(2026, 12, 7), "04:30 P.M") == _d(2026, 12, 8))
+    ok("Friday evening result reacts on Monday", season.reaction_day(_d(2026, 12, 4), "05:00 P.M") == _d(2026, 12, 7))
+    st = St()
+    a = {"label": "1Q27", "eps": 2.0, "eps_ly": 1.0, "eps_q": 2.0, "eps_q_ly": 1.0, "yoy": 1.0, "yoy_q": 1.0,
+         "cls": "big_up", "turnaround": False, "to_loss": False, "annual": False}
+    for s in ("ABC", "BIG", "LOCK", "SLOW"):
+        season.add(st, s, a, _d(2026, 12, 7), "11:00 A.M")
+    live = {"ABC": {"trading_close": 104.0, "trading_change": 4.0}, "BIG": {"trading_close": 105.0, "trading_change": 5.0},
+            "LOCK": {"trading_close": 110.0, "trading_change": 10.0}, "SLOW": {"trading_close": 101.0, "trading_change": 1.0}}
+    cfg = {"results_season": {"enabled": True, "due_at": "08:25", "trigger_pct": 3.0}}
+    now = _dt(2026, 12, 7, 11, 0, tzinfo=PKT)
+    m = season.trigger(now, st, cfg, live=live, chart=lambda s: "Chart: stage 2 uptrend", news=lambda s, t: "",
+                       large=lambda s: s == "BIG")
+    ok("3% rise on a strong result alerts", m and "ABC" in m and "+4.0%" in m and "stage 2" in m)
+    ok("large cap skipped", m and "BIG" not in m)
+    ok("upper limit warned", m and "LOCK" in m and "locked" in m)
+    ok("below 3% not yet", m and "SLOW" not in m)
+    ok("once per stock", season.trigger(now, st, cfg, live=live, chart=lambda s: "", news=lambda s, t: "",
+                                        large=lambda s: False) is None)
+    live["SLOW"] = {"trading_close": 103.5, "trading_change": 3.5}
+    m2 = season.trigger(now, st, cfg, live=live, chart=lambda s: "", news=lambda s, t: "News risk: x", large=lambda s: False)
+    ok("later rise alerts then, with news risk", m2 and "SLOW" in m2 and "ABC" not in m2 and "News risk" in m2)
+    ok("not on another day", season.trigger(_dt(2026, 12, 8, 11, 0, tzinfo=PKT), St(), cfg, live=live) is None)
+    meet = [{"company_code": "ABC", "date": _dt(2026, 12, 7, tzinfo=PKT), "bm_time": "11:00 A.M"},
+            {"company_code": "XYZ", "date": _dt(2026, 12, 8, tzinfo=PKT), "bm_time": ""},
+            {"company_code": "TINY", "date": _dt(2026, 12, 7, tzinfo=PKT), "bm_time": ""},
+            {"company_code": "LATE", "date": _dt(2026, 12, 10, tzinfo=PKT), "bm_time": ""}]
+    st2 = St()
+    st2.data["expect"] = {"XYZ:HY27": {"eps": 3.1, "label": "HY27", "src": "Topline", "ts": 1}}
+    kw = dict(meetings=meet, assess=lambda s: dict(a, cls="big_up" if s == "ABC" else "flat"),
+              values={"ABC": 50e6, "XYZ": 20e6, "TINY": 1e6, "LATE": 90e6}, to_beat=lambda s, x: "next: HY27")
+    ok("nothing before 08:25", season.due(_dt(2026, 12, 7, 8, 0, tzinfo=PKT), st2, cfg, **kw) is None)
+    d = season.due(_dt(2026, 12, 7, 8, 26, tzinfo=PKT), st2, cfg, **kw)
+    ok("due list: today and tomorrow, liquid only", d and "ABC" in d and "XYZ" in d and "TINY" not in d and "LATE" not in d)
+    ok("due list: strong last time + repeat odds + expectation",
+       d and "strong last time" in d and "41%" in d and "expected EPS 3.10" in d)
+    ok("due list once a day", season.due(_dt(2026, 12, 7, 9, 0, tzinfo=PKT), st2, cfg, **kw) is None)
+    st3 = St()
+    st3.data["season"] = {"A": {"yoy": 50}, "B": {"yoy": 20}, "C": {"yoy": -10}, "D": {"yoy": 5}, "E": {"yoy": 1}}
+    sl = season.sector_lines(st3, {"A": "CEMENT", "B": "CEMENT", "C": "CEMENT", "D": "COMMERCIAL BANKS", "E": "X"})
+    ok("sector scoreboard", sl == ["Cement: 3 reported, 2 grew EPS, median +20%"])
+    p = expectations.parse("LUCK likely to clock in EPS of Rs 25.3 in 2QFY27")
+    ok("broker 2Q = half-year label", p and p["label"] == "HY27" and p["eps"] == 25.3)
+    p = expectations.parse("MCB expected to post an EPS of around PKR12.40 for 4QCY26")
+    ok("broker 4QCY = CY label", p and p["label"] == "CY26" and p["q4"])
+    return bad
+
+
 def archive_tests() -> list[str]:
     """Daily archive (archive.py): headlines joined with the editor's decision; decisions whose headline left the
     36-hour list are kept; other days left out."""
@@ -1082,7 +1154,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

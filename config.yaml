@@ -182,6 +182,13 @@ hold_watch:
   morning: "08:15"
   every_minutes: 30
 
+# Results season mode (season.py, private): results due list at due_at, "rule met" when a strong result is
+# trigger_pct up during its reaction session (liquid mid / small caps, the tested rule)
+results_season:
+  enabled: true
+  due_at: "08:25"
+  trigger_pct: 3.0
+
 # Commands from the owner's private bot chat: send a ticker (STCL) for a Research Lab card, /note FABL for a
 # Stock of the Day preview, /status, /help. Only TELEGRAM_ADMIN_CHAT_ID is answered.
 commands:
@@ -298,6 +305,7 @@ google_news:
   - 'Topline OR "Arif Habib" OR "JS Global" OR AKD expects OR forecast Pakistan'
   - 'analysts expect Pakistan inflation OR "policy rate" OR KSE-100'
   - '"expected to post" EPS OR "earnings per share" Pakistan'
+  - '"result preview" OR "earnings preview" OR "expected to clock in" EPS PSX OR Pakistan'
 
 # ---------------------------------------------------------------------
 # Topics: how news is recognised and scored.

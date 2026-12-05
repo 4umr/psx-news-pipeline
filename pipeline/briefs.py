@@ -1007,10 +1007,19 @@ def results(cfg: dict, state: State, mk: dict, view=None):
         hl.append("Payouts announced: " + ", ".join(f"{b['code']} ({' '.join(b['pay'])})" for b in pays[:5]))
     if grew:
         hl.append(f"Season so far (last 60 days): {up} of {len(grew)} companies grew EPS vs last year")
+    from . import season as _season
+    try:  # the season by sector (3+ companies reported in the last 60 days)
+        sec = _season.sector_lines(state)
+    except Exception:  # noqa: BLE001
+        sec = []
+    if sec:
+        hl.append("Best sector so far: " + sec[0])
     hl.append("EPS in Rs vs the same period last year (quarter for quarterly results, full year for annual).")
     text = (header("📊", "Results Tracker", f"{now:%A, %d %B %Y}") + "\n"
             + "\n".join(f"{esc(code)}: {esc(mid)}" + (f" ({esc(right)} YoY)" if right and "%" in right else "")
-                        for code, mid, right, _ in table[:25]) + footer(cfg))
+                        for code, mid, right, _ in table[:25])
+            + ("\n\n<b>Season by sector</b> (last 60 days)\n" + "\n".join(esc(x) for x in sec) if sec else "")
+            + footer(cfg))
     cards = None
     if cfg.get("brand", {}).get("cards", True):
         from .cards import results_card

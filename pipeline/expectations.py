@@ -14,7 +14,8 @@ from .earnings import norm_label
 
 _PAT = re.compile(
     r"\b(?P<sym>[A-Z][A-Z0-9]{1,7})\b[^.]{0,40}?\b(?:is|are)?\s*(?:expected|likely|set|projected|anticipated)\s+to\s+"
-    r"(?:post|report|announce|record)\s+(?:an?\s+)?(?:EPS|earnings per share)\s+of\s+(?:PKR|Rs\.?)\s?(?P<eps>-?[\d,]+(?:\.\d+)?)"
+    r"(?:post|report|announce|record|clock\s+in|book|deliver)\s+(?:an?\s+)?(?:EPS|earnings per share)\s+(?:of|at)\s+"
+    r"(?:around\s+|about\s+|nearly\s+)?(?:PKR|Rs\.?)\s?(?P<eps>-?[\d,]+(?:\.\d+)?)"
     r"(?:\s*(?:/share|per share))?\s+(?:in|for)\s+(?P<per>[1-4]Q(?:FY|CY)?\d{2}|(?:FY|CY)\d{2})", re.I)
 
 
@@ -26,7 +27,9 @@ def parse(title: str) -> dict | None:
     q = re.match(r"([1-4])Q(?:FY|CY)?(\d{2})$", per)
     if q:
         # brokers write 1QFY27 / 3QCY26; results are filed as 1Q27 / 3Q26, and the 4th quarter with the annual (FY/CY)
-        label = f"{q.group(1)}Q{q.group(2)}" if q.group(1) != "4" else f"FY{q.group(2)}"
+        # (the 2nd quarter is filed with the half year: HY27; a calendar-year company's annual is CY26)
+        n, yy = q.group(1), q.group(2)
+        label = {"2": f"HY{yy}", "4": f"{'CY' if 'CY' in per else 'FY'}{yy}"}.get(n, f"{n}Q{yy}")
         quarter = True
     else:
         label, quarter = per, False

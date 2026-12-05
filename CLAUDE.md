@@ -830,6 +830,23 @@ for any stock from Telegram; and automatically find which stocks can be traded a
   = the summary now. Log lines masked with pf._Mask (symbols + names) during a check: Actions logs are public.
   Runner hook after level alerts. Self-test `holdwatch_tests`. Relief rule added: "bars ... retrospective recovery".
 
+## Results season mode (built 5 Dec 2026) - `season.py`, private, bot chat
+- RESULTS DUE (`season.due`, weekdays from `results_season.due_at` 08:25, once): liquid (swing.min_adtv) companies
+  with a board meeting today or the next working day: time, strong / weak last time, last result line, next period
+  and what the same quarter earned a year earlier (`_to_beat`; annual = 4th quarter), broker expectation if
+  captured, the repeat odds (41% vs 23%, weak 36%).
+- RULE MET NOW (`season.trigger`, every pass 09:30-15:35 once trading started): `watchers._results_hits` puts every
+  GOOD liquid result on `state.season_watch` for its reaction day (`reaction_day`: same day in session, next
+  weekday after hours / weekend). Up `trigger_pct` (3%) live -> one message per stock: chart check (ta.verdicts;
+  RS rank needs state/prices.csv.gz, not in the news loop, so stage 2 / 200-day only there), news risk
+  (newsrisk), upper-limit warning (>= 9.5%: 47% locked), large caps (scstrade snapshot market cap >= Rs 150bn)
+  skipped. Tested line: +4.1% (371), at the reaction close +8.1% vs next open +5.7%; counts only on the close.
+- SECTOR SCOREBOARD (`season.sector_lines`, sectors with 3+ results in state['season'], 60 days): evening
+  Results Tracker text "Season by sector" + "Best sector so far" highlight.
+- Expectations: brokers' "2QFY27" now stored as HY27 and "4QCY26" as CY26 (were never matched before); more
+  verbs (clock in / book / deliver, "at", "around"); Google query for result / earnings previews.
+- Self-test `season_tests` (prefix season:).
+
 ## Daily data archive (built 4 Dec 2026) - `archive.py`, Umer: "collect the history you need for accuracy"
 - What disappears unless saved on the day, one gzip CSV per kind per day in the PUBLIC release 'archive'
   (public data only): archive-news (every headline of the day + the editor's decision, reason, AI materiality,
