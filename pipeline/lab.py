@@ -556,6 +556,40 @@ def _underdog_reasons(w: dict, prev: dict | None) -> list[str]:
 
 NO_CALL = {"view": "No view", "confidence": 0, "thesis": [], "risks": [], "catalysts": [],
            "headline": "AI view not available today; the levels and the tested checks on this card are rule-based."}
+PAUSED_CALL = dict(NO_CALL, headline="AI view paused: its live record has not separated winners from losers; "
+                                     "the levels and the tested checks on this card are rule-based.")
+AI_GUARD_MIN = 40   # calls scored at 20 sessions before the guard may pause an AI family
+
+
+def ai_guard(rows: list[dict], h: int = 20, min_n: int = AI_GUARD_MIN) -> str:
+    """Automatic switch-off for an AI call family (5 Dec 2026, from the live record review): once min_n calls are
+    scored at h sessions with 8+ Outperform and 8+ Underperform calls, the view is PAUSED (not shown, no vote in the
+    setup) when its Outperform calls did no better than its Underperform calls AND it was right no more often than
+    plain 1-month momentum. Calls are still made and logged, so the record can recover; '' = keep showing it."""
+    sb = scoreboard({"calls": rows}, h)
+    done = [c for c in rows if f"r{h}" in c]
+    ow = sum(c.get("view") == "Outperform" for c in done)
+    uw = sum(c.get("view") == "Underperform" for c in done)
+    if sb["n"] < min_n or ow < 8 or uw < 8 or sb.get("spread") is None:
+        return ""
+    if sb["spread"] <= 0 and (sb.get("momentum") is None or (sb.get("ai") or 0) <= sb["momentum"]):
+        return (f"over {sb['n']} calls scored at {h} sessions its Outperform calls did {sb['spread']:+.1f}% vs its "
+                f"Underperform calls, and it was right {sb.get('ai')}% (1-month momentum {sb.get('momentum')}%)")
+    return ""
+
+
+def _guard_notes(st: dict) -> tuple[str, str, list[str]]:
+    """(blue-chip reason, scan reason, notes about changes since the last run)."""
+    g = {"bluechip": ai_guard(st.get("calls") or []), "scan": ai_guard(st.get("calls_scan_ai") or [])}
+    old = st.get("ai_guard") or {}
+    notes = []
+    for k, label in (("bluechip", "Blue-chip AI views"), ("scan", "AI views on scan stocks")):
+        if g[k] and not old.get(k):
+            notes.append(f"<b>{label} paused</b> (still logged): {g[k]}.")
+        elif old.get(k) and not g[k]:
+            notes.append(f"<b>{label} back on</b>: the live record no longer fails the guard.")
+    st["ai_guard"] = g
+    return g["bluechip"], g["scan"], notes
 
 
 def _scan_picks(sc: dict, st: dict, sessions: list[str], skip: list[str], n: int) -> list[dict]:
@@ -963,6 +997,11 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
     notes: list[str] = []
     views: list[str] = []
     report: list[dict] = []
+    if only:
+        g_bc = ai_guard(st.get("calls") or [])
+    else:
+        g_bc, _, gnotes = _guard_notes(st)
+        notes += gnotes
     for sym in syms:
         d = dossiers.get(sym)
         if not d:
@@ -990,17 +1029,19 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
         views.append(f"<b>{sym}</b>: {c['view']} ({c['confidence']}/5). {esc(c['headline'])}")
         try:
             from .scan import _last_result
-            d["setup"] = levels.setup(d, c, None, _last_result(sym, session))
+            d["setup"] = levels.setup(d, None if g_bc else c, None, _last_result(sym, session))
             _size(d)
-            report.append(_report_item(d, c, None))
+            report.append(_report_item(d, None if g_bc else c, None))
         except Exception:  # noqa: BLE001
             log.exception("lab setup %s failed", sym)
         why = ["on request"] if only else _bluechip_reasons(d, c, sent.get(sym), session)
+        if g_bc:   # a paused view is not a reason to send a card (events still are)
+            why = [w for w in why if not w.startswith(("first view", "view changed", "confidence"))]
         if not why or not d.get("setup"):
             continue
         d["fv_rank"] = None
         try:
-            out_cards.append((sym, lab_card(cfg, d, c, sb, session), f"{sym} · {'; '.join(why)}"))
+            out_cards.append((sym, lab_card(cfg, d, PAUSED_CALL if g_bc else c, sb, session), f"{sym} · {'; '.join(why)}"))
         except Exception:  # noqa: BLE001
             log.exception("lab card %s failed", sym)
             continue
@@ -1049,6 +1090,11 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                 out_cards.insert(0, ("scan", scan_card(cfg, sc), f"Daily stock scan · {session}"))
                 scan_text = scan.text(sc) + f"\n\n<i>{esc(sc['record'])}</i>"
                 picks = _scan_picks(sc, st, sorted(idx), syms, int(ud_conf.get("research_max", 6)))
+                g_sc = ai_guard(st.get("calls_scan_ai") or [])   # after today's scoring of open scan calls
+                if bool(g_sc) != bool((st.get("ai_guard") or {}).get("scan")):
+                    notes.append(f"<b>AI views on scan stocks paused</b> (still logged): {g_sc}." if g_sc else
+                                 "<b>AI views on scan stocks back on</b>: the live record no longer fails the guard.")
+                st.setdefault("ai_guard", {})["scan"] = g_sc
                 if picks:
                     def _safe_dossier(x):  # one stock's bad data must not stop the others
                         try:
@@ -1065,25 +1111,26 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                             rlines.append(f"{sym}: data could not be collected")
                             continue
                         c = _call_retry(d, cfg)
+                        shown = None if g_sc else c   # paused: logged for the record, not shown, no vote
                         d["kicker"], d["fv_rank"] = "Research Lab · daily scan", None
-                        d["setup"] = levels.setup(d, c, it, scan._last_result(sym, session))
+                        d["setup"] = levels.setup(d, shown, it, scan._last_result(sym, session))
                         _size(d)
                         try:
-                            card = lab_card(cfg, d, c or NO_CALL, sb, session)
+                            card = lab_card(cfg, d, shown or (PAUSED_CALL if c else NO_CALL), sb, session)
                         except Exception:  # noqa: BLE001
                             log.exception("scan research card %s failed", sym)
                             continue
                         out_cards.insert(pos, (f"scan_{sym}", card, f"{sym} · {levels.SECTION.get(it['kind'])}"))
                         pos += 1
                         st["scan_research"][sym] = {"date": session, "kind": it["kind"]}
-                        report.append(_report_item(d, c, it))
+                        report.append(_report_item(d, shown, it))
                         if c:
                             st.setdefault("calls_scan_ai", []).append(
                                 {"id": f"SA:{sym}:{session}", "sym": sym, "date": session, "price": d["snap"]["values"].get("price"),
                                  "view": c["view"], "conf": c["confidence"], "kind": it["kind"], "setup": d["setup"]["score"],
                                  "base": _baselines(d)})
                         rlines.append(f"<b>{sym}</b> ({levels.SECTION.get(it['kind'])}): "
-                                      + (f"AI {c['view']} {c['confidence']}/5; " if c else "no AI view; ")
+                                      + ("AI view paused; " if c and g_sc else f"AI {c['view']} {c['confidence']}/5; " if c else "no AI view; ")
                                       + _levels_line(d["setup"]))
                     if rlines:
                         scan_text += "\n\n<b>Full research on today's scan stocks</b> (one card each)\n" + "\n".join(rlines)

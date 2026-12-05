@@ -931,6 +931,37 @@ def holdwatch_tests() -> list[str]:
     return bad
 
 
+def ai_guard_tests() -> list[str]:
+    """Lab AI guard (lab.ai_guard): pauses only with enough scored calls, a non-positive spread and no edge over
+    momentum; notes on change."""
+    from . import lab
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    def rows(n_ow, ow_r, n_uw, uw_r, n_ne=30, mom="Outperform"):
+        out = []
+        for view, n, r in (("Outperform", n_ow, ow_r), ("Underperform", n_uw, uw_r), ("Neutral", n_ne, 5.0)):
+            out += [{"view": view, "r20": r, "date": "2026-12-01", "base": {"momentum": mom}} for _ in range(n)]
+        return out
+    ok("too few calls: keep", lab.ai_guard(rows(5, -3.0, 5, 4.0, 10)) == "")
+    ok("too few Underperform calls: keep", lab.ai_guard(rows(30, -3.0, 4, 4.0)) == "")
+    bad_rows = rows(10, -3.0, 10, 4.0)
+    ok("wrong way round and no better than momentum: pause", "Outperform calls did -7.0%" in lab.ai_guard(bad_rows))
+    ok("positive spread: keep", lab.ai_guard(rows(10, 4.0, 10, -3.0)) == "")
+    st = {"calls": [], "calls_scan_ai": bad_rows}
+    _, sc, notes = lab._guard_notes(st)
+    ok("note when a family is paused", sc and notes and "paused" in notes[0])
+    _, sc, notes = lab._guard_notes(st)
+    ok("no repeat note", notes == [])
+    st["calls_scan_ai"] = rows(10, 4.0, 10, -3.0)
+    _, sc, notes = lab._guard_notes(st)
+    ok("note when back on", sc == "" and notes and "back on" in notes[0])
+    return bad
+
+
 def eventstats_tests() -> list[str]:
     """'What history says' (eventstats.py): first move of a run, the card from the committed stats file."""
     from datetime import datetime as _dt
@@ -1191,7 +1222,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

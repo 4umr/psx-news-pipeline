@@ -861,6 +861,20 @@ for any stock from Telegram; and automatically find which stocks can be traded a
   first-of-run from `first_of_run` on policy_schedule). Two Saturday Learn lessons (rate cuts; oil and rupee).
   Self-test `eventstats_tests` (prefix history:). Windows overlap within a cycle: every card says so.
 
+## Live record health check (5 Dec 2026) + AI guard
+- `lab --record` on 5 Dec (5-session scores only, 12 Nov - 27 Nov calls): blue-chip AI right 75% of 65 (SCS 54%,
+  momentum 57%; mostly Neutral, spread +0.2%); AI on scan stocks right 31% of 59, Outperform +4.9% vs Underperform
+  +6.5% (spread -1.5%, wrong way, small); scan flags: asset-backed 72 scored -1.1% (5 sessions; tested at 60),
+  volume + good results +5.3% (65% right), warnings +3.9% / median -0.9%; level alerts: sell zone -5.9% (75% right),
+  target 1 +7.2%; swing: lower circuit closed 24 -3.7% (71% right), pre-results risk 26 closed -0.2% (50%: already
+  switched off by the re-test on 10 Nov, these predate it); open results signals too young; model portfolios 9
+  sessions. => nothing switched off by hand: samples too small and too short.
+- `lab.ai_guard` (automatic switch-off, both AI families): >= 40 calls scored at 20 sessions with 8+ Outperform and
+  8+ Underperform: Outperform minus Underperform <= 0 AND right% <= 1-month momentum -> PAUSED (not shown:
+  PAUSED_CALL card text, no vote in levels.setup, a paused view change is not a reason to send a blue-chip card),
+  still called and logged so it can recover; admin note on change; state calls.json `ai_guard`; record line.
+- `record.py` now includes trade cards (tradecard.record on the swing state). Self-test `ai_guard_tests`.
+
 ## Daily data archive (built 4 Dec 2026) - `archive.py`, Umer: "collect the history you need for accuracy"
 - What disappears unless saved on the day, one gzip CSV per kind per day in the PUBLIC release 'archive'
   (public data only): archive-news (every headline of the day + the editor's decision, reason, AI materiality,

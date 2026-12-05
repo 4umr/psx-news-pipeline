@@ -141,6 +141,9 @@ def report() -> str:
     lines = [f"<b>Our calls: live track record</b> · {now:%a %d %b %Y}", ""]
     lines += _ai_section("Research Lab blue-chip AI views (stock vs KSE-100)", lab.get("calls") or [])
     lines += [""] + _ai_section("AI views on daily-scan stocks", lab.get("calls_scan_ai") or [])
+    g = lab.get("ai_guard") or {}
+    lines += ["", "AI guard (pauses an AI family whose 20-session record fails): "
+              + ("; ".join(f"{k} PAUSED: {v}" for k, v in g.items() if v) or "nothing paused")]
     lines += [""] + _scan_section(lab.get("calls_scan") or [])
     ud = lab.get("underdog") or []
     lines += ["", f"<b>Underdog triggers</b> (good results + up 3% + P/B at or below 1.2): {len(ud)}"]
@@ -157,6 +160,9 @@ def report() -> str:
     sw = _read(SWING)
     if sw:
         lines += [""] + _swing_section(sw)
+        if sw.get("trade_cards"):   # evening trade-card scan (tradecard.py, from 4 Dec 2026)
+            from .tradecard import record as tc_record
+            lines += ["", "<b>Trade cards</b>: " + tc_record(sw["trade_cards"])]
     mp = _model_section(_read(MODEL))
     if mp:
         lines += [""] + mp
