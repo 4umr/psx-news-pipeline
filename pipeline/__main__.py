@@ -64,6 +64,10 @@ def main() -> None:
     lb.add_argument("--scorecard", action="store_true", help="monthly public scorecard of our calls (channel)")
     lb.add_argument("--preview", action="store_true", help="with --scorecard: bot chat only")
     lb.add_argument("--month", default="", help="with --scorecard: YYYY-MM (default last month)")
+    es = sub.add_parser("eventstats", help="'What history says' after SBP decisions: --build (local data) or preview a card")
+    es.add_argument("--build", action="store_true")
+    es.add_argument("--move", default="cut", choices=["cut", "hike"])
+    es.add_argument("--first", action="store_true")
     sub.add_parser("selftest", help="check every Research Lab formula and the data sources")
     tc = sub.add_parser("trade", help="trade card (buy range, closing stop, targets) for any stock, to the bot chat")
     tc.add_argument("symbols", help="one or more symbols, comma-separated")
@@ -125,6 +129,16 @@ def main() -> None:
                 snd.send_admin_photo(png, cap, name=f"trade_{sym}")
             else:
                 snd.send_admin(cap)
+        return
+    if args.cmd == "eventstats":
+        from . import cards, eventstats
+        from .common import ROOT, now_pkt
+        if args.build:
+            eventstats.build()
+        spec, text = eventstats.rate_card(load_config(), args.move, args.first, now_pkt())
+        (ROOT / "out").mkdir(exist_ok=True)
+        (ROOT / "out" / f"history_{args.move}.png").write_bytes(cards.alert_card(load_config(), spec, now_pkt(), None))
+        print(text)
         return
     if args.cmd == "selftest":
         from .selftest import run as selftest

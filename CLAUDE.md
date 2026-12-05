@@ -847,6 +847,20 @@ for any stock from Telegram; and automatically find which stocks can be traded a
   verbs (clock in / book / deliver, "at", "around"); Google query for result / earnings previews.
 - Self-test `season_tests` (prefix season:).
 
+## What history says (built 5 Dec 2026) - `eventstats.py`, `pipeline/event_stats.json`, PUBLIC
+- Event study 2008-2026 (build: `python -m pipeline eventstats --build`, local, needs data/history_long; preview:
+  `eventstats --move cut|hike [--first]` -> out/history_<move>.png). SBP changes from pf.data.POLICY (entry = close
+  before the effective date), Brent +-15% / rupee 4%+ weaker in 20 days (yfinance). Sectors = equal-weight liquid
+  stocks vs all liquid stocks; shown only when n >= 8, |avg| >= 2 points, |t| >= 2, same sign in both halves.
+- Found: cuts later in a run (23, 5 cycles) KSE-100 +4.5% / 20 sessions (83% up), +9.2% / 60 (78%) vs any day +1.4%
+  (61%) / +4.2% (65%); FIRST cut of a run -3.4% / 20 (2 of 5 up; 2009, 2011, 2020 crises); hikes later in a run
+  +0.1% / -2.4%. After cuts autos +11.4%, cement +5.2% vs other liquid stocks (60 sessions); glass, auto parts,
+  cables lagged; banks no reliable pattern either way. Oil and rupee shocks: market like any day (oil +15%: +5.3% /
+  60; oil -15%: +1.5%; rupee -4%: +2.8%), no exporter / OMC / E&P pattern held.
+- Live: `watchers.sbp_changes` adds `eventstats.rate_alert` after the breaking SBP card (main channel, priority 8,
+  first-of-run from `first_of_run` on policy_schedule). Two Saturday Learn lessons (rate cuts; oil and rupee).
+  Self-test `eventstats_tests` (prefix history:). Windows overlap within a cycle: every card says so.
+
 ## Daily data archive (built 4 Dec 2026) - `archive.py`, Umer: "collect the history you need for accuracy"
 - What disappears unless saved on the day, one gzip CSV per kind per day in the PUBLIC release 'archive'
   (public data only): archive-news (every headline of the day + the editor's decision, reason, AI materiality,

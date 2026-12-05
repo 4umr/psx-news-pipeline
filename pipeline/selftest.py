@@ -931,6 +931,43 @@ def holdwatch_tests() -> list[str]:
     return bad
 
 
+def eventstats_tests() -> list[str]:
+    """'What history says' (eventstats.py): first move of a run, the card from the committed stats file."""
+    from datetime import datetime as _dt
+
+    from . import eventstats
+    from .common import PKT
+    from .pf import data as pfd
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    old = pfd.POLICY
+    try:
+        pfd.POLICY = [("2025-01-01", 12.0), ("2025-03-01", 11.0), ("2025-06-01", 12.0)]
+        ok("cut after a hike = first of a run", eventstats.first_of_run("cut", 12.0, {"policy_rate": 12.0}))
+        ok("hike after a hike = later", not eventstats.first_of_run("hike", 12.0, {"policy_rate": 12.0}))
+        pfd.POLICY = [("2025-01-01", 12.0), ("2025-03-01", 11.0)]
+        ok("cut after a cut = later", not eventstats.first_of_run("cut", 11.0, {"policy_rate": 11.0}))
+        ok("decision missing from the table: state rate joins the schedule (cut to 10, then a hike = first)",
+           eventstats.first_of_run("hike", 10.0, {"policy_rate": 10.0}) is True)
+    finally:
+        pfd.POLICY = old
+    S = eventstats.stats()
+    ok("stats file present", bool(S.get("cut")) and bool(S.get("hike")) and bool(S.get("base")))
+    if S.get("cut"):
+        ok("cuts: first + later = all", S["cut"]["first"]["n"] + S["cut"]["later"]["n"] == S["cut"]["n"])
+        ok("base 60-session rise share sane", 0.4 < S["base"]["60"]["up"] < 0.9)
+        spec, text = eventstats.rate_card({}, "cut", False, _dt(2026, 12, 15, tzinfo=PKT))
+        ok("cut card: KSE-100 tiles + note", len(spec["stats"]) == 3 and "not independent" in spec["why"])
+        held = {eventstats._name(k) for k, v in S["cut"]["sectors"].items() if v.get("60", {}).get("held")}
+        ok("only sectors that held both halves (plus banks)", all(r[0] in held | {"Banks"} for r in spec["rows"]))
+        spec, _ = eventstats.rate_card({}, "cut", True, _dt(2026, 12, 15, tzinfo=PKT))
+        ok("first cut card says small sample", "small sample" in spec["why"])
+    return bad
+
+
 def season_tests() -> list[str]:
     """Results season mode (season.py): reaction day, the 3% trigger (once, large caps skipped, limit warning),
     results due list, sector scoreboard, broker expectation labels."""
@@ -1154,7 +1191,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

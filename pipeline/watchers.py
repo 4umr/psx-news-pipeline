@@ -107,6 +107,10 @@ def sbp_changes(new: dict, state: State) -> list[Alert]:
                            "support equity valuations, hikes weigh on them.",
                     "sectors": ["Banks", "Cement", "Autos", "Steel", "Fertilizer"],
                     "source": "State Bank of Pakistan"}}))
+            from . import eventstats   # second card: what PSX did after past cuts / hikes (2008-2026)
+            from .common import load_config
+            if h := eventstats.rate_alert(load_config(), move, pr_old, pr_new, old, now_pkt()):
+                alerts.append(h)
 
         r_new, r_old = new.get("reserves"), old.get("reserves")
         if r_new and r_new.get("sbp"):
