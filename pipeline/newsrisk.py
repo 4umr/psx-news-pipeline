@@ -69,6 +69,7 @@ RELIEF = re.compile(
     r"\b(strikes? down|struck down|set aside|sets aside|quash\w*|annul\w*|suspend\w*|scrap\w*|abolish\w*|"
     r"withdraw\w*|exempt\w*|waive\w*|lift\w*)( [\w']+){0,3} (royalt\w*|lev(y|ies)|tax\w*|dut(y|ies)|cess|ban|"
     r"tariffs?|surcharges?)|"
+    r"\b(bars?|barred|stops?|blocks?|restrains?)( [\w']+){0,3} (retrospective|recovery|collection)|"
     r"\b(cut|cuts|reduc\w*|slash\w*) (in |of |on )?(the )?(\w+ )?(tax|duty|levy|royalty|tariff|price|rate|gas price)|"
     r"(tax|duty|levy|royalty|tariff)\w* (cut|reduc\w*|slash\w*)|withdraw|abolish|scrap|exempt|waive|relief|"
     r"struck down|strikes? down|set aside|quash|annul|lift\w* (the )?ban|incentive|subsid|refund|\bstays?\b|"

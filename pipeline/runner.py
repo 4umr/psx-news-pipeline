@@ -839,6 +839,10 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         msg = S("level alerts", levelwatch.check, now, state, cfg, view_now)
         if msg:
             sender.send_admin(msg)
+        from . import holdwatch
+        msg = S("holdings watch", holdwatch.check, now, state, cfg)
+        if msg:
+            sender.send_admin(msg)
 
     if not light:
         _health(cfg, state, sender, {

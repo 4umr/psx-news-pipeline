@@ -822,6 +822,14 @@ for any stock from Telegram; and automatically find which stocks can be traded a
   "held back". Other news = one "Recent news" row. Not back-tested: a caution. Self-test `news_risk_tests`.
   Checked 4 Dec: MLCF/LUCK royalty, UBL US action, MEBL IHC super-tax petition flagged; FFC, SYS, OGDC clean.
 
+## Holdings news watch (built 5 Dec 2026) - `holdwatch.py`, private, bot chat
+- The saved /portfolio (state/lab/portfolio.enc, decrypted with the bot token; pipeline.yml restores the Lab cache
+  read only) -> per holding `newsrisk.check` (company + sector news, 7 days) + board meetings / ex-dates (7 days).
+  Weekdays: morning summary at `hold_watch.morning` (08:15; weekends 11:00), then every `every_minutes` (30) until
+  17:30 only NEW negative items (state `hold_watch`, PRIVATE/sealed, seen keys 10 days). `/holdings` (mynews, hw)
+  = the summary now. Log lines masked with pf._Mask (symbols + names) during a check: Actions logs are public.
+  Runner hook after level alerts. Self-test `holdwatch_tests`. Relief rule added: "bars ... retrospective recovery".
+
 ## Daily data archive (built 4 Dec 2026) - `archive.py`, Umer: "collect the history you need for accuracy"
 - What disappears unless saved on the day, one gzip CSV per kind per day in the PUBLIC release 'archive'
   (public data only): archive-news (every headline of the day + the editor's decision, reason, AI materiality,

@@ -885,6 +885,52 @@ def news_risk_tests() -> list[str]:
     return bad
 
 
+def holdwatch_tests() -> list[str]:
+    """Holdings news watch (holdwatch.py): morning summary, new-only alerts, 30-minute spacing, no portfolio."""
+    from datetime import datetime as _dt
+
+    from . import holdwatch
+    from .common import PKT
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    class St:
+        data: dict = {}
+    neg = {"title": "FCC upholds Punjab's 6% cement royalty", "date": "2026-12-04", "source": "Mettis Global",
+           "scope": "sector", "tone": "negative"}
+    fake = {"LUCK": {"items": [neg], "negative": [neg], "risk": True}, "FFC": {"items": [], "negative": [], "risk": False}}
+    old_h, old_s, old_e = holdwatch.holdings, holdwatch.scan, holdwatch._events
+    holdwatch.holdings = lambda: ["FFC", "LUCK"]
+    holdwatch.scan = lambda syms, now, check=None: {s: fake[s] for s in syms}
+    holdwatch._events = lambda syms, now: {"FFC": ["board meeting Tue 08 Dec"]}
+    cfg = {"hold_watch": {"enabled": True, "morning": "08:15", "every_minutes": 30}}
+    try:
+        st = St()
+        st.data = {}
+        early = holdwatch.check(_dt(2026, 12, 7, 8, 0, tzinfo=PKT), st, cfg)
+        ok("nothing before the morning time", early is None)
+        m = holdwatch.check(_dt(2026, 12, 7, 8, 16, tzinfo=PKT), st, cfg)
+        ok("morning summary names the news and the event",
+           m and "LUCK" in m and "royalty" in m and "board meeting" in m and "(new)" in m)
+        ok("no repeat within 30 minutes", holdwatch.check(_dt(2026, 12, 7, 8, 30, tzinfo=PKT), st, cfg) is None)
+        ok("seen news is not alerted again", holdwatch.check(_dt(2026, 12, 7, 9, 0, tzinfo=PKT), st, cfg) is None)
+        neg2 = dict(neg, title="Govt imposes extra levy on cement", scope="sector")
+        fake["LUCK"] = {"items": [neg, neg2], "negative": [neg, neg2], "risk": True}
+        a = holdwatch.check(_dt(2026, 12, 7, 9, 31, tzinfo=PKT), st, cfg)
+        ok("new negative item alerted once", a and "extra levy" in a and "royalty" not in a)
+        ok("after the session nothing", holdwatch.check(_dt(2026, 12, 7, 18, 0, tzinfo=PKT), st, cfg) is None)
+        holdwatch.holdings = lambda: []
+        ok("no portfolio: quiet, or a hint on request",
+           holdwatch.check(_dt(2026, 12, 8, 8, 20, tzinfo=PKT), St(), cfg) is None
+           and "no saved portfolio" in holdwatch.check(_dt(2026, 12, 8, 8, 20, tzinfo=PKT), St(), cfg, force=True))
+    finally:
+        holdwatch.holdings, holdwatch.scan, holdwatch._events = old_h, old_s, old_e
+    return bad
+
+
 def archive_tests() -> list[str]:
     """Daily archive (archive.py): headlines joined with the editor's decision; decisions whose headline left the
     36-hour list are kept; other days left out."""
@@ -1036,7 +1082,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

@@ -34,6 +34,7 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "repeats the last one\n"
         "<b>/plan</b>: an investment plan for your goal, time and risk (send /plan to get the questions)\n"
         "<b>/levels</b>: last night's Research Lab levels with live prices\n"
+        "<b>/holdings</b>: news check on your saved portfolio now (negative news, board meetings, ex-dates)\n"
         "<b>/status</b>: is everything running, today's numbers\n"
         "<b>/help</b>: this list")
 
@@ -201,6 +202,9 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         return levels(now)
     if cmd in ("trade", "t", "tc", "setup", "call"):
         return _trade(arg, state, cfg, now)
+    if cmd in ("holdings", "mynews", "hw"):
+        from . import holdwatch
+        return holdwatch.check(now, state, cfg, force=True) or "Holdings watch: nothing to report."
     if cmd.split("\n")[0] in ("plan", "invest", "build"):
         from .pf import encrypt, profile
         body = re.sub(r"^/?\s*(plan|invest|build)(@\w+)?", "", text.strip(), flags=re.I).strip()

@@ -176,6 +176,12 @@ fair_value:
 level_alerts:
   enabled: true
 
+# News watch on the owner's saved portfolio (holdwatch.py): morning summary + fresh negative news at once (bot chat)
+hold_watch:
+  enabled: true
+  morning: "08:15"
+  every_minutes: 30
+
 # Commands from the owner's private bot chat: send a ticker (STCL) for a Research Lab card, /note FABL for a
 # Stock of the Day preview, /status, /help. Only TELEGRAM_ADMIN_CHAT_ID is answered.
 commands:
