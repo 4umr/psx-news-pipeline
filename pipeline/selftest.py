@@ -882,6 +882,9 @@ def news_risk_tests() -> list[str]:
     ok("one bank's story is not the sector's", all("Pakistani bank's" not in i["title"] for i in rb["negative"]))
     ok("bank tax and company court loss flagged", len(rb["negative"]) == 2)
     ok("tone rules", newsrisk.tone("Govt cuts cement duty") == "positive" and newsrisk.tone("Govt imposes levy") == "negative")
+    rf = newsrisk.check("ATRL", "Attock Refinery", "REFINERY", [], today="2026-12-04", search=lambda q: [] if "OR" not in q
+                        or "refiner" not in q else [row("Czech-Polish Dispute Over Refinery Tax Reaches EU")])
+    ok("a foreign sector story without Pakistan words is not a risk", not rf["risk"])
     return bad
 
 

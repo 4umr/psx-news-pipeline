@@ -128,6 +128,13 @@ POLICY_ADVERSE = re.compile(r"royalt|\blev(y|ies|ied)\b|\bcess\b|surcharge|excis
                             r"\bban(s|ned)?\b|price cap|curtail|tariff|gas price|upholds?", re.I)
 
 
+# Pakistani regulators / courts / ministries: a sector headline naming one is about Pakistan without saying so
+_PK_BODY = re.compile(r"\b(FCC|NEPRA|OGRA|FBR|SECP|ECC|IHC|SHC|LHC|PHC|PTA|DRAP|CCP|NAB|PPRA|PSO|SNGPL|SSGC|"
+                      r"OMCs?|ECNEC|NFC|CPEC|govt|government|cabinet|budget|finance bill|ministry|"
+                      r"petroleum division|power division|Supreme Court|Constitutional Court|Senate|National Assembly|"
+                      r"Rs\.?\s?\d)", re.I)
+
+
 def _foreign(t: str) -> bool:
     from .street import _FOREIGN
     return bool(_FOREIGN.search(t)) and not _PK_LOCAL.search(t)
@@ -201,8 +208,8 @@ def check(sym: str, name: str, sector: str, peers: list[str] | None = None, fell
                 t = r["title"]
                 if not fresh(r) or not sec_rx.search(t) or _JUNK.search(t) or any(o.search(t) for o in other) or mine(t):
                     continue  # another company's news, or already a company item
-                if _foreign(t):
-                    continue  # 'India cement duty' is not Pakistan's
+                if _foreign(t) or not (_PK_LOCAL.search(t) or _PK_BODY.search(t)):
+                    continue  # 'India cement duty' / 'Czech-Polish refinery tax' are not Pakistan's
                 items.append({**r, "scope": "sector"})
         except Exception:  # noqa: BLE001
             log.warning("news risk: sector search failed for %s", sector)
