@@ -134,4 +134,36 @@ MTL, POL, ATRL, APL, OGDC, KAPCO, BAFL, EFERT, FCEPL, MEBL, NICL, ILP, ENGROH, P
 FFC. (Information only. ZUMA and PRL are very volatile; the live paper test of this list started 4 Dec 2026 in
 modelpf.py.)
 
+## 8. High-risk version: fewer stocks, more return (tested 6 Dec 2026)
+
+Umer: "I can take high risk, less diversity, maximum money". Scripts `research/money_study/m_conc.py`,
+`m_conc2.py`, table `concentration.csv`. Same rules as above (top 120 liquid stocks, quarterly rebuild,
+0.4% a side, dividends in, 2010-2026), only the number of stocks and the scoring change.
+
+| Portfolio (10-month filter on, no sector cap) | % a year | After tax | Worst fall |
+|---|---|---|---|
+| Core growth 20 (the base above, for comparison) | 28.0 | ~24 | -45 (no filter) |
+| Momentum, 10 stocks | 33.2 | 28.4 | -34.6 |
+| **Momentum, 8 stocks** | **33.9** | **29.2** | **-34.1** |
+| Momentum, 5 stocks | 35.5 | 30.7 | -39.2 |
+| Growth + momentum, 3 stocks | 37.5 | 32.0 | -42.3 (worst year -27%) |
+
+- Momentum = the 12-month return without the last month. Concentration only pays with momentum; the
+  growth + low-volatility mix did NOT improve with fewer stocks (3 stocks 24.8%).
+- WITHOUT the trend filter the concentrated momentum lists fell -64% to -74%. The filter is not optional here.
+- Sector cap of 2 lowered momentum returns: no cap.
+- Calendar years (momentum 8 vs KSE-100 price): 2012 +131 vs +49, 2014 +106 vs +27, 2017 +7 vs -15,
+  2020 -1 vs +7, 2024 +142 vs +84, 2025 +29 vs +51, 2026 -12 vs +3. It lags in large-cap rallies and choppy years.
+- Halves (momentum 5): 2010-17 42.1%, 2018-26 29.7%: the edge is shrinking.
+- Survivorship hurts concentrated lists most (a delisted winner-then-loser is missing). Assume ~25% a year
+  before tax for planning, with falls of 35-45% along the way.
+
+**Chosen: Momentum 8 + 10-month filter.** 5 or 3 stocks add 2-4 points for much bigger luck risk.
+Rules: every quarter end buy the 8 liquid stocks with the best 12-1 month return (no loss-makers, skip
+obvious data errors such as a recapitalised bank showing +987%), equal amounts; month-end filter below its
+10-month average -> all to T-bills / money market until back above. Optional: results-signal slots (Layer 2).
+
+Today's list (4 Dec 2026 data, information only): ZUMA, ASTM, PRL, MACFL, JVDC, NCPL, PASL, FCEPL
+(next: MDTL, CNERGY, ATRL). Most are small, 50-95% annual volatility stocks: expect daily swings of 5-10%.
+
 Model plan for study, not personal investment advice (SECP licenses investment advisers).
