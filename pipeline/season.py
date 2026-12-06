@@ -150,6 +150,9 @@ def trigger(now: datetime, state, cfg: dict, view=None, live=None, chart=None, n
                         "and could not be bought that day.")
         if c := (chart or _chart)(sym):
             bits.append(esc(c))
+        bits.append("Conviction Stack: tonight's call needs a CLOSE of +5% or more, a confirming chart (stage 2 or "
+                    "relative strength top 30%) and no run-up above 15% in the 10 sessions before (tested +14.6% vs "
+                    "similar stocks over 3 months, 74 cases).")
         if n := (news or _news)(sym, f"{now:%Y-%m-%d}"):
             bits.append(n)
         if big is None:

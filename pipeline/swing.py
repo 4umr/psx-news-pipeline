@@ -616,6 +616,12 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("swing: trade cards failed")
         notes.append(f"Trade cards failed today ({type(e).__name__}).")
+    try:  # Conviction Stack: tested results calls (conviction.py)
+        from . import conviction
+        conviction.scan(cfg, df, sess, s, st, force)
+    except Exception as e:  # noqa: BLE001
+        log.exception("swing: conviction stack failed")
+        notes.append(f"Conviction Stack failed today ({type(e).__name__}).")
     if notes:
         s.send_admin("<b>Swing scanner check</b>\n" + "\n".join(esc(n) for n in notes))
     st["last_scan"] = f"{sess:%Y-%m-%d}"

@@ -163,6 +163,9 @@ def report() -> str:
         if sw.get("trade_cards"):   # evening trade-card scan (tradecard.py, from 4 Dec 2026)
             from .tradecard import record as tc_record
             lines += ["", "<b>Trade cards</b>: " + tc_record(sw["trade_cards"])]
+        if sw.get("conviction"):  # Conviction Stack (conviction.py, from 7 Dec 2026)
+            from .conviction import record as cv_record
+            lines += ["", "<b>Conviction Stack</b>: " + cv_record(sw["conviction"])]
     mp = _model_section(_read(MODEL))
     if mp:
         lines += [""] + mp

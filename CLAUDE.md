@@ -875,6 +875,29 @@ for any stock from Telegram; and automatically find which stocks can be traded a
   still called and logged so it can recover; admin note on change; state calls.json `ai_guard`; record line.
 - `record.py` now includes trade cards (tradecard.record on the swing state). Self-test `ai_guard_tests`.
 
+## Conviction Stack (built 6 Dec 2026) - `conviction.py`, Umer: "a call, an opportunity catcher, use our edges"
+- TESTED AS A WHOLE (scratch stack_test.py / stack2.py / stack3.py; history_long 2010-2026, results.csv.gz, mid +
+  small caps, liquid Rs 2m+, entry next open with no-fill skip, 60 sessions, tier costs, vs same-tier liquid stocks
+  bought and sold the same days). Base = GOOD result + up 3% on the reaction day: +3.0% (428).
+  GRADE A = GOOD result + reaction >= +5% + chart confirms (stage 2 or RS top 30%) + 10-session run-up to the
+  reaction close <= 15%: +14.6% (74, median +7.1%, 64% beat, 11/13 yrs, 2010-17 +23.9 / 2018-22 +5.5 / 2023-26
+  +19.1; worst tenth -20.6%); every neighbouring threshold (RS 0.6-0.8, reaction 4-6%, run-up 10-20%) +10% to +19%;
+  without the 5 best +6.3% (median +5.9%); Rs 10m+ floor +12.8% (50). About 4-5 a year. Grade B (two of the three
+  extra checks) +2.1% (176) = no edge; one or none -1.0%; stage 4 -4.0% (22).
+  NOT confirmed: P/B <= 1.2 added nothing in 2021-26 (+4.6% vs +8.0% above 1.2): no vote. Reaction-close entry
+  (unlocked only) not better than the next open. Run-up > 15% before: -0.2% (110).
+- Live: `swing.scan` -> `conviction.scan` after the trade cards (swing.yml, evening). Candidates = liquid mid/small
+  caps up 3%+ today whose results reaction session is today (`earnings.company`, after-hours -> next session).
+  A -> newsrisk check -> card (`cards.alert_card`, kicker "Conviction Stack · tested call") + WhatsApp caption to
+  `conviction.chat` (admin default; channel = main channel); negative news -> 'A-held' (logged, not sent).
+  A, A-held and B logged in swing state `conviction` (encrypted swing-data backup) and followed by `swing._track`
+  (next open, 60 sessions, same tier liquid Rs 2m, after costs); next-day upper lock all day -> 'missed'.
+  Guard: 40+ closed A averaging <= -1% -> paused (still logged). Owner text lists near misses and why.
+  record.py and the monthly scorecard ("Conviction" row, A only) include it. season.trigger's intraday note says
+  what tonight's A call needs. Self-test `conviction_tests` (prefix conviction:).
+- Replay on live prices (Sep-Dec 2026): A = FCEPL 26 Oct, GHNI 27 Oct, FZCM 30 Oct (after ~25 sessions +10.2 /
+  +4.8 / +0.9% vs similar); not seeded into the live record (calls count from 7 Dec 2026).
+
 ## Daily data archive (built 4 Dec 2026) - `archive.py`, Umer: "collect the history you need for accuracy"
 - What disappears unless saved on the day, one gzip CSV per kind per day in the PUBLIC release 'archive'
   (public data only): archive-news (every headline of the day + the editor's decision, reason, AI materiality,

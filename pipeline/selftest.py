@@ -962,6 +962,98 @@ def ai_guard_tests() -> list[str]:
     return bad
 
 
+def conviction_tests() -> list[str]:
+    """Conviction Stack: grades from the four tested checks, reaction session, results lookup, the evening scan
+    with stand-ins (card sent for A, news risk holds it back, B listed), follow-up and the guard."""
+    import pandas as pd
+
+    from . import conviction as cv
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    g = cv.grade
+    ok("all four -> A", g("big_up", 0.07, False, 0.85, 0.05, False, "Mid", True)[0] == "A")
+    ok("stage 2 counts as chart", g("turnaround", 0.06, True, 0.40, 0.05, False, "Small", True)[0] == "A")
+    ok("reaction 4% -> B", g("big_up", 0.04, True, 0.9, 0.05, False, "Mid", True)[0] == "B")
+    ok("run-up 20% -> B", g("big_up", 0.08, True, 0.9, 0.20, False, "Mid", True)[0] == "B")
+    ok("one extra check -> C", g("big_up", 0.04, False, 0.5, 0.05, False, "Mid", True)[0] == "C")
+    ok("stage 4 -> C", g("big_up", 0.08, False, 0.9, 0.05, True, "Mid", True)[0] == "C")
+    ok("weak result -> none", g("up", 0.08, True, 0.9, 0.05, False, "Mid", True)[0] == "")
+    ok("large cap -> none", g("big_up", 0.08, True, 0.9, 0.05, False, "Large", True)[0] == "")
+    ok("up 2% -> none", g("big_up", 0.02, True, 0.9, 0.05, False, "Mid", True)[0] == "")
+    ses = [pd.Timestamp(d) for d in ("2026-12-03", "2026-12-04", "2026-12-07")]
+    ok("in-session result reacts the same day", cv._reaction_day(pd.Timestamp("2026-12-04"), False, ses) == ses[1])
+    ok("after-hours Friday reacts Monday", cv._reaction_day(pd.Timestamp("2026-12-04"), True, ses) == ses[2])
+    comp = lambda sym: pd.DataFrame([{"date": pd.Timestamp("2026-12-04"), "after_hours": True, "label": "1Q27",  # noqa: E731
+                                      "kind": "1Q", "cls": "big_up", "eps_q": 3.0, "eps_q_ly": 1.5}])
+    r = cv.result_on("XYZ", ses[2], ses, comp)
+    ok("result found for its reaction session", r and r["label"] == "1Q27")
+    ok("not for another session", cv.result_on("XYZ", ses[1], ses, comp) is None)
+    # synthetic market: 60 liquid mid caps over 300 sessions; XYZ strong, ABC weak chart; XYZ and ABC report
+    days = pd.bdate_range("2025-10-01", periods=300)
+    rows = []
+    for k in range(60):
+        sym = "XYZ" if k == 0 else "ABC" if k == 1 else f"S{k:02d}"
+        for i, d in enumerate(days):
+            px = 100 * (1 + (0.002 if k == 0 else -0.001 if k == 1 else 0.0003 * (k % 7)) * i)
+            chg = 0.0
+            if i == len(days) - 1 and k in (0, 1):
+                px, chg = px * 1.08, 0.08
+            rows.append({"date": d, "sym": sym, "o": px, "h": px, "l": px, "c": px, "ac": px, "ao": px, "ah": px,
+                         "al": px, "chg": chg, "val": 5e6, "adtv20": 5e6, "tier": "Mid", "limit": 0.10,
+                         "lock_up": False, "vx": 1.0})
+    f = pd.DataFrame(rows)
+    from . import ta
+    f = ta.features(f)
+    sess = days[-1]
+    comp2 = lambda sym: pd.DataFrame([{"date": sess, "after_hours": False, "label": "2Q27", "kind": "HY",  # noqa: E731
+                                       "cls": "big_up", "eps_q": 2.0, "eps_q_ly": 1.0}]) if sym in ("XYZ", "ABC") else None
+    cands = cv.candidates(f, sess, comp2)
+    grades = {c["sym"]: c["grade"] for c in cands}
+    ok("strong chart -> A, weak chart -> not A", grades.get("XYZ") == "A" and grades.get("ABC") in ("B", "C"))
+
+    class S:
+        def __init__(self):
+            self.photos, self.admin = [], []
+
+        def send_admin_photo(self, png, cap, name=""):
+            self.photos.append(cap)
+
+        def send_photo(self, png, cap, name=""):
+            self.photos.append(cap)
+
+        def send_admin(self, t):
+            self.admin.append(t)
+    s, st = S(), {}
+    import pipeline.cards as cards_mod
+    real = cards_mod.alert_card
+    cards_mod.alert_card = lambda *a, **k: b"png"
+    try:
+        cv.scan({}, f, sess, s, st, company=comp2, news_fn=lambda *a: {"items": [], "negative": [], "risk": False},
+                name_fn=lambda sym: sym)
+        ok("A call sent as a card", len(s.photos) == 1 and "Conviction call: XYZ" in s.photos[0])
+        ok("A logged, open", any(e["sym"] == "XYZ" and e["grade"] == "A" and e["status"] == "open" for e in st["conviction"]))
+        ok("summary to the owner", s.admin and "XYZ" in s.admin[0])
+        s2, st2 = S(), {}
+        neg = {"items": [], "negative": [{"date": "2026-12-01", "title": "Court upholds royalty", "source": "Dawn",
+                                          "scope": "company", "tone": -1}], "risk": True}
+        cv.scan({}, f, sess, s2, st2, company=comp2, news_fn=lambda *a: neg, name_fn=lambda sym: sym)
+        ok("news risk holds the card back", not s2.photos and any(e["grade"] == "A-held" for e in st2["conviction"]))
+        ok("held-back reason told", s2.admin and "HELD BACK" in s2.admin[0])
+        s3 = S()
+        cv.scan({}, f, sess, s3, st, company=comp2, news_fn=lambda *a: None, name_fn=lambda sym: sym)
+        ok("once a day", not s3.photos)
+    finally:
+        cards_mod.alert_card = real
+    book = [{"grade": "A", "status": "closed", "edge": -0.02} for _ in range(40)]
+    ok("guard pauses after 40 poor calls", cv.guard(book).startswith("paused"))
+    ok("guard keeps going on a good record", cv.guard([{"grade": "A", "status": "closed", "edge": 0.05}] * 40) == "")
+    ok("record line", "A calls: 40" in cv.record(book))
+    return bad
+
+
 def eventstats_tests() -> list[str]:
     """'What history says' (eventstats.py): first move of a run, the card from the committed stats file."""
     from datetime import datetime as _dt
@@ -1222,7 +1314,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

@@ -201,6 +201,10 @@ trade_cards:        # tradecard.py: signal-channel style cards (buy range, closi
   max_per_day: 3
   chat: admin       # admin = the bot chat (private); channel = the main channel
 
+conviction:         # conviction.py: results calls only when all four tested checks pass (+14.6% vs similar, 2010-2026)
+  enabled: true     # evening, inside the swing scan; every A and B call is logged and followed for 60 sessions
+  chat: admin       # admin = the bot chat (private); channel = the main channel
+
 start_workflows:
   - {workflow: swing.yml, command: "swing", time: "17:40", days: [0, 1, 2, 3, 4]}
   - {workflow: stock.yml, command: "sotd", time: "18:00"}

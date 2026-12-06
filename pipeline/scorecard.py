@@ -94,7 +94,9 @@ def collect(month: str, lab: dict | None = None, swing: dict | None = None, mode
     from .lab import LOG_PATH, LEVEL_RISK
     lab = lab if lab is not None else _read(LOG_PATH)
     fam = {k: _family(lab.get(k) or [], month) for k, _, _ in FAMILIES}
-    sw = _swing(swing if swing is not None else _read(SWING), month)
+    sw_st = swing if swing is not None else _read(SWING)
+    sw = _swing(sw_st, month)
+    cv = _swing({"log": [e for e in (sw_st or {}).get("conviction") or [] if e.get("grade") == "A"]}, month)
     if levels is None:
         try:
             from .lab import _index, level_stats
@@ -116,7 +118,7 @@ def collect(month: str, lab: dict | None = None, swing: dict | None = None, mode
         if hits:
             yard[who] = (sum(hits) / len(hits) * 100, len(hits))
     first = min([str(r["date"]) for k, _, _ in FAMILIES for r in lab.get(k) or [] if r.get("date")] or [""])
-    return {"month": month, "fam": fam, "swing": sw, "levels": {"n": n_lv, "all": _sum(lv_items),
+    return {"month": month, "fam": fam, "swing": sw, "conviction": cv, "levels": {"n": n_lv, "all": _sum(lv_items),
                                                                 "month": _sum(lv_month)},
             "models": _models(model if model is not None else _read(MODEL)), "yard": yard, "first": first}
 
@@ -142,7 +144,7 @@ def _totals(c: dict) -> tuple[dict | None, dict | None]:
         avg_parts = [(p["avg"], p["nd"]) for p in parts if p["avg"] is not None]
         return {"n": n, "right": sum(p["hits"] for p in parts) / judged * 100 if judged else None,
                 "avg": sum(a * w for a, w in avg_parts) / sum(w for _, w in avg_parts) if avg_parts else None}
-    fams = list(c["fam"].values()) + [c["swing"] or {}, c["levels"]]
+    fams = list(c["fam"].values()) + [c["swing"] or {}, c.get("conviction") or {}, c["levels"]]
     return add([f.get("month") for f in fams]), add([f.get("all") for f in fams])
 
 
@@ -182,6 +184,11 @@ def build(cfg: dict, c: dict) -> tuple[dict, str]:
         a = c["swing"]["all"]
         rows.append(("Swing ideas", "closed: " + _line(c["swing"]) + (f", {c['swing']['open']} still open" if c["swing"]["open"] else "")
                      + "; after costs, vs similar stocks", _pct(a["avg"]) if a else "-", a["avg"] if a else None))
+    if c.get("conviction"):
+        a = c["conviction"]["all"]
+        rows.append(("Conviction", "A calls closed: " + _line(c["conviction"])
+                     + (f", {c['conviction']['open']} still open" if c["conviction"]["open"] else "")
+                     + "; 60 sessions, after costs, vs similar stocks", _pct(a["avg"]) if a else "-", a["avg"] if a else None))
     for m in c["models"]:
         diff = m["port"] - m["kse"] if m["kse"] is not None else None
         short = m["style"] if len(m["style"]) <= 12 else m["style"].split()[-1].capitalize()
