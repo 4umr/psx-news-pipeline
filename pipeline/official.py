@@ -250,6 +250,82 @@ def _bop(now: datetime, st: dict) -> list[Alert] | None:
 
 
 # ---------------------------------------------------------------- vehicle sales
+# Autos pilot (6 Dec 2026, scratch nowcast/autos_test.py; 44 PAMA files 2022-2026, 6 listed makers, ~16 quarters):
+# a quarter's units vs a year earlier and the same quarter's EPS vs a year earlier, rank correlation 0.67 (69 results).
+AUTO_TESTED = ("Tested 2022-2026 on the 6 listed makers (PAMA's monthly files vs their results): quarterly EPS moved "
+               "the same way as units about 4 times in 5 (units up: EPS up 84%; units down: EPS down 77%). From PAMA's "
+               "quarter-end file to the results day the stock beat liquid stocks by 4.3% on average when the quarter's "
+               "units were up (42 cases, 69% beat) and lagged by 2.1% when they fell (26 cases, 35% beat). Before "
+               "costs, a small sample, and the gains did not last after the results: information, not a call.")
+_QNAMES = ("Jul-Sep", "Oct-Dec", "Jan-Mar", "Apr-Jun")
+_QEND = ((9, 30), (12, 31), (3, 31), (6, 30))
+
+
+def auto_quarters(d: dict) -> dict:
+    """Listed makers' units in the calendar quarter of PAMA's latest month (so far) vs the same months a year
+    earlier. Months are fiscal (July = 0); a company with any month 'awaited' is left out."""
+    n = int(d.get("months") or 0)
+    if n < 1:
+        return {}
+    i = n - 1
+    q = i // 3
+    fy0 = d["year"] if d["month"] >= 7 else d["year"] - 1
+    yr = fy0 if q < 2 else fy0 + 1
+    end = f"{yr}-{_QEND[q][0]:02d}-{_QEND[q][1]:02d}"
+    out = {}
+    for g in d.get("groups") or []:
+        if not g.get("sym") or not g.get("m_now") or not g.get("m_ly"):
+            continue
+        idx = range(q * 3, i + 1)
+        try:
+            now, ly = [g["m_now"][j] for j in idx], [g["m_ly"][j] for j in idx]
+        except IndexError:
+            continue
+        if any(v is None for v in now + ly):
+            continue
+        if any(x == 0 and y >= 100 for x, y in zip(now, ly)):
+            continue   # '-' in a month a maker sold 100+ a year earlier = not reported (Sazgar Aug 2026), not zero
+        a, b = sum(now), sum(ly)
+        out[g["sym"]] = {"q": f"{_QNAMES[q]} {yr}", "end": end, "months": len(idx), "now": a, "ly": b,
+                         "yoy": _pct(a, b), "file": d.get("label", "")}
+    return out
+
+
+def units_line(u: dict) -> str:
+    """'PAMA units Jul-Sep 2026: 12,345 vs 9,100 a year earlier (+36%)' (+ 'so far, 2 of 3 months')."""
+    part = "" if u.get("months") == 3 else f" so far ({u.get('months')} of 3 months)"
+    ch = f" ({_p(u['yoy'])})" if u.get("yoy") is not None else ""
+    return f"PAMA units {u['q']}{part}: {u['now']:,.0f} vs {u['ly']:,.0f} a year earlier{ch}"
+
+
+def units_for(state, sym: str, day) -> dict | None:
+    """The completed quarter's units for a results meeting on `day` (within 80 days after the quarter end)."""
+    from datetime import date as _date
+    u = (((state.data.get("official") or {}).get("autos") or {}).get("units") or {}).get(sym)
+    if not u or u.get("months") != 3:
+        return None
+    gap = (day - _date.fromisoformat(u["end"])).days
+    return u if 0 <= gap <= 80 else None
+
+
+def _units_note(units: dict, label: str) -> Alert | None:
+    """Private note: each listed maker's quarter so far, with the tested record."""
+    if not units:
+        return None
+    lines = []
+    for s, u in sorted(units.items(), key=lambda kv: -(kv[1]["yoy"] if kv[1]["yoy"] is not None else -999)):
+        tag = ""
+        if u["months"] == 3 and u["yoy"] is not None:
+            tag = " <b>(up)</b>" if u["yoy"] > 0 else (" <b>(down)</b>" if u["yoy"] < 0 else "")
+        lines.append(f"<b>{esc(s)}</b>: {esc(units_line(u))}{tag}")
+    done = next(iter(units.values()))["months"] == 3
+    head = ("Quarter complete: results for it come in the next weeks." if done
+            else "Quarter still running: the full quarter is what was tested.")
+    text = (f"<b>Auto units this quarter</b> (PAMA {esc(label)})\n{head}\n\n" + "\n".join(lines)
+            + f"\n\n{esc(AUTO_TESTED)}")
+    return Alert(text, 0, f"autounits:{label}", admin=True)
+
+
 def _autos(now: datetime, st: dict) -> list[Alert] | None:
     url = src.auto_link()
     if url is None:
@@ -261,6 +337,19 @@ def _autos(now: datetime, st: dict) -> list[Alert] | None:
     if d is None:
         return None
     st["key"] = url
+    try:   # quarter units for the results-due list and the owner's note (information only)
+        units = auto_quarters(d)
+        if units:
+            st["units"] = units
+            hist = st.setdefault("units_hist", {})
+            for s, u in units.items():
+                if u["months"] == 3:
+                    hist[f"{s}:{u['end']}"] = {"yoy": u["yoy"], "now": u["now"], "ly": u["ly"],
+                                               "seen": f"{now:%Y-%m-%d}"}
+            for k in sorted(hist, key=lambda k: k.split(":")[-1])[:-60]:
+                hist.pop(k, None)
+    except Exception:  # noqa: BLE001
+        units = {}
     if not old and not _fresh(d):
         return []
     t = d["totals"]
@@ -276,7 +365,12 @@ def _autos(now: datetime, st: dict) -> list[Alert] | None:
     rows = []
     for g in d["groups"]:
         ch = _pct(g["now"], g["ly"])
-        rows.append((g["sym"] or g["name"].split()[0 if g["name"].startswith("Hyundai") else -1], f"{g['name']}: {g['now']:,.0f} vs {g['ly']:,.0f} a year ago", _p(ch), ch))
+        left = g["sym"] or g["name"].split()[0 if g["name"].startswith("Hyundai") else -1]
+        if g["now"] is None:   # the company has not reported this month yet (PAMA: 'Awaited')
+            rows.append((left, f"{g['name']}: awaited (not reported to PAMA yet)", "", None))
+            continue
+        ly = f"{g['ly']:,.0f}" if g["ly"] is not None else "n/a"
+        rows.append((left, f"{g['name']}: {g['now']:,.0f} vs {ly} a year ago", _p(ch), ch))
     for k, lab, left in (("bikes", "All makers", "Bikes"), ("trucks_buses", "Trucks and buses", "Trucks")):
         if k in t:
             ch = _pct(t[k]["now"], t[k]["ly"])
@@ -292,7 +386,10 @@ def _autos(now: datetime, st: dict) -> list[Alert] | None:
     text = (header("🚗", title, f"Vehicle sales · {d['label']}") + "\n"
             + "\n".join(f"{m}: <b>{right}</b>" for _, m, right, _ in rows)
             + f"\n\n💡 {why}\n🔗 {link(url, 'PAMA')}")
-    return [Alert(text, 8, f"autos:{url}", tags=["AutoSales"], extra={"card": card})]
+    out = [Alert(text, 8, f"autos:{url}", tags=["AutoSales"], extra={"card": card})]
+    if note := _units_note(units, d.get("label", "")):
+        out.append(note)
+    return out
 
 
 # ---------------------------------------------------------------- regulators

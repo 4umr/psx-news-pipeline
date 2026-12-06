@@ -910,6 +910,13 @@ for any stock from Telegram; and automatically find which stocks can be traded a
   38 / 57 / 69%, base 30%), logs each prediction in state `nowcast_log` (120 days), `nowcast.score` fills the
   outcome when the result is out, `nowcast.record` line once 10+ are scored. MODEL coefficients embedded (LR fitted
   2011-2026); live features match the study (299 of 300 identical). Self-test `nowcast_tests`.
+- AUTOS PILOT (Phase 1, 6 Dec 2026; docs/earnings-nowcast.md): PAMA quarter units vs a year earlier matched the
+  direction of quarterly EPS ~4 in 5 (rank corr 0.67, 69 results 2022-26); from PAMA's quarter-end file to the
+  results day units up +4.3% vs liquid stocks (42), down -2.1% (26), before costs, small sample -> information.
+  `official.auto_quarters` / `units_line` / `units_for` / `AUTO_TESTED`: each new PAMA file stores the quarter units
+  (state official.autos.units, units_hist) + private note "Auto units this quarter"; season.due adds the units line
+  for a maker reporting within 80 days of a completed quarter. Parser: blank 'Awaited' Sale cell and lone cumulative
+  (`_fill_cumulative`); 'Awaited' = unknown (card row "awaited"), '-' for a 100+ seller = not reported.
 - PAMA monthly PDFs before the latest are not linked but answer by address from 2024
   (pama.org.pk/wp-content/uploads/YYYY/MM/Production-Sales-<Month>-<Year>.pdf); the World Bank Pink Sheet link
   tried serves data only to Dec 2024.

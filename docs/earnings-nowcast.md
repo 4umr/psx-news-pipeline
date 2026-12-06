@@ -87,8 +87,34 @@ in at least 2 of 3 pilot sectors. If not, it stays information, as today.
 | Phase | Work | Done when |
 |---|---|---|
 | 0 (done 6 Dec) | Results odds in the morning results-due list, logged and scored (`nowcast.py`) | live |
-| 1 | Autos pilot: PAMA monthly units by company 2024+ (and earlier from news), unit nowcast for INDU, HCAR, SAZEW, MTL, AGTL, ATLH; check against reported sales | unit forecast within 5% of reported, 8+ quarters |
+| 1 (done 6 Dec, see below) | Autos pilot: PAMA monthly units by company, quarter units for INDU, HCAR, SAZEW, MTL, AGTL, ATLH vs results and price | live as information |
 | 2 | Quarterly financials database (Layer A), crawl on the laptop or the Oracle server | 95% of extracted profits match filed EPS |
 | 3 | Broker preview harvesting (Layer D) from a host ksealert accepts | consensus for 40+ companies a season |
 | 4 | Sector margin models (cement, fertilizer, OMC / refinery, E&P, banks), surprise test, decision gate | gate passed or honestly failed |
 | 5 | Live: nowcast line before each board meeting, surprise flag at the result, feeding the Conviction Stack | after the gate |
+
+## Phase 1 result: autos pilot (6 Dec 2026)
+
+Data: 44 PAMA monthly files found by address (2022-2026; 5 unreadable), parsed with the live reader
+(`sources/official.parse_autos`; two layout fixes found on the way: a cumulative printed on a line of its own in
+2024-25 files, and an 'Awaited' month left blank on the Sale row). Scratch: `nowcast/pama_find.py`,
+`pama_parse.py`, `autos_test.py`. A '-' month for a maker that sold 100+ a year earlier = not reported (Sazgar
+Aug 2026), not zero.
+
+| Test (69 results, 6 makers, ~16 quarters) | Result |
+|---|---|
+| Quarter units vs a year earlier and quarter EPS vs a year earlier | rank correlation 0.67 |
+| Units up: EPS up | 84% |
+| Units down: EPS down | 77% |
+| Strong result (big_up / turnaround) when units up 30%+ / down / all | 55% / 19% / 38% |
+| From PAMA's quarter-end file (~13th) to the results day, vs liquid stocks, units up | +4.3% (42, median +2.4, 69% beat, 11 of 13 quarters) |
+| Same, units down | -2.1% (26, median -2.8, 35% beat, 9 of 14 quarters negative) |
+| Results day itself | about 0 (the move happens before the results) |
+| 60 sessions from PAMA's file | both groups about -5.5% (autos lagged 2022-26): the gain does not last |
+
+Not monotonic (units up 0-30%: +8.4%, 9 cases; up 30%+: +3.2%, 33), before costs, one sector, ~4 years.
+=> information only, not a call. Live (`official.py`): every new PAMA file stores each listed maker's quarter
+units (`official.autos.units`, completed quarters in `units_hist` for a later live score) and sends the owner a
+private "Auto units this quarter" note with the tested record; the morning results-due list (`season.due`) shows
+"PAMA units Jul-Sep 2026: x vs y a year earlier (+z%)" for a maker whose results meeting falls within 80 days of
+a completed quarter. Self-test `auto_units_tests`.

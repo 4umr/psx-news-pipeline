@@ -232,7 +232,7 @@ def due(now: datetime, state, cfg: dict, meetings=None, assess=None, values=None
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(6) as ex:
         last = dict(zip(liquid, ex.map(lambda s: _safe_assess(assess or earnings.assess, s), liquid)))
-    lines, strong, weak = [], 0, 0
+    lines, strong, weak, autos = [], 0, 0, False
     for day in (d0, d1):
         names = [s for s in liquid if pick[s][0] == day][:15]
         if not names:
@@ -259,6 +259,13 @@ def due(now: datetime, state, cfg: dict, meetings=None, assess=None, values=None
                         nowcast.log_pred(state, s, o[0], o[1], f"{now:%Y-%m-%d}")
                 except Exception:  # noqa: BLE001
                     log.exception("results odds failed for %s", s)
+            try:  # car / tractor / bike makers: the quarter's PAMA units vs a year earlier (official.AUTO_TESTED)
+                from . import official
+                if u := official.units_for(state, s, day):
+                    bits.append(esc(official.units_line(u)))
+                    autos = True
+            except Exception:  # noqa: BLE001
+                log.exception("auto units line failed for %s", s)
             exp = [e for k, e in (state.data.get("expect") or {}).items() if k.startswith(f"{s}:")]
             if exp:
                 e = max(exp, key=lambda e: e.get("ts", 0))
@@ -266,6 +273,9 @@ def due(now: datetime, state, cfg: dict, meetings=None, assess=None, values=None
             lines.append("; ".join(bits))
     head = f"<b>Results due</b> (liquid stocks, {len(liquid)})"
     note = [REPEAT] if strong or weak else []
+    if autos:
+        from . import official
+        note.append(esc(official.AUTO_TESTED))
     if odds_fn is not False:
         try:  # score earlier odds whose result is now out, then the live record line
             from . import nowcast

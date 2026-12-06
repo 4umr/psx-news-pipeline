@@ -361,6 +361,21 @@ TOTALS = {"cars": r"TOTAL.*\bCARS\b", "suv": r"TOTAL.*JEEPS", "trucks_buses": r"
           "tractors": r"TOTAL.*TRACTORS", "bikes": r"TOTAL.*Wheelers"}
 
 
+def _fill_cumulative(vals: list, k: int) -> list:
+    """A row one number short: one of its two cumulative totals was printed on a line of its own (PAMA 2024-25
+    files). Put the missing total back from its months (the other total must still match its months)."""
+    s = lambda xs: sum(x or 0 for x in xs)  # noqa: E731
+    if (vals[k - 1] is not None and abs(s(vals[:k - 1]) - vals[k - 1]) <= 1 and vals[-1] is not None
+            and k >= 3 and abs(s(vals[k:2 * k - 2]) - vals[-1]) <= 1):
+        # the LATEST month is blank (an 'Awaited' printed only on the Prod row; Sazgar, Oct 2026): unknown
+        return vals[:2 * k - 2] + [None, vals[-1]]
+    if vals[k - 1] is not None and abs(s(vals[:k - 1]) - vals[k - 1]) <= 1:   # last year's total is there
+        return vals + [s(vals[k:2 * k - 1])]
+    if vals[-1] is not None and abs(s(vals[k - 1:2 * k - 2]) - vals[-1]) <= 1:  # this year's total is there
+        return vals[:k - 1] + [s(vals[:k - 1])] + vals[k - 1:]
+    return vals
+
+
 def parse_autos(pages: list[str]) -> dict | None:
     """pages = layout-mode text of each PDF page. Every company has a 'Prod' row and a 'Sale' row with the
     months of last fiscal year so far + cumulative, then the same for this year."""
@@ -387,6 +402,8 @@ def parse_autos(pages: list[str]) -> dict | None:
                 kind = kind or pend_kind
                 label = " ".join(pend_label + words)
                 vals = [None if c.lower() == "awaited" else (0.0 if c == "-" else _num(c)) for c in cells]
+                if k and len(vals) == 2 * k - 1:
+                    vals = _fill_cumulative(vals, k)
                 rows.append((pi, kind, label, vals))
                 pend_label, pend_kind = [], None
             else:
@@ -427,9 +444,12 @@ def parse_autos(pages: list[str]) -> dict | None:
                and not re.search(r"total", e["label"], re.I)]
         if not hit:
             continue
-        add = lambda j: sum(e["sale"][j] or 0 for e in hit)  # noqa: E731
+        # 'Awaited' (the company has not reported yet) is unknown, not zero: one missing row = no figure
+        add = lambda j: None if any(e["sale"][j] is None for e in hit) else sum(e["sale"][j] for e in hit)  # noqa: E731
         groups.append({"name": name, "sym": sym, "now": add(2 * k - 2), "ly": add(k - 2),
-                       "fytd": add(2 * k - 1), "fytd_ly": add(k - 1)})
+                       "fytd": add(2 * k - 1), "fytd_ly": add(k - 1),
+                       # every month of this fiscal year so far (July first) and the same months a year earlier
+                       "m_now": [add(j) for j in range(k, 2 * k - 1)], "m_ly": [add(j) for j in range(0, k - 1)]})
     return {"totals": totals, "groups": groups, "months": k - 1}
 
 

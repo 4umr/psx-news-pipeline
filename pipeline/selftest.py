@@ -1216,6 +1216,70 @@ def season_tests() -> list[str]:
     return bad
 
 
+def auto_units_tests() -> list[str]:
+    """Autos pilot (official.auto_quarters etc.): PAMA rows one cell short, quarter units, '-' months, the
+    results-due line."""
+    from datetime import date as _d
+    from datetime import datetime as _dt
+
+    from . import official, season
+    from .common import PKT
+    from .sources import official as src
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    f = src._fill_cumulative
+    ok("blank latest month (Awaited on the Prod row only) = unknown",
+       f([1079, 1045, 1426, 1379, 4929, 663, 0, 2474, 3137], 5) == [1079, 1045, 1426, 1379, 4929, 663, 0, 2474, None, 3137])
+    ok("this year's cumulative on its own line is rebuilt",
+       f([10, 10, 10, 10, 40, 5, 5, 5, 5], 5) == [10, 10, 10, 10, 40, 5, 5, 5, 5, 20])
+    ok("last year's cumulative on its own line is rebuilt",
+       f([10, 10, 10, 10, 5, 5, 5, 5, 20], 5) == [10, 10, 10, 10, 40, 5, 5, 5, 5, 20])
+    g = [{"sym": "INDU", "m_now": [1, 2, 3, 40], "m_ly": [1, 1, 1, 50]},
+         {"sym": "SAZEW", "m_now": [663, 0, 2474, None], "m_ly": [1079, 1045, 1426, 1379]},
+         {"sym": "", "m_now": [1, 1, 1, 1], "m_ly": [1, 1, 1, 1]}]
+    u = official.auto_quarters({"months": 4, "year": 2026, "month": 10, "label": "October 2026", "groups": g})
+    ok("quarter so far: Oct-Dec, one month", list(u) == ["INDU"] and u["INDU"]["q"] == "Oct-Dec 2026"
+       and u["INDU"]["months"] == 1 and u["INDU"]["now"] == 40 and round(u["INDU"]["yoy"]) == -20
+       and u["INDU"]["end"] == "2026-12-31")
+    g2 = [{"sym": "HCAR", "m_now": [100, 200, 300], "m_ly": [100, 100, 100]},
+          {"sym": "SAZEW", "m_now": [663, 0, 2474], "m_ly": [1079, 1049, 1429]}]
+    u2 = official.auto_quarters({"months": 3, "year": 2026, "month": 9, "label": "September 2026", "groups": g2})
+    ok("complete quarter, '-' month of a big seller left out", list(u2) == ["HCAR"] and u2["HCAR"]["months"] == 3
+       and u2["HCAR"]["now"] == 600 and round(u2["HCAR"]["yoy"]) == 100 and u2["HCAR"]["end"] == "2026-09-30")
+    u3 = official.auto_quarters({"months": 9, "year": 2027, "month": 3, "groups": [
+        {"sym": "MTL", "m_now": [1] * 9, "m_ly": [2] * 9}]})
+    ok("March file = Jan-Mar of the next calendar year", u3["MTL"]["q"] == "Jan-Mar 2027" and u3["MTL"]["end"] == "2027-03-31")
+    ok("units line", official.units_line(u2["HCAR"]) == "PAMA units Jul-Sep 2026: 600 vs 300 a year earlier (+100%)"
+       and "so far (1 of 3 months)" in official.units_line(u["INDU"]))
+    n = official._units_note(u2, "September 2026")
+    ok("owner note: private, tested record", n and n.admin and "(up)" in n.text and "84%" in n.text)
+
+    class St:
+        def __init__(self):
+            self.data = {}
+
+        def flag(self, k):
+            return k in self.data.setdefault("flags", {})
+
+        def set_flag(self, k):
+            self.data.setdefault("flags", {})[k] = 1
+    st = St()
+    st.data["official"] = {"autos": {"units": {"HCAR": u2["HCAR"], "INDU": u["INDU"]}}}
+    ok("units for a results meeting 3 weeks after the quarter", official.units_for(st, "HCAR", _d(2026, 10, 21)))
+    ok("not 3 months later", official.units_for(st, "HCAR", _d(2027, 1, 5)) is None)
+    ok("not a quarter still running", official.units_for(st, "INDU", _d(2026, 10, 21)) is None)
+    meet = [{"company_code": "HCAR", "date": _dt(2026, 10, 21, tzinfo=PKT), "bm_time": ""}]
+    a = {"label": "4Q26", "eps": 2.0, "eps_ly": 1.0, "eps_q": 2.0, "eps_q_ly": 1.0, "yoy": 1.0, "yoy_q": 1.0, "cls": "flat",
+         "turnaround": False, "to_loss": False, "annual": False}
+    d = season.due(_dt(2026, 10, 21, 8, 30, tzinfo=PKT), st, {"results_season": {"due_at": "08:25"}}, meetings=meet,
+                   assess=lambda s: a, values={"HCAR": 50e6}, to_beat=lambda s, x: "", odds_fn=False)
+    ok("results-due list shows the units line + tested record", d and "PAMA units Jul-Sep 2026" in d and "84%" in d)
+    return bad
+
+
 def archive_tests() -> list[str]:
     """Daily archive (archive.py): headlines joined with the editor's decision; decisions whose headline left the
     36-hour list are kept; other days left out."""
@@ -1367,7 +1431,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:
