@@ -1015,6 +1015,85 @@ def nowcast_tests() -> list[str]:
     return bad
 
 
+def moneysys_tests() -> list[str]:
+    """Money System (moneysys.py): month-end detection, 10-month filter, slot accounting by hand, switch to
+    T-bills, the list rule, and a full run (start + month-end message)."""
+    from datetime import date as _d
+
+    import pandas as pd
+
+    from . import moneysys as m
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    hol = lambda d: "x" if (d.month, d.day) in ((12, 25), (5, 1)) else None  # noqa: E731
+    ok("31 Dec is a month end", m.month_end_session(_d(2026, 12, 31), hol))
+    ok("30 Dec is not", not m.month_end_session(_d(2026, 12, 30), hol))
+    ok("Fri 27 Nov 2026 with Mon 30 Nov ahead is not", not m.month_end_session(_d(2026, 11, 27), hol))
+    ok("Thu 30 Apr 2026 (1 May holiday) is", m.month_end_session(_d(2026, 4, 30), hol))
+    t = m.trend(pd.Series([float(x) for x in range(1, 11)]))
+    ok("filter in above the 10-month average", t["in"] and t["avg"] == 5.5)
+    ok("filter out below", not m.trend(pd.Series([10.0] * 9 + [9.0]))["in"])
+    ok("too short = no decision", m.trend(pd.Series([1.0] * 9)) is None)
+    st = {"in": True, "units": {"A": 0.005, "B": 0.005}, "cash": 0.0, "slots": [], "last_px": {}, "list": ["A", "B"]}
+    px = {"A": 100.0, "B": 100.0, "S": 100.0}
+    d0 = pd.Timestamp("2027-01-04")
+    ev = m.step(st, d0, px, px, 0.0, [{"sym": "S", "tier": "Mid", "why": "x", "prio": 1}])
+    ok("slot opened with 10% of the portfolio", ev and "slot opened: S" in ev[0] and abs(st["units"]["A"] - 0.0045) < 1e-12)
+    for k in range(1, m.H):
+        ev = m.step(st, d0 + pd.Timedelta(days=k), px, px, 0.0, [])
+    ok("slot closed after 60 sessions, money back to the base, costs by hand",
+       ev and "slot closed: S" in ev[0] and not st["slots"] and abs(st["nav"] - 0.998604) < 1e-9)
+    m.step(st, d0 + pd.Timedelta(days=70), px, px, 0.0, [], decide=lambda d: {"in": False, "close": 1, "avg": 2, "gap": -0.5})
+    ok("month-end below the line -> switch pending", st.get("pending") == "out")
+    m.step(st, d0 + pd.Timedelta(days=71), px, px, 0.001, [])
+    ok("base sold at the open (0.4%), cash earns T-bill interest",
+       not st["in"] and not st["units"] and abs(st["cash"] - 0.998604 * 0.996 * 1.001) < 1e-9)
+    m.step(st, d0 + pd.Timedelta(days=72), px, px, 0.0, [], decide=lambda d: {"in": True, "close": 3, "avg": 2, "gap": 0.5})
+    m.step(st, d0 + pd.Timedelta(days=73), px, px, 0.0, [], new_list=lambda: ["A", "B"])
+    ok("bought back the list", st["in"] and set(st["units"]) == {"A", "B"})
+    uni = pd.DataFrame({"gro": [1, .9, .8, .7, .6, -1], "mom": [1, .9, .8, .7, .6, 1], "vol": [.1, .2, .3, .4, .5, .1],
+                        "ttm": [1, 1, 1, 1, 1, -1], "sector": ["X", "X", "X", "Y", "Z", "Z"], "name": ["a"] * 6},
+                       index=["P1", "P2", "P3", "P4", "P5", "LOSS"])
+    lst = m.picks(uni)
+    ok("list: max 2 a sector, no loss-makers", lst[:2] == ["P1", "P2"] and "P3" not in lst and "LOSS" not in lst)
+    days = pd.bdate_range("2026-11-23", "2026-12-04")
+    rows = [{"date": d, "sym": s, "ac": 100.0, "ao": 100.0} for d in days for s in ("A", "B", "C")]
+    df = pd.DataFrame(rows)
+    kse = pd.Series([100.0 + i for i in range(12)], index=pd.date_range("2026-01-31", periods=12, freq="ME"))
+    kse = pd.concat([kse, pd.Series(120.0, index=days)]).sort_index()
+    kse = kse[~kse.index.duplicated(keep="last")]
+
+    class S:
+        out = []
+
+        def send_admin(self, t):
+            self.out.append(t)
+        send = send_admin
+    old = m.PATH
+    import tempfile
+    from pathlib import Path
+    m.PATH = Path(tempfile.mkdtemp()) / "ms.json"
+    try:
+        snd = S()
+        m.run(df[df.date <= days[-6]], days[-6], snd, {}, {}, kse=kse, rf_annual=0.12, list_fn=lambda: ["A", "B", "C"] * 4, holiday=hol)
+        ok("start message", snd.out and "Money System started" in snd.out[0])
+        st2 = m.run(df, days[-1], snd, {"log": [{"date": f"{days[-3]:%Y-%m-%d}", "sig": "results_momentum", "chart": "confirm",
+                                                 "sym": "C", "tier": "Mid"}]}, {}, kse=kse, rf_annual=0.12,
+                    list_fn=lambda: ["A", "B", "C"] * 4, holiday=hol)
+        ok("catches up and opens the slot from a logged signal", st2 and any(p["sym"] == "C" for p in st2["slots"]))
+        st3 = m.run(pd.concat([df, pd.DataFrame([{"date": pd.Timestamp("2026-12-31"), "sym": s, "ac": 100.0, "ao": 100.0}
+                                                 for s in ("A", "B", "C")])]), pd.Timestamp("2026-12-31"), snd, {}, {},
+                    kse=pd.concat([kse, pd.Series([130.0], index=[pd.Timestamp("2026-12-31")])]), rf_annual=0.12,
+                    list_fn=lambda: ["A", "B", "C"] * 4, holiday=hol)
+        ok("month-end message with the quarterly rebuild", st3 and any("month-end check" in x and "Quarterly rebuild" in x for x in snd.out))
+    finally:
+        m.PATH = old
+    return bad
+
+
 def conviction_tests() -> list[str]:
     """Conviction Stack: grades from the four tested checks, reaction session, results lookup, the evening scan
     with stand-ins (card sent for A, news risk holds it back, B listed), follow-up and the guard."""
@@ -1434,7 +1513,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

@@ -89,8 +89,8 @@ about half of the stock-picking edge; the trend filter's protection stays.
 - Under Rs 500k: buy an index ETF (NBPGETF / UBLPETF; Shariah: MZNPETF) instead of 20 stocks.
 
 **Layer 1: the base (most of the money): Core growth, 20 stocks**
-- Equal amounts, at most 2 per sector, rebuilt every 3 months (Jan / Apr / Jul / Oct). Keep a stock that
-  is still in the better half of the score (fewer trades, less tax).
+- Equal amounts, at most 2 per sector, rebuilt at the end of every quarter (last trading day of Mar / Jun /
+  Sep / Dec; buy at the next open), exactly as tested.
 - Lower risk: Core defensive (growth + low volatility + dividends): worst fall -26% instead of -33%.
 
 **Layer 2: the engine: results signals take 10% slots**
@@ -110,6 +110,9 @@ about half of the stock-picking edge; the trend filter's protection stays.
 - Write every trade down (date, price, reason). Compare with the index every quarter.
 - No tips, no averaging down on falling stocks, no all-in on one idea.
 - Add money every month (the biggest lever of all).
+
+**Automated (moneysys.py, from 7 Dec 2026):** the evening swing scan runs this as a Rs 1m paper portfolio
+and sends the bot chat the month-end check, the quarterly rebuild list and every slot opened / closed.
 
 **Time needed:** daily 0 minutes (the bot sends signals), month end 10 minutes (filter), quarter 1 hour
 (rebuild).

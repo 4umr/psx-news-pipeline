@@ -907,7 +907,13 @@ for any stock from Telegram; and automatically find which stocks can be traded a
   in 17 yrs, worst year -5.6%); 2008: index -57%, filter +12%. After ~15% CGT: system ~26% vs index fund ~23%.
   Limits: survivorship flatters stock lists (assume half the picking edge), 2023-25 rerating, filter whipsaw
   (2026 -17% vs +1%). Forward guess ~17%/yr after tax. Design: base Core growth (ETF under Rs 500k), results
-  slots, 10-month filter, filer, emergency fund, monthly additions. Not automated yet.
+  slots, 10-month filter, filer, emergency fund, monthly additions.
+- LIVE (`moneysys.py`, end of swing.scan, config `money_system`, state/money_sys.json in the swing cache): Rs 1m
+  paper system from the first run; base = `moneysys.picks` (select.universe, growth + momentum + low vol, max 2
+  a sector), slots = swing log results_momentum with chart 'confirm' + Conviction A of the previous session
+  (1/10 of NAV from the base, next open, 60 sessions, tier cost + 0.4%), filter on `month_end_session` (fixed
+  holidays) -> pending switch / quarterly rebuild at the next open (list sent that evening = list used).
+  Messages to the bot chat: start, month-end check, rebuild list, slot open/close. Self-test `moneysys_tests`.
 
 ## Earnings nowcast study + results odds (6 Dec 2026) - `nowcast.py`, `docs/earnings-nowcast.md`
 - Study (scratch nowcast/nc_panel.py, nc_model.py, nc_lr.py, nc_surprise.py; walk-forward 2015-2026, 17,691
