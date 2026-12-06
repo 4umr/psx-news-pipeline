@@ -898,6 +898,22 @@ for any stock from Telegram; and automatically find which stocks can be traded a
 - Replay on live prices (Sep-Dec 2026): A = FCEPL 26 Oct, GHNI 27 Oct, FZCM 30 Oct (after ~25 sessions +10.2 /
   +4.8 / +0.9% vs similar); not seeded into the live record (calls count from 7 Dec 2026).
 
+## Earnings nowcast study + results odds (6 Dec 2026) - `nowcast.py`, `docs/earnings-nowcast.md`
+- Study (scratch nowcast/nc_panel.py, nc_model.py, nc_lr.py, nc_surprise.py; walk-forward 2015-2026, 17,691
+  results): target strong (big_up / turnaround; loss after loss = NOT strong; an earlier run without that showed a
+  fake 83% hit rate). Own results record AUC 0.69 (calibrated); + peers / price / commodities (Pink Sheet + Yahoo) /
+  rupee / policy rate 0.72 at best. Trading it (liquid, buy 5 sessions before, after costs, vs similar): top fifth
+  -0.4% to the reaction close, no fifth positive. Surprise model bottom fifth -1.5% (0/10 yrs), top -0.25%.
+  => public data is priced in; odds shown as information only. Plan v2 (company volumes, quarterly financials
+  database from PSX PDFs, broker previews as consensus, sector margin models, decision gate) in the doc.
+- Live: `season.due` (morning results-due list) adds "odds of a strong result x%" per stock (band rates 14 / 21 /
+  38 / 57 / 69%, base 30%), logs each prediction in state `nowcast_log` (120 days), `nowcast.score` fills the
+  outcome when the result is out, `nowcast.record` line once 10+ are scored. MODEL coefficients embedded (LR fitted
+  2011-2026); live features match the study (299 of 300 identical). Self-test `nowcast_tests`.
+- PAMA monthly PDFs before the latest are not linked but answer by address from 2024
+  (pama.org.pk/wp-content/uploads/YYYY/MM/Production-Sales-<Month>-<Year>.pdf); the World Bank Pink Sheet link
+  tried serves data only to Dec 2024.
+
 ## Daily data archive (built 4 Dec 2026) - `archive.py`, Umer: "collect the history you need for accuracy"
 - What disappears unless saved on the day, one gzip CSV per kind per day in the PUBLIC release 'archive'
   (public data only): archive-news (every headline of the day + the editor's decision, reason, AI materiality,

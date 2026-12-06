@@ -962,6 +962,56 @@ def ai_guard_tests() -> list[str]:
     return bad
 
 
+def nowcast_tests() -> list[str]:
+    """Results odds (nowcast.py): next label, features from the record before the result, the fitted model's
+    probability and bands, logging, scoring and the live record line."""
+    import pandas as pd
+
+    from . import nowcast as nc
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    rows = []
+    eps = {"1Q25": (1.0, 0.5, "big_up"), "HY25": (1.0, 0.9, "flat"), "3Q25": (-0.5, 0.8, "to_loss"),
+           "FY25": (2.0, 1.0, "big_up"), "1Q26": (1.6, 1.0, "big_up"), "HY26": (0.4, 1.0, "big_down"),
+           "3Q26": (0.9, -0.5, "turnaround"), "FY26": (2.1, 2.0, "flat")}
+    for i, (lab, (q, ly, cls)) in enumerate(eps.items()):
+        rows.append({"label": lab, "kind": lab[:2], "date": pd.Timestamp("2025-01-01") + pd.Timedelta(days=90 * i),
+                     "eps_q": q, "eps_q_ly": ly, "cls": cls, "yoy_q": (q / ly - 1) if ly > 0 else None})
+    h = pd.DataFrame(rows)
+    ok("next after FY is 1Q of the next year", nc.next_label(h, "FY26") == "1Q27")
+    ok("next after 3Q is the company's annual kind", nc.next_label(h, "3Q26") == "FY26")
+    f = nc.features(h, "1Q27")
+    ok("previous result", f["prev_good"] == 0.0 and f["prev2_good"] == 1.0 and abs(f["prev_yoy"] - 0.05) < 1e-9)
+    ok("good rate of the last 8", abs(f["good_rate8"] - 4 / 8) < 1e-9)
+    ok("same quarter a year earlier", f["ly_loss"] == 0.0 and abs(f["ly_yoy"] - 0.6) < 1e-9 and f["annual"] == 0.0)
+    f2 = nc.features(h, "FY26")       # the result itself is never used
+    ok("result itself excluded", f2["prev_good"] == 1.0)
+    ok("median case about 20%", 0.15 < nc.prob({}) < 0.25)
+    strong = nc.prob({"prev_good": 1, "prev2_good": 1, "good_rate8": 0.8, "ly_loss": 1, "ly_yoy": -0.9, "prev_yoy": 1.5})
+    ok("strong record -> high odds", strong > 0.7 and nc.band(strong) == 69)
+    ok("bands", nc.band(0.1) == 14 and nc.band(0.6) == 57)
+
+    class St:
+        def __init__(self):
+            self.data = {}
+    st = St()
+    nc.log_pred(st, "ABC", "1Q27", 0.62, "2026-12-07")
+    nc.log_pred(st, "ABC", "1Q27", 0.10, "2026-12-08")
+    ok("logged once", st.data["nowcast_log"]["ABC:1Q27"]["p"] == 0.62)
+    st.data["nowcast_log"]["ABC:1Q27"]["ts"] -= 2 * 86400
+    h2 = pd.concat([h, pd.DataFrame([{"label": "1Q27", "kind": "1Q", "date": pd.Timestamp("2027-01-01"),
+                                      "eps_q": 3.0, "eps_q_ly": 1.6, "cls": "big_up", "yoy_q": 0.875}])])
+    nc.score(st, company=lambda s: h2)
+    ok("scored when the result is out", st.data["nowcast_log"]["ABC:1Q27"].get("good") == 1.0)
+    for i in range(12):
+        st.data["nowcast_log"][f"X{i}:1Q27"] = {"p": 0.6 if i < 6 else 0.1, "good": 1.0 if i < 4 else 0.0, "ts": 1}
+    ok("record line", "13 scored" in nc.record(st) and "67% strong (7)" not in nc.record(st))
+    return bad
+
+
 def conviction_tests() -> list[str]:
     """Conviction Stack: grades from the four tested checks, reaction session, results lookup, the evening scan
     with stand-ins (card sent for A, news risk holds it back, B listed), follow-up and the guard."""
@@ -1145,12 +1195,15 @@ def season_tests() -> list[str]:
     st2 = St()
     st2.data["expect"] = {"XYZ:HY27": {"eps": 3.1, "label": "HY27", "src": "Topline", "ts": 1}}
     kw = dict(meetings=meet, assess=lambda s: dict(a, cls="big_up" if s == "ABC" else "flat"),
-              values={"ABC": 50e6, "XYZ": 20e6, "TINY": 1e6, "LATE": 90e6}, to_beat=lambda s, x: "next: HY27")
+              values={"ABC": 50e6, "XYZ": 20e6, "TINY": 1e6, "LATE": 90e6}, to_beat=lambda s, x: "next: HY27",
+              odds_fn=lambda s, lab: ("HY27", 0.6))
     ok("nothing before 08:25", season.due(_dt(2026, 12, 7, 8, 0, tzinfo=PKT), st2, cfg, **kw) is None)
     d = season.due(_dt(2026, 12, 7, 8, 26, tzinfo=PKT), st2, cfg, **kw)
     ok("due list: today and tomorrow, liquid only", d and "ABC" in d and "XYZ" in d and "TINY" not in d and "LATE" not in d)
     ok("due list: strong last time + repeat odds + expectation",
        d and "strong last time" in d and "41%" in d and "expected EPS 3.10" in d)
+    ok("due list: results odds shown and logged", d and "odds of a strong result 57%" in d
+       and "ABC:HY27" in (st2.data.get("nowcast_log") or {}))
     ok("due list once a day", season.due(_dt(2026, 12, 7, 9, 0, tzinfo=PKT), st2, cfg, **kw) is None)
     st3 = St()
     st3.data["season"] = {"A": {"yoy": 50}, "B": {"yoy": 20}, "C": {"yoy": -10}, "D": {"yoy": 5}, "E": {"yoy": 1}}
@@ -1314,7 +1367,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

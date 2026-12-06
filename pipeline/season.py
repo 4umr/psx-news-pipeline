@@ -197,7 +197,8 @@ def _to_beat(sym: str, last: dict | None) -> str:
     return (f"next: {nxt[0]}{nxt[1]:02d}; a year earlier the {'4th quarter' if q4 else 'quarter'} earned EPS {eps:.2f}")
 
 
-def due(now: datetime, state, cfg: dict, meetings=None, assess=None, values=None, to_beat=None) -> str | None:
+def due(now: datetime, state, cfg: dict, meetings=None, assess=None, values=None, to_beat=None,
+        odds_fn=None) -> str | None:
     """Morning list of liquid companies with results today or on the next working day (once a day)."""
     rc = cfg.get("results_season") or {}
     if not rc.get("enabled", True) or now.weekday() > 4:
@@ -249,6 +250,15 @@ def due(now: datetime, state, cfg: dict, meetings=None, assess=None, values=None
                 bits.append(f"last {esc(a['label'])}: {esc(earnings.eps_line(a))}")
             if tb := (to_beat or _to_beat)(s, a):
                 bits.append(esc(tb))
+            if a and a.get("label") and odds_fn is not False:
+                try:  # chance of a strong result from its own record (nowcast.py; information, not a call)
+                    from . import nowcast
+                    o = (odds_fn or nowcast.odds)(s, a["label"])
+                    if o:
+                        bits.append(esc(nowcast.line(o[1])))
+                        nowcast.log_pred(state, s, o[0], o[1], f"{now:%Y-%m-%d}")
+                except Exception:  # noqa: BLE001
+                    log.exception("results odds failed for %s", s)
             exp = [e for k, e in (state.data.get("expect") or {}).items() if k.startswith(f"{s}:")]
             if exp:
                 e = max(exp, key=lambda e: e.get("ts", 0))
@@ -256,6 +266,15 @@ def due(now: datetime, state, cfg: dict, meetings=None, assess=None, values=None
             lines.append("; ".join(bits))
     head = f"<b>Results due</b> (liquid stocks, {len(liquid)})"
     note = [REPEAT] if strong or weak else []
+    if odds_fn is not False:
+        try:  # score earlier odds whose result is now out, then the live record line
+            from . import nowcast
+            if odds_fn is None:
+                nowcast.score(state)
+            if rec := nowcast.record(state):
+                note.append(esc(rec))
+        except Exception:  # noqa: BLE001
+            log.exception("results odds record failed")
     return "\n".join([head] + lines + [""] + note +
                      ["If a strong result comes with a 3%+ rise during the session, a 'rule met' note follows.",
                       "<i>Information only, not investment advice.</i>"])
