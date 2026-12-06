@@ -898,6 +898,17 @@ for any stock from Telegram; and automatically find which stocks can be traded a
 - Replay on live prices (Sep-Dec 2026): A = FCEPL 26 Oct, GHNI 27 Oct, FZCM 30 Oct (after ~25 sessions +10.2 /
   +4.8 / +0.9% vs similar); not seeded into the live record (calls count from 7 Dec 2026).
 
+## Money System study (6 Dec 2026) - `docs/money-system.md`, scripts `research/money_study/`
+- Umer: "deeper study, I want to make actual money, design how". Whole system run as money 2010-2026 (costs,
+  idle cash at the policy rate, position <= 10% of 20-day value traded, Rs 1m-200m): T-bills 10.8%/yr,
+  KSE-100 + dividends 24.3% (worst fall -42%), Core growth 28.0% (-45%), + results signals (10% slots funded
+  from the base, 60 sessions) 30.6% (-49%), + trend filter (base to T-bills while KSE-100 below its average)
+  30.7% (-33%); every average 100-250 days halves the worst fall; 10-month month-end rule chosen (25 switches
+  in 17 yrs, worst year -5.6%); 2008: index -57%, filter +12%. After ~15% CGT: system ~26% vs index fund ~23%.
+  Limits: survivorship flatters stock lists (assume half the picking edge), 2023-25 rerating, filter whipsaw
+  (2026 -17% vs +1%). Forward guess ~17%/yr after tax. Design: base Core growth (ETF under Rs 500k), results
+  slots, 10-month filter, filer, emergency fund, monthly additions. Not automated yet.
+
 ## Earnings nowcast study + results odds (6 Dec 2026) - `nowcast.py`, `docs/earnings-nowcast.md`
 - Study (scratch nowcast/nc_panel.py, nc_model.py, nc_lr.py, nc_surprise.py; walk-forward 2015-2026, 17,691
   results): target strong (big_up / turnaround; loss after loss = NOT strong; an earlier run without that showed a
