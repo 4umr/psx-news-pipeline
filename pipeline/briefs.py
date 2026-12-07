@@ -1135,7 +1135,7 @@ def _broker_short(name: str) -> str:
 
 
 def brokers(cfg: dict, state: State, mk: dict, view=None):
-    """13:00 PKT: today's broker research headlines, credited (from public notes listed on KSE Alert)."""
+    """13:00 PKT: today's broker research headlines, credited (public notes listed on KSE Alert and Karachi Stocks)."""
     from .common import NewsItem
     from .sources import brokers as src
 

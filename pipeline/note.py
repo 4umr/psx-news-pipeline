@@ -421,7 +421,8 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
     story = bool(rp) and has_story(rp)
     from . import deepdive
     divs_rec = deepdive.dividends(d)
-    has_analysis = bool(d.get("fin")) or len(divs_rec) >= 2 or bool(rp.get("segment_results"))
+    has_analysis = (bool(d.get("fin")) or len(divs_rec) >= 2 or bool(rp.get("segment_results"))
+                    or bool((d.get("khi") or {}).get("lines")))
     has_value = len(d.get("peers") or []) >= 2 or bool((d.get("val_hist") or {}).get("now"))
     has_owner = bool((rp.get("shareholding") or {}).get("rows") or any((rp.get("governance") or {}).values())
                      or d.get("filings"))
@@ -560,7 +561,7 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
     if tech:
         _tech_page(tech_page, d, tech, reserve=last == "tech")
     if not rp:
-        _disclosures(P[last], rp, max(ly, ry) + SP if last == "fin" else BOTTOM - 150)
+        _disclosures(P[last], rp, max(ly, ry) + SP if last == "fin" else BOTTOM - 150, bool(d.get("khi")))
         return _finish(pages, f"{d['name']} ({d['sym']}) research note")
 
     if story_page:
@@ -610,7 +611,7 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
     if risks:
         y = p.section(M, y + SP, full, "Key risks (as stated by the company)")
         y, _ = p.bullets(M, y, risks[:5], full, size=8.8, gap=6, max_y=disc_top - 10)
-    _disclosures(p, rp, disc_top)
+    _disclosures(p, rp, disc_top, bool(d.get("khi")))
     return _finish(pages, f"{d['name']} ({d['sym']}) research note")
 
 
@@ -763,7 +764,9 @@ def _analysis_page(p: Page, d: dict, rp: dict, divs: list[dict], end: float) -> 
     if fin:
         ys = fin["years"][-6:]
         k0 = len(fin["years"]) - len(ys)
-        y = p.section(M, y, full, f"Statements over {len(ys)} years (annual report, Rs bn, {fin['basis']})")
+        khi_src = fin.get("src") == "khi"
+        y = p.section(M, y, full, f"Statements over {len(ys)} years ({'Karachi Stocks' if khi_src else 'annual report'}, "
+                                  f"Rs bn, {fin['basis']})")
         rows = [[it] + [f"{v / 1e9:,.1f}" if v is not None else "-" for v in fin["rows"][it][k0:]]
                 for it in ITEMS if it in fin["rows"]]
         cw = min(150, (full - 280) / len(ys))
@@ -774,7 +777,8 @@ def _analysis_page(p: Page, d: dict, rp: dict, divs: list[dict], end: float) -> 
         if fin.get("group"):
             note = "Group (consolidated) figures from the annual report; PSX's own table shows the standalone company."
         per = (rp.get("report") or {}).get("period", "")
-        src = "Source: annual report" + (f" {per}" if per else "") + (f", page {fin['p']}" if fin.get("p") else "")
+        src = ("Source: Karachi Stocks (Business Recorder) yearly statements" if khi_src else
+               "Source: annual report" + (f" {per}" if per else "") + (f", page {fin['p']}" if fin.get("p") else ""))
         p.text(M, y + 6, clean(f"{src}. {note}"), 7.2, MUTED)
         y += 24
         rat = ratios(fin)
@@ -871,6 +875,15 @@ def _analysis_page(p: Page, d: dict, rp: dict, divs: list[dict], end: float) -> 
                     [[clean(s_["segment"]), _rs(s_.get("revenue")) if s_.get("revenue") else "-",
                       _rs(s_.get("profit")) if s_.get("profit") else "-"] for s_ in seg],
                     header=["Segment", "Revenue", "Profit / result"], size=8.3, max_y=end)
+    kl = [x for x in ((d.get("khi") or {}).get("lines") or [])
+          if not x.startswith(("PSX announcements", "Business Recorder company brief", "Book value per share"))]
+    if kl and end - y > 160:
+        y = p.section(M, y + 6, full, "Long record and positioning (Karachi Stocks, company figures)")
+        y, _ = p.bullets(M, y, [clean(x) for x in kl], full, size=8.2, gap=4, max_y=end - 60)
+        br = ((d.get("khi") or {}).get("briefs") or [])[:1]
+        if br:
+            y = p.para(M, y + 2, clean(f"Business Recorder company brief ({br[0]['quarter']} {br[0]['year']}): {br[0]['url']}"),
+                       full, size=7.4, color=MUTED, max_y=end - 30) + 2
     if not fin:
         p.para(M, min(end - 40, y + 10), "The multi-year table from the annual report is not shown: it was not found "
                "in the pages read, or its figures did not agree with the company's filings with PSX.",
@@ -1178,8 +1191,10 @@ def _tech_page(p: Page, d: dict, t: dict, reserve: bool = False) -> None:
     p.para(M, max(y + 8, end - 120), ev, full, size=7.2, color=MUTED, lead=1.35, max_y=end)
 
 
-def _disclosures(p: Page, rp: dict, y: float) -> None:
-    src = "Sources: company filings with PSX" + (f"; annual report {rp['report']['period']}" if rp.get("report") else "") +           "; prices from the Pakistan Stock Exchange; peer figures and company ratios from scstrade.com."
+def _disclosures(p: Page, rp: dict, y: float, khi: bool = False) -> None:
+    src = ("Sources: company filings with PSX" + (f"; annual report {rp['report']['period']}" if rp.get("report") else "")
+           + "; prices from the Pakistan Stock Exchange; peer figures and company ratios from scstrade.com"
+           + ("; long-run statements, dividend history and positioning from Karachi Stocks (Business Recorder)." if khi else "."))
     text = DISCLOSURE if rp else (DISCLOSURE.replace(", its latest annual report and exchange price data", " and exchange price data")
                                   .replace("; statements about the business, plans and risks are the company's own, taken "
                                            "from its annual report", ""))

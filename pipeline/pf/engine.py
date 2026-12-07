@@ -290,7 +290,7 @@ def analyse(hold: list[dict], cash, mode: str, D: dict, cfg: dict, prof: dict | 
         if res:
             scen.append({"name": name, "desc": desc, **res})
     R["scenarios"] = scen
-    rf_now = fairvalue.risk_free(D["sbp"]) or float((cfg.get("fair_value") or {}).get("risk_free", 12.0))
+    rf_now = fairvalue.risk_free(fairvalue.with_market_rf(D["sbp"])) or float((cfg.get("fair_value") or {}).get("risk_free", 12.0))
     erp = float((cfg.get("fair_value") or {}).get("erp", 5.0))
     beta_p = sum(w[s] * (betas_adj.get(s) or 1.0) for s in syms)
     exp_r = (rf_now + beta_p * erp) / 100 * (1 - cw) + cw * rf_now / 100

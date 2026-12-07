@@ -198,6 +198,19 @@ def _draw(c: Card, d: dict, call: dict, sb: dict, session: str) -> int:
         if pl:
             y = c.highlights(y, pl, title="Patterns and price mathematics", max_lines=12)
 
+    # long record and positioning from Karachi Stocks (Business Recorder): ROE / profit / payout / cash over 10 years,
+    # dividends since 1999, borrowings, MTS / MFS / futures, delivery %. Announcement lines stay in the AI dossier.
+    # The site's statements are the company's own (standalone); on a group-figures card the book value line would
+    # contradict the card's own book value, so it is left out and the panel says which figures it uses.
+    order = ("ROE over", "Profit after tax", "Cash from operations", "Borrowings", "Cash dividend", "Margin trading",
+             "Futures open interest", "Margin financing", "Delivered", "Book value per share")
+    group = "consolidated" in (d.get("name") or "").lower()
+    kl = [x for o in order for x in ((d.get("khi") or {}).get("lines") or [])
+          if x.startswith(o) and not (group and o == "Book value per share")]
+    if kl:
+        y = c.highlights(y, kl, title="Long record and positioning (Karachi Stocks"
+                         + (", company-only figures)" if group else ")"), max_lines=14)
+
     # quarterly EPS vs the same quarter a year earlier
     # the snapshot can be a quarter behind: add the quarters checked against the results announcements
     # one set of quarters for the whole card: the same figures as the trailing EPS and the results posts

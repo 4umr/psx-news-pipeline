@@ -145,6 +145,75 @@ def fin_table(rp: dict | None, prof: dict | None) -> dict | None:
             "p": int(f.get("p") or 0) if str(f.get("p") or "0").isdigit() else 0}
 
 
+KHI_MAP = (("Revenue", ("Sales",)), ("Gross profit", ("Gross Profit",)), ("Operating profit", ("EBIT",)),
+           ("Finance cost", ("Financial Charges",)), ("Profit before tax", ("EBT",)), ("Profit after tax", ("PAT",)),
+           ("Total assets", ("Total Assets",)), ("Total equity", ("Shareholder Equity",)),
+           ("Total borrowings", ("Interest Bearing Long Term Liability", "Interest Bearing Short Term Liability")),
+           ("Current assets", ("Current Assets",)), ("Current liabilities", ("Total Current Liabilities",)),
+           ("Cash from operations", ("Operating Cash Flow",)), ("Capital expenditure", ("Captial Expenditure",)),
+           ("Dividends paid", ("Cash Dividend",)))
+
+
+def fin_from_khi(kf: dict, prof: dict | None, years: int = 8) -> dict | None:
+    """The same table as fin_table, built from Karachi Stocks' yearly statements (company figures, Rs) when the
+    annual report gave none or failed its check. Same checks: equity <= assets, gross <= revenue, current <= total
+    assets, and profit / sales within 3% of the company's own filings with PSX; disagreement = not shown."""
+    if not kf or not kf.get("years"):
+        return None
+    idx = [i for i, y in enumerate(kf["years"]) if y not in (kf.get("bad_years") or [])][:years]
+    if len(idx) < 2:
+        return None
+    ys = [kf["years"][i] for i in idx]
+    rows: dict[str, list] = {}
+    for item, keys in KHI_MAP:
+        cols = [kf.get(k) for k in keys]
+        if not all(cols):
+            continue
+        vals = []
+        for i in idx:
+            xs = [c[i] for c in cols]
+            vals.append(None if any(x is None for x in xs) else sum(xs))
+        if sum(v is not None for v in vals) >= 2:
+            rows[item] = vals
+    if "Profit after tax" not in rows:
+        return None
+    order = sorted(range(len(ys)), key=lambda i: ys[i])
+    ys = [ys[i] for i in order]
+    rows = {k: [v[i] for i in order] for k, v in rows.items()}
+    for k in ("Finance cost", "Capital expenditure", "Dividends paid"):
+        if k in rows:
+            rows[k] = [abs(x) if x is not None else None for x in rows[k]]
+
+    def pair(a, b):
+        return [(x, y) for x, y in zip(rows.get(a) or [], rows.get(b) or []) if x is not None and y is not None]
+    problems = []
+    if any(e > t * 1.001 for e, t in pair("Total equity", "Total assets") if t > 0):
+        problems.append("equity above total assets")
+    if any(g > r * 1.001 for g, r in pair("Gross profit", "Revenue") if r > 0):
+        problems.append("gross profit above revenue")
+    if any(c > t * 1.001 for c, t in pair("Current assets", "Total assets") if t > 0):
+        problems.append("current assets above total assets")
+    ann = (prof or {}).get("annual") or {}
+    checked, off = 0, []
+    for i, y in enumerate(ys):
+        a = ann.get(y) or {}
+        for item, key in (("Profit after tax", "Profit after Taxation"), ("Revenue", "Sales")):
+            ours, psx = (rows.get(item) or [None] * len(ys))[i], a.get(key)
+            if ours is None or not psx:
+                continue
+            if abs(ours - psx * 1000) <= abs(psx * 1000) * 0.03 + 1e6:
+                checked += 1
+            else:
+                off.append(f"{item} {y}: {ours / 1e9:,.2f} bn vs PSX {psx * 1000 / 1e9:,.2f} bn")
+    if off:
+        problems.append("does not match PSX: " + "; ".join(off[:2]))
+    if problems:
+        log.warning("Karachi Stocks financials not shown: %s", "; ".join(problems))
+        return None
+    return {"years": ys, "rows": rows, "unit": "Rs", "group": False, "basis": "standalone", "checked": checked, "p": 0,
+            "src": "khi"}
+
+
 def _div(a, b):
     return a / b if a is not None and b not in (None, 0) else None
 

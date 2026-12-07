@@ -84,6 +84,13 @@ def build(state: State, view: list[dict] | None = None, mk: dict | None = None) 
     if glob:
         L.append("Global: " + "; ".join(glob))
 
+    # Karachi Stocks (Business Recorder): market P/E vs its history, leverage, breadth, yield curve, commodities.
+    # Refreshed every 2 hours by the runner (snap khi_market); older than 30 hours = left out.
+    km = state.snap("khi_market") or {}
+    if km.get("lines") and time.time() - (km.get("ts") or 0) < 30 * 3600:
+        L.append("Market data from Karachi Stocks (Business Recorder):")
+        L += [f"- {x}" for x in km["lines"]]
+
     # Today's other news and broker views
     cutoff = time.time() - 14 * 3600
     hs = sorted((h for h in state.data.get("headlines", []) if h["ts"] >= cutoff), key=lambda h: (-h["sc"], -h["ts"]))

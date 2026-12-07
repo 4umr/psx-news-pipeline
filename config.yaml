@@ -196,6 +196,15 @@ commands:
   max_per_day: 12   # on-request workflow runs a day (protects the free GitHub minutes)
   trade_per_day: 25 # /trade cards a day (made in the news loop, no workflow)
 
+khistocks:          # sources/khi.py: Karachi Stocks (Business Recorder), docs/khistocks.md. false = that use off
+  enabled: true      # the whole site
+  brokers: true      # broker research notes (Broker Views card, Lab, Street View) next to KSE Alert
+  context: true      # market pack every 2 h for the AI: index P/E vs history, leverage, breadth, yields, commodities
+  lab: true          # Lab dossier + card: 10-year record, dividends since 1999, MTS / futures / delivery %, EPS cross-check
+  sotd: true         # Stock of the Day: statements when the annual report gives none, record, briefs, face value
+  fair_value: true   # 10-year PKRV yield when SBP's 10-year PIB yield is missing
+  trade: true        # /trade card: leverage row, order flow during the session
+  archive: true      # archive-khi file in the daily archive release
 trade_cards:        # tradecard.py: signal-channel style cards (buy range, closing stop, targets)
   enabled: true     # evening scan in swing.yml: ready setups among liquid stocks + follow-up of earlier cards
   max_per_day: 3
