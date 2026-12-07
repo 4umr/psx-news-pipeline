@@ -413,6 +413,20 @@ def portfolio_tests() -> list[str]:
     ok("weights parsed", mode == "weights" and len(h) == 2 and _close(cash, 0.5))
     ok("CSV export read", holdings.from_table([["Symbol", "Quantity", "Avg Cost"], ["FFC", "1,000", "450.5"],
                                                ["TOTAL", "", ""]]) == "FFC 1000 @ 450.5")
+    # young holdings: sessions before listing follow beta x KSE-100 (Blume beta 0.67 x 2 + 0.33 = 1.67)
+    from .pf.engine import young_proxy
+    dts = pd.bdate_range("2020-01-01", periods=1000)
+    rmk = pd.Series(np.tile([0.01, -0.01], 500), index=dts)
+    old = rmk.copy()
+    new = (2 * rmk).where(dts > dts[900])
+    Rt = pd.DataFrame({"OLD": old, "NEW": new})
+    first = pd.Series({"OLD": dts[0], "NEW": dts[900]})
+    Pt, Pp, pq = young_proxy(Rt, Rt, rmk, first, {"OLD": 0.9, "NEW": 0.1}, dts)
+    ok("young holding proxied with Blume beta 1.67, real prices kept after listing",
+       len(pq) == 1 and _close(pq[0]["beta"], 1.67) and _close(Pt["NEW"].iloc[10], 0.0167) and Pt["NEW"].iloc[950] == new.iloc[950]
+       and Rt["NEW"].isna().iloc[10])
+    ok("young holdings above 25% of the stocks are not proxied",
+       young_proxy(Rt, Rt, rmk, first, {"OLD": 0.7, "NEW": 0.3}, dts)[2] == [])
     return bad
 
 

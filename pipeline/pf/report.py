@@ -124,6 +124,10 @@ def page1(R: dict, meta: dict) -> Page:
         p.chart(x, yy, mw, h, a.values, b.values, "Your portfolio (today's weights)", "KSE-100")
         p.text(x, yy + h + 44, "Both lines exclude dividends so they compare like with like; dividends are on page 7.",
                7.3, MUTED)
+        if R.get("proxied"):
+            px_ = R["proxied"]
+            p.text(x, yy + h + 64, "Before listing, " + ", ".join(q["sym"] for q in px_[:5]) + " follow KSE-100 x beta "
+                   f"({sum(q['w'] for q in px_) * 100:.0f}% of stocks).", 7.3, MUTED)
     return p
 
 
