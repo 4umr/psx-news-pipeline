@@ -527,6 +527,16 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
         return
     sess = raw["date"].max()
     st = _load()
+    if st.get("price_check") != f"{sess:%Y-%m-%d}":
+        try:  # second source: PSX's own closing file must agree with what was stored (once per session)
+            warn = prices.cross_check(raw)
+            if warn is not None:  # None = PSX's file not out yet: try again on the next run
+                if warn:
+                    s.send_admin("<b>Swing scanner check</b>\n" + esc(warn))
+                st["price_check"] = f"{sess:%Y-%m-%d}"
+                _save(st)
+        except Exception:  # noqa: BLE001
+            log.exception("swing: price cross-check failed")
     if st.get("last_scan") == f"{sess:%Y-%m-%d}" and not force:
         log.info("swing: session %s already scanned", sess.date())
         return
@@ -600,6 +610,24 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("swing: model portfolios failed")
         notes.append(f"Model portfolio update failed today ({type(e).__name__}).")
+    try:  # trade cards: follow-up of earlier cards, then today's ready setups (tradecard.py)
+        from . import tradecard
+        tradecard.scan(cfg, df, sess, s, st, min_adtv, force)
+    except Exception as e:  # noqa: BLE001
+        log.exception("swing: trade cards failed")
+        notes.append(f"Trade cards failed today ({type(e).__name__}).")
+    try:  # Conviction Stack: tested results calls (conviction.py)
+        from . import conviction
+        conviction.scan(cfg, df, sess, s, st, force)
+    except Exception as e:  # noqa: BLE001
+        log.exception("swing: conviction stack failed")
+        notes.append(f"Conviction Stack failed today ({type(e).__name__}).")
+    try:  # the Money System paper portfolio + owner instructions (moneysys.py, docs/money-system.md)
+        from . import moneysys
+        moneysys.run(df, sess, s, st, cfg, force)
+    except Exception as e:  # noqa: BLE001
+        log.exception("swing: money system failed")
+        notes.append(f"Money System failed today ({type(e).__name__}).")
     if notes:
         s.send_admin("<b>Swing scanner check</b>\n" + "\n".join(esc(n) for n in notes))
     st["last_scan"] = f"{sess:%Y-%m-%d}"

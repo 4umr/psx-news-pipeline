@@ -3,6 +3,7 @@
   fuel     petrol / diesel prices (PSO price list)            checked every 20 minutes
   remit    workers' remittances (SBP)                         hourly
   bop      current account and trade (SBP balance of payments) hourly
+  trade    exports, imports, trade deficit (PBS monthly summary) hourly
   autos    vehicle sales by company (PAMA)                    every 2 hours
   nepra    power regulator decisions (tariffs, fuel charges)  hourly
   ogra     oil and gas regulator price notices (RLNG, LPG)    hourly
@@ -21,10 +22,11 @@ from .common import Alert, esc, link, log, now_utc
 from .sources import official as src
 from .style import header
 
-CHECK_MINUTES = {"fuel": 20, "remit": 60, "bop": 60, "autos": 120, "nepra": 60, "ogra": 60}
+CHECK_MINUTES = {"fuel": 20, "remit": 60, "bop": 60, "trade": 60, "autos": 120, "nepra": 60, "ogra": 60}
 FRESH_DAYS = 3
 FAILS_BEFORE_NOTE = 8
 NAMES = {"fuel": "Fuel prices (PSO)", "remit": "Remittances (SBP)", "bop": "Balance of payments (SBP)",
+         "trade": "Merchandise trade (PBS)",
          "autos": "Vehicle sales (PAMA)", "nepra": "NEPRA decisions", "ogra": "OGRA price notices"}
 FUEL_LABEL = {"petrol": "Petrol", "diesel": "High-speed diesel", "kerosene": "Kerosene", "ldo": "Light diesel oil"}
 FUEL_SHORT = {"kerosene": "Kerosene", "ldo": "Light diesel"}
@@ -156,6 +158,46 @@ def _remit(now: datetime, st: dict) -> list[Alert] | None:
     return [Alert(text, 9, f"remit:{key}", tags=["Remittances"], extra={"card": card})]
 
 
+# ---------------------------------------------------------------- merchandise trade (PBS)
+def _trade(now: datetime, st: dict) -> list[Alert] | None:
+    d = src.trade()
+    if d is None:
+        return None
+    key = f"{d['year']}-{d['month']:02d}"
+    old = st.get("key")
+    if old == key or (old and key < old):
+        return []
+    st["key"] = key
+    m = d.get("modified")
+    if not old and not (m and (now_utc() - m).total_seconds() < 86400):  # first sighting: only a same-day file
+        return []
+    y, ytd, mom = d["yoy"], d["ytd"], d["mom"]
+    gap, gap_ly = -y["balance"]["now"], -y["balance"]["base"]
+    title = (f"Trade deficit {_usd(gap)} in {d['label']}, "
+             f"{'wider' if gap > gap_ly else 'narrower'} than {_usd(gap_ly)} a year ago")
+    why = ("Exports earn dollars and imports spend them. A wider goods deficit means more demand for dollars, which "
+           "weighs on the rupee and reserves unless remittances cover it. PBS figures are provisional and come about "
+           "two weeks before SBP's balance of payments.")
+    ex, im = y["exports"], y["imports"]
+    stats = [("Exports", _usd(ex["now"]), ex["pct"], f"{_p(ex['pct'], 1)} on last year"),
+             ("Imports", _usd(im["now"]), None, f"{_p(im['pct'], 1)} on last year"),
+             ("Trade deficit", _usd(gap), None, f"{_usd(gap_ly)} a year ago")]
+    rows = [(f"{name} {d['fy']}", f"{_usd(abs(ytd[k]['now']))} vs {_usd(abs(ytd[k]['base']))} a year earlier",
+             _p(ytd[k]["pct"]), ytd[k]["pct"] if k == "exports" else None)
+            for k, name in (("exports", "Exports"), ("imports", "Imports"), ("balance", "Deficit"))]
+    rows.append((f"Vs {src.MONTH_NAMES[(d['month'] - 2) % 12 + 1]}", f"exports {_p(mom['exports']['pct'], 1)}, imports {_p(mom['imports']['pct'], 1)}", "", None))
+    card = {"theme": "economy", "kicker": f"Merchandise trade · {d['label']}", "title": title, "stats": stats,
+            "rows_title": f"Fiscal year to date ({d['n_months']} months)", "rows": rows, "why": why,
+            "source": "Pakistan Bureau of Statistics (provisional)"}
+    text = (header("🚢", title, f"Merchandise trade · {d['label']}") + "\n"
+            + f"Exports: <b>{_usd(ex['now'])}</b> ({_p(ex['pct'], 1)} on last year)\n"
+            + f"Imports: <b>{_usd(im['now'])}</b> ({_p(im['pct'], 1)} on last year)\n"
+            + f"Trade deficit: <b>{_usd(gap)}</b> ({_usd(gap_ly)} a year ago)\n"
+            + f"{d['fy']} so far: deficit <b>{_usd(-ytd['balance']['now'])}</b> ({_p(ytd['balance']['pct'], 1)})"
+            + f"\n\n💡 {why}\n🔗 {link(d['url'], 'Pakistan Bureau of Statistics')}")
+    return [Alert(text, 9, f"trade:{key}", tags=["Trade"], extra={"card": card})]
+
+
 # ---------------------------------------------------------------- balance of payments
 def _bop(now: datetime, st: dict) -> list[Alert] | None:
     d = src.bop()
@@ -208,6 +250,82 @@ def _bop(now: datetime, st: dict) -> list[Alert] | None:
 
 
 # ---------------------------------------------------------------- vehicle sales
+# Autos pilot (6 Dec 2026, scratch nowcast/autos_test.py; 44 PAMA files 2022-2026, 6 listed makers, ~16 quarters):
+# a quarter's units vs a year earlier and the same quarter's EPS vs a year earlier, rank correlation 0.67 (69 results).
+AUTO_TESTED = ("Tested 2022-2026 on the 6 listed makers (PAMA's monthly files vs their results): quarterly EPS moved "
+               "the same way as units about 4 times in 5 (units up: EPS up 84%; units down: EPS down 77%). From PAMA's "
+               "quarter-end file to the results day the stock beat liquid stocks by 4.3% on average when the quarter's "
+               "units were up (42 cases, 69% beat) and lagged by 2.1% when they fell (26 cases, 35% beat). Before "
+               "costs, a small sample, and the gains did not last after the results: information, not a call.")
+_QNAMES = ("Jul-Sep", "Oct-Dec", "Jan-Mar", "Apr-Jun")
+_QEND = ((9, 30), (12, 31), (3, 31), (6, 30))
+
+
+def auto_quarters(d: dict) -> dict:
+    """Listed makers' units in the calendar quarter of PAMA's latest month (so far) vs the same months a year
+    earlier. Months are fiscal (July = 0); a company with any month 'awaited' is left out."""
+    n = int(d.get("months") or 0)
+    if n < 1:
+        return {}
+    i = n - 1
+    q = i // 3
+    fy0 = d["year"] if d["month"] >= 7 else d["year"] - 1
+    yr = fy0 if q < 2 else fy0 + 1
+    end = f"{yr}-{_QEND[q][0]:02d}-{_QEND[q][1]:02d}"
+    out = {}
+    for g in d.get("groups") or []:
+        if not g.get("sym") or not g.get("m_now") or not g.get("m_ly"):
+            continue
+        idx = range(q * 3, i + 1)
+        try:
+            now, ly = [g["m_now"][j] for j in idx], [g["m_ly"][j] for j in idx]
+        except IndexError:
+            continue
+        if any(v is None for v in now + ly):
+            continue
+        if any(x == 0 and y >= 100 for x, y in zip(now, ly)):
+            continue   # '-' in a month a maker sold 100+ a year earlier = not reported (Sazgar Aug 2026), not zero
+        a, b = sum(now), sum(ly)
+        out[g["sym"]] = {"q": f"{_QNAMES[q]} {yr}", "end": end, "months": len(idx), "now": a, "ly": b,
+                         "yoy": _pct(a, b), "file": d.get("label", "")}
+    return out
+
+
+def units_line(u: dict) -> str:
+    """'PAMA units Jul-Sep 2026: 12,345 vs 9,100 a year earlier (+36%)' (+ 'so far, 2 of 3 months')."""
+    part = "" if u.get("months") == 3 else f" so far ({u.get('months')} of 3 months)"
+    ch = f" ({_p(u['yoy'])})" if u.get("yoy") is not None else ""
+    return f"PAMA units {u['q']}{part}: {u['now']:,.0f} vs {u['ly']:,.0f} a year earlier{ch}"
+
+
+def units_for(state, sym: str, day) -> dict | None:
+    """The completed quarter's units for a results meeting on `day` (within 80 days after the quarter end)."""
+    from datetime import date as _date
+    u = (((state.data.get("official") or {}).get("autos") or {}).get("units") or {}).get(sym)
+    if not u or u.get("months") != 3:
+        return None
+    gap = (day - _date.fromisoformat(u["end"])).days
+    return u if 0 <= gap <= 80 else None
+
+
+def _units_note(units: dict, label: str) -> Alert | None:
+    """Private note: each listed maker's quarter so far, with the tested record."""
+    if not units:
+        return None
+    lines = []
+    for s, u in sorted(units.items(), key=lambda kv: -(kv[1]["yoy"] if kv[1]["yoy"] is not None else -999)):
+        tag = ""
+        if u["months"] == 3 and u["yoy"] is not None:
+            tag = " <b>(up)</b>" if u["yoy"] > 0 else (" <b>(down)</b>" if u["yoy"] < 0 else "")
+        lines.append(f"<b>{esc(s)}</b>: {esc(units_line(u))}{tag}")
+    done = next(iter(units.values()))["months"] == 3
+    head = ("Quarter complete: results for it come in the next weeks." if done
+            else "Quarter still running: the full quarter is what was tested.")
+    text = (f"<b>Auto units this quarter</b> (PAMA {esc(label)})\n{head}\n\n" + "\n".join(lines)
+            + f"\n\n{esc(AUTO_TESTED)}")
+    return Alert(text, 0, f"autounits:{label}", admin=True)
+
+
 def _autos(now: datetime, st: dict) -> list[Alert] | None:
     url = src.auto_link()
     if url is None:
@@ -219,6 +337,19 @@ def _autos(now: datetime, st: dict) -> list[Alert] | None:
     if d is None:
         return None
     st["key"] = url
+    try:   # quarter units for the results-due list and the owner's note (information only)
+        units = auto_quarters(d)
+        if units:
+            st["units"] = units
+            hist = st.setdefault("units_hist", {})
+            for s, u in units.items():
+                if u["months"] == 3:
+                    hist[f"{s}:{u['end']}"] = {"yoy": u["yoy"], "now": u["now"], "ly": u["ly"],
+                                               "seen": f"{now:%Y-%m-%d}"}
+            for k in sorted(hist, key=lambda k: k.split(":")[-1])[:-60]:
+                hist.pop(k, None)
+    except Exception:  # noqa: BLE001
+        units = {}
     if not old and not _fresh(d):
         return []
     t = d["totals"]
@@ -234,7 +365,12 @@ def _autos(now: datetime, st: dict) -> list[Alert] | None:
     rows = []
     for g in d["groups"]:
         ch = _pct(g["now"], g["ly"])
-        rows.append((g["sym"] or g["name"].split()[0 if g["name"].startswith("Hyundai") else -1], f"{g['name']}: {g['now']:,.0f} vs {g['ly']:,.0f} a year ago", _p(ch), ch))
+        left = g["sym"] or g["name"].split()[0 if g["name"].startswith("Hyundai") else -1]
+        if g["now"] is None:   # the company has not reported this month yet (PAMA: 'Awaited')
+            rows.append((left, f"{g['name']}: awaited (not reported to PAMA yet)", "", None))
+            continue
+        ly = f"{g['ly']:,.0f}" if g["ly"] is not None else "n/a"
+        rows.append((left, f"{g['name']}: {g['now']:,.0f} vs {ly} a year ago", _p(ch), ch))
     for k, lab, left in (("bikes", "All makers", "Bikes"), ("trucks_buses", "Trucks and buses", "Trucks")):
         if k in t:
             ch = _pct(t[k]["now"], t[k]["ly"])
@@ -250,7 +386,10 @@ def _autos(now: datetime, st: dict) -> list[Alert] | None:
     text = (header("🚗", title, f"Vehicle sales · {d['label']}") + "\n"
             + "\n".join(f"{m}: <b>{right}</b>" for _, m, right, _ in rows)
             + f"\n\n💡 {why}\n🔗 {link(url, 'PAMA')}")
-    return [Alert(text, 8, f"autos:{url}", tags=["AutoSales"], extra={"card": card})]
+    out = [Alert(text, 8, f"autos:{url}", tags=["AutoSales"], extra={"card": card})]
+    if note := _units_note(units, d.get("label", "")):
+        out.append(note)
+    return out
 
 
 # ---------------------------------------------------------------- regulators
@@ -337,7 +476,7 @@ def _ogra(now: datetime, st: dict) -> list[Alert] | None:
     return _regulator("ogra", src.ogra_items(), now, st)
 
 
-WATCHERS = (("fuel", _fuel), ("remit", _remit), ("bop", _bop), ("autos", _autos), ("nepra", _nepra), ("ogra", _ogra))
+WATCHERS = (("fuel", _fuel), ("remit", _remit), ("bop", _bop), ("trade", _trade), ("autos", _autos), ("nepra", _nepra), ("ogra", _ogra))
 
 
 def official_data(now: datetime, state, cfg: dict) -> list[Alert]:

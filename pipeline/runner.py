@@ -6,7 +6,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from . import analysis, briefs, context, editor, expectations, impact, intraday, official, street, watchers
+from . import analysis, archive, briefs, context, editor, expectations, impact, intraday, official, street, watchers
 from .common import BREAKER, Alert, NewsItem, esc, heartbeat, hours_ago, in_window, link, log, now_pkt, result_within, to_pkt
 from .links import short
 from .scoring import Scorer, is_duplicate, is_stale, title_tokens
@@ -35,6 +35,8 @@ def _news_alerts(items: list[NewsItem], state: State, cfg: dict) -> tuple[list[N
         if is_stale(it.title, it.url, it.published, now):
             continue
         scorer.score(it)
+        if it.score < cfg["min_score_instant"] and editor.sector_figure(it.title):
+            it.score = cfg["min_score_instant"]  # a month's cement / oil / fertilizer figures: editor + AI decide
         if it.score < cfg["min_score_digest"]:
             continue
         # Global stories (Fed, oil...) come in waves of 30+ near-identical takes: keep the first few
@@ -824,6 +826,7 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
     if intraday.session_open(now) and not bootstrap:
         S("intraday record", lambda: intraday.record(now, scs.live_activity(view_now)[0], view_now))
     S("intraday housekeeping", intraday.housekeeping, now)
+    S("daily archive", archive.daily, state, now)
     S("PSX screener probe", _screener_probe, now, state, view_now)
     if not bootstrap:  # after the close: were all prices posted today inside the day's real range?
         rc = S("reality check", watchers.reality_check, now, state)
@@ -836,6 +839,16 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         msg = S("level alerts", levelwatch.check, now, state, cfg, view_now)
         if msg:
             sender.send_admin(msg)
+        from . import holdwatch
+        msg = S("holdings watch", holdwatch.check, now, state, cfg)
+        if msg:
+            sender.send_admin(msg)
+        from . import season   # results season mode: results due (morning), tested rule met (in session)
+        for name, fn in (("results due", lambda: season.due(now, state, cfg)),
+                         ("results rule", lambda: season.trigger(now, state, cfg, view_now))):
+            msg = S(name, fn)
+            if msg:
+                sender.send_admin(msg)
 
     if not light:
         _health(cfg, state, sender, {

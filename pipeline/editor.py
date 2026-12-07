@@ -28,7 +28,7 @@ _clock = time.time  # the replay test (review.py) moves the clock to each histor
 # data alerts -> topic, so news about an event already shown as a data card is recognised
 ALERT_TOPIC = {"sbp:pr": "monetary_policy", "sbp:res": "reserves_external", "sbp:mtb": "govt_securities",
                "sbp:pib": "govt_securities", "cpi": "inflation", "spi": "inflation", "fuel": "fuel_prices",
-               "remit": "reserves_external", "bop": "external_trade", "autos": "sector_data",
+               "remit": "reserves_external", "bop": "external_trade", "trade": "external_trade", "autos": "sector_data",
                "kse": "market_shock", "results": "psx_corporate", "mpc": "monetary_policy"}
 _INDEX_WORDS = re.compile(r"\b(kse[- ]?100|kse|psx|index|benchmark|bourse|stock exchange)\b", re.I)
 _FORECAST = re.compile(r"\b(target|could|may|might|expected|expects?|forecast|projected?|projection|estimate[sd]?|"
@@ -187,10 +187,35 @@ _FUEL_MOVE = re.compile(r"\b(price|prices|rate|rates|cheaper|costlier|per lit(re
                         r"unchanged|revis\w*|relief)\b|\bRs\.?\s?\d", re.I)
 _BOP = re.compile(r"\bcurrent account\b", re.I)
 _REMIT = re.compile(r"\bremittances?\b", re.I)
+# monthly goods trade (PBS card); sector exports (textile, IT, rice) stay news
+_TRADE = re.compile(r"\b(trade deficit|trade gap|merchandise trade|goods trade|exports? and imports?|"
+                    r"imports? and exports?)\b", re.I)
+_TRADE_KEEP = re.compile(r"\b(textile|apparel|IT|software|rice|services|seafood|surgical|sports|leather)\b")
 # not a price change: fuel sales / imports / subsidies / levies, and forecasts, stay news
 _FUEL_KEEP = re.compile(r"\b(sales|demand|import\w*|consumption|bill|levy|subsid\w*|smuggl\w*|shortage|stock\w*)\b", re.I)
 _OUTLOOK = re.compile(r"\b(expect\w*|forecast\w*|project\w*|target\w*|likely|estimat\w*|may|could|to reach)\b", re.I)
 _FIGURE = re.compile(r"\$\s?\d|\d\s?(m|mn|bn|b|million|billion)\b|\d+(\.\d+)?\s?(%|pc|percent)", re.I)
+
+
+# Monthly sector figures that move listed stocks; no publisher's site gives them to us (APCMA has no data
+# page, NFDC is unreachable, OCAC posts two months late), so the trusted news report is the source.
+SECTOR_DATA = (
+    ("oil", re.compile(r"\b(OMCs?|oil|petroleum|POL)\b[^.]{0,40}\bsales\b|\bsales\b[^.]{0,30}\b(OMCs?|petroleum)\b", re.I)),
+    ("cement", re.compile(r"\bcement\b[^.]{0,40}\b(despatch\w*|dispatch\w*|sales|offtake)|"
+                          r"\b(despatch\w*|dispatch\w*)\b[^.]{0,30}\bcement\b", re.I)),
+    ("fertilizer", re.compile(r"\b(urea|DAP|fertili[sz]er)\b[^.]{0,40}\b(offtake|sales)\b", re.I)),
+    ("power", re.compile(r"\b(power|electricity)\b[^.]{0,30}\bgeneration\b", re.I)),
+    ("textile", re.compile(r"\btextile\b[^.]{0,30}\bexports?\b", re.I)),
+)
+_MONTH_WORD = re.compile(r"\b(January|February|March|April|May|June|July|August|September|October|November|December|"
+                         r"Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|MoM|YoY|monthly|\dMFY\d\d|FY\d\d)\b")
+
+
+def sector_figure(title: str) -> str:
+    """'cement' / 'oil' / ... when the title reports a month's sector figures (a number and a period), else ''."""
+    if not (_FIGURE.search(title) and _MONTH_WORD.search(title)):
+        return ""
+    return next((name for name, rx in SECTOR_DATA if rx.search(title)), "")
 
 
 def official_covered(it: NewsItem, state, cfg: dict) -> str:
@@ -212,6 +237,8 @@ def official_covered(it: NewsItem, state, cfg: dict) -> str:
         return "the monthly current account figure is covered by the official SBP card"
     if ok("remit") and _REMIT.search(t) and _FIGURE.search(t):
         return "the monthly remittances figure is covered by the official SBP card"
+    if ok("trade") and _TRADE.search(t) and _FIGURE.search(t) and not _TRADE_KEEP.search(t):
+        return "the monthly trade figures are covered by the official PBS card"
     return ""
 
 
@@ -261,10 +288,22 @@ def after_ai(it: NewsItem, ai: dict | None, status: str, state, cfg: dict) -> st
         return "AI: not relevant to Pakistani markets"
     if ai["stale"]:
         return "AI: old event or contradicts official data"
-    if ai["kind"] != "news":
+    sec = sector_figure(it.title)
+    if ai["kind"] != "news" and not (sec and ai["kind"] == "analysis"):
+        # a brokerage compiling the month's sector figures is data, not opinion (2 Dec 2026: 'OMC sales dip 1pc
+        # in November ...: AHL' was held back as analysis)
         return f"AI: {ai['kind']}, not news"
     if ai.get("same_event"):
         return f"AI: same event as an earlier post ({ai['same_event'][:80]})"
+    if sec:
+        from datetime import datetime
+        key = f"sector:{sec}:{datetime.fromtimestamp(_clock()):%Y-%m}"
+        if state.flag(key):
+            return f"the {sec} sector's monthly figures were already posted this month"
+        if ai.get("materiality", 3) < 3:
+            return f"AI: materiality {ai.get('materiality')} of 5 (monthly sector figures need 3)"
+        state.set_flag(key)
+        return ""
     mat, need = ai.get("materiality", 3), int(ed.get("min_materiality", 4))
     if mat < need:
         return f"AI: materiality {mat} of 5 (needs {need})"

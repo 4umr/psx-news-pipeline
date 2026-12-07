@@ -163,6 +163,97 @@ def remittances() -> dict | None:
     return d
 
 
+# ---------------------------------------------------------------- merchandise trade (PBS)
+PBS_HOME = "https://www.pbs.gov.pk/"
+TRADE_POST = "https://www.pbs.gov.pk/monthly-summary-on-foreign-trade-statistics-for-{mon}-{year}/"
+
+
+def parse_trade(data: bytes) -> dict | None:
+    """PBS 'Summary on merchandise trade statistics' workbook: month, and for exports / imports / balance the
+    rupee and dollar values this month, last month, the same month last year and fiscal year to date."""
+    import openpyxl
+    wb = openpyxl.load_workbook(io.BytesIO(data), data_only=True, read_only=True)
+    rows = [[c for c in r if c is not None] for ws in wb for r in ws.iter_rows(values_only=True)]
+    rows = [r for r in rows if r]
+    month = year = None
+    for r in rows[:12]:
+        if m := re.fullmatch(r"([A-Za-z]+),?\s*(20\d\d)", str(r[0]).strip()):
+            month, year = _mon(m.group(1)), int(m.group(2))
+            break
+    if not month:
+        return None
+    tables, cur = {}, None
+    for r in rows:
+        t = str(r[0]).strip()
+        if t.startswith("Table-1"):
+            cur = "mom"
+        elif t.startswith("Table-2"):
+            cur = "yoy"
+        elif t.startswith("Table-3"):
+            cur = "ytd"
+        elif cur and len(r) >= 7 and re.match(r"(Exports|Imports|Balance of Trade)", t):
+            key = {"E": "exports", "I": "imports", "B": "balance"}[t[0]]
+            vals = [_num(x) for x in r[1:7]]
+            if None in vals:
+                return None
+            tables.setdefault(cur, {})[key] = {"now": vals[1], "base": vals[3], "pct": vals[5]}
+    if set(tables) != {"mom", "yoy", "ytd"} or any(len(v) != 3 for v in tables.values()):
+        return None
+    for t in tables.values():  # exports - imports must equal the balance (rounding: $2m)
+        for k in ("now", "base"):
+            if abs(t["exports"][k] - t["imports"][k] - t["balance"][k]) > 2:
+                log.warning("PBS trade: exports - imports != balance (%s)", t)
+                return None
+    y = tables["yoy"]
+    if not (500 <= y["exports"]["now"] <= 10000 and 1000 <= y["imports"]["now"] <= 20000):
+        log.warning("PBS trade: values out of range %s", y)
+        return None
+    if tables["mom"]["exports"]["now"] != y["exports"]["now"]:
+        return None
+    fy = year + 1 if month >= 7 else year
+    return {"month": month, "year": year, "label": f"{MONTH_NAMES[month]} {year}", "fy": f"FY{fy % 100:02d}",
+            "n_months": (month - 7) % 12 + 1, "mom": tables["mom"], "yoy": y, "ytd": tables["ytd"]}
+
+
+def trade_link() -> str | None:
+    """The newest monthly trade summary workbook: from PBS's home page, else the post for last month."""
+    from datetime import date, timedelta
+    posts = []
+    r = _get(PBS_HOME, timeout=40)
+    if r is not None:
+        posts = re.findall(r'href="(https://www\.pbs\.gov\.pk/monthly-summary-on-foreign-trade-statistics-for-[a-z]+-\d{4}/?)"',
+                           r.text)
+    if not posts:
+        last = date.today().replace(day=1) - timedelta(days=1)
+        posts = [TRADE_POST.format(mon=f"{last:%b}".lower(), year=last.year)]
+    for post in dict.fromkeys(posts):
+        p = _get(post, timeout=40)
+        if p is None:
+            continue
+        for href in re.findall(r'href="([^"]+?Summary_[A-Za-z]+\d{4}\.xlsx)"', p.text):
+            if "services" not in href.lower():
+                return href
+    return None
+
+
+def trade() -> dict | None:
+    url = trade_link()
+    if not url:
+        return None
+    r = _get(url)
+    if r is None:
+        return None
+    try:
+        d = parse_trade(r.content)
+    except Exception as e:  # noqa: BLE001
+        log.warning("PBS trade workbook could not be read: %s", e)
+        return None
+    if d:
+        d["modified"] = _modified(r)
+        d["url"] = url
+    return d
+
+
 # ---------------------------------------------------------------- balance of payments (SBP)
 BOP_ROWS = {"ca": r"Current Account Balance", "exports": r"Exports of Goods FOB", "imports": r"Imports of Goods FOB",
             "trade": r"Balance on Trade in Goods", "remit": r"Workers' Remittances",
@@ -270,6 +361,21 @@ TOTALS = {"cars": r"TOTAL.*\bCARS\b", "suv": r"TOTAL.*JEEPS", "trucks_buses": r"
           "tractors": r"TOTAL.*TRACTORS", "bikes": r"TOTAL.*Wheelers"}
 
 
+def _fill_cumulative(vals: list, k: int) -> list:
+    """A row one number short: one of its two cumulative totals was printed on a line of its own (PAMA 2024-25
+    files). Put the missing total back from its months (the other total must still match its months)."""
+    s = lambda xs: sum(x or 0 for x in xs)  # noqa: E731
+    if (vals[k - 1] is not None and abs(s(vals[:k - 1]) - vals[k - 1]) <= 1 and vals[-1] is not None
+            and k >= 3 and abs(s(vals[k:2 * k - 2]) - vals[-1]) <= 1):
+        # the LATEST month is blank (an 'Awaited' printed only on the Prod row; Sazgar, Oct 2026): unknown
+        return vals[:2 * k - 2] + [None, vals[-1]]
+    if vals[k - 1] is not None and abs(s(vals[:k - 1]) - vals[k - 1]) <= 1:   # last year's total is there
+        return vals + [s(vals[k:2 * k - 1])]
+    if vals[-1] is not None and abs(s(vals[k - 1:2 * k - 2]) - vals[-1]) <= 1:  # this year's total is there
+        return vals[:k - 1] + [s(vals[:k - 1])] + vals[k - 1:]
+    return vals
+
+
 def parse_autos(pages: list[str]) -> dict | None:
     """pages = layout-mode text of each PDF page. Every company has a 'Prod' row and a 'Sale' row with the
     months of last fiscal year so far + cumulative, then the same for this year."""
@@ -296,6 +402,8 @@ def parse_autos(pages: list[str]) -> dict | None:
                 kind = kind or pend_kind
                 label = " ".join(pend_label + words)
                 vals = [None if c.lower() == "awaited" else (0.0 if c == "-" else _num(c)) for c in cells]
+                if k and len(vals) == 2 * k - 1:
+                    vals = _fill_cumulative(vals, k)
                 rows.append((pi, kind, label, vals))
                 pend_label, pend_kind = [], None
             else:
@@ -336,9 +444,12 @@ def parse_autos(pages: list[str]) -> dict | None:
                and not re.search(r"total", e["label"], re.I)]
         if not hit:
             continue
-        add = lambda j: sum(e["sale"][j] or 0 for e in hit)  # noqa: E731
+        # 'Awaited' (the company has not reported yet) is unknown, not zero: one missing row = no figure
+        add = lambda j: None if any(e["sale"][j] is None for e in hit) else sum(e["sale"][j] for e in hit)  # noqa: E731
         groups.append({"name": name, "sym": sym, "now": add(2 * k - 2), "ly": add(k - 2),
-                       "fytd": add(2 * k - 1), "fytd_ly": add(k - 1)})
+                       "fytd": add(2 * k - 1), "fytd_ly": add(k - 1),
+                       # every month of this fiscal year so far (July first) and the same months a year earlier
+                       "m_now": [add(j) for j in range(k, 2 * k - 1)], "m_ly": [add(j) for j in range(0, k - 1)]})
     return {"totals": totals, "groups": groups, "months": k - 1}
 
 

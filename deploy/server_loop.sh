@@ -23,10 +23,13 @@ while :; do
   bash .github/backup_state.sh "$GITHUB_REPOSITORY" "$GITHUB_TOKEN"
   shopt -s nullglob
   have=$(GH_TOKEN="$GITHUB_TOKEN" gh release view intraday -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)
+  have_a=$(GH_TOKEN="$GITHUB_TOKEN" gh release view archive -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)
   for f in state/intraday/*.csv.gz; do
     n=$(basename "$f")
-    printf '%s\n' "$have" | grep -qx "$n" && continue
-    GH_TOKEN="$GITHUB_TOKEN" gh release upload intraday "$f" -R "$GITHUB_REPOSITORY" && echo "Archived $n" || true
+    rel=intraday; known="$have"
+    case "$n" in archive-*) rel=archive; known="$have_a";; esac
+    printf '%s\n' "$known" | grep -qx "$n" && continue
+    GH_TOKEN="$GITHUB_TOKEN" gh release upload "$rel" "$f" -R "$GITHUB_REPOSITORY" && echo "Archived $n" || true
   done
   shopt -u nullglob
   sleep 5

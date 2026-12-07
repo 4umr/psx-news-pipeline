@@ -1,0 +1,37 @@
+name: Send outbox
+# Sends the images in outbox/ (made on the laptop) to the owner's bot chat as one album.
+# Runs when a commit changes outbox/, or by hand. Never the main channel.
+on:
+  push:
+    branches: [main]
+    paths: ["outbox/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send album to the bot chat
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ADMIN: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: |
+          TOKEN=$(printf '%s' "$TOKEN" | tr -d '[:space:]'); ADMIN=$(printf '%s' "$ADMIN" | tr -d '[:space:]')
+          cd outbox
+          CAP=""; [ -f caption.txt ] && CAP=$(cat caption.txt)
+          args=(); media="["; i=0
+          for f in $(ls *.png | sort | head -10); do
+            item=$(python3 -c 'import json,sys; d={"type":"photo","media":"attach://p%s"%sys.argv[1]}; (d.update(caption=sys.argv[2]) if sys.argv[1]=="0" and sys.argv[2] else None); print(json.dumps(d))' "$i" "$CAP")
+            [ $i -gt 0 ] && media="$media,"
+            media="$media$item"; args+=(-F "p$i=@$f"); i=$((i+1))
+          done
+          media="$media]"
+          code=$(curl -s -o /tmp/r.json -w '%{http_code}' -X POST "https://api.telegram.org/bot${TOKEN}/sendMediaGroup" \
+                 --form-string chat_id="${ADMIN}" --form-string media="$media" "${args[@]}")
+          echo "Telegram answered $code"
+          [ "$code" = "200" ]

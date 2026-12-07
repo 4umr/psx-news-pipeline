@@ -18,7 +18,7 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
 
 ## Code map (`pipeline/`)
 - `__main__.py` CLI: `python -m pipeline run|loop|brief <name>|test [--admin-only]|chats|about [--dry-run]`.
-- Owner commands from his phone: send a ticker (STCL), /note X, /portfolio + holdings (or a CSV/Excel file), /plan, /levels,
+- Owner commands from his phone: send a ticker (STCL), /trade X (trade card), /note X, /portfolio + holdings (or a CSV/Excel file), /plan, /levels,
   /status, /help to the bot chat (`commands.py`).
   `--dry-run` writes messages to `out/preview.txt` and cards to `out/*.png` (no Telegram).
 - `runner.py` one pass: collect → watchers → news scoring → send. Every component wrapped in `_safe()`; state always
@@ -724,6 +724,234 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
   portfolios, SCS/momentum yardsticks. Manual: lab.yml `lab --scorecard --preview` / `lab --scorecard`.
 - TradingView added to editor.trusted_sources (Umer, 2 Dec). Bol News still untrusted.
 
+## Phase 3 (built 4 Dec 2026): calendar, second price source, trade card, sector figures
+- Member bot skipped (readers are on WhatsApp). Sources probed from GitHub with probe.yml first (all below answer).
+- `marketcal.py` = one event list: SBP MPC (snap mpc), auctions (snap sbp upcoming_auctions), board meetings and
+  ex-dates (scstrade), US Fed decisions (federalreserve.gov fomccalendars, parsed, state `fomc` weekly, FED_KNOWN
+  fallback 2026-27), PSX closed on fixed national days (5 Feb, 23 Mar, 1 May, 14 Aug, 9 Nov, 25 Dec; Eid not
+  shown), usual release days marked "expected" (checked vs our records: reserves Thursday evening, SPI Friday
+  afternoon, CPI first working day, PBS trade first working days, current account ~17th, petrol 15th / month end).
+  Used by: morning album card 2 "Today's Calendar" (`cards.calendar_card`, Today + Coming up 15 days) and the
+  morning text/AI facts; Sunday week ahead (Key dates, Data releases; the week-ahead card is now calendar_card
+  with 2-line wrapping); website `calendar.html` (30 days, nav link "Calendar", stock links).
+- SECOND PRICE SOURCE `sources/psxfile.py`: PSX's own end-of-day file dps.psx.com.pk/download/mkt_summary/
+  YYYY-MM-DD.Z (zip, date|sym|sector|name|o|h|l|c|v|LDCP; futures sector 40 dropped; 404 on non-trading days).
+  LDCP = the adjusted reference price (3 Dec: 490/490 closes and refs equal to scstrade; SNGP/ZAL/FASM ex-dates
+  equal). scstrade's history rounds to 1 decimal (max gap 0.05%). `prices.update_live` falls back to it when
+  scstrade returns too few symbols (`psx_sessions`); `prices.cross_check` (swing scan, once per session, state
+  swing `price_check`) warns the owner when > 2% of closes differ by > 0.5%; None = file not out yet (retry).
+- TRADE CARD (`official.py` watcher `trade`, hourly): PBS 'Summary on merchandise trade statistics' workbook
+  (link from PBS home page post 'monthly-summary-on-foreign-trade-statistics-for-<mon>-<year>', 2 Dec for Nov):
+  exports / imports / deficit, MoM, YoY, fiscal year to date; checks exports - imports = balance ($2m), ranges.
+  First sighting posts only a same-day file. Editor `official_covered`: trade-deficit news repeating it -> admin
+  (textile / IT / rice exports stay news).
+- SECTOR FIGURES from news (`editor.sector_figure`: oil/OMC sales, cement despatches, urea/DAP offtake, power
+  generation, textile exports, with a figure and a period; car sales left to PAMA): score raised to instant in
+  runner, the AI's kind 'analysis' accepted (brokerage-compiled data), materiality >= 3, once per sector per month
+  (flag `sector:<name>:<YYYY-MM>`). Missed before: 'OMC sales dip 1pc in November ...: AHL' (2 Dec).
+- Not built yet: KSE-100 rebalancing preview, IPO tracker (no source answering), MUFAP / NCCPL (blocked).
+- Self-test `data_tests` (prefix 'sources:'): Fed parse incl. cross-month, holidays, CPI on the first working day
+  (1 May 2026), auction parse, calendar week, payout line, PSX file parse, PBS workbook + bad balance refused,
+  sector figures, once-a-month rule, trade news coverage.
+
+## Signal-channel call style TESTED (4 Dec 2026) - Umer showed a "Trade Flow Advisors" FFL card (24 Nov:
+buy 14.30-14.70, stop 14.00 closing, TP1 15.50-15.90; it hit TP1 on 2 Dec, after a low of 14.01 on 30 Nov)
+- Recipe (scratch callstyle.py / callstyle2.py, data/history_long 2010-11 Nov 2026, liquid Rs 5m+, adjusted, tier
+  costs): support = 10-day low, buy limit min(close, S x 1.05) for 5 sessions, stop S x 0.998 on a CLOSE, target =
+  lower of 60-day high / 50% of the 120-day range that is 4%+ above entry, reward >= risk; 'momentum' = close >
+  20 and 50-day averages, MACD > signal, RSI 50-70; 40-session limit. Reproduces the FFL card's levels.
+- RESULT: 7,970 trades, target hit 41%, stop 53%, net +0.31% a trade (median -4.1%), vs the equal-weight liquid
+  market -0.42% a trade, beat it 44%, positive in 4 of 17 years, both halves negative. Levels only (no momentum
+  filter): target 28%, -0.64%. + volume 1.5x: no better. + GOOD results: -0.23% (9/16 yrs); BAD results -0.77%.
+  Winners +8.9% avg, stop losers -6.4% (planned risk 4.6%: 45% of stop exits closed 1%+ below the line).
+  => chart-level calls alone do not beat holding the market on PSX; channels show the ~41% that hit. Our engine
+  already draws the same levels (FFL 24 Nov: zone 14.01-14.43, targets 15.05 / 15.70).
+- LEVEL EXITS ON OUR TESTED ENTRIES (scratch resultslevels2.py: exact backtest entries = signals.features with
+  market-cap tiers + earnings.event_rows, Rs 10m, no-fill skip; yardstick = same-tier liquid stocks, same open to
+  same exit day; 2010-2026). Excess vs similar, results_momentum / results_reaction / earn_accel:
+  hold 60 +3.4 / +4.7 / +1.6% (2018-26: +4.7 / +4.5 / +1.8, close to the stored +6.2 / +5.0 / +3.0);
+  closing stop under the 10-day low +3.2 / +4.9 / +1.5 (37 / 31 / 57% stopped, worst tenth -17.7 vs -18.8%: barely
+  safer); stop 10% below entry +2.7 / +3.5 / +1.0 (worse); recipe target +1.2 / +2.1 / +1.1; stop + target (the
+  channel call) +1.2 / +2.0 / +0.8; fixed +15% target +1.1 / +1.3 / +1.1 (61% "hit", median trade +14% but the
+  average halves). Limit order in the support zone instead of the next open (resultslevels.py) filled only 26 / 22%
+  (earn_accel 59%); the missed signals were the best (+4.0 / +4.9 / +5.8% held). Planned risk to the 10-day low after
+  a results jump is a median 16-17% (earn_accel 7%).
+  => targets cut the edge by half or more (the edge comes from a few large winners: median excess is negative, the
+  average positive); stops neither help nor hurt much; waiting for a pullback misses the best ones. Keep the
+  tested rule (next open, hold 60 sessions). Levels stay information (where the idea is wrong), never the exit.
+
+## Trade cards (built 4 Dec 2026) - `tradecard.py`, Umer: "the trade card like I showed you, exact; on request
+for any stock from Telegram; and automatically find which stocks can be traded and send their cards"
+- Layout of the Trade Flow FFL card (brand style, `cards.alert_card`): buy range (limit orders, valid 5 sessions),
+  stop loss (CLOSING basis), Target 1 / Target 2 (1% band under the level), risk Low/Medium/High (ATR 14 < 2% /
+  < 3.5%; a 5% move today or -8% in 5 sessions = High), allocation 4-5 / 3-5 / 2-3%, type swing 2-6 weeks,
+  reward/risk, cancelled-if, "how the levels were found" (labelled levels), results line (scan._last_result) and
+  the tested record line (41% target / 53% stop, no better than the market). Caption = WhatsApp-ready text.
+- Levels (`plan`): below the price = swing lows (11-session pivots, 250 sessions), 10/20-day lows, 50/100/200-day
+  averages, middle of the 120-day range (old highs count too: polarity); S = nearest at or below the price,
+  cluster = levels within 3% under S; range = cluster low .. S x 1.01 (min 1.5% wide); stop under the next level
+  within 4% (x 0.995) else range low x 0.98; T1 = first level 4%+ above mid-range, T2 next 4%+ above T1 within
+  30%. All ratios from the rounded card numbers. READY = price in the range or <= 3% above, price > 200-day and
+  50-day > 200-day, T1 >= 1.5x risk; else WAIT + reasons (the on-request card is always sent).
+- `/trade SYM` (aliases t, tc, setup, call) in the bot chat: made in the news loop (scstrade history via
+  lab._history + adjust_jumps; live price from psx.live_screener / KSE-100 view after the open; today's
+  unfinished bar dropped), reply photo + caption within ~1 minute; cap commands.trade_per_day 25; asks logged
+  in state `trade_req` (PRIVATE, sealed). Move reason (watchers.move_reasons) when |today| >= 3%.
+- `python -m pipeline trade SYM[,SYM] [--dry-run]`; lab.yml menu 'trade' + symbol.
+- Evening scan in swing.yml (`tradecard.scan` after the model portfolios): liquid (Rs 10m) stocks not locked up,
+  READY plans, no card for the same stock within 14 days, weak last result (big_down / to_loss) skipped, GOOD
+  last result first then reward/risk, max `trade_cards.max_per_day` 3, to `trade_cards.chat` (admin = bot chat,
+  default; channel = main channel). Cards logged in the swing state `trade_cards` (encrypted swing-data backup);
+  `follow` each evening: waiting -> open (filled at min(open, top of range)) / missed after 5 sessions; open ->
+  target 1 (band) / stopped (close under stop) / time limit 40 sessions; 0.6% cost; follow-up message on changes
+  + Fridays with `record`. Local replay from 27 Nov: CLVL, JATM, EFERT carded; CLVL target 1 next day.
+- 4 Dec MLCF example: fell 6.2% on the court ruling upholding Punjab's 6% cement royalty (Mettis); the card made
+  on 3 Dec's close (buy 104.3-107.4, stop 102) would already be broken: cards say which close they are from.
+- Self-test `trade_tests` (prefix trade:): level order, risk from mid-range, READY rule, short history, follow-up
+  by hand (+8.30% target, -6.13% stop, missed, resume).
+- NEWS RISK (`newsrisk.py`, 4 Dec 2026; Umer asked whether the MLCF card knew the Federal Constitutional Court had
+  upheld Punjab's 6% cement royalty that day: it did not, and the pipeline's headline list never had the story
+  because it matched no topic). Every card now searches Google News (7 days, own date filter): company ("core
+  name" OR SYM; a name or ticker alone needs a Pakistan or sector word: not Maple Leaf Foods / FFC basketball;
+  generic names like 'Oil & Gas', 'United Bank' use the ticker + 'L') and sector (`SECTORS` words + Pakistan +
+  policy/legal words; items naming a sector PEER are that peer's news; banks need the plural). Tone by rules:
+  adverse vs relief words ('strikes down / cuts ... royalty' = relief). Risk = negative company news, or a
+  DECIDED sector policy/legal change (`POLICY_ADVERSE`, not `SPECULATIVE` proposals / hearings, not routine fuel
+  prices or levy collections for OMCs); mixed company news + a 5% fall in 5 sessions counts too. Risk -> red
+  "News risk" row, status WAIT, risk High (2-3%); evening scan sends no card and lists it in the follow-up as
+  "held back". Other news = one "Recent news" row. Not back-tested: a caution. Self-test `news_risk_tests`.
+  Checked 4 Dec: MLCF/LUCK royalty, UBL US action, MEBL IHC super-tax petition flagged; FFC, SYS, OGDC clean.
+
+## Holdings news watch (built 5 Dec 2026) - `holdwatch.py`, private, bot chat
+- The saved /portfolio (state/lab/portfolio.enc, decrypted with the bot token; pipeline.yml restores the Lab cache
+  read only) -> per holding `newsrisk.check` (company + sector news, 7 days) + board meetings / ex-dates (7 days).
+  Weekdays: morning summary at `hold_watch.morning` (08:15; weekends 11:00), then every `every_minutes` (30) until
+  17:30 only NEW negative items (state `hold_watch`, PRIVATE/sealed, seen keys 10 days). `/holdings` (mynews, hw)
+  = the summary now. Log lines masked with pf._Mask (symbols + names) during a check: Actions logs are public.
+  Runner hook after level alerts. Self-test `holdwatch_tests`. Relief rule added: "bars ... retrospective recovery".
+
+## Results season mode (built 5 Dec 2026) - `season.py`, private, bot chat
+- RESULTS DUE (`season.due`, weekdays from `results_season.due_at` 08:25, once): liquid (swing.min_adtv) companies
+  with a board meeting today or the next working day: time, strong / weak last time, last result line, next period
+  and what the same quarter earned a year earlier (`_to_beat`; annual = 4th quarter), broker expectation if
+  captured, the repeat odds (41% vs 23%, weak 36%).
+- RULE MET NOW (`season.trigger`, every pass 09:30-15:35 once trading started): `watchers._results_hits` puts every
+  GOOD liquid result on `state.season_watch` for its reaction day (`reaction_day`: same day in session, next
+  weekday after hours / weekend). Up `trigger_pct` (3%) live -> one message per stock: chart check (ta.verdicts;
+  RS rank needs state/prices.csv.gz, not in the news loop, so stage 2 / 200-day only there), news risk
+  (newsrisk), upper-limit warning (>= 9.5%: 47% locked), large caps (scstrade snapshot market cap >= Rs 150bn)
+  skipped. Tested line: +4.1% (371), at the reaction close +8.1% vs next open +5.7%; counts only on the close.
+- SECTOR SCOREBOARD (`season.sector_lines`, sectors with 3+ results in state['season'], 60 days): evening
+  Results Tracker text "Season by sector" + "Best sector so far" highlight.
+- Expectations: brokers' "2QFY27" now stored as HY27 and "4QCY26" as CY26 (were never matched before); more
+  verbs (clock in / book / deliver, "at", "around"); Google query for result / earnings previews.
+- Self-test `season_tests` (prefix season:).
+
+## What history says (built 5 Dec 2026) - `eventstats.py`, `pipeline/event_stats.json`, PUBLIC
+- Event study 2008-2026 (build: `python -m pipeline eventstats --build`, local, needs data/history_long; preview:
+  `eventstats --move cut|hike [--first]` -> out/history_<move>.png). SBP changes from pf.data.POLICY (entry = close
+  before the effective date), Brent +-15% / rupee 4%+ weaker in 20 days (yfinance). Sectors = equal-weight liquid
+  stocks vs all liquid stocks; shown only when n >= 8, |avg| >= 2 points, |t| >= 2, same sign in both halves.
+- Found: cuts later in a run (23, 5 cycles) KSE-100 +4.5% / 20 sessions (83% up), +9.2% / 60 (78%) vs any day +1.4%
+  (61%) / +4.2% (65%); FIRST cut of a run -3.4% / 20 (2 of 5 up; 2009, 2011, 2020 crises); hikes later in a run
+  +0.1% / -2.4%. After cuts autos +11.4%, cement +5.2% vs other liquid stocks (60 sessions); glass, auto parts,
+  cables lagged; banks no reliable pattern either way. Oil and rupee shocks: market like any day (oil +15%: +5.3% /
+  60; oil -15%: +1.5%; rupee -4%: +2.8%), no exporter / OMC / E&P pattern held.
+- Live: `watchers.sbp_changes` adds `eventstats.rate_alert` after the breaking SBP card (main channel, priority 8,
+  first-of-run from `first_of_run` on policy_schedule). Two Saturday Learn lessons (rate cuts; oil and rupee).
+  Self-test `eventstats_tests` (prefix history:). Windows overlap within a cycle: every card says so.
+
+## Live record health check (5 Dec 2026) + AI guard
+- `lab --record` on 5 Dec (5-session scores only, 12 Nov - 27 Nov calls): blue-chip AI right 75% of 65 (SCS 54%,
+  momentum 57%; mostly Neutral, spread +0.2%); AI on scan stocks right 31% of 59, Outperform +4.9% vs Underperform
+  +6.5% (spread -1.5%, wrong way, small); scan flags: asset-backed 72 scored -1.1% (5 sessions; tested at 60),
+  volume + good results +5.3% (65% right), warnings +3.9% / median -0.9%; level alerts: sell zone -5.9% (75% right),
+  target 1 +7.2%; swing: lower circuit closed 24 -3.7% (71% right), pre-results risk 26 closed -0.2% (50%: already
+  switched off by the re-test on 10 Nov, these predate it); open results signals too young; model portfolios 9
+  sessions. => nothing switched off by hand: samples too small and too short.
+- `lab.ai_guard` (automatic switch-off, both AI families): >= 40 calls scored at 20 sessions with 8+ Outperform and
+  8+ Underperform: Outperform minus Underperform <= 0 AND right% <= 1-month momentum -> PAUSED (not shown:
+  PAUSED_CALL card text, no vote in levels.setup, a paused view change is not a reason to send a blue-chip card),
+  still called and logged so it can recover; admin note on change; state calls.json `ai_guard`; record line.
+- `record.py` now includes trade cards (tradecard.record on the swing state). Self-test `ai_guard_tests`.
+
+## Conviction Stack (built 6 Dec 2026) - `conviction.py`, Umer: "a call, an opportunity catcher, use our edges"
+- TESTED AS A WHOLE (scratch stack_test.py / stack2.py / stack3.py; history_long 2010-2026, results.csv.gz, mid +
+  small caps, liquid Rs 2m+, entry next open with no-fill skip, 60 sessions, tier costs, vs same-tier liquid stocks
+  bought and sold the same days). Base = GOOD result + up 3% on the reaction day: +3.0% (428).
+  GRADE A = GOOD result + reaction >= +5% + chart confirms (stage 2 or RS top 30%) + 10-session run-up to the
+  reaction close <= 15%: +14.6% (74, median +7.1%, 64% beat, 11/13 yrs, 2010-17 +23.9 / 2018-22 +5.5 / 2023-26
+  +19.1; worst tenth -20.6%); every neighbouring threshold (RS 0.6-0.8, reaction 4-6%, run-up 10-20%) +10% to +19%;
+  without the 5 best +6.3% (median +5.9%); Rs 10m+ floor +12.8% (50). About 4-5 a year. Grade B (two of the three
+  extra checks) +2.1% (176) = no edge; one or none -1.0%; stage 4 -4.0% (22).
+  NOT confirmed: P/B <= 1.2 added nothing in 2021-26 (+4.6% vs +8.0% above 1.2): no vote. Reaction-close entry
+  (unlocked only) not better than the next open. Run-up > 15% before: -0.2% (110).
+- Live: `swing.scan` -> `conviction.scan` after the trade cards (swing.yml, evening). Candidates = liquid mid/small
+  caps up 3%+ today whose results reaction session is today (`earnings.company`, after-hours -> next session).
+  A -> newsrisk check -> card (`cards.alert_card`, kicker "Conviction Stack · tested call") + WhatsApp caption to
+  `conviction.chat` (admin default; channel = main channel); negative news -> 'A-held' (logged, not sent).
+  A, A-held and B logged in swing state `conviction` (encrypted swing-data backup) and followed by `swing._track`
+  (next open, 60 sessions, same tier liquid Rs 2m, after costs); next-day upper lock all day -> 'missed'.
+  Guard: 40+ closed A averaging <= -1% -> paused (still logged). Owner text lists near misses and why.
+  record.py and the monthly scorecard ("Conviction" row, A only) include it. season.trigger's intraday note says
+  what tonight's A call needs. Self-test `conviction_tests` (prefix conviction:).
+- Replay on live prices (Sep-Dec 2026): A = FCEPL 26 Oct, GHNI 27 Oct, FZCM 30 Oct (after ~25 sessions +10.2 /
+  +4.8 / +0.9% vs similar); not seeded into the live record (calls count from 7 Dec 2026).
+
+## Money System study (6 Dec 2026) - `docs/money-system.md`, scripts `research/money_study/`
+- Umer: "deeper study, I want to make actual money, design how". Whole system run as money 2010-2026 (costs,
+  idle cash at the policy rate, position <= 10% of 20-day value traded, Rs 1m-200m): T-bills 10.8%/yr,
+  KSE-100 + dividends 24.3% (worst fall -42%), Core growth 28.0% (-45%), + results signals (10% slots funded
+  from the base, 60 sessions) 30.6% (-49%), + trend filter (base to T-bills while KSE-100 below its average)
+  30.7% (-33%); every average 100-250 days halves the worst fall; 10-month month-end rule chosen (25 switches
+  in 17 yrs, worst year -5.6%); 2008: index -57%, filter +12%. After ~15% CGT: system ~26% vs index fund ~23%.
+  Limits: survivorship flatters stock lists (assume half the picking edge), 2023-25 rerating, filter whipsaw
+  (2026 -17% vs +1%). Forward guess ~17%/yr after tax. Design: base Core growth (ETF under Rs 500k), results
+  slots, 10-month filter, filer, emergency fund, monthly additions.
+- LIVE (`moneysys.py`, end of swing.scan, config `money_system`, state/money_sys.json in the swing cache): Rs 1m
+  paper system from the first run; base = `moneysys.picks` (select.universe, growth + momentum + low vol, max 2
+  a sector), slots = swing log results_momentum with chart 'confirm' + Conviction A of the previous session
+  (1/10 of NAV from the base, next open, 60 sessions, tier cost + 0.4%), filter on `month_end_session` (fixed
+  holidays) -> pending switch / quarterly rebuild at the next open (list sent that evening = list used).
+  Messages to the bot chat: start, month-end check, rebuild list, slot open/close. Self-test `moneysys_tests`.
+
+## Earnings nowcast study + results odds (6 Dec 2026) - `nowcast.py`, `docs/earnings-nowcast.md`
+- Study (scratch nowcast/nc_panel.py, nc_model.py, nc_lr.py, nc_surprise.py; walk-forward 2015-2026, 17,691
+  results): target strong (big_up / turnaround; loss after loss = NOT strong; an earlier run without that showed a
+  fake 83% hit rate). Own results record AUC 0.69 (calibrated); + peers / price / commodities (Pink Sheet + Yahoo) /
+  rupee / policy rate 0.72 at best. Trading it (liquid, buy 5 sessions before, after costs, vs similar): top fifth
+  -0.4% to the reaction close, no fifth positive. Surprise model bottom fifth -1.5% (0/10 yrs), top -0.25%.
+  => public data is priced in; odds shown as information only. Plan v2 (company volumes, quarterly financials
+  database from PSX PDFs, broker previews as consensus, sector margin models, decision gate) in the doc.
+- Live: `season.due` (morning results-due list) adds "odds of a strong result x%" per stock (band rates 14 / 21 /
+  38 / 57 / 69%, base 30%), logs each prediction in state `nowcast_log` (120 days), `nowcast.score` fills the
+  outcome when the result is out, `nowcast.record` line once 10+ are scored. MODEL coefficients embedded (LR fitted
+  2011-2026); live features match the study (299 of 300 identical). Self-test `nowcast_tests`.
+- AUTOS PILOT (Phase 1, 6 Dec 2026; docs/earnings-nowcast.md): PAMA quarter units vs a year earlier matched the
+  direction of quarterly EPS ~4 in 5 (rank corr 0.67, 69 results 2022-26); from PAMA's quarter-end file to the
+  results day units up +4.3% vs liquid stocks (42), down -2.1% (26), before costs, small sample -> information.
+  `official.auto_quarters` / `units_line` / `units_for` / `AUTO_TESTED`: each new PAMA file stores the quarter units
+  (state official.autos.units, units_hist) + private note "Auto units this quarter"; season.due adds the units line
+  for a maker reporting within 80 days of a completed quarter. Parser: blank 'Awaited' Sale cell and lone cumulative
+  (`_fill_cumulative`); 'Awaited' = unknown (card row "awaited"), '-' for a 100+ seller = not reported.
+- PAMA monthly PDFs before the latest are not linked but answer by address from 2024
+  (pama.org.pk/wp-content/uploads/YYYY/MM/Production-Sales-<Month>-<Year>.pdf); the World Bank Pink Sheet link
+  tried serves data only to Dec 2024.
+
+## Daily data archive (built 4 Dec 2026) - `archive.py`, Umer: "collect the history you need for accuracy"
+- What disappears unless saved on the day, one gzip CSV per kind per day in the PUBLIC release 'archive'
+  (public data only): archive-news (every headline of the day + the editor's decision, reason, AI materiality,
+  kind, level; state keeps only 36 h of headlines / 400 decisions), archive-filings (state events of the day),
+  archive-psx (PSX's official closing file: all listed symbols incl. later delistings = survivorship-free prices
+  from now on), archive-snap (Lab radar: scstrade snapshot values of ~380 stocks + EPS quarters = point-in-time
+  fundamentals). News/filings/PSX: news loop after 23:30 PKT (`daily`, flag archive:<day>), files in
+  state/intraday (cache path list unchanged: changing it would reset the cache), uploaded by pipeline.yml's
+  archive step (archive-* -> release 'archive', the rest -> 'intraday'; server_loop.sh the same). Snapshots:
+  `archive.snapshots` in underdog.radar -> state/lab/archive -> lab.yml step 'Archive fundamentals snapshots'.
+  Local copies kept 10 days. Self-test `archive_tests`.
+- PSX's old closing files (before 2020) answered 403 from home on 4 Dec after a few quick requests: do not
+  retry or work around it; 2020+ dates worked. scstrade history (2008+) stays the long price source.
+
 ## Company story page (built 2 Dec 2026) - Umer: "back story, where they earn, what they own and its value,
 plans, a proper background check (FFC is fertilizer but invested in a lot of businesses)"
 - `reader.py` VERSION 3 (every cached report is read again once): also sends the standalone profit or loss
@@ -952,7 +1180,9 @@ everything we need to know about a company before investing"
 
 ## Data sources that DON'T work (don't retry)
 dps.psx.com.pk/announcements POST (403), SECP & IMF sites (403), APP feeds (403 from GitHub), Profit/Mettis RSS (404),
-Yahoo `^KSE` (no data). Gold per tola: sources disagree — intentionally not shown.
+Yahoo `^KSE` (no data). Gold per tola: sources disagree — intentionally not shown. MUFAP and NCCPL (403 from home
+AND GitHub, Cloudflare, 4 Dec 2026), eipo.psx.com.pk (JavaScript only), OCAC statistics (answer, but monthly sales
+PDFs are ~2 months late: news reports come within days).
 
 ## Dev gotchas
 - Windows + Git Bash: long heredocs with Python often fail ("unexpected EOF") → write a script to the scratchpad and run it.

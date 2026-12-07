@@ -71,6 +71,25 @@ LESSONS = [
       ("Large caps", "Large caps in a downtrend", "-1.6%", -1.6),
       ("Spring", "A dip below support that snaps back, 20 sessions later; 0 of 15 years positive", "-1.5%", -1.5)],
      "Buying a stock because it has fallen a lot has, on average, been early rather than cheap."),
+    # eventstats.py study (5 Dec 2026): KSE-100 and PSX prices 2008-2026, SBP policy rate history
+    ("Rate cuts and PSX: the first cut is different",
+     [("KSE-100 after later cuts", "+4.5%", 4.5), ("Rose", "83% of the time", None)],
+     [("Later cuts", "Cuts that continue a run: KSE-100 over the next 20 sessions (23 cuts)", "+4.5%", 4.5),
+      ("First cut", "First cut after hikes, often in a crisis (2009, 2011, 2020): next 20 sessions, 5 cases", "-3.4%", -3.4),
+      ("60 sessions", "After later cuts, vs +4.2% for any 60 sessions", "+9.2%", 9.2),
+      ("Autos", "Beat other liquid stocks over 60 sessions after cuts (19 cuts)", "+11.4%", 11.4),
+      ("Cement", "Beat other liquid stocks over 60 sessions after cuts (25 cuts)", "+5.2%", 5.2),
+      ("Hikes", "Hikes that continue a run: KSE-100 over the next 60 sessions", "-2.4%", -2.4)],
+     "Rate cuts helped most once a cutting cycle was under way; the first cut often came when the economy was in "
+     "trouble. Cuts within one cycle overlap, so these are a handful of cycles, not dozens of independent cases."),
+    ("Oil and rupee shocks: less than the headlines suggest",
+     [("Any 60 sessions", "+4.2%", 4.2), ("After a 15% oil jump", "+5.3%", 5.3)],
+     [("Oil up 15%+", "Brent up 15%+ in a month: KSE-100 over the next 60 sessions (29 cases)", "+5.3%", 5.3),
+      ("Oil down 15%+", "Brent down 15%+ in a month, often during global sell-offs (24 cases)", "+1.5%", 1.5),
+      ("Rupee down 4%+", "Rupee 4%+ weaker in a month (21 cases)", "+2.8%", 2.8),
+      ("Sectors", "No sector story (exporters, OMCs, E&P) held reliably in both halves of the history", "", None)],
+     "Big oil and rupee moves make the news, but on their own they said little about where PSX went next. The "
+     "SBP's rate path mattered more."),
 ]
 
 

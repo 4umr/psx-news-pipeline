@@ -2,6 +2,7 @@
 used from the phone without opening GitHub:
 
   STCL   or   /analyse STCL,LUCK     Research Lab card(s) for any stock now (starts lab.yml, about 3-6 minutes)
+  /trade MLCF                        trade card (buy range, closing stop, targets) for any stock, within a minute
   /note FABL                         Stock of the Day note preview for that company, to this chat only
   /portfolio + holdings, or a CSV / Excel file from the broker: full portfolio review, 8 pages (lab.yml)
   /levels                            last night's Research Lab levels with live prices
@@ -25,6 +26,7 @@ from .common import esc, http, log
 _OFFSET: dict = {"next": None}   # next update id; also in state 'tg_offset' so a new job does not re-read
 
 HELP = ("<b>Commands</b> (only this chat can use them)\n"
+        "<b>/trade MLCF</b>: trade card for any stock (buy range, closing stop, targets), within a minute\n"
         "<b>STCL</b> or <b>/analyse STCL,LUCK</b>: Research Lab card for any stock, now (about 3-6 minutes)\n"
         "<b>/note FABL</b>: Stock of the Day note preview for that company, to this chat only (about 5 minutes)\n"
         "<b>/portfolio</b> then one holding per line (FFC 500 @ 450, MEBL 800, OGDC 20%, cash 100000), or send the "
@@ -32,6 +34,7 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "repeats the last one\n"
         "<b>/plan</b>: an investment plan for your goal, time and risk (send /plan to get the questions)\n"
         "<b>/levels</b>: last night's Research Lab levels with live prices\n"
+        "<b>/holdings</b>: news check on your saved portfolio now (negative news, board meetings, ex-dates)\n"
         "<b>/status</b>: is everything running, today's numbers\n"
         "<b>/help</b>: this list")
 
@@ -110,7 +113,12 @@ def handle(state, sender, cfg: dict, now: datetime) -> int:
         except Exception as e:  # noqa: BLE001
             log.exception("command failed")
             reply = f"That did not work ({esc(type(e).__name__)}). Try again in a minute."
-        if reply:
+        if isinstance(reply, tuple):  # a card: (png, caption); png None = text only
+            png, cap = reply
+            if png is None or not sender.send_admin_photo(png, cap, name="trade_card"):
+                sender.send_admin(cap)
+            n += 1
+        elif reply:
             sender.send_admin(reply)
             n += 1
     _OFFSET["next"] = state.data.get("tg_offset") or 0
@@ -192,6 +200,11 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         return status(state, now)
     if cmd in ("levels", "level", "zones"):
         return levels(now)
+    if cmd in ("trade", "t", "tc", "setup", "call"):
+        return _trade(arg, state, cfg, now)
+    if cmd in ("holdings", "mynews", "hw"):
+        from . import holdwatch
+        return holdwatch.check(now, state, cfg, force=True) or "Holdings watch: nothing to report."
     if cmd.split("\n")[0] in ("plan", "invest", "build"):
         from .pf import encrypt, profile
         body = re.sub(r"^/?\s*(plan|invest|build)(@\w+)?", "", text.strip(), flags=re.I).strip()
@@ -272,6 +285,29 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
     state.data["tg_dispatch"] = used
     log.info("owner command: %s started", what)
     return msg
+
+
+def _trade(arg: str, state, cfg: dict, now: datetime):
+    """/trade SYM: the trade card made right here in the news loop (no workflow), one stock per message."""
+    from . import tradecard
+    syms = _symbols(arg)[:1]
+    if not syms:
+        return "Which stock? For example: <b>/trade MLCF</b>"
+    known = _known()
+    if known and syms[0] not in known:
+        return (f"{esc(syms[0])}: not a PSX symbol I can find in today's market data. "
+                "Check the spelling (PSX symbols, e.g. MLCF, LUCK, FFC).")
+    day = f"{now:%Y-%m-%d}"
+    used = state.data.get("tg_trade") or {}
+    if used.get("d") != day:
+        used = {"d": day, "n": 0}
+    cap = int((cfg.get("commands") or {}).get("trade_per_day", 25))
+    if used["n"] >= cap:
+        return f"Today's limit of {cap} trade cards is used up. Tomorrow again."
+    used["n"] += 1
+    state.data["tg_trade"] = used
+    log.info("owner command: trade card")
+    return tradecard.request(syms[0], state, now)
 
 
 def dispatch(workflow: str, inputs: dict) -> tuple[bool, str]:

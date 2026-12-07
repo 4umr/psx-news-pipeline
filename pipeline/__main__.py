@@ -64,7 +64,14 @@ def main() -> None:
     lb.add_argument("--scorecard", action="store_true", help="monthly public scorecard of our calls (channel)")
     lb.add_argument("--preview", action="store_true", help="with --scorecard: bot chat only")
     lb.add_argument("--month", default="", help="with --scorecard: YYYY-MM (default last month)")
+    es = sub.add_parser("eventstats", help="'What history says' after SBP decisions: --build (local data) or preview a card")
+    es.add_argument("--build", action="store_true")
+    es.add_argument("--move", default="cut", choices=["cut", "hike"])
+    es.add_argument("--first", action="store_true")
     sub.add_parser("selftest", help="check every Research Lab formula and the data sources")
+    tc = sub.add_parser("trade", help="trade card (buy range, closing stop, targets) for any stock, to the bot chat")
+    tc.add_argument("symbols", help="one or more symbols, comma-separated")
+    tc.add_argument("--dry-run", action="store_true", help="write out/trade_SYM.png instead of sending")
     pf = sub.add_parser("portfolio", help="portfolio review (holdings from --file, or the PORTFOLIO value the bot sends)")
     pf.add_argument("--file", default="", help="holdings: text, CSV or Excel file")
     pf.add_argument("--dry-run", action="store_true", help="write the report to out/portfolio instead of sending")
@@ -107,6 +114,32 @@ def main() -> None:
             f = Path(args.file)
             text = holdings.from_file(f.name, f.read_bytes())
         sys.exit(0 if portfolio(load_config(), text, args.dry_run) else 1)
+    if args.cmd == "trade":
+        from . import tradecard
+        from .common import ROOT, now_pkt
+        from .telegram import Sender
+        snd, now = Sender(args.dry_run), now_pkt()
+        for sym in [x for x in args.symbols.upper().replace(" ", ",").split(",") if x][:5]:
+            png, cap, _ = tradecard.build(sym, now)
+            if args.dry_run and png:
+                (ROOT / "out").mkdir(exist_ok=True)
+                (ROOT / "out" / f"trade_{sym}.png").write_bytes(png)
+                print(cap)
+            elif png:
+                snd.send_admin_photo(png, cap, name=f"trade_{sym}")
+            else:
+                snd.send_admin(cap)
+        return
+    if args.cmd == "eventstats":
+        from . import cards, eventstats
+        from .common import ROOT, now_pkt
+        if args.build:
+            eventstats.build()
+        spec, text = eventstats.rate_card(load_config(), args.move, args.first, now_pkt())
+        (ROOT / "out").mkdir(exist_ok=True)
+        (ROOT / "out" / f"history_{args.move}.png").write_bytes(cards.alert_card(load_config(), spec, now_pkt(), None))
+        print(text)
+        return
     if args.cmd == "selftest":
         from .selftest import run as selftest
         sys.exit(1 if selftest() else 0)

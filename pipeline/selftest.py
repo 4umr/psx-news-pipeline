@@ -793,6 +793,692 @@ def guard_tests() -> list[str]:
     return bad
 
 
+def trade_tests() -> list[str]:
+    """Trade cards (tradecard.py): level order on a synthetic chart, the follow-up worked by hand."""
+    import math
+
+    import pandas as pd
+
+    from . import tradecard
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    days = pd.bdate_range("2025-01-01", periods=260)
+    px = []
+    for i, d in enumerate(days):  # uptrend 50 -> 100 with a 20-session wave of +-4%
+        c = (50 + 50 * i / 259) * (1 + 0.04 * math.sin(i * 2 * math.pi / 20))
+        px.append((f"{d:%Y-%m-%d}", c, c, 1e6, c * 1.01, c * 0.99))
+    p = tradecard.plan(px)
+    ok("plan: levels in order (stop < range < target 1 < target 2)",
+       p and "lo" in p and p["stop"] < p["lo"] < p["hi"] and (p["t1"] is None or p["t1"] * 0.99 > p["hi"])
+       and (p["t2"] is None or p["t2"] > p["t1"]))
+    ok("plan: risk measured from the middle of the range to the stop",
+       p and abs(p["risk"] - (p["mid"] / p["stop"] - 1)) < 1e-9 and abs(p["mid"] - (p["lo"] + p["hi"]) / 2) < 0.01)
+    ok("plan: READY needs Target 1 >= 1.5x the risk", p and (p["status"] != "READY" or p["rew1"] >= 1.5 * p["risk"]))
+    ok("plan: too little history gives no plan", tradecard.plan(px[:100]) is None)
+    bars = lambda rows: pd.DataFrame([{"sym": "X", "date": pd.Timestamp(f"2026-01-{i + 2:02d}"), "o": o, "h": h, "l": l,  # noqa: E731
+                                       "c": c} for i, (o, h, l, c) in enumerate(rows)])
+    card = lambda: {"sym": "X", "date": "2026-01-01", "status": "waiting", "lo": 98.0, "hi": 100.0, "stop": 95.0,  # noqa: E731
+                    "t1": 110.0, "t2": None}
+    a = card()
+    tradecard.follow([a], bars([(102, 103, 101, 102), (101, 101, 99, 100), (100, 109.5, 99, 105)]))
+    ok("follow: filled at the top of the range, target 1 band 108.90: +8.30% after 0.6% costs",
+       a["status"] == "closed" and a["entry"] == 100.0 and a["how"] == "target 1" and abs(a["result"] - 0.083) < 1e-9)
+    b = card()
+    tradecard.follow([b], bars([(99.5, 100, 99, 99.5), (97, 97, 93.5, 94)]))
+    ok("follow: close under the stop = stopped at that close (-6.13% after costs)",
+       b["how"] == "stopped" and b["entry"] == 99.5 and abs(b["result"] - (94 / 99.5 - 1 - 0.006)) < 1e-4)
+    m = card()
+    tradecard.follow([m], bars([(103, 104, 101, 103)] * 6))
+    ok("follow: never in the range for 5 sessions = missed", m["status"] == "missed")
+    w = card()
+    tradecard.follow([w], bars([(103, 104, 101, 103)] * 2))
+    tradecard.follow([w], bars([(103, 104, 101, 103)] * 2 + [(100, 101, 99.8, 100.5)]))
+    ok("follow: a second run continues where the first stopped (seen sessions skipped)",
+       w["status"] == "open" and w["entry"] == 100.0 and w["seen"] == 3)
+    return bad
+
+
+def news_risk_tests() -> list[str]:
+    """Trade-card news check (newsrisk.py) on the real 3-4 Dec 2026 headlines, offline (search replaced)."""
+    from . import newsrisk
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    def row(t, d="2026-12-04", s="news"):
+        return {"title": t, "date": d, "source": s}
+    sector = [row("FCC upholds Punjab's 6% cement royalty", s="Mettis Global"),
+              row("Pioneer Cement seeks policy intervention over Pakistan solar storage duty dispute"),
+              row("Pakistan's cement sales hit five-year November high of 4.3 million tonnes"),
+              row("FCC to announce verdict in Punjab cement royalty case tomorrow", "2026-12-03"),
+              row("India raises cement duty"),
+              row("Super tax on cement makers upheld", "2026-10-01")]
+    company = [row("Maple Leaf Foods names COO"), row("Maple Leaf Cement profit rises 36%")]
+    fake = lambda q: sector if "royalty OR" in q else company  # noqa: E731
+    r = newsrisk.check("MLCF", "Maple Leaf Cement Factory", "CEMENT", ["Pioneer Cement", "Lucky Cement"],
+                       search=fake, today="2026-12-04")
+    titles = [i["title"] for i in r["items"]]
+    ok("royalty ruling is a sector risk", r["risk"] and r["negative"][0]["title"].startswith("FCC upholds"))
+    ok("peer's own news dropped", not any("Pioneer" in t for t in titles))
+    ok("Maple Leaf Foods dropped, Maple Leaf Cement kept",
+       "Maple Leaf Foods names COO" not in titles and "Maple Leaf Cement profit rises 36%" in titles)
+    ok("foreign and old items dropped", not any("India" in t or "Super tax" in t for t in titles))
+    ok("announcement of a hearing is not a risk", all("tomorrow" not in i["title"] for i in r["negative"]))
+    calm = newsrisk.check("MLCF", "Maple Leaf Cement Factory", "CEMENT", [], search=lambda q: sector[2:3],
+                          today="2026-12-04")
+    ok("good sector news is no risk", not calm["risk"] and calm["items"])
+    p = {"status": "READY", "why": "", "level": "Low", "alloc": (4, 5)}
+    newsrisk.apply(p, r)
+    ok("risk turns the card to WAIT, High, 2-3%", p["status"] == "WAIT" and p["level"] == "High" and p["alloc"] == (2, 3))
+    banks = [row("US targets Pakistani bank's dollar operations over sanctions evasion"),
+             row("Govt imposes 10% extra tax on banks")]
+    rb = newsrisk.check("MEBL", "Meezan Bank", "COMMERCIAL BANKS", [], search=lambda q: banks if "OR" in q and "banks" in q
+                        else [row("IHC dismisses Meezan Bank petition against super tax")], today="2026-12-04")
+    ok("one bank's story is not the sector's", all("Pakistani bank's" not in i["title"] for i in rb["negative"]))
+    ok("bank tax and company court loss flagged", len(rb["negative"]) == 2)
+    ok("tone rules", newsrisk.tone("Govt cuts cement duty") == "positive" and newsrisk.tone("Govt imposes levy") == "negative")
+    rf = newsrisk.check("ATRL", "Attock Refinery", "REFINERY", [], today="2026-12-04", search=lambda q: [] if "OR" not in q
+                        or "refiner" not in q else [row("Czech-Polish Dispute Over Refinery Tax Reaches EU")])
+    ok("a foreign sector story without Pakistan words is not a risk", not rf["risk"])
+    return bad
+
+
+def holdwatch_tests() -> list[str]:
+    """Holdings news watch (holdwatch.py): morning summary, new-only alerts, 30-minute spacing, no portfolio."""
+    from datetime import datetime as _dt
+
+    from . import holdwatch
+    from .common import PKT
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    class St:
+        data: dict = {}
+    neg = {"title": "FCC upholds Punjab's 6% cement royalty", "date": "2026-12-04", "source": "Mettis Global",
+           "scope": "sector", "tone": "negative"}
+    fake = {"LUCK": {"items": [neg], "negative": [neg], "risk": True}, "FFC": {"items": [], "negative": [], "risk": False}}
+    old_h, old_s, old_e = holdwatch.holdings, holdwatch.scan, holdwatch._events
+    holdwatch.holdings = lambda: ["FFC", "LUCK"]
+    holdwatch.scan = lambda syms, now, check=None: {s: fake[s] for s in syms}
+    holdwatch._events = lambda syms, now: {"FFC": ["board meeting Tue 08 Dec"]}
+    cfg = {"hold_watch": {"enabled": True, "morning": "08:15", "every_minutes": 30}}
+    try:
+        st = St()
+        st.data = {}
+        early = holdwatch.check(_dt(2026, 12, 7, 8, 0, tzinfo=PKT), st, cfg)
+        ok("nothing before the morning time", early is None)
+        m = holdwatch.check(_dt(2026, 12, 7, 8, 16, tzinfo=PKT), st, cfg)
+        ok("morning summary names the news and the event",
+           m and "LUCK" in m and "royalty" in m and "board meeting" in m and "(new)" in m)
+        ok("no repeat within 30 minutes", holdwatch.check(_dt(2026, 12, 7, 8, 30, tzinfo=PKT), st, cfg) is None)
+        ok("seen news is not alerted again", holdwatch.check(_dt(2026, 12, 7, 9, 0, tzinfo=PKT), st, cfg) is None)
+        neg2 = dict(neg, title="Govt imposes extra levy on cement", scope="sector")
+        fake["LUCK"] = {"items": [neg, neg2], "negative": [neg, neg2], "risk": True}
+        a = holdwatch.check(_dt(2026, 12, 7, 9, 31, tzinfo=PKT), st, cfg)
+        ok("new negative item alerted once", a and "extra levy" in a and "royalty" not in a)
+        ok("after the session nothing", holdwatch.check(_dt(2026, 12, 7, 18, 0, tzinfo=PKT), st, cfg) is None)
+        holdwatch.holdings = lambda: []
+        ok("no portfolio: quiet, or a hint on request",
+           holdwatch.check(_dt(2026, 12, 8, 8, 20, tzinfo=PKT), St(), cfg) is None
+           and "no saved portfolio" in holdwatch.check(_dt(2026, 12, 8, 8, 20, tzinfo=PKT), St(), cfg, force=True))
+    finally:
+        holdwatch.holdings, holdwatch.scan, holdwatch._events = old_h, old_s, old_e
+    return bad
+
+
+def ai_guard_tests() -> list[str]:
+    """Lab AI guard (lab.ai_guard): pauses only with enough scored calls, a non-positive spread and no edge over
+    momentum; notes on change."""
+    from . import lab
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    def rows(n_ow, ow_r, n_uw, uw_r, n_ne=30, mom="Outperform"):
+        out = []
+        for view, n, r in (("Outperform", n_ow, ow_r), ("Underperform", n_uw, uw_r), ("Neutral", n_ne, 5.0)):
+            out += [{"view": view, "r20": r, "date": "2026-12-01", "base": {"momentum": mom}} for _ in range(n)]
+        return out
+    ok("too few calls: keep", lab.ai_guard(rows(5, -3.0, 5, 4.0, 10)) == "")
+    ok("too few Underperform calls: keep", lab.ai_guard(rows(30, -3.0, 4, 4.0)) == "")
+    bad_rows = rows(10, -3.0, 10, 4.0)
+    ok("wrong way round and no better than momentum: pause", "Outperform calls did -7.0%" in lab.ai_guard(bad_rows))
+    ok("positive spread: keep", lab.ai_guard(rows(10, 4.0, 10, -3.0)) == "")
+    st = {"calls": [], "calls_scan_ai": bad_rows}
+    _, sc, notes = lab._guard_notes(st)
+    ok("note when a family is paused", sc and notes and "paused" in notes[0])
+    _, sc, notes = lab._guard_notes(st)
+    ok("no repeat note", notes == [])
+    st["calls_scan_ai"] = rows(10, 4.0, 10, -3.0)
+    _, sc, notes = lab._guard_notes(st)
+    ok("note when back on", sc == "" and notes and "back on" in notes[0])
+    return bad
+
+
+def nowcast_tests() -> list[str]:
+    """Results odds (nowcast.py): next label, features from the record before the result, the fitted model's
+    probability and bands, logging, scoring and the live record line."""
+    import pandas as pd
+
+    from . import nowcast as nc
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    rows = []
+    eps = {"1Q25": (1.0, 0.5, "big_up"), "HY25": (1.0, 0.9, "flat"), "3Q25": (-0.5, 0.8, "to_loss"),
+           "FY25": (2.0, 1.0, "big_up"), "1Q26": (1.6, 1.0, "big_up"), "HY26": (0.4, 1.0, "big_down"),
+           "3Q26": (0.9, -0.5, "turnaround"), "FY26": (2.1, 2.0, "flat")}
+    for i, (lab, (q, ly, cls)) in enumerate(eps.items()):
+        rows.append({"label": lab, "kind": lab[:2], "date": pd.Timestamp("2025-01-01") + pd.Timedelta(days=90 * i),
+                     "eps_q": q, "eps_q_ly": ly, "cls": cls, "yoy_q": (q / ly - 1) if ly > 0 else None})
+    h = pd.DataFrame(rows)
+    ok("next after FY is 1Q of the next year", nc.next_label(h, "FY26") == "1Q27")
+    ok("next after 3Q is the company's annual kind", nc.next_label(h, "3Q26") == "FY26")
+    f = nc.features(h, "1Q27")
+    ok("previous result", f["prev_good"] == 0.0 and f["prev2_good"] == 1.0 and abs(f["prev_yoy"] - 0.05) < 1e-9)
+    ok("good rate of the last 8", abs(f["good_rate8"] - 4 / 8) < 1e-9)
+    ok("same quarter a year earlier", f["ly_loss"] == 0.0 and abs(f["ly_yoy"] - 0.6) < 1e-9 and f["annual"] == 0.0)
+    f2 = nc.features(h, "FY26")       # the result itself is never used
+    ok("result itself excluded", f2["prev_good"] == 1.0)
+    ok("median case about 20%", 0.15 < nc.prob({}) < 0.25)
+    strong = nc.prob({"prev_good": 1, "prev2_good": 1, "good_rate8": 0.8, "ly_loss": 1, "ly_yoy": -0.9, "prev_yoy": 1.5})
+    ok("strong record -> high odds", strong > 0.7 and nc.band(strong) == 69)
+    ok("bands", nc.band(0.1) == 14 and nc.band(0.6) == 57)
+
+    class St:
+        def __init__(self):
+            self.data = {}
+    st = St()
+    nc.log_pred(st, "ABC", "1Q27", 0.62, "2026-12-07")
+    nc.log_pred(st, "ABC", "1Q27", 0.10, "2026-12-08")
+    ok("logged once", st.data["nowcast_log"]["ABC:1Q27"]["p"] == 0.62)
+    st.data["nowcast_log"]["ABC:1Q27"]["ts"] -= 2 * 86400
+    h2 = pd.concat([h, pd.DataFrame([{"label": "1Q27", "kind": "1Q", "date": pd.Timestamp("2027-01-01"),
+                                      "eps_q": 3.0, "eps_q_ly": 1.6, "cls": "big_up", "yoy_q": 0.875}])])
+    nc.score(st, company=lambda s: h2)
+    ok("scored when the result is out", st.data["nowcast_log"]["ABC:1Q27"].get("good") == 1.0)
+    for i in range(12):
+        st.data["nowcast_log"][f"X{i}:1Q27"] = {"p": 0.6 if i < 6 else 0.1, "good": 1.0 if i < 4 else 0.0, "ts": 1}
+    ok("record line", "13 scored" in nc.record(st) and "67% strong (7)" not in nc.record(st))
+    return bad
+
+
+def moneysys_tests() -> list[str]:
+    """Money System (moneysys.py): month-end detection, 10-month filter, slot accounting by hand, switch to
+    T-bills, the list rule, and a full run (start + month-end message)."""
+    from datetime import date as _d
+
+    import pandas as pd
+
+    from . import moneysys as m
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    hol = lambda d: "x" if (d.month, d.day) in ((12, 25), (5, 1)) else None  # noqa: E731
+    ok("31 Dec is a month end", m.month_end_session(_d(2026, 12, 31), hol))
+    ok("30 Dec is not", not m.month_end_session(_d(2026, 12, 30), hol))
+    ok("Fri 27 Nov 2026 with Mon 30 Nov ahead is not", not m.month_end_session(_d(2026, 11, 27), hol))
+    ok("Thu 30 Apr 2026 (1 May holiday) is", m.month_end_session(_d(2026, 4, 30), hol))
+    t = m.trend(pd.Series([float(x) for x in range(1, 11)]))
+    ok("filter in above the 10-month average", t["in"] and t["avg"] == 5.5)
+    ok("filter out below", not m.trend(pd.Series([10.0] * 9 + [9.0]))["in"])
+    ok("too short = no decision", m.trend(pd.Series([1.0] * 9)) is None)
+    st = {"in": True, "units": {"A": 0.005, "B": 0.005}, "cash": 0.0, "slots": [], "last_px": {}, "list": ["A", "B"]}
+    px = {"A": 100.0, "B": 100.0, "S": 100.0}
+    d0 = pd.Timestamp("2027-01-04")
+    ev = m.step(st, d0, px, px, 0.0, [{"sym": "S", "tier": "Mid", "why": "x", "prio": 1}])
+    ok("slot opened with 10% of the portfolio", ev and "slot opened: S" in ev[0] and abs(st["units"]["A"] - 0.0045) < 1e-12)
+    for k in range(1, m.H):
+        ev = m.step(st, d0 + pd.Timedelta(days=k), px, px, 0.0, [])
+    ok("slot closed after 60 sessions, money back to the base, costs by hand",
+       ev and "slot closed: S" in ev[0] and not st["slots"] and abs(st["nav"] - 0.998604) < 1e-9)
+    m.step(st, d0 + pd.Timedelta(days=70), px, px, 0.0, [], decide=lambda d: {"in": False, "close": 1, "avg": 2, "gap": -0.5})
+    ok("month-end below the line -> switch pending", st.get("pending") == "out")
+    m.step(st, d0 + pd.Timedelta(days=71), px, px, 0.001, [])
+    ok("base sold at the open (0.4%), cash earns T-bill interest",
+       not st["in"] and not st["units"] and abs(st["cash"] - 0.998604 * 0.996 * 1.001) < 1e-9)
+    m.step(st, d0 + pd.Timedelta(days=72), px, px, 0.0, [], decide=lambda d: {"in": True, "close": 3, "avg": 2, "gap": 0.5})
+    m.step(st, d0 + pd.Timedelta(days=73), px, px, 0.0, [], new_list=lambda: ["A", "B"])
+    ok("bought back the list", st["in"] and set(st["units"]) == {"A", "B"})
+    uni = pd.DataFrame({"gro": [1, .9, .8, .7, .6, -1], "mom": [1, .9, .8, .7, .6, 1], "vol": [.1, .2, .3, .4, .5, .1],
+                        "ttm": [1, 1, 1, 1, 1, -1], "sector": ["X", "X", "X", "Y", "Z", "Z"], "name": ["a"] * 6},
+                       index=["P1", "P2", "P3", "P4", "P5", "LOSS"])
+    lst = m.picks(uni)
+    ok("list: max 2 a sector, no loss-makers", lst[:2] == ["P1", "P2"] and "P3" not in lst and "LOSS" not in lst)
+    days = pd.bdate_range("2026-11-23", "2026-12-04")
+    rows = [{"date": d, "sym": s, "ac": 100.0, "ao": 100.0} for d in days for s in ("A", "B", "C")]
+    df = pd.DataFrame(rows)
+    kse = pd.Series([100.0 + i for i in range(12)], index=pd.date_range("2026-01-31", periods=12, freq="ME"))
+    kse = pd.concat([kse, pd.Series(120.0, index=days)]).sort_index()
+    kse = kse[~kse.index.duplicated(keep="last")]
+
+    class S:
+        out = []
+
+        def send_admin(self, t):
+            self.out.append(t)
+        send = send_admin
+    old = m.PATH
+    import tempfile
+    from pathlib import Path
+    m.PATH = Path(tempfile.mkdtemp()) / "ms.json"
+    try:
+        snd = S()
+        m.run(df[df.date <= days[-6]], days[-6], snd, {}, {}, kse=kse, rf_annual=0.12, list_fn=lambda: ["A", "B", "C"] * 4, holiday=hol)
+        ok("start message", snd.out and "Money System started" in snd.out[0])
+        st2 = m.run(df, days[-1], snd, {"log": [{"date": f"{days[-3]:%Y-%m-%d}", "sig": "results_momentum", "chart": "confirm",
+                                                 "sym": "C", "tier": "Mid"}]}, {}, kse=kse, rf_annual=0.12,
+                    list_fn=lambda: ["A", "B", "C"] * 4, holiday=hol)
+        ok("catches up and opens the slot from a logged signal", st2 and any(p["sym"] == "C" for p in st2["slots"]))
+        st3 = m.run(pd.concat([df, pd.DataFrame([{"date": pd.Timestamp("2026-12-31"), "sym": s, "ac": 100.0, "ao": 100.0}
+                                                 for s in ("A", "B", "C")])]), pd.Timestamp("2026-12-31"), snd, {}, {},
+                    kse=pd.concat([kse, pd.Series([130.0], index=[pd.Timestamp("2026-12-31")])]), rf_annual=0.12,
+                    list_fn=lambda: ["A", "B", "C"] * 4, holiday=hol)
+        ok("month-end message with the quarterly rebuild", st3 and any("month-end check" in x and "Quarterly rebuild" in x for x in snd.out))
+    finally:
+        m.PATH = old
+    return bad
+
+
+def conviction_tests() -> list[str]:
+    """Conviction Stack: grades from the four tested checks, reaction session, results lookup, the evening scan
+    with stand-ins (card sent for A, news risk holds it back, B listed), follow-up and the guard."""
+    import pandas as pd
+
+    from . import conviction as cv
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    g = cv.grade
+    ok("all four -> A", g("big_up", 0.07, False, 0.85, 0.05, False, "Mid", True)[0] == "A")
+    ok("stage 2 counts as chart", g("turnaround", 0.06, True, 0.40, 0.05, False, "Small", True)[0] == "A")
+    ok("reaction 4% -> B", g("big_up", 0.04, True, 0.9, 0.05, False, "Mid", True)[0] == "B")
+    ok("run-up 20% -> B", g("big_up", 0.08, True, 0.9, 0.20, False, "Mid", True)[0] == "B")
+    ok("one extra check -> C", g("big_up", 0.04, False, 0.5, 0.05, False, "Mid", True)[0] == "C")
+    ok("stage 4 -> C", g("big_up", 0.08, False, 0.9, 0.05, True, "Mid", True)[0] == "C")
+    ok("weak result -> none", g("up", 0.08, True, 0.9, 0.05, False, "Mid", True)[0] == "")
+    ok("large cap -> none", g("big_up", 0.08, True, 0.9, 0.05, False, "Large", True)[0] == "")
+    ok("up 2% -> none", g("big_up", 0.02, True, 0.9, 0.05, False, "Mid", True)[0] == "")
+    ses = [pd.Timestamp(d) for d in ("2026-12-03", "2026-12-04", "2026-12-07")]
+    ok("in-session result reacts the same day", cv._reaction_day(pd.Timestamp("2026-12-04"), False, ses) == ses[1])
+    ok("after-hours Friday reacts Monday", cv._reaction_day(pd.Timestamp("2026-12-04"), True, ses) == ses[2])
+    comp = lambda sym: pd.DataFrame([{"date": pd.Timestamp("2026-12-04"), "after_hours": True, "label": "1Q27",  # noqa: E731
+                                      "kind": "1Q", "cls": "big_up", "eps_q": 3.0, "eps_q_ly": 1.5}])
+    r = cv.result_on("XYZ", ses[2], ses, comp)
+    ok("result found for its reaction session", r and r["label"] == "1Q27")
+    ok("not for another session", cv.result_on("XYZ", ses[1], ses, comp) is None)
+    # synthetic market: 60 liquid mid caps over 300 sessions; XYZ strong, ABC weak chart; XYZ and ABC report
+    days = pd.bdate_range("2025-10-01", periods=300)
+    rows = []
+    for k in range(60):
+        sym = "XYZ" if k == 0 else "ABC" if k == 1 else f"S{k:02d}"
+        for i, d in enumerate(days):
+            px = 100 * (1 + (0.002 if k == 0 else -0.001 if k == 1 else 0.0003 * (k % 7)) * i)
+            chg = 0.0
+            if i == len(days) - 1 and k in (0, 1):
+                px, chg = px * 1.08, 0.08
+            rows.append({"date": d, "sym": sym, "o": px, "h": px, "l": px, "c": px, "ac": px, "ao": px, "ah": px,
+                         "al": px, "chg": chg, "val": 5e6, "adtv20": 5e6, "tier": "Mid", "limit": 0.10,
+                         "lock_up": False, "vx": 1.0})
+    f = pd.DataFrame(rows)
+    from . import ta
+    f = ta.features(f)
+    sess = days[-1]
+    comp2 = lambda sym: pd.DataFrame([{"date": sess, "after_hours": False, "label": "2Q27", "kind": "HY",  # noqa: E731
+                                       "cls": "big_up", "eps_q": 2.0, "eps_q_ly": 1.0}]) if sym in ("XYZ", "ABC") else None
+    cands = cv.candidates(f, sess, comp2)
+    grades = {c["sym"]: c["grade"] for c in cands}
+    ok("strong chart -> A, weak chart -> not A", grades.get("XYZ") == "A" and grades.get("ABC") in ("B", "C"))
+
+    class S:
+        def __init__(self):
+            self.photos, self.admin = [], []
+
+        def send_admin_photo(self, png, cap, name=""):
+            self.photos.append(cap)
+
+        def send_photo(self, png, cap, name=""):
+            self.photos.append(cap)
+
+        def send_admin(self, t):
+            self.admin.append(t)
+    s, st = S(), {}
+    import pipeline.cards as cards_mod
+    real = cards_mod.alert_card
+    cards_mod.alert_card = lambda *a, **k: b"png"
+    try:
+        cv.scan({}, f, sess, s, st, company=comp2, news_fn=lambda *a: {"items": [], "negative": [], "risk": False},
+                name_fn=lambda sym: sym)
+        ok("A call sent as a card", len(s.photos) == 1 and "Conviction call: XYZ" in s.photos[0])
+        ok("A logged, open", any(e["sym"] == "XYZ" and e["grade"] == "A" and e["status"] == "open" for e in st["conviction"]))
+        ok("summary to the owner", s.admin and "XYZ" in s.admin[0])
+        s2, st2 = S(), {}
+        neg = {"items": [], "negative": [{"date": "2026-12-01", "title": "Court upholds royalty", "source": "Dawn",
+                                          "scope": "company", "tone": -1}], "risk": True}
+        cv.scan({}, f, sess, s2, st2, company=comp2, news_fn=lambda *a: neg, name_fn=lambda sym: sym)
+        ok("news risk holds the card back", not s2.photos and any(e["grade"] == "A-held" for e in st2["conviction"]))
+        ok("held-back reason told", s2.admin and "HELD BACK" in s2.admin[0])
+        s3 = S()
+        cv.scan({}, f, sess, s3, st, company=comp2, news_fn=lambda *a: None, name_fn=lambda sym: sym)
+        ok("once a day", not s3.photos)
+    finally:
+        cards_mod.alert_card = real
+    book = [{"grade": "A", "status": "closed", "edge": -0.02} for _ in range(40)]
+    ok("guard pauses after 40 poor calls", cv.guard(book).startswith("paused"))
+    ok("guard keeps going on a good record", cv.guard([{"grade": "A", "status": "closed", "edge": 0.05}] * 40) == "")
+    ok("record line", "A calls: 40" in cv.record(book))
+    return bad
+
+
+def eventstats_tests() -> list[str]:
+    """'What history says' (eventstats.py): first move of a run, the card from the committed stats file."""
+    from datetime import datetime as _dt
+
+    from . import eventstats
+    from .common import PKT
+    from .pf import data as pfd
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    old = pfd.POLICY
+    try:
+        pfd.POLICY = [("2025-01-01", 12.0), ("2025-03-01", 11.0), ("2025-06-01", 12.0)]
+        ok("cut after a hike = first of a run", eventstats.first_of_run("cut", 12.0, {"policy_rate": 12.0}))
+        ok("hike after a hike = later", not eventstats.first_of_run("hike", 12.0, {"policy_rate": 12.0}))
+        pfd.POLICY = [("2025-01-01", 12.0), ("2025-03-01", 11.0)]
+        ok("cut after a cut = later", not eventstats.first_of_run("cut", 11.0, {"policy_rate": 11.0}))
+        ok("decision missing from the table: state rate joins the schedule (cut to 10, then a hike = first)",
+           eventstats.first_of_run("hike", 10.0, {"policy_rate": 10.0}) is True)
+    finally:
+        pfd.POLICY = old
+    S = eventstats.stats()
+    ok("stats file present", bool(S.get("cut")) and bool(S.get("hike")) and bool(S.get("base")))
+    if S.get("cut"):
+        ok("cuts: first + later = all", S["cut"]["first"]["n"] + S["cut"]["later"]["n"] == S["cut"]["n"])
+        ok("base 60-session rise share sane", 0.4 < S["base"]["60"]["up"] < 0.9)
+        spec, text = eventstats.rate_card({}, "cut", False, _dt(2026, 12, 15, tzinfo=PKT))
+        ok("cut card: KSE-100 tiles + note", len(spec["stats"]) == 3 and "not independent" in spec["why"])
+        held = {eventstats._name(k) for k, v in S["cut"]["sectors"].items() if v.get("60", {}).get("held")}
+        ok("only sectors that held both halves (plus banks)", all(r[0] in held | {"Banks"} for r in spec["rows"]))
+        spec, _ = eventstats.rate_card({}, "cut", True, _dt(2026, 12, 15, tzinfo=PKT))
+        ok("first cut card says small sample", "small sample" in spec["why"])
+    return bad
+
+
+def season_tests() -> list[str]:
+    """Results season mode (season.py): reaction day, the 3% trigger (once, large caps skipped, limit warning),
+    results due list, sector scoreboard, broker expectation labels."""
+    from datetime import date as _d
+    from datetime import datetime as _dt
+
+    from . import expectations, season
+    from .common import PKT
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    class St:
+        def __init__(self):
+            self.data = {}
+
+        def flag(self, k):
+            return k in self.data.setdefault("flags", {})
+
+        def set_flag(self, k):
+            self.data.setdefault("flags", {})[k] = 1
+    ok("result in the session reacts the same day", season.reaction_day(_d(2026, 12, 7), "11:00 A.M") == _d(2026, 12, 7))
+    ok("result after the close reacts the next session", season.reaction_day(_d(2026, 12, 7), "04:30 P.M") == _d(2026, 12, 8))
+    ok("Friday evening result reacts on Monday", season.reaction_day(_d(2026, 12, 4), "05:00 P.M") == _d(2026, 12, 7))
+    st = St()
+    a = {"label": "1Q27", "eps": 2.0, "eps_ly": 1.0, "eps_q": 2.0, "eps_q_ly": 1.0, "yoy": 1.0, "yoy_q": 1.0,
+         "cls": "big_up", "turnaround": False, "to_loss": False, "annual": False}
+    for s in ("ABC", "BIG", "LOCK", "SLOW"):
+        season.add(st, s, a, _d(2026, 12, 7), "11:00 A.M")
+    live = {"ABC": {"trading_close": 104.0, "trading_change": 4.0}, "BIG": {"trading_close": 105.0, "trading_change": 5.0},
+            "LOCK": {"trading_close": 110.0, "trading_change": 10.0}, "SLOW": {"trading_close": 101.0, "trading_change": 1.0}}
+    cfg = {"results_season": {"enabled": True, "due_at": "08:25", "trigger_pct": 3.0}}
+    now = _dt(2026, 12, 7, 11, 0, tzinfo=PKT)
+    m = season.trigger(now, st, cfg, live=live, chart=lambda s: "Chart: stage 2 uptrend", news=lambda s, t: "",
+                       large=lambda s: s == "BIG")
+    ok("3% rise on a strong result alerts", m and "ABC" in m and "+4.0%" in m and "stage 2" in m)
+    ok("large cap skipped", m and "BIG" not in m)
+    ok("upper limit warned", m and "LOCK" in m and "locked" in m)
+    ok("below 3% not yet", m and "SLOW" not in m)
+    ok("once per stock", season.trigger(now, st, cfg, live=live, chart=lambda s: "", news=lambda s, t: "",
+                                        large=lambda s: False) is None)
+    live["SLOW"] = {"trading_close": 103.5, "trading_change": 3.5}
+    m2 = season.trigger(now, st, cfg, live=live, chart=lambda s: "", news=lambda s, t: "News risk: x", large=lambda s: False)
+    ok("later rise alerts then, with news risk", m2 and "SLOW" in m2 and "ABC" not in m2 and "News risk" in m2)
+    ok("not on another day", season.trigger(_dt(2026, 12, 8, 11, 0, tzinfo=PKT), St(), cfg, live=live) is None)
+    meet = [{"company_code": "ABC", "date": _dt(2026, 12, 7, tzinfo=PKT), "bm_time": "11:00 A.M"},
+            {"company_code": "XYZ", "date": _dt(2026, 12, 8, tzinfo=PKT), "bm_time": ""},
+            {"company_code": "TINY", "date": _dt(2026, 12, 7, tzinfo=PKT), "bm_time": ""},
+            {"company_code": "LATE", "date": _dt(2026, 12, 10, tzinfo=PKT), "bm_time": ""}]
+    st2 = St()
+    st2.data["expect"] = {"XYZ:HY27": {"eps": 3.1, "label": "HY27", "src": "Topline", "ts": 1}}
+    kw = dict(meetings=meet, assess=lambda s: dict(a, cls="big_up" if s == "ABC" else "flat"),
+              values={"ABC": 50e6, "XYZ": 20e6, "TINY": 1e6, "LATE": 90e6}, to_beat=lambda s, x: "next: HY27",
+              odds_fn=lambda s, lab: ("HY27", 0.6))
+    ok("nothing before 08:25", season.due(_dt(2026, 12, 7, 8, 0, tzinfo=PKT), st2, cfg, **kw) is None)
+    d = season.due(_dt(2026, 12, 7, 8, 26, tzinfo=PKT), st2, cfg, **kw)
+    ok("due list: today and tomorrow, liquid only", d and "ABC" in d and "XYZ" in d and "TINY" not in d and "LATE" not in d)
+    ok("due list: strong last time + repeat odds + expectation",
+       d and "strong last time" in d and "41%" in d and "expected EPS 3.10" in d)
+    ok("due list: results odds shown and logged", d and "odds of a strong result 57%" in d
+       and "ABC:HY27" in (st2.data.get("nowcast_log") or {}))
+    ok("due list once a day", season.due(_dt(2026, 12, 7, 9, 0, tzinfo=PKT), st2, cfg, **kw) is None)
+    st3 = St()
+    st3.data["season"] = {"A": {"yoy": 50}, "B": {"yoy": 20}, "C": {"yoy": -10}, "D": {"yoy": 5}, "E": {"yoy": 1}}
+    sl = season.sector_lines(st3, {"A": "CEMENT", "B": "CEMENT", "C": "CEMENT", "D": "COMMERCIAL BANKS", "E": "X"})
+    ok("sector scoreboard", sl == ["Cement: 3 reported, 2 grew EPS, median +20%"])
+    p = expectations.parse("LUCK likely to clock in EPS of Rs 25.3 in 2QFY27")
+    ok("broker 2Q = half-year label", p and p["label"] == "HY27" and p["eps"] == 25.3)
+    p = expectations.parse("MCB expected to post an EPS of around PKR12.40 for 4QCY26")
+    ok("broker 4QCY = CY label", p and p["label"] == "CY26" and p["q4"])
+    return bad
+
+
+def auto_units_tests() -> list[str]:
+    """Autos pilot (official.auto_quarters etc.): PAMA rows one cell short, quarter units, '-' months, the
+    results-due line."""
+    from datetime import date as _d
+    from datetime import datetime as _dt
+
+    from . import official, season
+    from .common import PKT
+    from .sources import official as src
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    f = src._fill_cumulative
+    ok("blank latest month (Awaited on the Prod row only) = unknown",
+       f([1079, 1045, 1426, 1379, 4929, 663, 0, 2474, 3137], 5) == [1079, 1045, 1426, 1379, 4929, 663, 0, 2474, None, 3137])
+    ok("this year's cumulative on its own line is rebuilt",
+       f([10, 10, 10, 10, 40, 5, 5, 5, 5], 5) == [10, 10, 10, 10, 40, 5, 5, 5, 5, 20])
+    ok("last year's cumulative on its own line is rebuilt",
+       f([10, 10, 10, 10, 5, 5, 5, 5, 20], 5) == [10, 10, 10, 10, 40, 5, 5, 5, 5, 20])
+    g = [{"sym": "INDU", "m_now": [1, 2, 3, 40], "m_ly": [1, 1, 1, 50]},
+         {"sym": "SAZEW", "m_now": [663, 0, 2474, None], "m_ly": [1079, 1045, 1426, 1379]},
+         {"sym": "", "m_now": [1, 1, 1, 1], "m_ly": [1, 1, 1, 1]}]
+    u = official.auto_quarters({"months": 4, "year": 2026, "month": 10, "label": "October 2026", "groups": g})
+    ok("quarter so far: Oct-Dec, one month", list(u) == ["INDU"] and u["INDU"]["q"] == "Oct-Dec 2026"
+       and u["INDU"]["months"] == 1 and u["INDU"]["now"] == 40 and round(u["INDU"]["yoy"]) == -20
+       and u["INDU"]["end"] == "2026-12-31")
+    g2 = [{"sym": "HCAR", "m_now": [100, 200, 300], "m_ly": [100, 100, 100]},
+          {"sym": "SAZEW", "m_now": [663, 0, 2474], "m_ly": [1079, 1049, 1429]}]
+    u2 = official.auto_quarters({"months": 3, "year": 2026, "month": 9, "label": "September 2026", "groups": g2})
+    ok("complete quarter, '-' month of a big seller left out", list(u2) == ["HCAR"] and u2["HCAR"]["months"] == 3
+       and u2["HCAR"]["now"] == 600 and round(u2["HCAR"]["yoy"]) == 100 and u2["HCAR"]["end"] == "2026-09-30")
+    u3 = official.auto_quarters({"months": 9, "year": 2027, "month": 3, "groups": [
+        {"sym": "MTL", "m_now": [1] * 9, "m_ly": [2] * 9}]})
+    ok("March file = Jan-Mar of the next calendar year", u3["MTL"]["q"] == "Jan-Mar 2027" and u3["MTL"]["end"] == "2027-03-31")
+    ok("units line", official.units_line(u2["HCAR"]) == "PAMA units Jul-Sep 2026: 600 vs 300 a year earlier (+100%)"
+       and "so far (1 of 3 months)" in official.units_line(u["INDU"]))
+    n = official._units_note(u2, "September 2026")
+    ok("owner note: private, tested record", n and n.admin and "(up)" in n.text and "84%" in n.text)
+
+    class St:
+        def __init__(self):
+            self.data = {}
+
+        def flag(self, k):
+            return k in self.data.setdefault("flags", {})
+
+        def set_flag(self, k):
+            self.data.setdefault("flags", {})[k] = 1
+    st = St()
+    st.data["official"] = {"autos": {"units": {"HCAR": u2["HCAR"], "INDU": u["INDU"]}}}
+    ok("units for a results meeting 3 weeks after the quarter", official.units_for(st, "HCAR", _d(2026, 10, 21)))
+    ok("not 3 months later", official.units_for(st, "HCAR", _d(2027, 1, 5)) is None)
+    ok("not a quarter still running", official.units_for(st, "INDU", _d(2026, 10, 21)) is None)
+    meet = [{"company_code": "HCAR", "date": _dt(2026, 10, 21, tzinfo=PKT), "bm_time": ""}]
+    a = {"label": "4Q26", "eps": 2.0, "eps_ly": 1.0, "eps_q": 2.0, "eps_q_ly": 1.0, "yoy": 1.0, "yoy_q": 1.0, "cls": "flat",
+         "turnaround": False, "to_loss": False, "annual": False}
+    d = season.due(_dt(2026, 10, 21, 8, 30, tzinfo=PKT), st, {"results_season": {"due_at": "08:25"}}, meetings=meet,
+                   assess=lambda s: a, values={"HCAR": 50e6}, to_beat=lambda s, x: "", odds_fn=False)
+    ok("results-due list shows the units line + tested record", d and "PAMA units Jul-Sep 2026" in d and "84%" in d)
+    return bad
+
+
+def archive_tests() -> list[str]:
+    """Daily archive (archive.py): headlines joined with the editor's decision; decisions whose headline left the
+    36-hour list are kept; other days left out."""
+    from . import archive
+    bad = []
+
+    class St:
+        data = {"headlines": [{"t": "A", "ts": 1000, "s": "Dawn", "u": "x", "topic": "imf", "sc": 9},
+                              {"t": "B", "ts": 5000, "s": "Dawn"}],
+                "news_log": [{"t": "A", "ts": 1001, "d": "posted", "why": "", "mat": 4},
+                             {"t": "C", "ts": 1200, "d": "admin", "why": "untrusted", "s": "X"}]}
+    rows = archive.news_rows(St, 0, 2000)
+    if [r["title"] for r in rows] != ["A", "C"] or rows[0]["decision"] != "posted" or rows[1]["reason"] != "untrusted":
+        bad.append("news rows: headline + decision joined, gone headline kept, other day dropped")
+    return bad
+
+
+def data_tests() -> list[str]:
+    """Phase 3 (Dec 2026): market calendar, PSX's closing file, PBS trade workbook, sector figures in news."""
+    import io
+    import zipfile
+    from datetime import date, datetime
+
+    import openpyxl
+
+    from . import editor, marketcal
+    from .common import NewsItem
+    from .sources import official, psxfile
+    bad = []
+    # Fed calendar: second meeting day, cross-month meetings ('Apr/May 30-1') and notation votes skipped
+    html = ('<div class="panel"><div class="panel-heading"><h4>2027 FOMC Meetings</h4></div>'
+            '<div class="fomc-meeting"><div class="fomc-meeting__month">January</div><div class="fomc-meeting__date">26-27</div></div>'
+            '<div class="fomc-meeting"><div class="fomc-meeting__month">Apr/May</div><div class="fomc-meeting__date">30-1*</div></div>'
+            '<div class="fomc-meeting"><div class="fomc-meeting__month">August</div><div class="fomc-meeting__date">5 (notation vote)</div></div></div>')
+    if marketcal.parse_fed(html) != ["2027-01-27", "2027-05-01"]:
+        bad.append(f"Fed calendar parse {marketcal.parse_fed(html)}")
+    if marketcal.holiday(date(2026, 12, 25)) != "Quaid-e-Azam Day" or marketcal.holiday(date(2027, 12, 25)):
+        bad.append("holiday: 25 Dec 2026 (Friday) closed, 25 Dec 2027 (Saturday) not listed")
+    may = {e["what"].split(" (")[0] for e in marketcal.regular(date(2026, 5, 4))}  # 1 May (Friday) is a holiday
+    if "CPI inflation for last month" not in may:
+        bad.append(f"CPI on the first WORKING day: {may}")
+    thu = [e["what"] for e in marketcal.regular(date(2026, 12, 17))]
+    if not any("reserves" in x for x in thu) or not any("Current account" in x for x in thu):
+        bad.append(f"Thursday 17 Dec: reserves + current account, got {thu}")
+    if not any(e["kind"] == "fuel" for e in marketcal.regular(date(2026, 12, 31))):
+        bad.append("petrol revision on the last day of the month")
+    au = marketcal.auctions({"upcoming_auctions": "MTB 09-Dec-26 PIB Auction (Fixed Rate) 16-Dec-26"})
+    if au != [(date(2026, 12, 9), "T-bill auction"), (date(2026, 12, 16), "Fixed-rate PIB auction")]:
+        bad.append(f"auction panel parse {au}")
+    evs = marketcal.events(date(2026, 12, 7), 7, sbp_snap={"upcoming_auctions": "MTB 09-Dec-26"}, mpc=["2026-12-14"],
+                           boards=[{"date": datetime(2026, 12, 8), "company_code": "FFC"}],
+                           payouts=[{"date": datetime(2026, 12, 9), "company_code": "UBL", "bm_dividend": "110%"}])
+    kinds = [(e["d"].day, e["kind"]) for e in evs]
+    for want in ((8, "results"), (9, "auction"), (9, "payout"), (10, "data"), (11, "data")):
+        if want not in kinds:
+            bad.append(f"calendar week of 7 Dec misses {want}: {kinds}")
+    if any(k == "policy" for _, k in kinds):
+        bad.append("MPC of 14 Dec inside the week of 7-13 Dec")
+    if marketcal.line(next(e for e in evs if e["kind"] == "payout"), with_day=False) != "Payout ex-dates: UBL (div 110%)":
+        bad.append(f"payout line {marketcal.line(next(e for e in evs if e['kind'] == 'payout'), with_day=False)}")
+    # PSX closing file: futures and other days left out, LDCP kept as the reference price
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("closing11.lis", "03DEC2026|FFC|0807|Fauji Fert|560|566|558|563.5|1200000|561.2|||\n"
+                                    "03DEC2026|AGP-DEC|40|AGP Limited|0.0|0|0|153.64|0|154.4|||\n"
+                                    "02DEC2026|UBL|0807|UBL|400|401|399|400.5|100|399|||\n")
+    rows = psxfile.parse(buf.getvalue(), date(2026, 12, 3))
+    if [(r["sym"], r["c"], r["ref"], r["v"]) for r in rows] != [("FFC", 563.5, 561.2, 1200000)]:
+        bad.append(f"PSX closing file parse {rows}")
+    # PBS trade workbook: tables read, exports - imports must equal the balance
+    def wb(balance_now: float) -> bytes:
+        w = openpyxl.Workbook()
+        ws = w.active
+        ws.append(["  November, 2026"])
+        for t in ("Table-1: Monthly Trend (MoM)", "Table-2: Yearly Trend (YoY)", "Table-3: Cumulative Trend "):
+            ws.append([t])
+            ws.append(["Exports", 781345, 2825, 679556, 2420, 14.98, 16.74])
+            ws.append(["Imports", 1938143, 6997, 1491677, 5306, 29.93, 31.87])
+            ws.append(["Balance of Trade (Trade Deficit)", -1156798, balance_now, -812121, -2886, 42.44, 44.56])
+        b = io.BytesIO()
+        w.save(b)
+        return b.getvalue()
+    d = official.parse_trade(wb(-4172))
+    if not d or d["label"] != "November 2026" or d["fy"] != "FY27" or d["n_months"] != 5 or \
+            d["yoy"]["exports"]["pct"] != 16.74 or d["yoy"]["balance"]["now"] != -4172:
+        bad.append(f"PBS trade parse {d}")
+    if official.parse_trade(wb(-4000)) is not None:
+        bad.append("PBS trade: a balance that does not add up must be refused")
+    # monthly sector figures: recognised, car sales left to the PAMA card, forecasts / prices not
+    cases = {"OMC sales dip 1pc in November as diesel demand remains under pressure: AHL": "oil",
+             "Cement despatches rise 12% YoY in November 2026": "cement", "Urea offtake falls 20pc in October": "fertilizer",
+             "Car sales jump 40% in November": "", "Cement makers may raise prices": "", "Petrol price cut by Rs 5 from December 1": ""}
+    for t, want in cases.items():
+        if editor.sector_figure(t) != want:
+            bad.append(f"sector figure {t!r}: {editor.sector_figure(t)!r}")
+
+    class _St:
+        data = {"official": {}, "flags": {}}
+
+        def flag(self, k):
+            return k in self.data["flags"]
+
+        def set_flag(self, k):
+            self.data["flags"][k] = 1
+    st = _St()
+    it = NewsItem(title="OMC sales dip 1pc in November as diesel demand remains under pressure: AHL", url="u", source="Business Recorder")
+    ai = {"relevant": True, "stale": False, "kind": "analysis", "same_event": "", "materiality": 3, "confirmed": True}
+    first, second = editor.after_ai(it, ai, "ok", st, {}), editor.after_ai(it, ai, "ok", st, {})
+    if first != "" or "already posted" not in second:
+        bad.append(f"sector figures: first {first!r}, second {second!r}")
+    tr = NewsItem(title="Trade deficit widens 45% to $4.17bn in November", url="u", source="Dawn")
+    tx = NewsItem(title="Textile exports and imports: textile exports up 8% in November", url="u", source="Dawn")
+    if not editor.official_covered(tr, st, {}) or editor.official_covered(tx, st, {}):
+        bad.append("trade news covered by the PBS card (textile exports stay news)")
+    return bad
+
+
 def live() -> list[str]:
     """The sources still look the way the code expects (a changed website is caught here)."""
     from . import checks
@@ -827,7 +1513,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

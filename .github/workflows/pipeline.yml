@@ -147,11 +147,19 @@ jobs:
               --notes "One file per trading day: time, symbol, last price, cumulative volume, high, low, recorded about once a minute during the session. Public PSX data collected by the pipeline." \
               || { echo "Could not create the release (will retry next run)"; exit 0; }
           fi
+          if ! gh release view archive >/dev/null 2>&1; then
+            gh release create archive --title "Daily data archive" --latest=false \
+              --notes "One file per kind per day: archive-news (every headline the pipeline saw and what it did with it), archive-filings (PSX company filings), archive-psx (PSX's official closing file, all listed symbols), archive-snap (scstrade fundamentals snapshot of about 380 stocks). Public data collected by the pipeline." \
+              || echo "Could not create the archive release (will retry next run)"
+          fi
           have=$(gh release view intraday --json assets --jq '.assets[].name' 2>/dev/null || true)
+          have_a=$(gh release view archive --json assets --jq '.assets[].name' 2>/dev/null || true)
           for f in "${files[@]}"; do
             n=$(basename "$f")
-            if printf '%s\n' "$have" | grep -qx "$n"; then continue; fi
-            gh release upload intraday "$f" && echo "Archived $n" || echo "Upload of $n failed (will retry next run)"
+            rel=intraday; known="$have"
+            case "$n" in archive-*) rel=archive; known="$have_a";; esac
+            if printf '%s\n' "$known" | grep -qx "$n"; then continue; fi
+            gh release upload "$rel" "$f" && echo "Archived $n" || echo "Upload of $n failed (will retry next run)"
           done
 
       # Back up the state to the 'state' branch after every run (one commit, force-pushed: no history growth).

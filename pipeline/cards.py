@@ -831,6 +831,13 @@ def news_card(cfg: dict, now: datetime, items: list[dict], title2: str) -> bytes
 
 def morning_cards(cfg: dict, now: datetime, ctx: dict) -> list[bytes]:
     out = [psx_card(cfg, now, ctx, "open")]
+    if ctx.get("calendar"):
+        try:
+            out.append(calendar_card(cfg, "Today's", "Calendar", f"{now:%A, %d %B %Y}", ctx["calendar"],
+                                     note="'Expected' = the usual release day; the publisher can move it."))
+        except Exception:  # noqa: BLE001
+            from .common import log
+            log.exception("calendar card failed")
     mk = ctx.get("gmk") or {}
     for fn in (us_card, commodity_card):
         try:
@@ -876,24 +883,40 @@ def week_cards(cfg: dict, now: datetime, ctx: dict) -> list[bytes]:
     c.footer()
     out.append(c.png())
 
+    out.append(calendar_card(cfg, "The week", "Ahead", ctx.get("ahead_label", ""), ctx.get("ahead") or []))
+    return out
+
+
+def calendar_card(cfg: dict, a: str, b: str, sub: str, groups: list[tuple[str, list[tuple[str, str]]]],
+                  note: str = "") -> bytes:
+    """Panels of (left, right) rows: the week ahead (day | event) and the morning's calendar (kind | event).
+    The right column wraps to two lines so a list of companies is not cut off mid-name."""
     c = Card(cfg, "gold")
-    y = c.title_block("The week", "Ahead", ctx.get("ahead_label", ""))
-    for title, rows in ctx.get("ahead") or []:
+    y = c.title_block(a, b, sub)
+    bottom = c.H - 188 - (40 if note else 0)
+    for title, rows in groups:
         if not rows:
             continue
-        h = 72 + len(rows) * 40
-        if y + h > c.H - 188:
+        lines = [_wrap(clean(right), 700, 14)[:2] or [""] for _, right in rows]
+        h = 72 + sum(len(ls) for ls in lines) * 34 + len(rows) * 8
+        while rows and y + h > bottom:  # drop rows that do not fit instead of the whole panel
+            rows, lines = rows[:-1], lines[:-1]
+            h = 72 + sum(len(ls) for ls in lines) * 34 + len(rows) * 8
+        if not rows:
             break
         c.panel(c.L, y, 1000, h)
         c.label(c.L + 30, y + 38, title, 14, c.t["accent2"])
-        for i, (left, right) in enumerate(rows):
-            yy = y + 82 + i * 40
+        yy = y + 82
+        for (left, _), ls in zip(rows, lines):
             c.text(c.L + 30, yy, clean(left), 14.5, CREAM, bold=True)
-            c.text(c.L + 250, yy, clean(right)[:70], 14, CREAM, alpha=0.9)
+            for j, ln in enumerate(ls):
+                c.text(c.L + 250, yy + j * 34, ln, 14, CREAM, alpha=0.9)
+            yy += len(ls) * 34 + 8
         y += h + 16
+    if note:
+        c.text(c.L, y + 14, note, 11, c.t["muted"], italic=True)
     c.footer()
-    out.append(c.png())
-    return out
+    return c.png()
 
 
 def broker_card(cfg: dict, now: datetime, items: list[dict]) -> bytes | None:

@@ -16,16 +16,16 @@ jobs:
         run: |
           UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
           for u in \
-            "https://psopk.com/en/fuels/fuel-prices" \
-            "https://pama.org.pk/monthly-production-sales-of-vehicles/" \
-            "https://www.sbp.org.pk/ecodata/index2.asp" \
-            "https://www.sbp.org.pk/assets/document/Balancepayment_BPM6.xls" \
-            "https://www.sbp.org.pk/assets/document/Homeremit_Arch.xlsx" \
-            "https://www.ogra.org.pk/notified-petroleum-prices" \
-            "https://nepra.org.pk/" \
-            "https://www.finance.gov.pk/press_releases.html" \
-            "https://ocac.org.pk/" \
-            "https://www.apcma.com/"; do
+            "https://dps.psx.com.pk/download/mkt_summary/2026-12-03.Z" \
+            "https://dps.psx.com.pk/download/closing_rates/2026-12-03.pdf" \
+            "https://dps.psx.com.pk/downloads" \
+            "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" \
+            "https://www.pbs.gov.pk/monthly-summary-on-foreign-trade-statistics-for-nov-2026/" \
+            "https://www.pbs.gov.pk/wp-content/uploads/2020/07/Summary_November2026.xlsx" \
+            "https://www.ocac.org.pk/oil-industry-statistics/" \
+            "https://eipo.psx.com.pk/" \
+            "https://www.mufap.com.pk/" \
+            "https://www.nccpl.com.pk/"; do
             r=$(curl -sL -m 30 -o /dev/null -w '%{http_code} %{size_download}b %{time_total}s' -A "$UA" "$u" || true)
             echo "::notice::$u -> ${r:-failed}"
           done

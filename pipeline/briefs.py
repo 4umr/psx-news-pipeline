@@ -8,7 +8,7 @@ import re
 import time
 from datetime import datetime, timedelta
 
-from . import impact
+from . import impact, marketcal
 from . import watchers as w
 from .common import arrow, count, esc, fmt_num, fmt_pct, link, log, now_pkt, parse_hhmm
 from .sources import forex, scs
@@ -533,6 +533,15 @@ def morning(cfg: dict, state: State, mk: dict, view=None, title: str = "Morning 
     idx = scs.indices()
     caldata = calendar_data(now, 1)
     cal, n_board, n_bc = calendar_block(now, 1, caldata)
+    try:
+        evs = marketcal.events(now.date(), 15, state)
+    except Exception:  # noqa: BLE001  the brief goes out without the calendar rather than not at all
+        log.exception("morning: market calendar failed")
+        evs = []
+    econ_today = [marketcal.line(e, with_day=False) for e in evs
+                  if e["d"] == now.date() and e["kind"] not in ("results", "payout")]
+    if econ_today:
+        cal = "📌 <b>Economy and markets</b>\n" + "\n".join(f"   {esc(x)}" for x in econ_today) + "\n" + cal
     g = glance(idx, state, mk)
     if fl := fuel_line(state):
         g = (g + chr(10) if g else "") + f"• {esc(fl)}"
@@ -566,9 +575,11 @@ def morning(cfg: dict, state: State, mk: dict, view=None, title: str = "Morning 
         ctx = {"title2": "Morning brief" if title == "Morning Brief" else title, "idx": idx,
                "sbp": state.snap("sbp") or {}, "cpi": state.snap("cpi"), "mk": mk, "gmk": {**gmk, **mk},
                "hist": scs.index_history(45)[-22:], "headlines": card_headlines(cfg, state, 16, 8),
-               "fipi": state.snap("fipi_last"), "highlights": hl}
+               "fipi": state.snap("fipi_last"), "highlights": hl,
+               "calendar": marketcal.today_groups(evs, now.date()) if evs else None}
         pts = _ai_points(cfg, state, "a short 'What to watch today' note for PSX investors before the market opens",
-                         hl + _agenda(state, n_board, n_bc), view, {**gmk, **mk})
+                         hl + _agenda(state, n_board, n_bc) + [f"Today: {x}" for x in econ_today], view,
+                         {**gmk, **mk})
         if pts:
             ctx["highlights"], ctx["highlights_title"] = pts, "What to watch today"
             if (fl := fuel_line(state)) and not any("petrol" in x.lower() for x in pts):
@@ -752,6 +763,13 @@ def week_ahead(cfg: dict, state: State, mk: dict, view=None):
     monday = now + timedelta(days=(7 - now.weekday()) % 7 or 1)
     caldata = calendar_data(monday, 7)
     cal, _, _ = calendar_block(monday, 7, caldata)
+    try:
+        wk_evs = marketcal.events(monday.date(), 7, state, company=False)
+    except Exception:  # noqa: BLE001
+        log.exception("week ahead: market calendar failed")
+        wk_evs = []
+    rel = "\n".join(f"   • {esc(marketcal.line(e))}" for e in wk_evs) or (
+        "   • SBP reserves: every Thursday\n   • PBS SPI (weekly inflation): every Friday")
     review = week_review_block(state, now)
     text = (header("📅", "PSX Week in Review & Week Ahead", f"Week of {monday:%d %B %Y}") + "\n"
             + (f"{section('🔙', 'The week that was')}\n" if week or review else "")
@@ -760,13 +778,7 @@ def week_ahead(cfg: dict, state: State, mk: dict, view=None):
             f"{section('🏦', 'Rates snapshot')}\n{sbp_block(state.snap('sbp') or {})}\n\n"
             + (f"{section('🧭', 'Macro · Inflation · MPC · Open market')}\n{macro_block(state, forex.open_market())}\n\n"
                if state.snap("cpi") or state.snap("mpc") else "") +
-            f"{section('🔁', 'Regular data releases to watch')}\n"
-            f"   • SBP reserves — every Thursday\n"
-            f"   • PBS SPI (weekly inflation) — every Friday\n"
-            f"   • T-bill auctions — see 'Next auctions' above\n"
-            f"   • CPI inflation — first working days of the month\n"
-            f"   • Current account / remittances — mid-month (SBP)\n"
-            f"   • Petrol price revision — 15th & last day of month\n\n"
+            f"{section('🔁', 'Economic calendar (expected = the usual release day)')}\n{rel}\n\n"
             f"{section('🌐', 'Global')}\n{global_block(mk, cfg)}\n\n"
             + (f"{board}\n<i>Scored automatically when official CPI / SBP decisions are released.</i>\n\n"
                if (board := _scoreboard(state)) else "") +
@@ -797,17 +809,17 @@ def week_ahead(cfg: dict, state: State, mk: dict, view=None):
         if board := _scoreboard(state):
             hl += ["Forecast scoreboard: " + " · ".join(re.sub(r"^\d+\.\s*", "", ln) for ln in board.split("\n")[1:3])]
         ahead = []
-        key = []
-        if (nxt := w.next_mpc(state, now)) and (nxt - now.date()).days <= 14:
-            key.append((f"{nxt:%a %d %b}", "SBP monetary policy decision (MPC)"))
-        key += _auctions(state)[:3]
-        ahead.append(("Key dates", key))
+        key = marketcal.rows([e for e in wk_evs if e["kind"] in ("holiday", "policy", "auction", "global")])
+        if (nxt := w.next_mpc(state, now)) and 7 <= (nxt - monday.date()).days <= 14:
+            key.append((f"{nxt:%a %d %b}", "SBP monetary policy decision (MPC), the week after"))
+        ahead.append(("Key dates", key[:6]))
         by_day, bcs = caldata
         ahead.append(("Results expected · board meetings",
                       [(d, ", ".join(c[:9]) + (f" +{len(c) - 9} more" if len(c) > 9 else "")) for d, c in by_day.items()][:5]))
         ahead.append(("Payouts · ex-dates", [(f"{r['date']:%a %d %b}", f"{r['company_code']}  {_payout(r)}")
                                                   for r in bcs[:5]]))
-        ahead.append(("Regular data releases", _releases(monday)))
+        ahead.append(("Data releases", marketcal.rows([e for e in wk_evs if e["kind"] in ("data", "fuel")])[:6]
+                      or _releases(monday)))
         ctx = {"hist": hist[-22:], "week": wk, "week_label": f"Week ending {now:%d %b %Y}", "week_strip": strip,
                "week_gain": gain, "week_lose": lose, "week_highlights": hl,
                "ahead": ahead, "ahead_label": f"Week of {monday:%d %b %Y}"}
@@ -995,10 +1007,19 @@ def results(cfg: dict, state: State, mk: dict, view=None):
         hl.append("Payouts announced: " + ", ".join(f"{b['code']} ({' '.join(b['pay'])})" for b in pays[:5]))
     if grew:
         hl.append(f"Season so far (last 60 days): {up} of {len(grew)} companies grew EPS vs last year")
+    from . import season as _season
+    try:  # the season by sector (3+ companies reported in the last 60 days)
+        sec = _season.sector_lines(state)
+    except Exception:  # noqa: BLE001
+        sec = []
+    if sec:
+        hl.append("Best sector so far: " + sec[0])
     hl.append("EPS in Rs vs the same period last year (quarter for quarterly results, full year for annual).")
     text = (header("📊", "Results Tracker", f"{now:%A, %d %B %Y}") + "\n"
             + "\n".join(f"{esc(code)}: {esc(mid)}" + (f" ({esc(right)} YoY)" if right and "%" in right else "")
-                        for code, mid, right, _ in table[:25]) + footer(cfg))
+                        for code, mid, right, _ in table[:25])
+            + ("\n\n<b>Season by sector</b> (last 60 days)\n" + "\n".join(esc(x) for x in sec) if sec else "")
+            + footer(cfg))
     cards = None
     if cfg.get("brand", {}).get("cards", True):
         from .cards import results_card

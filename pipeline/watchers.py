@@ -107,6 +107,10 @@ def sbp_changes(new: dict, state: State) -> list[Alert]:
                            "support equity valuations, hikes weigh on them.",
                     "sectors": ["Banks", "Cement", "Autos", "Steel", "Fertilizer"],
                     "source": "State Bank of Pakistan"}}))
+            from . import eventstats   # second card: what PSX did after past cuts / hikes (2008-2026)
+            from .common import load_config
+            if h := eventstats.rate_alert(load_config(), move, pr_old, pr_new, old, now_pkt()):
+                alerts.append(h)
 
         r_new, r_old = new.get("reserves"), old.get("reserves")
         if r_new and r_new.get("sbp"):
@@ -378,6 +382,9 @@ def _results_hits(rows, yoy, act, state: State, kse100: set[str], cfg: dict, mov
         if not a or a["cls"] not in earnings.GOOD or values.get(code, 0) < min_val:
             continue
         pm = move(code)
+        if r.get("date"):   # results season mode: watch its reaction day for the tested 3% rise
+            from . import season
+            season.add(state, code, a, r["date"].date(), r.get("bm_time") or "")
         hits.append(f"<b>{esc(code)}</b>{' (KSE-100)' if code in kse100 else ''} {esc(a['label'])}: "
                     f"{esc(earnings.eps_line(a))}" + (f"; stock {pm:+.1f}% so far today" if pm is not None else ""))
     if not hits:
