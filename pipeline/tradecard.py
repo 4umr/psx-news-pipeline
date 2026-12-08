@@ -441,7 +441,10 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, min_
         if sym in recent:
             continue
         try:
-            p = plan(lab.adjust_jumps(_px_rows(g.sort_values("date"))))
+            g = g.sort_values("date")
+            refs = ({f"{d:%Y-%m-%d}": r for d, r in zip(g["date"], g["ref"]) if pd.notna(r) and r > 0}
+                    if "ref" in g else None)
+            p = plan(lab.adjust_jumps(_px_rows(g), refs))
         except Exception:  # noqa: BLE001
             log.exception("trade card plan failed for %s", sym)
             continue

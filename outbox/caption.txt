@@ -1,7 +1,7 @@
-Could FFC's 10x have been found 5 years ago?
+APL (Attock Petroleum) deep research, 8 Dec 2026
 
-FFC on 1 Dec 2021: Rs 101.70, P/E 6.2, dividend 11%, 5-year ROE 44%. Top 7% of 132 liquid stocks on a simple score (steady ROE + cheap P/E + dividend yield). Result: 10.4x with dividends = earnings x3.2, P/E x1.8, dividends x1.8.
+Price Rs 565. Trailing EPS Rs 159 (P/E 3.6) but about half is inventory gains from the oil price spikes (3QFY26 and 1QFY27). Core earnings about Rs 80-90 a share: P/E about 6.5-7.
+Cash + short-term investments about Rs 49bn = Rs 394 a share; net of borrowings about Rs 300 a share. Book value Rs 607 (P/B 0.93).
+Watch: fuel prices fell in November, so 2QFY27 may show inventory losses.
 
-Tested 2010-2021 (1,139 cases): no formula finds the single 10x, but the best-scored fifth lost money 15% of the time vs 44% for the worst, and the 20 best-scored stocks beat the market in all 12 starting years (about +32% over 5 years).
-
-Card 3 = today's screen. A basket idea, not a buy list. Information only, not investment advice.
+Full write-up in chat. Information only, not investment advice.

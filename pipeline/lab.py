@@ -89,18 +89,28 @@ def _history(sym: str, days: int = 420) -> list[tuple]:
     out = [(r["date"].strftime("%Y-%m-%d"), r.get("trading_open"), r.get("trading_close"), r.get("trading_vol") or 0,
             r.get("trading_high"), r.get("trading_low"))
            for r in rows if r.get("date") and r.get("trading_close")]
-    return adjust_jumps(sorted(out))
+    refs = {r["date"].strftime("%Y-%m-%d"): r["trading_close"] - r["trading_change"] for r in rows
+            if r.get("date") and r.get("trading_close") and r.get("trading_change") is not None}
+    return adjust_jumps(sorted(out), refs)
 
 
-def adjust_jumps(px: list[tuple]) -> list[tuple]:
+def adjust_jumps(px: list[tuple], refs: dict[str, float] | None = None) -> list[tuple]:
     """scstrade prices are not adjusted for bonus issues and splits. PSX limits a day's move to 10% (or Rs 1), so a
-    bigger jump between two sessions is a corporate action: earlier prices are scaled by it (BNL fell 96% in a day)."""
+    bigger jump between two sessions is a corporate action: earlier prices are scaled by it (BNL fell 96% in a day).
+    refs (date -> PSX reference price = close - change), when known, decide: an ex-dividend day plus a limit move
+    is not a corporate action (APL 2 Mar 2026: Rs 20 dividend and -9.6%, reference 587.10 after 607.10)."""
     out = list(px)
+    refs = refs or {}
     for i in range(len(out) - 1, 0, -1):
         c0, c1 = out[i - 1][2], out[i][2]
         if not c0 or not c1 or abs(c1 - c0) <= max(0.105 * c0, 1.05):
             continue
         f = (out[i][1] or c1) / c0  # the first open after the action is the cleanest ratio
+        ref = refs.get(out[i][0])
+        if ref:
+            if ref / c0 > 0.93:
+                continue
+            f = ref / c0
         sc = lambda x: x * f if x else x  # noqa: E731
         out[:i] = [(p[0], sc(p[1]), sc(p[2]), (p[3] / f if p[3] else p[3]), *(sc(x) for x in p[4:])) for p in out[:i]]
         log.info("lab: price history adjusted by %.4f before %s (corporate action)", f, out[i][0])

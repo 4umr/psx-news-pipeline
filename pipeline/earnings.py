@@ -93,6 +93,15 @@ def share_events(sym: str, days: int = 800) -> list[tuple[pd.Timestamp, float]]:
         if not c0 or not c1 or abs(c1 - c0) <= max(0.105 * c0, 1.05):
             continue
         f = (rows[i].get("trading_open") or c1) / c0
+        chg = rows[i].get("trading_change")
+        if chg is not None:
+            # PSX's reference price (close - change) shows the real event: a bonus or split cuts it by the ratio;
+            # an ex-dividend day only by the dividend (APL 2 Mar 2026: Rs 20 dividend + a limit-down day = -12.6%
+            # close to close, reference 587.10 vs 607.10, was read as a 10% bonus)
+            f_ref = (c1 - chg) / c0
+            if f_ref > 0.93:
+                continue
+            f = f_ref
         back = any(abs(rows[j]["trading_close"] - rows[j - 1]["trading_close"]) > max(0.105 * rows[j - 1]["trading_close"], 1.05)
                    for j in range(i + 1, min(i + 11, len(rows))))
         if 0.05 <= f <= 0.95 and not back:
@@ -274,7 +283,12 @@ def company(sym: str) -> pd.DataFrame | None:
                 100 / (100 + r["bonus"]) for r in rows if r.get("bonus") and
                 0 <= (d - pd.Timestamp(r["date"])).days <= 150]
             best = min(cands, key=lambda c: abs(fac / c - 1))
-            exact.append((d, best if abs(fac / best - 1) <= 0.06 else fac))
+            if abs(fac / best - 1) <= 0.06:
+                exact.append((d, best))
+            elif fac <= 0.8:   # clearly a split or a large bonus even without a matching ratio
+                exact.append((d, fac))
+            else:              # a small unexplained drop is more likely a market move than a share event
+                log.info("share events %s: %.3f on %s not applied (no split or announced bonus matches)", sym, fac, d.date())
         events = exact
         for r in rows:
             f = 1.0
