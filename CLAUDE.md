@@ -1323,3 +1323,11 @@ PDFs are ~2 months late: news reports come within days).
   with the tested facts. Alerts scored at 20 sessions (`smart` in swing state). Self-test research_tests.
 - Second GitHub repo: NOT needed (Umer asked 8 Dec): public repo minutes are free, two always-on loops double the
   Actions-terms risk and split the state (duplicate posts); the backup host is the Oracle server + lease hand-off.
+
+## 5-year winners study (8 Dec 2026) - `docs/five-year-winners.md`, `research/five_year/`
+- Umer: "FFC 5 years ago made ~10x with dividends; how to find the next one?" Cohorts Dec 2010-2021, 1,139 cases,
+  point in time. FFC Dec 2021 = top 7% on score (rank ROE5 + E/P + D/P): EPS x3.16, P/E x1.79, dividends x1.84 =
+  10.4x; market (size-weighted) 4.2x. Score best fifth +38% vs median stock, lost money 15% vs 44%, top 20 beat
+  the market 12/12 cohorts (~+32% / 5 years, both halves); momentum and growth did NOT pick 5-year winners; 10x
+  cases are not predictable (as many in the worst fifth as the best). Cards sent once via outbox (8 Dec);
+  not a live feature.
