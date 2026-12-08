@@ -84,7 +84,14 @@ def select(pages: list[str]) -> list[tuple[int, str]]:
                     (lambda t: ("statement of cash flows" in t or "cash flow statement" in t)
                      and "operating activities" in t, 1),
                     (lambda t: ("operating segment" in t or "segment information" in t or "segment analysis" in t
-                                or "segment results" in t) and sum(c.isdigit() for c in t) > 150, 1),
+                                or "segment results" in t) and sum(c.isdigit() for c in t) > 150, 2),
+                    # v5 (Umer: "what it acquired, what it plans to acquire or do"): business combinations,
+                    # mergers / schemes of arrangement, acquisitions of stakes, events after the year end
+                    (lambda t: ("business combination" in t or "scheme of arrangement" in t or "amalgamation" in t
+                                or "merger" in t or "acquisition of" in t or "acquired" in t)
+                     and ("subsidiar" in t or "shares" in t or "consideration" in t), 3),
+                    (lambda t: "events after the reporting" in t or "subsequent event" in t
+                     or "non-adjusting event" in t, 1),
                     (lambda t: "pattern of shareholding" in t or "categories of shareholders" in t
                      or "categories of share holders" in t, 2),
                     (lambda t: "independent director" in t and ("female" in t or "total number of directors" in t
@@ -99,8 +106,9 @@ def select(pages: list[str]) -> list[tuple[int, str]]:
     return [(i, pages[i]) for i in sorted(keep)]
 
 
-VERSION = 4  # bump when the prompt changes: cached summaries are then read again (3: story, earnings, holdings;
-#              4: multi-year statements, segment results, shareholding, governance, industry)
+VERSION = 5  # bump when the prompt changes: cached summaries are then read again (3: story, earnings, holdings;
+#              4: multi-year statements, segment results, shareholding, governance, industry;
+#              5: past deals, stated deal plans, segment basis and year: Umer 8 Dec 2026)
 
 PROMPT = """You are preparing the facts for a plain, neutral company profile for Pakistani retail investors.
 Use ONLY the annual report pages below. Do not use outside knowledge. Do not give opinions or advice.
@@ -155,7 +163,16 @@ Return JSON:
                          "values": ["the figure for each year in the same order as years, copied exactly, brackets
                                    kept for negatives, empty string if not given"]}}], "p": 0}},
  "segment_results": [{{"segment": "business segment", "revenue": "segment revenue as written with unit",
-                      "profit": "segment profit or result as written with unit", "p": 0}}],
+                      "profit": "segment profit or result as written with unit", "basis": "consolidated if from
+                      the group (consolidated) segment note, else standalone", "year": "year of these figures",
+                      "p": 0}}],
+ "deals": [{{"year": "year of the deal", "kind": "one of: acquisition, merger, new stake, stake increase, disposal,
+            joint venture, new company set up", "target": "the company or business bought, merged, sold or set up",
+            "stake": "% acquired or sold if stated", "price": "consideration as written with unit, if stated",
+            "p": 0}}],
+ "deal_plans": [{{"text": "an acquisition, merger, scheme of arrangement, investment in another company, disposal or
+                new business that the company says it intends, has approved or is negotiating, with its status and
+                expected timing as written", "p": 0}}],
  "shareholding": {{"date": "date of the pattern of shareholding",
                   "rows": [{{"category": "shareholder category as written", "percent": "percentage held", "p": 0}}]}},
  "governance": {{"chairman": {{"text": "name", "p": 0}}, "ceo": {{"text": "name and title", "p": 0}},
@@ -168,8 +185,13 @@ Return JSON:
                regulation and pricing", "p": 0}}]
 }}
 At most: 6 segments, 8 locations, 4 capacity, 8 subsidiaries, 6 milestones, 5 this_year, 6 future, 5 risks,
-8 profit_sources, 10 holdings, 6 assets, 4 contingencies, 6 segment_results, 10 shareholding rows, 4 related,
-5 industry.
+8 profit_sources, 10 holdings, 6 assets, 4 contingencies, 8 segment_results, 10 shareholding rows, 4 related,
+5 industry, 8 deals, 5 deal_plans.
+Segment results: prefer the group (consolidated) segment note when the company has subsidiaries in different
+businesses (that is where a diversified group shows each business); one row per segment for the latest year only.
+Deals: only deals the pages describe as done (past), from the company's history, the directors' report and the
+notes (business combinations, investments, events after the reporting date). Deal plans: only what the company
+itself states; never infer a plan.
 Financials: use the multi-year summary page (six years at a glance, key financial data, horizontal analysis) if it
 is in the pages, for every year it shows; otherwise the two years shown in the standalone statements (including
 the statement of cash flows). Use the standalone figures; set basis to consolidated only if only consolidated
@@ -255,8 +277,15 @@ def validate(raw: dict, source: str) -> dict:
     else:
         out["background"] = {}
     out["financials"] = _financials(raw.get("financials"), source)
-    out["segment_results"] = _figures(_figures(_clean_list(raw.get("segment_results"), ["segment", "revenue", "profit"],
-                                                           source, 6), "revenue"), "profit")
+    out["segment_results"] = _figures(_figures(_clean_list(raw.get("segment_results"),
+                                                           ["segment", "revenue", "profit", "basis", "year"],
+                                                           source, 8), "revenue"), "profit")
+    for r in out["segment_results"]:
+        b = (r.get("basis") or "").lower()
+        r["basis"] = "consolidated" if "consol" in b or "group" in b else "standalone" if b else ""
+    out["deals"] = _figures(_clean_list(raw.get("deals"), ["year", "kind", "target", "stake", "price"], source, 8),
+                            "price")
+    out["deal_plans"] = _clean_list(raw.get("deal_plans"), ["text"], source, 5)
     sh = raw.get("shareholding") or {}
     if isinstance(sh, dict):
         rows = [r for r in _clean_list(sh.get("rows"), ["category", "percent"], source, 10)

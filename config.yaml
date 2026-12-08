@@ -151,6 +151,10 @@ official_data:
 # admin chat until that is set). news_terms = Google News search words per symbol.
 lab:
   symbols: [FFC, UBL, MEBL, ENGROH, OGDC]
+  distress:                 # distressed asset-heavy watch (pipeline/distress.py): a few names a day, every figure checked
+    enabled: true
+    per_day: 5              # new entrants first, then the longest not shown
+    min_adtv: 1000000       # Rs a day (radar's 12-month average volume x price)
   underdog:                 # asset-backed small and mid caps (pipeline/underdog.py), daily radar + watch cards
     enabled: true
     watch: [STCL]           # your own underdogs: a full one-page card each day
@@ -196,6 +200,15 @@ commands:
   max_per_day: 12   # on-request workflow runs a day (protects the free GitHub minutes)
   trade_per_day: 25 # /trade cards a day (made in the news loop, no workflow)
 
+khistocks:          # sources/khi.py: Karachi Stocks (Business Recorder), docs/khistocks.md. false = that use off
+  enabled: true      # the whole site
+  brokers: true      # broker research notes (Broker Views card, Lab, Street View) next to KSE Alert
+  context: true      # market pack every 2 h for the AI: index P/E vs history, leverage, breadth, yields, commodities
+  lab: true          # Lab dossier + card: 10-year record, dividends since 1999, MTS / futures / delivery %, EPS cross-check
+  sotd: true         # Stock of the Day: statements when the annual report gives none, record, briefs, face value
+  fair_value: true   # 10-year PKRV yield when SBP's 10-year PIB yield is missing
+  trade: true        # /trade card: leverage row, order flow during the session
+  archive: true      # archive-khi file in the daily archive release
 trade_cards:        # tradecard.py: signal-channel style cards (buy range, closing stop, targets)
   enabled: true     # evening scan in swing.yml: ready setups among liquid stocks + follow-up of earlier cards
   max_per_day: 3
@@ -204,6 +217,12 @@ trade_cards:        # tradecard.py: signal-channel style cards (buy range, closi
 money_system:       # moneysys.py (docs/money-system.md): Core growth base + results slots + 10-month trend filter
   enabled: true     # paper Rs 1m followed every session; month-end check, quarterly rebuild list, slot messages
   chat: admin       # admin = the bot chat (private); channel = the main channel
+smart_money:                # trap watch (pipeline/smartmoney.py, docs/smart-money.md): after the close in swing.yml
+  enabled: true
+  chat: admin               # admin = your bot chat; channel = main channel
+  min_adtv: 2000000         # Rs a day
+  max_per_day: 8
+
 conviction:         # conviction.py: results calls only when all four tested checks pass (+14.6% vs similar, 2010-2026)
   enabled: true     # evening, inside the swing scan; every A and B call is logged and followed for 60 sessions
   chat: admin       # admin = the bot chat (private); channel = the main channel

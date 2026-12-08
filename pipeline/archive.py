@@ -13,7 +13,12 @@ history you need for accuracy and the best predictions").
                                      price, EPS, book value, P/E, P/B, ROE, dividend yield, margins, debt...
                                      point-in-time fundamentals, which cannot be downloaded for past dates.
 
-News / filings / PSX are written by the news loop after 23:30 (`daily`); files sit in state/intraday (already
+  archive-khi-YYYY-MM-DD.csv.gz      Karachi Stocks (Business Recorder) data that is only shown for the latest day:
+                                     MTS / MFS positions, futures open interest, delivery %, market leverage, index
+                                     P/E, breadth, PKRV curve, KIBOR, commodities, mutual fund NAVs and returns,
+                                     broker research titles. Long format: kind, sym, date, key, value (`khi_rows`).
+
+News / filings / PSX / Karachi Stocks are written by the news loop after 23:30 (`daily`); files sit in state/intraday (already
 cached by pipeline.yml) and are uploaded to the PUBLIC release 'archive' by the workflow (public data only;
 nothing private goes in). Kept locally for KEEP_DAYS. Snapshots: `snapshots`, state/lab/archive, lab.yml.
 """
@@ -85,6 +90,63 @@ FILING_COLS = ["time", "sym", "kind", "title", "price", "link"]
 PSX_COLS = ["sym", "sector", "name", "o", "h", "l", "c", "v", "ref"]
 
 
+KHI_COLS = ["kind", "sym", "date", "key", "value"]
+
+
+def khi_rows(khi, now: datetime) -> list[dict]:
+    """One long table of everything Karachi Stocks shows only for the latest day (see module docstring)."""
+    rows: list[dict] = []
+
+    def add(kind, sym, d, key, value):
+        if value is not None and value != "":
+            rows.append({"kind": kind, "sym": sym, "date": d, "key": key, "value": value})
+    for r in khi.mts():
+        for k in ("net_amt", "net_vol", "new_amt", "released_amt", "pct", "rate"):
+            add("mts", r["sym"], r["date"], k, r.get(k))
+    for r in khi.mfs():
+        for k in ("net_val", "pct", "pct_ff", "rate"):
+            add("mfs", r["sym"], r["date"], k, r.get(k))
+    for r in khi.futures_oi():
+        for k in ("contracts", "shares", "oi_rs", "free_float", "pct_ff"):
+            add("futures_oi", r["contract"], r["date"], k, r.get(k))
+    today = f"{now:%Y-%m-%d}"
+    st = khi.settlement()  # published with a lag (the latest day is usually the previous session): keep the newest day
+    last = max((r["date"] for r in st), default="")
+    for r in (x for x in st if x["date"] == last):
+        for k in ("vol", "value", "set_vol", "set_value", "pct_vol", "pct_value"):
+            add("settlement", r["sym"], r["date"], k, r.get(k))
+    lv = khi.leverage()
+    for k in ("mts_bn", "mfs_bn", "foi_bn", "total_bn"):
+        add("leverage", "", lv.get("as_of", ""), k, lv.get(k))
+    for idx in ("Brindex100", "Brindex30"):
+        pe = khi.index_pe(idx, f"{now - timedelta(days=10):%Y-%m-%d}")
+        if pe:
+            add("index_pe", idx, pe[-1][0], "pe", pe[-1][2])
+            add("index_pe", idx, pe[-1][0], "close", pe[-1][1])
+    b = khi.breadth()
+    if b:
+        for k in ("trades", "up", "down", "same", "traded"):
+            add("breadth", "", b[-1]["date"], k, b[-1].get(k))
+    c = khi.pkrv()
+    if c:
+        for k, v in c[-1].items():
+            if k != "date":
+                add("pkrv", "", c[-1]["date"], k, v)
+    for t, r in khi.kibor().items():
+        add("kibor", t, r.get("date", ""), "bid", r.get("bid"))
+        add("kibor", t, r.get("date", ""), "ask", r.get("ask"))
+    for r in khi.commodities():
+        add("commodity", r["name"], r["date"], r["unit"], r["close"])
+    for r in khi.grain():
+        add("grain", r["name"], r["date"], "high", r["high"])
+    for r in khi.mutual_funds():
+        for k in ("nav", "ytd", "d30", "d365", "y3"):
+            add("fund", r["fund"], r["date"], k, r.get(k))
+    for r in khi.research_day(today):
+        add("research", r["broker"], today, r["title"], r["url"])
+    return rows
+
+
 def daily(state, now: datetime) -> list[str]:
     """Once a day after 23:30 PKT: write today's news, filings and PSX closing file. Returns the files written."""
     if (now.hour, now.minute) < (23, 30):
@@ -116,6 +178,17 @@ def daily(state, now: datetime) -> list[str]:
         if rows:
             p = DIR / f"archive-psx-{day}.csv.gz"
             _write(p, rows, PSX_COLS)
+            out.append(p.name)
+    if now.weekday() < 5:
+        try:
+            from .sources import khi
+            rows = khi_rows(khi, now) if khi.enabled("archive") else []
+        except Exception:  # noqa: BLE001
+            log.exception("archive: Karachi Stocks failed")
+            rows = []
+        if rows:
+            p = DIR / f"archive-khi-{day}.csv.gz"
+            _write(p, rows, KHI_COLS)
             out.append(p.name)
     _clean(DIR, "archive-", now)
     log.info("archive: %s written (%d headlines, %d filings)", ", ".join(out) or "nothing", len(news), len(fil))

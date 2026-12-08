@@ -26,6 +26,37 @@ def _frame(series: dict, syms: list[str], dates: pd.DatetimeIndex) -> pd.DataFra
     return pd.DataFrame(cols, index=dates)
 
 
+PROXY_MAX = 0.25    # young holdings are proxied only while they are at most this share of the stocks
+PROXY_YEARS = 3     # a holding with less history than this counts as young
+
+
+def young_proxy(Rtr: pd.DataFrame, Rpx: pd.DataFrame, rm: pd.Series, first: pd.Series, weq: dict,
+                dates: pd.DatetimeIndex) -> tuple[pd.DataFrame, pd.DataFrame, list[dict]]:
+    """Recent listings would cut the whole history short (a few 2026 listings in a larger portfolio left a
+    6-month history and no 1/3-year figures). When they are a small part of the money,
+    their sessions before listing are filled with beta x KSE-100 (Blume-adjusted beta from their own sessions,
+    1.0 below 60), the usual proxy of risk systems. Only the performance history uses the copies; risk shares,
+    correlations and VaR inputs keep the real prices."""
+    fd = first.dropna()
+    if not len(fd):
+        return Rtr, Rpx, []
+    cut = dates[-1] - pd.Timedelta(days=int(PROXY_YEARS * 365.25) + 10)
+    young = [s for s in fd.index if fd[s] > cut]
+    if not young or len(young) == len(fd) or sum(weq.get(s, 0) for s in young) > PROXY_MAX:
+        return Rtr, Rpx, []
+    Ptr, Ppx, out = Rtr.copy(), Rpx.copy(), []
+    for s in young:
+        own = pd.concat([Rpx[s], rm], axis=1, keys=["s", "m"]).dropna()
+        b = 1.0
+        if len(own) >= 60 and own["m"].var(ddof=1) > 0:
+            b = mt.blume(float(own["s"].cov(own["m"]) / own["m"].var(ddof=1)))
+        pre = dates <= fd[s]
+        Ptr.loc[pre, s] = (b * rm)[pre]
+        Ppx.loc[pre, s] = (b * rm)[pre]
+        out.append({"sym": s, "listed": fd[s], "beta": b, "w": weq.get(s, 0)})
+    return Ptr, Ppx, out
+
+
 def positions(hold: list[dict], cash, mode: str, D: dict) -> dict:
     act, snaps = D["act"], D["snaps"]
     price, missing = {}, []
@@ -88,11 +119,18 @@ def analyse(hold: list[dict], cash, mode: str, D: dict, cfg: dict, prof: dict | 
     wv = np.array([w[s] for s in syms])
     cw = P["cash_w"]
     first = TR.apply(lambda c: c.first_valid_index())
-    start = max(first.dropna())
+    Ptr, Ppx, proxied = young_proxy(Rtr, Rpx, rm, first, weq, dates)
+    start = max(first.drop([q["sym"] for q in proxied]).dropna())
     common = dates[(dates > start)]
-    rp_tr = (Rtr.loc[common, syms].fillna(0) @ wv) + cw * rf.loc[common]
-    rp_px = (Rpx.loc[common, syms].fillna(0) @ wv) + cw * rf.loc[common]
+    rp_tr = (Ptr.loc[common, syms].fillna(0) @ wv) + cw * rf.loc[common]
+    rp_px = (Ppx.loc[common, syms].fillna(0) @ wv) + cw * rf.loc[common]
+    if proxied:
+        P["notes"].append("history before listing for " + ", ".join(
+            f"{q['sym']} ({q['listed']:%b %Y}, beta {q['beta']:.2f})" for q in proxied)
+            + f": KSE-100 x beta ({sum(q['w'] for q in proxied) * 100:.0f}% of the stocks)")
+    R_proxied = proxied
     R: dict = {"pos": P, "A": A, "start": start, "end": dates[-1], "weights": w, "weq": weq, "total": P["total"],
+               "proxied": R_proxied,
                "kse_w": D["kse_w"], "rp_tr": rp_tr, "rp_px": rp_px, "rm": rm.loc[common], "idx": idx}
 
     # ---------------- performance by window
@@ -252,7 +290,7 @@ def analyse(hold: list[dict], cash, mode: str, D: dict, cfg: dict, prof: dict | 
         if res:
             scen.append({"name": name, "desc": desc, **res})
     R["scenarios"] = scen
-    rf_now = fairvalue.risk_free(D["sbp"]) or float((cfg.get("fair_value") or {}).get("risk_free", 12.0))
+    rf_now = fairvalue.risk_free(fairvalue.with_market_rf(D["sbp"])) or float((cfg.get("fair_value") or {}).get("risk_free", 12.0))
     erp = float((cfg.get("fair_value") or {}).get("erp", 5.0))
     beta_p = sum(w[s] * (betas_adj.get(s) or 1.0) for s in syms)
     exp_r = (rf_now + beta_p * erp) / 100 * (1 - cw) + cw * rf_now / 100

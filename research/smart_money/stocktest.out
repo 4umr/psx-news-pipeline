@@ -1,0 +1,28 @@
+stock-weeks 57121 with MTS 17089 with futures 23632 with delivery 43020
+all MTS-eligible stock-weeks (yardstick)                       n 16291  20s  -0.1%  60s  -0.3% (med  -2.8%, beat  42%, t~ -0.8)  halves  -0.4 /  -0.2  yrs+ 3/6
+MTS build-up top 10% (leveraged buyers piling in)              n  1707  20s  -0.0%  60s  +0.4% (med  -1.2%, beat  46%, t~ +0.3)  halves  +0.3 /  +0.5  yrs+ 4/6
+MTS build-up top 10% + price up 15%+ in 20 sessions            n   279  20s  -0.6%  60s  +1.6% (med  -4.0%, beat  43%, t~ -0.8)  halves  +0.3 /  +2.5  yrs+ 4/6
+price up 15%+ in 20 sessions, MTS NOT building (bottom half)   n   747  20s  -0.1%  60s  -1.4% (med  -3.3%, beat  39%, t~ +0.4)  halves  -0.2 /  -2.4  yrs+ 1/6
+MTS unwinding bottom 10% (forced / tired sellers)              n  1470  20s  -0.2%  60s  +0.6% (med  -1.8%, beat  44%, t~ -0.4)  halves  +0.6 /  +0.5  yrs+ 4/6
+MTS unwinding bottom 10% + price down 15%+                     n    79  20s  +0.3%  60s  -0.7% (med  -3.9%, beat  38%, t~ -0.6)  halves  +1.2 /  -3.6  yrs+ 1/6
+price down 15%+ in 20 sessions (all, yardstick for the line above) n   834  20s  +1.3%  60s  -0.1% (med  -2.0%, beat  44%, t~ -2.0)  halves  +0.5 /  -1.3  yrs+ 3/6
+all futures stock-weeks (yardstick)                            n 22529  20s  +0.0%  60s  +0.1% (med  -3.1%, beat  42%, t~ -0.2)  halves  -0.4 /  +0.5  yrs+ 3/6
+futures OI build-up top 10%                                    n  2315  20s  +0.1%  60s  +0.0% (med  -3.2%, beat  42%, t~ +1.0)  halves  -1.6 /  +1.4  yrs+ 1/6
+futures OI build-up top 10% + price up 15%+                    n   568  20s  +0.1%  60s  -1.6% (med  -6.1%, beat  36%, t~ +0.3)  halves  -1.6 /  -1.6  yrs+ 2/6
+futures OI falling bottom 10%                                  n  2066  20s  +0.3%  60s  +0.4% (med  -4.6%, beat  38%, t~ -0.3)  halves  -0.9 /  +1.3  yrs+ 2/6
+all stock-weeks with delivery data (yardstick)                 n 40510  20s  +0.1%  60s  +0.2% (med  -3.3%, beat  41%, t~ +1.4)  halves  +0.1 /  +0.2  yrs+ 4/6
+delivered share rising (top 20% vs own 120-day)                n  8215  20s  -0.1%  60s  -0.4% (med  -3.9%, beat  39%, t~ +1.2)  halves  -0.7 /  -0.3  yrs+ 1/6
+delivered share falling (bottom 20%)                           n  7998  20s  +0.1%  60s  +0.5% (med  -3.7%, beat  40%, t~ +0.9)  halves  -0.2 /  +1.0  yrs+ 3/6
+price up 15%+ AND delivery falling (speculative rally)         n  2786  20s  +0.0%  60s  +1.2% (med  -5.4%, beat  39%, t~ +1.3)  halves  +1.9 /  +0.8  yrs+ 5/6
+price up 15%+ AND delivery rising (accumulation rally)         n   839  20s  +0.1%  60s  +0.3% (med  -3.7%, beat  40%, t~ +0.1)  halves  -1.3 /  +1.9  yrs+ 3/6
+price up 15%+ (all, yardstick)                                 n  5428  20s  +0.0%  60s  +1.0% (med  -4.4%, beat  40%, t~ +0.6)  halves  +0.7 /  +1.1  yrs+ 5/6
+highest delivered share (top 20% of the market)                n  8220  20s  +0.7%  60s  +1.9% (med  -0.5%, beat  49%, t~ +1.9)  halves  +3.3 /  +0.8  yrs+ 5/6
+lowest delivered share (bottom 20%, day-trader stocks)         n  8015  20s  -0.4%  60s  -1.3% (med  -4.8%, beat  37%, t~ -2.1)  halves  -2.5 /  -0.4  yrs+ 1/6
+TRAP: up 15%+, MTS build-up top 30%, delivery falling          n   408  20s  -0.4%  60s  -0.3% (med  -3.7%, beat  42%, t~ -1.9)  halves  -1.4 /  +0.5  yrs+ 2/6
+CLEAN: up 15%+, MTS not building, delivery rising              n   193  20s  -0.2%  60s  -1.6% (med  -3.0%, beat  41%, t~ -0.8)  halves  -0.7 /  -2.8  yrs+ 1/6
+LIVE RULE: up 15%+ and MTS shares financed +0.4 days of volume (20 sessions) n   335  20s  -0.9%  60s  +0.6% (med  -4.5%, beat  41%, t~ -1.0)  halves  -0.1 /  +1.3  yrs+ 3/6
+LIVE RULE: up 15%+ and futures OI +0.5 days of value traded    n   951  20s  -0.2%  60s  -1.3% (med  -6.0%, beat  37%, t~ +0.3)  halves  -1.9 /  -0.9  yrs+ 2/6
+LIVE RULE: either                                              n  1160  20s  -0.4%  60s  -1.3% (med  -5.5%, beat  38%, t~ +0.8)  halves  -1.7 /  -1.0  yrs+ 2/6
+  either, large caps (top 30)                                  n   513  20s  -0.5%  60s  -1.7% (med  -5.6%, beat  38%, t~ -0.2)  halves  +0.2 /  -2.9  yrs+ 2/6
+  either, mid / small                                          n   647  20s  -0.4%  60s  -1.1% (med  -5.5%, beat  38%, t~ -1.3)  halves  -3.3 /  +0.4  yrs+ 2/6
+up 15%+, MTS-or-futures stock, NEITHER building (control)      n  1686  20s  +0.4%  60s  +0.3% (med  -3.8%, beat  41%, t~ +0.1)  halves  -0.2 /  +0.6  yrs+ 2/6

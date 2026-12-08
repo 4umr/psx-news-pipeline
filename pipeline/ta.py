@@ -247,8 +247,10 @@ def read(px: list[tuple], idx: dict[str, float], rs_rank: float | None = None) -
     d["vx"] = d["val"] / d["val"].shift(1).rolling(20, min_periods=15).mean()
     rng = (d["ah"] - d["al"]).replace(0, np.nan)
     d["pos"] = ((d["ac"] - d["al"]) / rng).fillna(1.0)
+    d["sma20"] = d["ac"].rolling(20).mean()
     d["sma50"] = d["ac"].rolling(50).mean()
     d["sma200"] = d["ac"].rolling(200, min_periods=190).mean()
+    gaps = open_gaps(d["ah"].values, d["al"].values)
     kse = pd.Series({pd.Timestamp(k): v for k, v in idx.items()}) if idx else None
     d = features(d, kse, rs_rank if rs_rank is not None else np.nan)
     last = d.iloc[-1]
@@ -269,10 +271,43 @@ def read(px: list[tuple], idx: dict[str, float], rs_rank: float | None = None) -
            "dryup": last["val10"] / last["val50"] if last["val50"] else None,
            "ud_ratio": last["ud_ratio"], "dist20": int(last["dist20"]) if pd.notna(last["dist20"]) else None,
            "rs_rank": rs_rank, "rs_leads": bool(last.get("rs_leads", False)),
-           "rsl_from_high": None, "events": ev, "price": float(last["ac"])}
+           "rsl_from_high": None, "events": ev, "price": float(last["ac"]),
+           "sma20": float(last["sma20"]) if pd.notna(last["sma20"]) else None,
+           "sma20_up": bool(len(d) > 25 and pd.notna(d["sma20"].iloc[-6]) and last["sma20"] > d["sma20"].iloc[-6]),
+           "gap_above": min((g for g in gaps if g > last["ac"]), default=None),
+           "gap_below": max((g for g in gaps if g < last["ac"]), default=None)}
     if "rsl" in d and d["rsl"].notna().sum() > 200:
         out["rsl_from_high"] = (last["rsl"] / d["rsl"].iloc[-250:].max() - 1) * 100
     return out
+
+
+def open_gaps(h, l, look: int = 250) -> list[float]:
+    """Fill levels of price gaps not yet filled (adjusted prices): a gap up = today's low above yesterday's high
+    (fill level = yesterday's high), a gap down the mirror; filled once a later session trades through the level."""
+    out: list[float] = []
+    start = max(1, len(h) - look)
+    for i in range(start, len(h)):
+        if l[i] > h[i - 1] * 1.005:
+            out.append(float(h[i - 1]))
+        elif h[i] < l[i - 1] * 0.995:
+            out.append(float(l[i - 1]))
+        out = [x for x in out if not (l[i] <= x <= h[i])]
+    return out
+
+
+# Tested 8 Dec 2026 (research/dividends_magnets/magnet.py; 2010-2026, liquid Rs 2m+, weekly, levels 2-15% away; the
+# control is a level at the same distance on the OTHER side of the price, same stock, same day)
+MAGNET = ("Price magnets, tested on PSX 2010-2026: no price level pulls the share towards it. Within 20 sessions the "
+          "20-, 50- and 200-day averages, the volume-at-price peak and the 52-week VWAP were reached LESS often than "
+          "a level as far away on the other side (200-day 42% vs 45%), and prices drifted slightly away from them "
+          "(trends persist). Round numbers: 60% vs 60%, no pull. The one exception: an unfilled gap ABOVE the price "
+          "was filled within 20 sessions 55% of the time vs 48% (14 of 17 years), but buying for it earned nothing "
+          "(-0.3% vs similar stocks). Over years, the anchor is earnings power: see the fair value.")
+MAGNET_SHORT = ("Price magnets (tested 2010-2026): no level pulls the price; moving averages, the volume peak and the "
+                "52-week VWAP were reached less often than a level as far the other way; unfilled gaps above were "
+                "filled 55% vs 48% of the time, with no return edge")
+MA20 = ("tested: above a rising 20-day +0.7% vs similar stocks over 3 months, below a falling one -0.6% "
+        "(2010-2026, 14 of 17 years; reliable but smaller than trading costs: trend information, not a signal)")
 
 
 def lines(r: dict) -> list[str]:
@@ -288,6 +323,17 @@ def lines(r: dict) -> list[str]:
     if r.get("from_low") is not None:
         trend += f", {r['from_low']:.0f}% above the 52-week low"
     L.append(trend)
+    if r.get("sma20"):
+        gap20 = (r["price"] / r["sma20"] - 1) * 100
+        L.append(f"20-day average {f(r['sma20'])}, {'rising' if r['sma20_up'] else 'falling'}; price {abs(gap20):.1f}% "
+                 f"{'above' if gap20 >= 0 else 'below'} it ({MA20})")
+    gl = []
+    if r.get("gap_above"):
+        gl.append(f"above at {f(r['gap_above'])} ({(r['gap_above'] / r['price'] - 1) * 100:+.1f}%)")
+    if r.get("gap_below"):
+        gl.append(f"below at {f(r['gap_below'])} ({(r['gap_below'] / r['price'] - 1) * 100:+.1f}%)")
+    if gl:
+        L.append("Unfilled price gaps: " + "; ".join(gl))
     if r.get("base"):
         L.append(f"Building a tight base: 40-day range {r['base_depth']:.0f}% deep, volatility at {r['contraction'] * 100:.0f}% "
                  f"of normal, value traded at {r['dryup'] * 100:.0f}% of normal (sellers drying up)")

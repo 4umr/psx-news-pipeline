@@ -131,12 +131,32 @@ def risk_free(sbp: dict | None) -> float | None:
     return float(pr) if pr and 3 < pr < 40 else None
 
 
+def with_market_rf(sbp: dict | None) -> dict:
+    """SBP snapshot with a 10-year rate: when SBP's 10-year PIB yield is missing (SBP page failed, no state), the
+    10-year PKRV yield (the market's government yield curve, read from Karachi Stocks) stands in, labelled as such.
+    Network only in that case; never overrides SBP's own figure."""
+    sbp = dict(sbp or {})
+    if ((sbp.get("pib") or {}).get("yields") or {}).get("10-Y"):
+        return sbp
+    try:
+        from .sources import khi
+        got = khi.pkrv_10y() if khi.enabled("fair_value") else None
+    except Exception:  # noqa: BLE001
+        got = None
+    if got:
+        sbp["pib"] = {"yields": {"10-Y": got[0]}, "as_on": got[1], "src": "PKRV"}
+    return sbp
+
+
 def rf_source(sbp: dict | None, cfg: dict) -> str:
     """Where the required return comes from, in words (shown on the cards)."""
     sbp = sbp or {}
     erp = float((cfg.get("fair_value") or {}).get("erp", 5.0))
     pib = sbp.get("pib") or {}
     y10 = (pib.get("yields") or {}).get("10-Y")
+    if y10 and 3 < y10 < 40 and pib.get("src") == "PKRV":
+        return (f"required return {y10 + erp:.2f}% = 10-year PKRV government yield {y10:.2f}% ({pib.get('as_on', 'latest')}, "
+                f"via Karachi Stocks; SBP's PIB figure not available) + {erp:.0f}% equity risk premium")
     if y10 and 3 < y10 < 40:
         return (f"required return {y10 + erp:.2f}% = 10-year PIB yield {y10:.2f}% (SBP, {pib.get('as_on', 'latest')}) "
                 f"+ {erp:.0f}% equity risk premium")

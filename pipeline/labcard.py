@@ -187,16 +187,37 @@ def _draw(c: Card, d: dict, call: dict, sb: dict, session: str) -> int:
 
     # chart read (facts) and what the chart evidence says
     if d.get("chart"):
-        from .ta import TESTED, lines as chart_lines
+        from .ta import MAGNET_SHORT, TESTED, lines as chart_lines
         y = c.highlights(y, chart_lines(d["chart"]) + [TESTED["alone"][0].upper() + TESTED["alone"][1:]
-                                                     + "; it counts only as confirmation of results, or as a warning."],
-                         title="Chart read", max_lines=12)
+                                                     + "; it counts only as confirmation of results, or as a warning.",
+                                                     MAGNET_SHORT],
+                         title="Chart read", max_lines=22)
 
     if d.get("patterns"):
         from .patterns import lines as pat_lines
         pl = pat_lines(d["patterns"])
         if pl:
             y = c.highlights(y, pl, title="Patterns and price mathematics", max_lines=12)
+
+    # long record and positioning from Karachi Stocks (Business Recorder): ROE / profit / payout / cash over 10 years,
+    # dividends since 1999, borrowings, MTS / MFS / futures, delivery %. Announcement lines stay in the AI dossier.
+    # The site's statements are the company's own (standalone); on a group-figures card the book value line would
+    # contradict the card's own book value, so it is left out and the panel says which figures it uses.
+    order = ("ROE over", "Profit after tax", "Cash from operations", "Borrowings", "Cash dividend", "Margin trading",
+             "Futures open interest", "Margin financing", "Delivered", "Book value per share")
+    group = "consolidated" in (d.get("name") or "").lower()
+    kl = [x for o in order for x in ((d.get("khi") or {}).get("lines") or [])
+          if x.startswith(o) and not (group and o == "Book value per share")]
+    if kl:
+        y = c.highlights(y, kl, title="Long record and positioning (Karachi Stocks"
+                         + (", company-only figures)" if group else ")"), max_lines=14)
+
+    # dividend record (skip / cut / raise / growth, with the tested history) and deals (filings + news)
+    from .deals import lines as deal_lines
+    from .divrecord import lines as div_lines
+    dl = div_lines(d.get("divrec") or {}) + deal_lines(d.get("deals") or {})[:5]
+    if dl:
+        y = c.highlights(y, dl, title="Dividends and deals", max_lines=16)
 
     # quarterly EPS vs the same quarter a year earlier
     # the snapshot can be a quarter behind: add the quarters checked against the results announcements

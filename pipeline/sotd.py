@@ -213,6 +213,18 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
     # deeper research (Dec 2026): checked multi-year statements, peers, P/E history, recent PSX announcements
     from . import deepdive
     fin = deepdive.fin_table(report, prof) if report else None
+    kp: dict = {}
+    try:  # Karachi Stocks (Business Recorder): 20+ years of statements, dividends since 1999, positioning, briefs
+        from .sources import khi
+        if khi.enabled("sotd"):
+            kp = khi.stock_pack(sym, float(last["c"]), docs=True)
+            if not fin:  # annual report not read or its table failed the checks: the site's statements, same checks
+                fin = deepdive.fin_from_khi(kp.get("fin") or {}, prof)
+            fv_ = (kp.get("info") or {}).get("face_value")
+            if not prof.get("face_value") and fv_ and 0 < fv_ <= 100:  # dividend record in rupees needs it
+                prof["face_value"] = fv_
+    except Exception as e:  # noqa: BLE001
+        log.warning("Karachi Stocks data for %s failed: %s", sym, e)
     val_hist = {}
     try:
         lv = v[v["date"] == v["date"].max()]
@@ -245,9 +257,26 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
         filings = [f for f in pc.get("filings") or [] if f.get("title")][:12]
     except Exception as e:  # noqa: BLE001
         log.warning("PSX announcements for %s failed: %s", sym, e)
+    if not filings and kp.get("ann"):  # PSX's page did not answer: the same announcements as listed on Karachi Stocks
+        filings = [{"date": a["date"], "title": a["title"]} for a in kp["ann"][:12]]
+    deal = {}
+    try:  # deals: annual report (past + stated plans), PSX filings, news; earnings mix by business
+        from . import deals
+        deal = deals.collect(sym, prof["name"], report, filings, cfg)
+    except Exception as e:  # noqa: BLE001
+        log.warning("deals for %s failed: %s", sym, e)
+    divrec = {}
+    try:  # dividend record (skipped / cut / raised, streak, growth): same definitions as the 2010-2026 test
+        from . import divrecord, earnings
+        h = earnings.company(sym)
+        if h is not None and not h.empty:
+            divrec = divrecord.record(h, prof.get("face_value"))
+    except Exception as e:  # noqa: BLE001
+        log.warning("dividend record for %s failed: %s", sym, e)
     logo = LOGOS / f"{sym}.png"
     return {
-        "fin": fin, "val_hist": val_hist, "peers": peer_rows, "filings": filings,
+        "deals": deal, "divrec": divrec,
+        "fin": fin, "val_hist": val_hist, "peers": peer_rows, "filings": filings, "khi": kp,
         "stakes": stakes, "defaulter": "defaulter" in (prof.get("name") or "").lower(),
         "sym": sym, "name": prof["name"], "sector": sector_name, "profile": prof, "date": f"{end:%Y-%m-%d}",
         "price": float(last["c"]), "chg": float(last["chg"]) if pd.notna(last["chg"]) else 0.0,

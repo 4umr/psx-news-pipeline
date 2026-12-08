@@ -149,7 +149,7 @@ jobs:
           fi
           if ! gh release view archive >/dev/null 2>&1; then
             gh release create archive --title "Daily data archive" --latest=false \
-              --notes "One file per kind per day: archive-news (every headline the pipeline saw and what it did with it), archive-filings (PSX company filings), archive-psx (PSX's official closing file, all listed symbols), archive-snap (scstrade fundamentals snapshot of about 380 stocks). Public data collected by the pipeline." \
+              --notes "One file per kind per day: archive-news (every headline the pipeline saw and what it did with it), archive-filings (PSX company filings), archive-psx (PSX's official closing file, all listed symbols), archive-snap (scstrade fundamentals snapshot of about 380 stocks), archive-khi (Karachi Stocks: margin positions, futures open interest, delivery %, index P/E, yield curve, commodities, fund NAVs). Public data collected by the pipeline." \
               || echo "Could not create the archive release (will retry next run)"
           fi
           have=$(gh release view intraday --json assets --jq '.assets[].name' 2>/dev/null || true)

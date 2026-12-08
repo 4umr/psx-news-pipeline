@@ -677,6 +677,25 @@ def _screener_probe(now: datetime, state: State, view: list[dict]) -> None:
     hist = (state.snap("screener_probe") or [])[-9:] + [res]
     state.set_snap("screener_probe", hist)
     log.info("PSX screener probe: %s", res)
+    # Karachi Stocks' KSE-100 member table carries live VOLUME (scstrade's does not during the session): is it live?
+    try:
+        from .sources import khi
+        if khi.enabled():
+            kc = {r["sym"]: r for r in khi.constituents("KSE100")}
+            n = live = prev = 0
+            for r in view or []:
+                c, p, ld = r.get("company_code"), r.get("CurrentPrice"), r.get("LDCP")
+                if not c or not p or not ld or abs(p - ld) < 0.006 or c not in kc:
+                    continue
+                n += 1
+                live += abs(kc[c]["price"] - p) <= max(0.011, p * 0.002)
+                prev += abs(kc[c]["price"] - ld) < 0.006
+            kres = {"time": f"{now:%Y-%m-%d %H:%M}", "stocks": len(kc), "compared": n, "same_as_live": live,
+                    "same_as_prev_close": prev, "with_volume": sum(1 for r in kc.values() if r.get("vol"))}
+            state.set_snap("khi_probe", (state.snap("khi_probe") or [])[-9:] + [kres])
+            log.info("Karachi Stocks live probe: %s", kres)
+    except Exception:  # noqa: BLE001
+        log.exception("Karachi Stocks live probe failed")
 
 
 def _start_workflows(cfg: dict, state: State, now: datetime) -> None:
@@ -746,6 +765,25 @@ def _refresh_broker_notes(state: State, now: datetime) -> None:
     notes = [f"{_broker_short(r['broker'])}: {r['title']}" for r in brokers.reports() if r["date"].date() == now.date()]
     if notes:
         state.set_snap("broker_notes", notes[:10])
+
+
+def _refresh_khi_market(state: State, now: datetime) -> None:
+    """Karachi Stocks market pack (index P/E vs history, leverage, breadth, yield curve, KIBOR, commodities) for the
+    AI context pack: every 2 hours 08:00-20:00 on weekdays, once around noon at weekends (~15 polite requests)."""
+    from .sources import khi
+    if not khi.enabled("context"):
+        return
+    weekday = now.weekday() < 5
+    if (weekday and not 8 <= now.hour < 20) or (not weekday and now.hour != 12):
+        return
+    flag = f"khim:{now:%Y-%m-%d}-{now.hour // 2}"
+    if state.flag(flag):
+        return
+    state.set_flag(flag)
+    pack = khi.market_pack()
+    if pack.get("lines"):
+        keep = {k: pack[k] for k in ("leverage", "pe", "pe30") if pack.get(k)}
+        state.set_snap("khi_market", {"lines": pack["lines"], "ts": int(now.timestamp()), **keep})
 
 
 def _night(cfg: dict, now: datetime) -> bool:
@@ -827,6 +865,8 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         S("intraday record", lambda: intraday.record(now, scs.live_activity(view_now)[0], view_now))
     S("intraday housekeeping", intraday.housekeeping, now)
     S("daily archive", archive.daily, state, now)
+    if not light and not bootstrap:
+        S("Karachi Stocks market pack", _refresh_khi_market, state, now)
     S("PSX screener probe", _screener_probe, now, state, view_now)
     if not bootstrap:  # after the close: were all prices posted today inside the day's real range?
         rc = S("reality check", watchers.reality_check, now, state)

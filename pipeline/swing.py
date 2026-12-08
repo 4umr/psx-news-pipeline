@@ -622,6 +622,12 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("swing: conviction stack failed")
         notes.append(f"Conviction Stack failed today ({type(e).__name__}).")
+    try:  # trap watch: rallies fuelled by margin money or futures (smartmoney.py, docs/smart-money.md)
+        from . import smartmoney
+        smartmoney.scan(cfg, df, sess, s, st, force)
+    except Exception as e:  # noqa: BLE001
+        log.exception("swing: smart money watch failed")
+        notes.append(f"Trap watch failed today ({type(e).__name__}).")
     try:  # the Money System paper portfolio + owner instructions (moneysys.py, docs/money-system.md)
         from . import moneysys
         moneysys.run(df, sess, s, st, cfg, force)

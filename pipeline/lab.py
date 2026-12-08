@@ -238,7 +238,42 @@ def dossier(sym: str, shared: dict, cfg: dict) -> dict | None:
         ver["notes"].append(f"the last {len(pck['matched'])} quarters also match PSX's own company page")
     elif pck["note"]:
         ver["notes"].append(pck["note"])
+    d["khi"] = {}
+    try:  # Karachi Stocks (Business Recorder): 20+ years of statements, dividends since 1999, positioning
+        from .sources import khi
+        if khi.enabled("lab"):
+            price = _n((snap.get("values") or {}).get("price"))
+            d["khi"] = kp = khi.stock_pack(sym, price, shared.get("khi_pos"))
+            if not d["filings"] and kp.get("ann"):  # PSX's own page did not answer: the site's list instead
+                d["filings"] = [f"{a['date']}: {a['title'][:110]}" for a in kp["ann"][:6]]
+            ck = khi.eps_check(snap.get("eps_annual") or {}, kp.get("fin") or {}, "consolidated" in (snap.get("name") or "").lower())
+            if ck["differ"]:
+                ver["notes"].append("Karachi Stocks' yearly EPS differs: " + "; ".join(
+                    f"{y} {a:.2f} here vs {b:.2f} there" for y, a, b in ck["differ"][:2]))
+            elif len(ck["matched"]) >= 2:
+                ver["notes"].append(f"yearly EPS {', '.join(sorted(ck['matched'])[-3:])} also match Karachi Stocks")
+    except Exception:  # noqa: BLE001
+        log.exception("Karachi Stocks pack %s failed", sym)
+    d["divrec"], d["deals"] = {}, {}
+    try:  # dividend record (tested definitions) and deals (PSX filings + news; the annual report is read by SOTD)
+        from . import deals, divrecord
+        h = earnings.company(sym)
+        if h is not None and not h.empty:
+            d["divrec"] = divrecord.record(h, _n((snap.get("values") or {}).get("facevalue")))
+        d["deals"] = deals.collect(sym, snap.get("name") or sym, None, (pc or {}).get("filings") or [], cfg)
+    except Exception:  # noqa: BLE001
+        log.exception("dividend record / deals %s failed", sym)
     extra = "\nFAIR VALUE AND BALANCE SHEET: " + " ".join(fairvalue.lines(d["fv"]))
+    from . import deals as _deals, divrecord as _divrecord
+    if _divrecord.lines(d.get("divrec") or {}):
+        extra += "\nDIVIDEND RECORD (results announcements; history from the 2010-2026 test): " + " | ".join(
+            _divrecord.lines(d["divrec"]))
+    if _deals.lines(d.get("deals") or {}):
+        extra += "\nDEALS (PSX filings and news; news not from trusted outlets is unconfirmed): " + " | ".join(
+            _deals.lines(d["deals"]))
+    if (d.get("khi") or {}).get("lines"):
+        extra += ("\nLONG RECORD, POSITIONING AND ANNOUNCEMENTS (Karachi Stocks, Business Recorder; company figures): "
+                  + " | ".join(d["khi"]["lines"]))
     if ver["quarters"]:
         extra += "\nTRAILING 4 QUARTERS EPS (checked against the results announcements): " + ", ".join(
             f"{k} {x:.2f}" for k, x in ver["quarters"].items())
@@ -278,7 +313,8 @@ def dossier(sym: str, shared: dict, cfg: dict) -> dict | None:
         if cl:
             extra += ("\nCHART READ (computed from adjusted daily prices): " + " | ".join(cl)
                       + "\nCHART EVIDENCE ON PSX 2012-2026: " + ta.TESTED["alone"] + "; " + ta.TESTED["confirm"] + "; "
-                      + ta.TESTED["cancel"] + "; " + ta.TESTED["stage4"] + "; " + ta.TESTED["spring"])
+                      + ta.TESTED["cancel"] + "; " + ta.TESTED["stage4"] + "; " + ta.TESTED["spring"]
+                      + "\nPRICE MAGNETS: " + ta.MAGNET)
     except Exception:  # noqa: BLE001
         log.exception("chart read %s failed", sym)
         d["chart"] = {}
@@ -634,6 +670,16 @@ def _rs_ranks() -> dict:
     return ta.rs_ranks()
 
 
+def _khi_positions() -> dict | None:
+    from .sources import khi
+    return khi.positions() if khi.enabled("lab") else None
+
+
+def _khi_market() -> list[str] | None:
+    from .sources import khi
+    return khi.market_pack().get("lines") if khi.enabled("lab") else None
+
+
 def _try(fn, *a):
     try:
         return fn(*a)
@@ -672,6 +718,7 @@ def note_analysis(sym: str, cfg: dict) -> dict:
             sbp_snap = sbp.fetch()[0] or sbp_snap
         except Exception:  # noqa: BLE001
             pass
+    sbp_snap = fairvalue.with_market_rf(sbp_snap)  # SBP's PIB missing: the 10-year PKRV yield (labelled)
     idx = _index(500)
     act = {r["company_code"].strip(): r for r in scs.daily_activity() if r.get("company_code")}
     shared = {"index": idx, "session": max(idx) if idx else now_pkt().strftime("%Y-%m-%d"), "tech": scs_deep.technicals(),
@@ -973,6 +1020,7 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
             sbp_snap = sbp.fetch()[0] or sbp_snap
         except Exception:  # noqa: BLE001
             pass
+    sbp_snap = fairvalue.with_market_rf(sbp_snap)  # SBP's PIB missing: the 10-year PKRV yield (labelled)
     policy = fairvalue.risk_free(sbp_snap)  # 10-year PIB yield, else the policy rate
     end = now_pkt().replace(tzinfo=None)
     act = {r["company_code"].strip(): r for r in scs.daily_activity() if r.get("company_code")}
@@ -981,7 +1029,12 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
               "flows": flows.week(end - timedelta(days=28), end), "act": act,
               "context": context.build(State(), view, (State().snap("mk_last") or {})),
               "coe": fairvalue.coe(cfg, policy), "coe_note": fairvalue.rf_source(sbp_snap, cfg),
-              "rs": _try(_rs_ranks), "regime": _try(_regime, idx)}
+              "rs": _try(_rs_ranks), "regime": _try(_regime, idx), "khi_pos": _try(_khi_positions)}
+    if "Karachi Stocks" not in (shared["context"] or ""):  # the state copy had no recent market pack: read it now
+        km = _try(_khi_market)
+        if km:
+            shared["context"] = (shared["context"] or "") + "\nMarket data from Karachi Stocks (Business Recorder):\n" + "\n".join(
+                f"- {x}" for x in km)
     with ThreadPoolExecutor(3) as ex:
         dossiers = dict(zip(syms, ex.map(lambda x: _try(dossier, x, shared, cfg), syms)))
     if not only:
@@ -1075,6 +1128,16 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                     notes.append(f"<b>{w['sym']}</b> (underdog): {'; '.join(why)}")
             if (friday or force) and not only:
                 out_cards.append(("radar", radar_card(cfg, r), "Underdog radar · weekly"))
+            if not only and (conf.get("distress") or {}).get("enabled", True):
+                try:  # distressed asset-heavy watch: a few names a day, every figure checked (distress.py)
+                    from . import distress
+                    from .underdogcard import distress_card
+                    dr = distress.scan(cfg, r, st, session)
+                    if dr["list"]:
+                        out_cards.append(("distress", distress_card(cfg, dr), f"Distressed asset-heavy watch · {session}"))
+                        notes.append(distress.text(dr))
+                except Exception:  # noqa: BLE001
+                    log.exception("distressed asset watch failed")
             if not only and ud_conf.get("daily_scan", True):
                 from . import scan
                 from .underdogcard import scan_card

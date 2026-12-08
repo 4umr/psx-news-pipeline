@@ -148,7 +148,7 @@ def _target(x: float | None) -> str:
 
 
 def spec(sym: str, name: str, p: dict, when: datetime, results: dict | None = None, reason: str = "",
-         source: str = "", news: dict | None = None) -> dict:
+         source: str = "", news: dict | None = None, more: list | None = None) -> dict:
     """alert_card spec for one plan. news = newsrisk.check() (company and sector news of the last 7 days)."""
     from . import newsrisk
     ready = p["status"] == "READY"
@@ -174,6 +174,7 @@ def spec(sym: str, name: str, p: dict, when: datetime, results: dict | None = No
                 " (weak results: a tested warning sign)" if bad else "")
         rows.append(("Results", f"{results['label']} {tag.get(results['cls'], '')} {results['line']}".replace("  ", " ")
                      .strip() + note, "", None))
+    rows += more or []
     lo_a, hi_a = p["alloc"]
     rows += [("Risk", {"Low": "Low", "Medium": "Medium", "High": "High"}[p["level"]]
               + f" (moves about {p['atr']:.1f}% a day)", "", None),
@@ -201,7 +202,8 @@ def spec(sym: str, name: str, p: dict, when: datetime, results: dict | None = No
                       ("Target 1", _target(p["t1"]), 1, ("Target 2: " + _target(p["t2"])) if p["t2"] else "")],
             "rows_title": "Trade plan", "rows": rows, "why_title": "How the levels were found", "why": why,
             "extra_title": "How this kind of call has done", "extra": [RECORD],
-            "source": source or "PSX prices (scstrade), own calculation"}
+            "source": source or ("PSX prices (scstrade), own calculation"
+                                 + ("; leverage and order flow: Karachi Stocks" if more else ""))}
 
 
 def caption(sym: str, name: str, p: dict, news: dict | None = None) -> str:
@@ -287,9 +289,41 @@ def build(sym: str, now: datetime, state=None) -> tuple[bytes | None, str, dict 
         except Exception:  # noqa: BLE001
             log.warning("trade card: move reason failed")
     news = news_for(sym, name, p, px, today)
+    more = khi_rows(sym, live=price is not None) if state is not None else []
     cfg = load_config()
-    png = cards.alert_card(cfg, spec(sym, name, p, now, results, reason, news=news), now)
+    png = cards.alert_card(cfg, spec(sym, name, p, now, results, reason, news=news, more=more), now)
     return png, caption(sym, name, p, news), p
+
+
+def khi_rows(sym: str, live: bool) -> list[tuple]:
+    """On request only (/trade): borrowed money in the stock (MTS, futures open interest) and, during the session,
+    today's order flow from the tick record (Karachi Stocks). Information, not tested; never changes the plan."""
+    from .sources import khi
+    rows: list[tuple] = []
+    try:
+        if not khi.enabled("trade"):
+            return rows
+        from datetime import timedelta
+        t = datetime.now().date()
+        parts = []
+        m = khi.mts(sym, f"{t - timedelta(days=10):%Y-%m-%d}", f"{t:%Y-%m-%d}")
+        if m and (last := max(m, key=lambda r: r["date"])).get("net_amt"):
+            parts.append(f"MTS Rs {last['net_amt'] / 1e6:,.0f} m financed ({last['date'][5:]})")
+        oi = khi.by_stock(khi.futures_oi(sym, f"{t - timedelta(days=7):%Y-%m-%d}", f"{t:%Y-%m-%d}"), "pct_ff")
+        if oi.get(sym):
+            parts.append(f"futures open interest {oi[sym]:.2f}% of free float")
+        if parts:
+            rows.append(("Leverage", "; ".join(parts) + " (borrowed money: forced selling if it falls)", "", None))
+        if live and (of := khi.orderflow(khi.ticks(sym))):
+            s = f"VWAP {_f(of['vwap'])}"
+            if of.get("buy_pct") is not None:
+                s += f"; {of['buy_pct']:.0f}% of volume bought at the offer"
+            if of.get("bid_qty") and of.get("ask_qty"):
+                s += f"; quote {of['bid_qty']:,.0f} bid / {of['ask_qty']:,.0f} offered"
+            rows.append(("Order flow today", s + " (not tested)", "", None))
+    except Exception:  # noqa: BLE001
+        log.exception("trade card: Karachi Stocks rows failed for %s", sym)
+    return rows
 
 
 def news_for(sym: str, name: str, p: dict, px: list[tuple], today: str) -> dict | None:

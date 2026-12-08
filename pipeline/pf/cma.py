@@ -58,7 +58,7 @@ def history(now: datetime | None = None) -> pd.DataFrame:
 
 def assumptions(cfg: dict, sbp: dict | None, policy_now: float) -> dict:
     from .. import fairvalue
-    rf10 = fairvalue.risk_free(sbp) or float((cfg.get("fair_value") or {}).get("risk_free", 12.0))
+    rf10 = fairvalue.risk_free(fairvalue.with_market_rf(sbp)) or float((cfg.get("fair_value") or {}).get("risk_free", 12.0))
     erp = float((cfg.get("fair_value") or {}).get("erp", 5.0))
     return {"tbill": policy_now / 100, "equity": (rf10 + erp) / 100, "gold": INFLATION_TARGET + GOLD_REAL,
             "rf10": rf10, "erp": erp}
