@@ -213,6 +213,8 @@ def levels_tests() -> list[str]:
                             ("2026-01-05", 10.0, 10.2, 10000, 10.5, 9.9)])
     ok("split adjustment", _close(adj[0][2], 10.0) and _close(adj[1][4], 10.1) and _close(adj[0][3], 10000))
     ok("a normal 10% day is not adjusted", lab.adjust_jumps([("a", 100.0, 100.0, 1, 0, 0), ("b", 100.0, 110.0, 1, 0, 0)])[0][2] == 100.0)
+    ok("an ex-dividend limit-down day is not adjusted (reference price)",
+       lab.adjust_jumps([("a", 607.1, 607.1, 1, 0, 0), ("b", 551.0, 530.72, 1, 0, 0)], {"b": 587.1})[0][2] == 607.1)
     long_text = "\n\n".join(f"<b>Stock {i}</b>\n" + "line " * 300 for i in range(12))
     parts = lab.chunks(long_text)
     ok("long Lab message split under Telegram's 4096 limit, nothing lost",
@@ -1681,6 +1683,24 @@ def research_tests() -> list[str]:
                                                                     "mts": (1e6, 5e6, "2026-12-07")}):
         if smartmoney.check("X", row, ss):
             bad.append("trap watch: futures +0.4 days with a big MTS rise must NOT flag (MTS alone was not a warning)")
+    # share events read from PSX's reference price: an ex-dividend + limit-down day is not a bonus (APL Mar 2026)
+    from unittest import mock as _m
+    from datetime import datetime as _dt2
+
+    from . import earnings as _e
+
+    def _px(rows):
+        return [{"date": _dt2(2026, 3, 1 + i), "trading_open": o, "trading_close": c, "trading_change": ch}
+                for i, (o, c, ch) in enumerate(rows)]
+    with _m.patch("pipeline.sources.scs.price_history",
+                  return_value=_px([(600, 607.1, 0), (551, 530.72, -56.38), (536, 530.88, 0.16)])):
+        if _e.share_events("X"):
+            bad.append("an ex-dividend limit-down day was read as a bonus issue")
+    with _m.patch("pipeline.sources.scs.price_history",
+                  return_value=_px([(600, 600, 0), (490, 470, -10), (470, 472, 2)])):
+        ev = _e.share_events("X")
+        if len(ev) != 1 or abs(ev[0][1] - 0.8) > 0.001:
+            bad.append(f"a 25% bonus (reference 480 after 600) not found: {ev}")
     return bad
 
 

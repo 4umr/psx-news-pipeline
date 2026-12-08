@@ -1,0 +1,38 @@
+samples 1139  cohorts 12  top-20% base 20%  3x+ base 20%
+factor                                                Q1 (low)      Q2      Q3      Q4 Q5 (high) |  top20 Q1/Q5 |  3x Q1/Q5 | Q5>Q1 cohorts | halves Q5-Q1
+Cheap on earnings (earnings yield; losses lowest)         -15%    -12%     +2%    +12%      +22% |    20/ 27%   |  18/ 27% | 11/12         |   +14% /   +60%
+Cheap on book (low P/B)                                   -10%     -5%     +8%    +14%       +3% |    19/ 20%   |  15/ 21% |  9/12         |   +28% /    +8%
+Dividend yield                                            -16%     -2%     -9%     +4%      +34% |    18/ 29%   |  18/ 29% | 10/12         |   +12% /   +96%
+ROE latest year                                           -11%     -6%     +7%    +13%       +8% |    20/ 23%   |  20/ 21% |  8/12         |   -17% /   +52%
+ROE 5-year average                                        -20%     -7%    +13%    +13%      +16% |    17/ 24%   |  15/ 22% |  9/12         |    -6% /   +79%
+ROE worst of 5 years (steadiness)                         -14%    -12%     -5%    +25%      +22% |    18/ 29%   |  14/ 25% | 10/12         |    -5% /   +67%
+Profit growth 3 years                                     +13%    +12%     +8%    +13%       -5% |    24/ 18%   |  18/ 22% |  5/12         |    -3% /   -17%
+Sales growth 3 years                                       +3%    +14%     -6%     -8%      -17% |    19/ 19%   |  16/ 19% |  2/12         |    -3% /   -24%
+Profit rose in how many of 5 years                        -11%     -2%     +9%     +5%       +6% |    17/ 21%   |  15/ 23% |  9/12         |    +7% /   +31%
+Low debt (borrowings / equity)                             -4%     -8%     -8%    +12%      +18% |    22/ 26%   |  20/ 28% |  5/12         |    -9% /   +46%
+Interest cover                                            -14%     -9%     +6%     +6%      +18% |    20/ 24%   |  17/ 27% |  9/12         |    -7% /   +68%
+Cash from operations / profit                              -5%     -2%     +2%     +6%      +23% |    22/ 31%   |  20/ 25% |  9/12         |    -3% /   +47%
+Piotroski F-score                                         -10%     +4%     +7%     +4%       +1% |    17/ 18%   |  17/ 19% |  7/12         |    -0% /   +22%
+12-month momentum (skip last month)                        +3%     +6%     +6%     +1%      -10% |    18/ 21%   |  21/ 16% |  5/12         |   -13% /    -6%
+Near the 5-year high (vs deep below)                      -10%     -9%     +6%     +5%      +14% |    16/ 26%   |  14/ 23% |  8/12         |    +2% /   +51%
+Low volatility                                            -17%     -8%     -4%     +9%      +30% |    17/ 28%   |  15/ 30% | 10/12         |    +4% /  +100%
+Size (market value)                                        -8%     +4%    -11%     +6%      +15% |    20/ 20%   |  18/ 23% |  7/12         |   -30% /   +72%
+EBIT / EV                                                 -14%     -9%    -10%     +4%      +13% |    20/ 21%   |  19/ 21% |  9/12         |    -7% /   +57%
+Magic formula (EBIT/EV + ROCE)                            -11%     -8%    -13%     +1%      +17% |    21/ 24%   |  19/ 23% | 10/12         |    +2% /   +48%
+Quality + value + yield (ROE5, E/P, D/P)                  -18%    -10%     +3%     +4%      +38% |    19/ 31%   |  16/ 29% | 11/12         |   +14% /  +100%
+Quality + value + yield + momentum                        -14%    -11%     -0%    +17%      +22% |    19/ 27%   |  17/ 23% |  8/12         |    -8% /   +75%
+Quality only (ROE5, steadiness, cash, low debt)           -21%     -9%     +4%    +14%      +28% |    16/ 29%   |  13/ 24% |  9/12         |    -9% /  +114%
+
+qv: of 204 winners, 31% were in its best fifth, 19% in its worst fifth
+qvm: of 204 winners, 27% were in its best fifth, 19% in its worst fifth
+magic: of 180 winners, 26% were in its best fifth, 22% in its worst fifth
+qual: of 204 winners, 29% were in its best fifth, 16% in its worst fifth
+
+loss-making at the start                   n  171  vs median stock   -17%  median multiple 1.35x  top20  16%  3x+  17%  halved  12%  cohorts + 1/12
+P/E above 25                               n  162  vs median stock   -15%  median multiple 1.12x  top20  19%  3x+  15%  halved  16%  cohorts + 4/12
+P/E below 6                                n  184  vs median stock   +24%  median multiple 2.00x  top20  28%  3x+  31%  halved   2%  cohorts + 10/12
+dividend yield 8%+                         n  197  vs median stock   +29%  median multiple 2.01x  top20  27%  3x+  30%  halved   2%  cohorts + 8/12
+ROE5 20%+ and P/E < 8                      n   93  vs median stock   +22%  median multiple 1.80x  top20  27%  3x+  27%  halved   4%  cohorts + 7/12
+ROE5 20%+ and P/E < 8 and yield 6%+        n   74  vs median stock   +22%  median multiple 1.79x  top20  27%  3x+  24%  halved   4%  cohorts + 6/11
+ROE5 15%+, no loss in 5y, P/E < 10         n  203  vs median stock   +26%  median multiple 1.81x  top20  26%  3x+  26%  halved   3%  cohorts + 11/12
+everyone                                   n 1139  vs median stock    +1%  median multiple 1.48x  top20  20%  3x+  20%  halved   8%  cohorts + 6/12
