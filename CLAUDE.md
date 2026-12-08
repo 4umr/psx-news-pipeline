@@ -1294,3 +1294,32 @@ PDFs are ~2 months late: news reports come within days).
   Old 7-card `cards.sotd_cards` is no longer used. Reader prompt VERSION 2 (short items, history milestones,
   standalone balance sheet figures); cache file name includes the version.
   Website: r/SYM.html (all sections with page refs + page images + PDF download) and stock-of-the-day.html archive.
+
+## Research 8 Dec 2026: dividends, 20-day, magnets, deals, distressed assets, smart money
+- Docs: docs/dividends-and-magnets.md, docs/distressed-assets.md, docs/smart-money.md; scripts in research/
+  (dividends_magnets, distress, smart_money). Local data kept for later tests (gitignored data/): history_2010.csv.gz
+  (+ .sectors.json, 477 stocks 2010-2026), khi_fin/ (Karachi Stocks 10-20 year statements, 335 companies),
+  flows_by_type.csv.gz (NCCPL weekly flows, 9 investor types x 10 sectors, 2019-2026), khi_stock/ (MTS, futures OI
+  since Apr 2021, delivered % since 2016; 194 liquid stocks).
+- MAGNETS: no level pulls the price (20/50/200-day, volume peak, 52w VWAP reached LESS often than a mirror level;
+  round numbers equal; gaps above filled 55% vs 48% but no return edge). `ta.MAGNET` / `MAGNET_SHORT` on cards,
+  note, AI dossier. 20-day: above a rising one +0.7% / below a falling one -0.6% (14/17 yrs, below costs) =
+  `ta.MA20`, sma20 + open_gaps in `ta.read`.
+- DIVIDENDS `divrecord.py`: raise 10%+ +2.5% (both halves), two years without -2.3% (weak warning), skip NOT
+  reliable, growth per original share (bonus counted). Lab dossier + card panel "Dividends and deals", SOTD.
+- DEALS `deals.py` + reader v5 (deals, deal_plans, segment basis/year): note page "Earnings mix, deals and plans"
+  (segment revenue / profit shares, standalone income sources, deals done, stated plans, PSX deal filings 3 yrs,
+  deal news 12 months; untrusted news marked unconfirmed; nothing predicted).
+- DISTRESSED `distress.py` (evening Lab, config lab.distress, card underdogcard.distress_card): asset-heavy (fixed
+  >= 50% of assets) + 2 of 4 signs (loss, EBIT < finance cost, borrowings >= equity, current ratio < 1). Tested a
+  value trap as a group (-6.3% a year, median -18%); negative equity -20% a year; P/B <= 0.5 a lottery. Checks:
+  balance 1%, current assets >= their parts (KEL 2024 unit slip), statements must be the LATEST announced year
+  (CNERGY / PIBTL / ASTL FY25 losses vs FY26 profits refused), EPS vs scstrade or the announcement (3%), shares
+  from snapshot 'nos' (mn; snapshot mktcap is Rs bn rounded: never for shares). Cache state/lab/fin weekly.
+- SMART MONEY `smartmoney.py` (swing.scan, config smart_money): following foreigners / institutions does NOT work
+  on PSX (after heavy foreign selling +9.3% vs +3.4% after buying, 12 weeks); retail-in / institutions-out not a
+  trap. Live rule = 15%+ rally in 20 sessions + futures OI +0.5 days of value traded (-1.3% over 3 months, median
+  -6%, both halves, weak warning); MTS shown as context (not a warning when tested); Friday investor-type flows
+  with the tested facts. Alerts scored at 20 sessions (`smart` in swing state). Self-test research_tests.
+- Second GitHub repo: NOT needed (Umer asked 8 Dec): public repo minutes are free, two always-on loops double the
+  Actions-terms risk and split the state (duplicate posts); the backup host is the Oracle server + lease hand-off.

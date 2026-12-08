@@ -1664,6 +1664,23 @@ def research_tests() -> list[str]:
     ck = distress.check(f, {"eps_annual": {"2026": -0.9}}, 2.0, date(2026, 12, 8))
     if ck["ok"]:
         bad.append("distress check: EPS 3%+ apart from scstrade must be refused")
+    # trap watch: a 15%+ rally is flagged only when futures OI rose 0.5+ days of value traded (MTS = context)
+    from unittest import mock
+
+    import pandas as pd
+
+    from . import smartmoney
+    row = {"d0": "2026-11-06", "vol20": 1e6, "val20": 100e6, "ret20": 0.2, "c": 50.0}
+    ss = [pd.Timestamp("2026-11-06"), pd.Timestamp("2026-12-07")]
+    with mock.patch.object(smartmoney, "footprints", return_value={"fut": (100e6, 160e6, "2026-12-07"),
+                                                                    "mts": (1e6, 2e6, "2026-12-07")}):
+        w = smartmoney.check("X", row, ss)
+    if not w or w["fut"]["days"] != 0.6 or w["mts"]["days"] != 1.0:
+        bad.append(f"trap watch: futures +0.6 days must flag (MTS as context) {w}")
+    with mock.patch.object(smartmoney, "footprints", return_value={"fut": (100e6, 140e6, "2026-12-07"),
+                                                                    "mts": (1e6, 5e6, "2026-12-07")}):
+        if smartmoney.check("X", row, ss):
+            bad.append("trap watch: futures +0.4 days with a big MTS rise must NOT flag (MTS alone was not a warning)")
     return bad
 
 

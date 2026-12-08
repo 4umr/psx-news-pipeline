@@ -217,6 +217,12 @@ trade_cards:        # tradecard.py: signal-channel style cards (buy range, closi
 money_system:       # moneysys.py (docs/money-system.md): Core growth base + results slots + 10-month trend filter
   enabled: true     # paper Rs 1m followed every session; month-end check, quarterly rebuild list, slot messages
   chat: admin       # admin = the bot chat (private); channel = the main channel
+smart_money:                # trap watch (pipeline/smartmoney.py, docs/smart-money.md): after the close in swing.yml
+  enabled: true
+  chat: admin               # admin = your bot chat; channel = main channel
+  min_adtv: 2000000         # Rs a day
+  max_per_day: 8
+
 conviction:         # conviction.py: results calls only when all four tested checks pass (+14.6% vs similar, 2010-2026)
   enabled: true     # evening, inside the swing scan; every A and B call is logged and followed for 60 sessions
   chat: admin       # admin = the bot chat (private); channel = the main channel
