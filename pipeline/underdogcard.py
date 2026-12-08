@@ -286,3 +286,47 @@ def _preopen(c: Card, rep: dict, today: str) -> int:
 
 def preopen_card(cfg: dict, rep: dict, today: str) -> bytes:
     return _two_pass(cfg, _preopen, rep, today)
+
+
+# ---------------------------------------------------------------- distressed asset-heavy watch (one page)
+def _distress(c: Card, r: dict) -> int:
+    from .distress import FLAG_WORDS, TESTED, stock_lines
+    t = c.t
+    y = _head(c, "Research Lab · distressed assets", r["session"])
+    c.text(c.L, y + 40, "DISTRESSED ASSET-HEAVY", 46, CREAM, bold=True, serif=True)
+    c.text(c.L + 2, y + 92, "Big plants, weak balance sheets: a watch list, not a buy list", 22, t["title2"], bold=True, serif=True)
+    c.text(c.L + 4, y + 132, sp(f"{r['n']} companies checked · {r['n_dist']} qualify · {r['n_new']} new today · "
+                                f"{len(r['list'])} shown"), 10.5, t["muted"])
+    y += 160
+
+    def pb(v):
+        return ("negative", DOWN) if v is None else (f"{v:.2f}x", DOWN if v > 1 else CREAM)
+    rows = []
+    for a in r["list"]:
+        m = a["m"]
+        rows.append([a["sym"] + (" *" if a.get("new") else ""), f"{a['price']:,.2f}", f"{m['fa_pct']:.0f}%",
+                     pb(m["pb"]), pb(m["pbx"]) if a["x"]["reval"] > 0 else ("same", None),
+                     "n/a" if m["de"] is None else (f"{m['de']:.1f}x", DOWN if m["de"] >= 1 else CREAM),
+                     "n/a" if m["cover"] is None else (f"{m['cover']:.1f}x", DOWN if m["cover"] < 1 else CREAM),
+                     f"{m['score']}/4"])
+    y = c.grid(y, "Today's names (* = new on the list)",
+               ["Stock", "Price", "Fixed/assets", "P/B", "P/B ex-reval.", "Debt/equity", "Int. cover", "Signs"], rows,
+               [30, 215, 345, 470, 610, 750, 880, 970], ["left", "right", "right", "right", "right", "right", "right", "right"],
+               right_title="latest annual statements", row_h=40, max_rows=8)
+    for a in r["list"]:
+        L = stock_lines(a)
+        m = a["m"]
+        first = (f"Fixed assets Rs {m['fa_ps']:,.2f} a share against a price of Rs {a['price']:,.2f}; "
+                 + "; ".join(FLAG_WORDS[f] for f in m["flags"]) + ".")
+        y = c.highlights(y, [first] + L[1:], title=f"{a['sym']} · {clean(a['name'])[:34]} · FY{a['year'][2:4]}", max_lines=9)
+    y = c.highlights(y, [TESTED["group"], TESTED["neg_equity"], TESTED["cheap"], TESTED["turn"], TESTED["bias"],
+                         "Signs: " + "; ".join(f"{v}" for v in FLAG_WORDS.values()) + ". Asset-heavy = fixed assets "
+                         "50%+ of total assets. Revaluation surplus = plant and land written up to a valuer's figure."],
+                     title="What the history says", max_lines=22)
+    c.text(c.L, y + 8, "Figures: Karachi Stocks (Business Recorder) company statements, checked against scstrade. "
+           "Not investment advice.", 10.5, t["muted"], italic=True)
+    return y + 30
+
+
+def distress_card(cfg: dict, r: dict) -> bytes:
+    return _two_pass(cfg, _distress, r)

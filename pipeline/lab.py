@@ -254,7 +254,23 @@ def dossier(sym: str, shared: dict, cfg: dict) -> dict | None:
                 ver["notes"].append(f"yearly EPS {', '.join(sorted(ck['matched'])[-3:])} also match Karachi Stocks")
     except Exception:  # noqa: BLE001
         log.exception("Karachi Stocks pack %s failed", sym)
+    d["divrec"], d["deals"] = {}, {}
+    try:  # dividend record (tested definitions) and deals (PSX filings + news; the annual report is read by SOTD)
+        from . import deals, divrecord
+        h = earnings.company(sym)
+        if h is not None and not h.empty:
+            d["divrec"] = divrecord.record(h, _n((snap.get("values") or {}).get("facevalue")))
+        d["deals"] = deals.collect(sym, snap.get("name") or sym, None, (pc or {}).get("filings") or [], cfg)
+    except Exception:  # noqa: BLE001
+        log.exception("dividend record / deals %s failed", sym)
     extra = "\nFAIR VALUE AND BALANCE SHEET: " + " ".join(fairvalue.lines(d["fv"]))
+    from . import deals as _deals, divrecord as _divrecord
+    if _divrecord.lines(d.get("divrec") or {}):
+        extra += "\nDIVIDEND RECORD (results announcements; history from the 2010-2026 test): " + " | ".join(
+            _divrecord.lines(d["divrec"]))
+    if _deals.lines(d.get("deals") or {}):
+        extra += "\nDEALS (PSX filings and news; news not from trusted outlets is unconfirmed): " + " | ".join(
+            _deals.lines(d["deals"]))
     if (d.get("khi") or {}).get("lines"):
         extra += ("\nLONG RECORD, POSITIONING AND ANNOUNCEMENTS (Karachi Stocks, Business Recorder; company figures): "
                   + " | ".join(d["khi"]["lines"]))
@@ -297,7 +313,8 @@ def dossier(sym: str, shared: dict, cfg: dict) -> dict | None:
         if cl:
             extra += ("\nCHART READ (computed from adjusted daily prices): " + " | ".join(cl)
                       + "\nCHART EVIDENCE ON PSX 2012-2026: " + ta.TESTED["alone"] + "; " + ta.TESTED["confirm"] + "; "
-                      + ta.TESTED["cancel"] + "; " + ta.TESTED["stage4"] + "; " + ta.TESTED["spring"])
+                      + ta.TESTED["cancel"] + "; " + ta.TESTED["stage4"] + "; " + ta.TESTED["spring"]
+                      + "\nPRICE MAGNETS: " + ta.MAGNET)
     except Exception:  # noqa: BLE001
         log.exception("chart read %s failed", sym)
         d["chart"] = {}
@@ -1111,6 +1128,16 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                     notes.append(f"<b>{w['sym']}</b> (underdog): {'; '.join(why)}")
             if (friday or force) and not only:
                 out_cards.append(("radar", radar_card(cfg, r), "Underdog radar · weekly"))
+            if not only and (conf.get("distress") or {}).get("enabled", True):
+                try:  # distressed asset-heavy watch: a few names a day, every figure checked (distress.py)
+                    from . import distress
+                    from .underdogcard import distress_card
+                    dr = distress.scan(cfg, r, st, session)
+                    if dr["list"]:
+                        out_cards.append(("distress", distress_card(cfg, dr), f"Distressed asset-heavy watch · {session}"))
+                        notes.append(distress.text(dr))
+                except Exception:  # noqa: BLE001
+                    log.exception("distressed asset watch failed")
             if not only and ud_conf.get("daily_scan", True):
                 from . import scan
                 from .underdogcard import scan_card

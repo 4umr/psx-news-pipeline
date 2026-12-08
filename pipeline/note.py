@@ -421,13 +421,15 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
     story = bool(rp) and has_story(rp)
     from . import deepdive
     divs_rec = deepdive.dividends(d)
-    has_analysis = (bool(d.get("fin")) or len(divs_rec) >= 2 or bool(rp.get("segment_results"))
+    has_analysis = (bool(d.get("fin")) or len(divs_rec) >= 2 or bool(rp.get("segment_results")) or bool(d.get("divrec"))
                     or bool((d.get("khi") or {}).get("lines")))
     has_value = len(d.get("peers") or []) >= 2 or bool((d.get("val_hist") or {}).get("now"))
     has_owner = bool((rp.get("shareholding") or {}).get("rows") or any((rp.get("governance") or {}).values())
                      or d.get("filings"))
+    dl = d.get("deals") or {}
+    has_deals = bool((dl.get("mix") or {}) or dl.get("past") or dl.get("plans") or dl.get("filings") or dl.get("news"))
     order = (["summary", "check", "fin"] + (["analysis"] if has_analysis else []) + (["value"] if has_value else [])
-             + (["tech"] if tech else []) + (["story"] if story else []) + (["owner"] if has_owner else [])
+             + (["tech"] if tech else []) + (["story"] if story else []) + (["deals"] if has_deals else []) + (["owner"] if has_owner else [])
              + (["biz"] if rp else []))
     pages = [Page(i, len(order), meta) for i in range(1, len(order) + 1)]
     P = dict(zip(order, pages))
@@ -441,6 +443,8 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
         _value_page(P["value"], d, BOTTOM - 190 if last == "value" else BOTTOM)
     if has_owner:
         _owner_page(P["owner"], d, rp, BOTTOM - 190 if last == "owner" and not rp else BOTTOM)
+    if has_deals:
+        _deals_page(P["deals"], d, BOTTOM - 190 if last == "deals" else BOTTOM)
 
     # ================= page 1: summary (sidebar of key data, main column of the story)
     p = pages[0]
@@ -627,6 +631,69 @@ def _rs(v: str) -> str:
     if x is None:
         return clean(v or "") or "-"
     return f"{x / 1e9:,.1f}" if abs(x) >= 5e7 else f"{x / 1e9:,.2f}"
+
+
+def _deals_page(p: Page, d: dict, end: float) -> None:
+    """Where the earnings come from (share of revenue and profit by business, income of the company itself), deals
+    done (annual report), deals and projects the company says it plans, deal filings with PSX and deal news."""
+    full = W - 2 * M
+    SP = 18
+    dl = d.get("deals") or {}
+    mx = dl.get("mix") or {}
+    y = _page_title(p, d, "Earnings mix, deals and plans")
+    seg = mx.get("segments") or []
+    if seg:
+        basis = mx.get("segment_basis") or ""
+        y = p.section(M, y, full, "Where the earnings come from, by business" + (f" ({mx['year']})" if mx.get("year") else "")
+                      + (f": {basis} figures" if basis else ""))
+        rows, cols = [], []
+        for r in seg[:8]:
+            rows.append([clean(r["name"]), f"{r['rev'] / 1e9:,.1f}" if r.get("rev") is not None else "-",
+                         f"{r['rev_pct']:.0f}%" if r.get("rev_pct") is not None else "-",
+                         f"{r['prof'] / 1e9:,.1f}" if r.get("prof") is not None else "-",
+                         f"{r['prof_pct']:.0f}%" if r.get("prof_pct") is not None else "-"])
+            cols.append([None, None, None, DOWN if (r.get("prof") or 0) < 0 else None, DOWN if (r.get("prof") or 0) < 0 else None])
+        y = p.table(M, y, [full - 4 * 165, 165, 165, 165, 165], rows,
+                    header=["Business (segment)", "Revenue, Rs bn", "% of revenue", "Profit, Rs bn", "% of profit"],
+                    size=8.4, align=["left", "right", "right", "right", "right"], colors=cols, max_y=end - 400)
+        y = p.para(M, y + 2, "From the segment note of the annual report. Shares are of the total of the segments listed "
+                             "(inter-segment eliminations and unallocated items left out); a loss-making business is shown "
+                             "in red. Group (consolidated) figures include subsidiaries in full.",
+                   full, size=7.3, color=MUTED) + SP
+    inc = mx.get("income") or []
+    if inc:
+        y = p.section(M, y, full, "Income of the company itself (standalone)")
+        y = p.table(M, y, [full - 2 * 200, 200, 200],
+                    [[clean(r["name"]), f"{r['value'] / 1e9:,.1f}", f"{r['pct']:.0f}%"] for r in inc[:8]],
+                    header=["Source", "Rs bn", "% of the total"], size=8.4, align=["left", "right", "right"],
+                    max_y=end - 330) + SP
+    past = dl.get("past") or []
+    if past:
+        y = p.section(M, y, full, "Deals done (as described in the annual report)")
+        y = p.table(M, y, [90, 170, full - 90 - 170 - 120 - 200, 120, 200],
+                    [[clean(x.get("year") or "-"), clean(x.get("kind") or "-"), clean(x.get("target") or "-"),
+                      clean(x.get("stake") or "-"), clean(x.get("price") or "-")] for x in past[:8]],
+                    header=["Year", "Deal", "Company / business", "Stake", "Price paid / received"], size=8,
+                    align=["left", "left", "left", "right", "right"], max_y=end - 260) + SP
+    plans = [clean(x["text"]) + (f" (p. {x['p']})" if x.get("p") else "") for x in dl.get("plans") or []]
+    if plans:
+        y = p.section(M, y, full, "Deals and projects the company says it plans")
+        y, _ = p.bullets(M, y, plans, full, size=8.6, gap=5, max_y=end - 200)
+        y += SP
+    fil = dl.get("filings") or []
+    if fil and end - y > 120:
+        y = p.section(M, y, full, "Deal filings with PSX (last 3 years)")
+        y = p.table(M, y, [150, full - 150], [[x["date"], clean(x["title"])] for x in fil[:6]], size=8,
+                    align=["left", "left"], max_y=end - 120) + SP
+    nw = dl.get("news") or []
+    if nw and end - y > 120:
+        y = p.section(M, y, full, "Deal news (last 12 months)")
+        y = p.table(M, y, [150, full - 150 - 230, 230],
+                    [[x["date"], clean(x["title"]), clean(x.get("source") or "") + ("" if x.get("trusted") else " (unconfirmed)")]
+                     for x in nw[:5]], size=8, align=["left", "left", "left"], max_y=end - 70)
+    p.para(M, min(end - 50, y + 8), "Only what the company has stated, filed or what the press has reported is listed: "
+           "no deal is predicted. News from outlets outside our trusted list is marked unconfirmed.",
+           full, size=7.3, color=MUTED, max_y=end)
 
 
 def _story_page(p: Page, d: dict, rp: dict) -> None:
@@ -868,7 +935,12 @@ def _analysis_page(p: Page, d: dict, rp: dict, divs: list[dict], end: float) -> 
                "Face value not available: rupee amounts not shown.", 7.2, MUTED)
         ry += 20
     y = max(ly, ry) + 4
-    seg = rp.get("segment_results") or []
+    from . import divrecord
+    dr = divrecord.lines(d.get("divrec") or {})
+    if dr and end - y > 120:
+        y = p.section(M, y + 6, full, "Dividend record: skips, cuts, raises and growth")
+        y, _ = p.bullets(M, y, [clean(x) for x in dr], full, size=8.2, gap=4, max_y=end - 60)
+    seg = [] if (d.get("deals") or {}).get("mix", {}).get("segments") else (rp.get("segment_results") or [])
     if seg and end - y > 120:
         y = p.section(M, y + 6, full, "Segment results (annual report, Rs bn)")
         y = p.table(M, y, [full - 2 * 220, 220, 220],
@@ -1180,15 +1252,17 @@ def _tech_page(p: Page, d: dict, t: dict, reserve: bool = False) -> None:
 
     # the similar-cases line is the decision support: it gets room before the descriptive chart lines
     y = block(y, "Similar past cases, market and position size", an,
-              end - 120 - (90 if rd else 0) - (60 if pl else 0))
-    y = block(y, "Chart read", rd, end - 120 - (60 if pl else 0))
-    y = block(y, "Patterns and price mathematics", pl, end - 120)
+              end - 135 - (90 if rd else 0) - (60 if pl else 0))
+    y = block(y, "Chart read", rd, end - 135 - (60 if pl else 0))
+    y = block(y, "Patterns and price mathematics", pl, end - 135)
     ev = ("What PSX data 2012-2026 says (against similar stocks, after costs): chart patterns alone had no reliable edge; "
           "good results with a strong chart (stage 2 or top-30% relative strength) beat similar stocks by 6.5-8.1% over "
           "3 months, with a weak chart by about 0%; stage 4 downtrends, Wyckoff springs, head and shoulders tops and "
-          "bullish RSI divergences were followed by underperformance. Zones and targets are chart levels (not tested); "
+          "bullish RSI divergences were followed by underperformance. No price level acts as a magnet: moving averages, "
+          "round numbers and the volume peak were reached no more often than a level as far the other way. "
+          "Zones and targets are chart levels (not tested); "
           "the fair value is a model estimate. Information only, not investment advice.")
-    p.para(M, max(y + 8, end - 120), ev, full, size=7.2, color=MUTED, lead=1.35, max_y=end)
+    p.para(M, max(y + 8, end - 135), ev, full, size=7.2, color=MUTED, lead=1.35, max_y=end)
 
 
 def _disclosures(p: Page, rp: dict, y: float, khi: bool = False) -> None:

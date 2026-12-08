@@ -1590,6 +1590,83 @@ def live() -> list[str]:
     return bad
 
 
+def research_tests() -> list[str]:
+    """Dividend record (skip / cut / raise / growth with a bonus issue), deal-filing filter, earnings mix shares,
+    unfilled price gaps, and the distressed-asset maths and checks (hand-worked figures, offline)."""
+    from datetime import date
+
+    import pandas as pd
+
+    from . import deals, distress, divrecord, ta
+    bad = []
+
+    def res(rows):
+        return pd.DataFrame([{"kind": k, "yy": y, "label": f"{k}{y}", "date": pd.Timestamp(d), "div": dv, "bonus": b,
+                              "eps_cum": e} for k, y, d, dv, b, e in rows])
+    # FY21 100 + FY22 (50 interim + 70 final) = 120, FY23 150 with a 20% bonus, FY24 165, FY25 0 (profit)
+    r = res([("FY", 21, "2021-09-20", 100, 0, 5), ("HY", 22, "2022-02-20", 50, 0, 3), ("FY", 22, "2022-09-20", 70, 0, 6),
+             ("FY", 23, "2023-09-20", 150, 20, 7), ("FY", 24, "2024-09-20", 165, 0, 8), ("FY", 25, "2025-09-20", 0, 0, 2)])
+    rec = divrecord.record(r, 10.0)
+    if rec.get("status") != "skipped" or rec["cur"]["yy"] != 2025 or rec["paid"] != 4 or rec["years"] != 5:
+        bad.append(f"dividend skip: {rec.get('status')} paid {rec.get('paid')}/{rec.get('years')}")
+    r2 = r[r["yy"] < 25]
+    rec2 = divrecord.record(r2, 10.0)
+    # growth FY21 100 -> FY24 165 per original share x 1.2 (bonus) = 198: (1.98)^(1/3) - 1 = 25.6%
+    g = (rec2.get("growth") or {}).get("cagr")
+    if rec2.get("status") != "held" or rec2.get("streak") != 3 or g is None or abs(g - 25.6) > 0.1:
+        bad.append(f"dividend growth with bonus: {rec2.get('status')} streak {rec2.get('streak')} cagr {g}")
+    if divrecord.record(res([("FY", 24, "2024-09-20", 100, 0, 5), ("FY", 25, "2025-09-20", 60, 0, 5)]))["status"] != "cut" or \
+            divrecord.record(res([("FY", 24, "2024-09-20", 100, 0, 5), ("FY", 25, "2025-09-20", 120, 0, 5)]))["status"] != "raised":
+        bad.append("dividend cut (< 2/3) / raised (> 1.1x)")
+    if not any("Rs 16.50" in x for x in divrecord.lines(rec2)):
+        bad.append("dividend line in rupees (165% of Rs 10 = Rs 16.50)")
+    # deal filings: acquisitions / schemes in, buybacks / dividends / director dealings out
+    keep = ["Acquisition of 51% shares of ABC Limited", "Scheme of Arrangement for merger of XYZ", "Public Announcement of Intention"]
+    drop = ["Buy-back of shares", "Board meeting - financial results and dividend", "Director bought 10,000 shares"]
+    if not all(deals.DEAL.search(t) and not deals.SKIP.search(t) for t in keep) or \
+            any(deals.DEAL.search(t) and not deals.SKIP.search(t) for t in drop):
+        bad.append("deal filing filter")
+    mx = deals.mix({"segment_results": [{"segment": "Fertilizer", "revenue": "Rs 300 million", "profit": "Rs 90 million"},
+                                        {"segment": "Power", "revenue": "Rs 100 million", "profit": "Rs 10 million"},
+                                        {"segment": "Total", "revenue": "Rs 400 million", "profit": "Rs 100 million"}]})
+    seg = {x["name"]: x for x in mx.get("segments") or []}
+    if set(seg) != {"Fertilizer", "Power"} or abs(seg["Fertilizer"]["rev_pct"] - 75) > 0.01 or abs(seg["Power"]["prof_pct"] - 10) > 0.01:
+        bad.append(f"earnings mix shares (total row dropped, 75% / 10%) {mx}")
+    # gaps: up-gap at session 2 (fill 10.5), traded through at session 4; down-gap at session 5 stays open (fill 10.0)
+    hi = [10.0, 10.5, 11.5, 11.8, 11.0, 9.8]
+    lo = [9.6, 10.0, 11.0, 10.4, 10.8, 9.4]
+    gp = ta.open_gaps(hi, lo)
+    if gp != [10.8]:
+        bad.append(f"open gaps {gp} (expected the down-gap fill level 10.8 only)")
+    # distressed maths: assets 100 (fixed 60), liabilities 70, equity 30 incl. revaluation 20, 10 shares, price 2
+    x = {"fa": 60.0, "ta": 100.0, "tl": 70.0, "eq": 30.0, "reval": 20.0, "pat": -5.0, "eps": -0.5, "ebit": 2.0, "fc": 4.0,
+         "ca": 20.0, "cl": 40.0, "ibd_lt": 20.0, "ibd_st": 15.0, "cash": 1.0, "sh": 10.0, "ocf": 0.0, "sales": 50.0,
+         "debtors": 5.0, "stock": 8.0, "stores": 1.0}
+    m = distress.measure(x, 2.0)
+    if (round(m["bvps"], 2), round(m["bvx"], 2), round(m["pb"], 3), round(m["pbx"], 2), round(m["de"], 3),
+            round(m["cover"], 2), round(m["cr"], 2), m["score"], m["distressed"]) != (3.0, 1.0, 0.667, 2.0, 1.167, 0.5, 0.5, 4, True):
+        bad.append(f"distress measure {m}")
+    f = {"years": ["2026"], "Fixed Assets": [60.0], "Total Assets": [100.0], "Total Liabilities": [70.0],
+         "Shareholder Equity": [30.0], "PAT": [-5.0], "EPS": [-0.5], "Number of Shares": [10.0], "Current Assets": [20.0],
+         "Total Current Liabilities": [40.0], "Cash in Hand and Bank": [1.0], "Trade Debts": [25.0]}
+    ck = distress.check(f, None, 2.0, date(2026, 12, 8))
+    if ck["ok"] or "own parts" not in " ".join(ck["problems"]):
+        bad.append(f"distress check: trade debts above current assets must be refused {ck}")
+    f["Trade Debts"] = [5.0]
+    f["Total Liabilities"] = [60.0]
+    ck = distress.check(f, None, 2.0, date(2026, 12, 8))
+    if ck["ok"] or "liabilities + equity" not in " ".join(ck["problems"]):
+        bad.append(f"distress check: assets != liabilities + equity must be refused {ck}")
+    f["Total Liabilities"] = [70.0]
+    ck = distress.check(f, {"eps_annual": {"2026": -0.5}, "values": {"nos": 12.0e-6}}, 2.0, date(2026, 12, 8))
+    if not ck["ok"] or ck["shares_now"] != 12.0 or "bonus or rights" not in " ".join(ck["notes"]):
+        bad.append(f"distress check: EPS match + today's share count {ck}")
+    ck = distress.check(f, {"eps_annual": {"2026": -0.9}}, 2.0, date(2026, 12, 8))
+    if ck["ok"]:
+        bad.append("distress check: EPS 3%+ apart from scstrade must be refused")
+    return bad
+
+
 def run(with_live: bool = True) -> list[str]:
     import logging
 
@@ -1600,7 +1677,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

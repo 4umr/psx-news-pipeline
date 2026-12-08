@@ -151,6 +151,10 @@ official_data:
 # admin chat until that is set). news_terms = Google News search words per symbol.
 lab:
   symbols: [FFC, UBL, MEBL, ENGROH, OGDC]
+  distress:                 # distressed asset-heavy watch (pipeline/distress.py): a few names a day, every figure checked
+    enabled: true
+    per_day: 5              # new entrants first, then the longest not shown
+    min_adtv: 1000000       # Rs a day (radar's 12-month average volume x price)
   underdog:                 # asset-backed small and mid caps (pipeline/underdog.py), daily radar + watch cards
     enabled: true
     watch: [STCL]           # your own underdogs: a full one-page card each day

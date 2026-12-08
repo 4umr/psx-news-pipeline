@@ -187,10 +187,11 @@ def _draw(c: Card, d: dict, call: dict, sb: dict, session: str) -> int:
 
     # chart read (facts) and what the chart evidence says
     if d.get("chart"):
-        from .ta import TESTED, lines as chart_lines
+        from .ta import MAGNET_SHORT, TESTED, lines as chart_lines
         y = c.highlights(y, chart_lines(d["chart"]) + [TESTED["alone"][0].upper() + TESTED["alone"][1:]
-                                                     + "; it counts only as confirmation of results, or as a warning."],
-                         title="Chart read", max_lines=12)
+                                                     + "; it counts only as confirmation of results, or as a warning.",
+                                                     MAGNET_SHORT],
+                         title="Chart read", max_lines=22)
 
     if d.get("patterns"):
         from .patterns import lines as pat_lines
@@ -210,6 +211,13 @@ def _draw(c: Card, d: dict, call: dict, sb: dict, session: str) -> int:
     if kl:
         y = c.highlights(y, kl, title="Long record and positioning (Karachi Stocks"
                          + (", company-only figures)" if group else ")"), max_lines=14)
+
+    # dividend record (skip / cut / raise / growth, with the tested history) and deals (filings + news)
+    from .deals import lines as deal_lines
+    from .divrecord import lines as div_lines
+    dl = div_lines(d.get("divrec") or {}) + deal_lines(d.get("deals") or {})[:5]
+    if dl:
+        y = c.highlights(y, dl, title="Dividends and deals", max_lines=16)
 
     # quarterly EPS vs the same quarter a year earlier
     # the snapshot can be a quarter behind: add the quarters checked against the results announcements
