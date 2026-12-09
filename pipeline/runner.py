@@ -828,7 +828,9 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
     t_sub = time.time()
 
     def sub(name, limit, fn, *a, default=None):
-        if BREAKER.paused(name):
+        # on an MPC day SBP is asked every pass whatever its past failures: its site is slowest when the decision
+        # is out, and a 10-minute pause after 3 slow answers would hold the rate card back for 10 minutes
+        if BREAKER.paused(name) and not (name == "SBP" and mpc_today):
             return None, limit, default
         return ex.submit(S, name, fn, *a, default=default), limit, default
 

@@ -1331,3 +1331,16 @@ PDFs are ~2 months late: news reports come within days).
   the market 12/12 cohorts (~+32% / 5 years, both halves); momentum and growth did NOT pick 5-year winners; 10x
   cases are not predictable (as many in the worst fifth as the best). Cards sent once via outbox (8 Dec);
   not a live feature.
+
+## Full system check 2026-12-09 (Umer: "check all systems a to z, apply fixes")
+- Evidence: last 40 workflow runs green, selftest passes, pyflakes finds no undefined names, all workflow YAML and
+  .sh files parse, 14 of 16 news feeds fresh (Trade Chronicle times out often, PBS posts weekly), state saved every
+  few minutes, KSE-100 closes recorded through 8 Dec, ~690 passes a weekday, AI 13 requests / day, no watchdog restarts,
+  scheduled backstop runs (Lab, Swing, SOTD at 05:16-06:10) correctly did nothing ("already done" / "outside window").
+- Fixed: (1) selftest muted only INFO, so its made-up warnings ('PBS trade: exports - imports != balance' with a
+  -4,000 deficit, 'source paused ... x') sat in the public run log looking real: now everything below ERROR is muted.
+  (2) `runner.sub`: on an MPC day SBP is no longer skipped while its breaker is paused (3 slow answers = 10 minutes
+  without SBP exactly when the rate decision is out; SBP answered 'too slow' 5 times in one hour on 9 Dec).
+- Known, not fixed: the daily 'errors' stat counts slow sources (SBP, Trade Chronicle), not crashes (comp_errors is
+  empty); audit.py reads `briefs` that keep only the latest date, so it is only meaningful for the current day;
+  `max_per_topic_day` 3 keeps later Afghanistan-Pakistan strike headlines off the channel (admin gets them).

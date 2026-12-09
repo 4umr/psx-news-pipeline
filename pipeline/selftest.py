@@ -1708,9 +1708,10 @@ def run(with_live: bool = True) -> list[str]:
     import logging
 
     from .common import log
-    # the tests use made-up data: their own log lines ('price history adjusted', 'owner command started') would
-    # look like real events in the public run log, so they are muted while the tests run
-    logging.disable(logging.INFO)
+    # the tests use made-up data: their own log lines ('price history adjusted', 'owner command started') and
+    # warnings ('PBS trade: exports - imports != balance', 'source paused ... x') would look like real events in
+    # the public run log, so everything below ERROR is muted while the tests run
+    logging.disable(logging.WARNING)
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
