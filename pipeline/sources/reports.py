@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import re
+import time
 
 from ..common import http, log
 
@@ -11,13 +12,19 @@ BASE = "https://financials.psx.com.pk/"
 
 def listing(symbol: str) -> list[dict]:
     """[{kind: 'annual'|'quarterly', period, posted, id}] oldest first."""
-    try:
-        r = http().post(BASE + "annQtrStmts.php", data={"name": "get_comp_data", "smbCode": symbol}, timeout=40,
-                        headers={"X-Requested-With": "XMLHttpRequest"})
-        r.raise_for_status()
-        rows = r.json() or []
-    except Exception as e:  # noqa: BLE001
-        log.warning("report listing %s failed: %s", symbol, e)
+    rows = None
+    for attempt in range(3):  # the server flaps between 200 and 502 for minutes (9 Dec 2026): wait and ask again
+        try:
+            r = http().post(BASE + "annQtrStmts.php", data={"name": "get_comp_data", "smbCode": symbol}, timeout=40,
+                            headers={"X-Requested-With": "XMLHttpRequest"})
+            r.raise_for_status()
+            rows = r.json() or []
+            break
+        except Exception as e:  # noqa: BLE001
+            log.warning("report listing %s failed (try %d of 3): %s", symbol, attempt + 1, e)
+            if attempt < 2:
+                time.sleep(20 * (attempt + 1))
+    if rows is None:
         return []
     out = []
     for row in rows:
