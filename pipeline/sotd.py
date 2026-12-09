@@ -507,11 +507,13 @@ def run(cfg: dict, dry: bool = False, force: str | None = None, preview: bool = 
         return
     kmi = set(members(st, "KMI30", set(syms)))
     final_try = tries >= 1 or force  # the 20:00 run publishes even if the annual report could not be read
+    errors = []
     for sym in cands[:3]:
         try:
             d = collect(sym, cfg, df, v, res, kse, sectors, kmi=kmi)
         except Exception as e:  # noqa: BLE001
             log.warning("stock of the day: %s skipped (%s)", sym, e)
+            errors.append(f"{sym}: {e}")
             continue
         if not d.get("report") and not final_try:
             s.send_admin(f"<b>Stock of the Day</b>\n{esc(sym)}: the annual report could not be read yet "
@@ -553,8 +555,11 @@ def run(cfg: dict, dry: bool = False, force: str | None = None, preview: bool = 
         _save(st)
         log.info("stock of the day: %s %s", sym, "published" if ok else "send failed")
         return
+    same = len(errors) >= 2 and len({x.split(": ", 1)[1] for x in errors}) == 1
     s.send_admin("<b>Stock of the Day</b>\nNo report could be built today (checked " + ", ".join(cands[:3]) +
-                 "). It retries at the next run.")
+                 "). It retries at the next run."
+                 + ("\nThe same error for every stock, so it is a code fault, not the data: " if same else "\nReasons: ")
+                 + esc("; ".join(errors[:3]))[:600])
     _save(st)
 
 
