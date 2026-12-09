@@ -40,3 +40,18 @@ samples mislead. Futures rule by year: 2021 -1.7, 2022 -2.6, 2023 -1.7, 2024 -2.
   state `smart` and scored after 20 sessions against similar stocks (`swing._track`), record line in each message.
 - Fridays: who bought and sold over the last 4 weeks by investor type (NCCPL via scstrade), with the tested facts.
 - Never a sell / short call; information only.
+
+## Daily smart-money note (built 9 Dec 2026) - `pipeline/smartflow.py`
+- Umer: "trap alerts, smart money buying and exiting, daily, the moment it happens". Private note to the bot chat once
+  a trading day, as soon as NCCPL's investor-type data is out (about 17:00-19:00 PKT; no free source shows who
+  trades DURING the session: PSX publishes no client-wise or order-book data).
+- Source: scstrade `FIPILIPI.aspx/loadfipisector` (every investor type by sector, USD m). SHARES ONLY: the same table
+  holds the bond market ("Debt Market"), where funds and banks trade billions with each other (8 Dec: funds -Rs 4.4bn,
+  banks +Rs 5.1bn was this, not shares), so that sector is left out.
+- ENTRY / EXIT = a smart type (mutual funds, banks / DFI, insurers, brokers' own trading, foreigners) buying or selling
+  $1.8m+ (about Rs 0.5bn) for 3 sessions in a row, or $7m+ in one day. TURN = sign change after 3+ sessions the other
+  way. Names the sectors involved, shows every type's net, a retail-in / institutions-out line, foreigners by sector.
+  History (20 sessions, backfilled at first run) in state `smart_flow` (public data).
+- The tested result is printed on every note: following these groups did not work on PSX. Information only.
+- Trap alerts at stock level (rally + futures open interest build-up) stay in `smartmoney.py`, after the close.
+

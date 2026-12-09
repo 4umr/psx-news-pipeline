@@ -885,6 +885,10 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         msg = S("holdings watch", holdwatch.check, now, state, cfg)
         if msg:
             sender.send_admin(msg)
+        from . import smartflow   # who bought and who left today (investor types and sectors), after the FIPI data
+        msg = S("smart money", smartflow.check, now, state, cfg)
+        if msg:
+            sender.send_admin(msg)
         from . import season   # results season mode: results due (morning), tested rule met (in session)
         for name, fn in (("results due", lambda: season.due(now, state, cfg)),
                          ("results rule", lambda: season.trigger(now, state, cfg, view_now))):

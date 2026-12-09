@@ -31,6 +31,62 @@ def _read(p) -> dict:
         return {}
 
 
+def ci(xs: list[float]) -> tuple[float, float] | None:
+    """(mean, half-width of the 95% range) of a list of returns in %, None under 3 values. The half-width uses the
+    plain standard error, so it is NARROWER than the truth when calls overlap in time (daily calls on the same
+    stocks): see `independent`."""
+    from math import sqrt
+    from statistics import stdev
+    if len(xs) < 3:
+        return None
+    return mean(xs), 1.96 * stdev(xs) / sqrt(len(xs))
+
+
+def independent(rows: list[dict], h: int) -> int:
+    """About how many calls are independent: one per stock per h sessions (daily calls on the same stock overlap).
+    Rows without a symbol count once each."""
+    by: dict[str, list[str]] = {}
+    for r in rows:
+        by.setdefault(r.get("sym") or r.get("symbol") or f"#{id(r)}", []).append(r.get("date") or "")
+    n = 0
+    for dates in by.values():
+        ds = sorted(d for d in dates if d)
+        if len(ds) < 2:
+            n += 1
+            continue
+        from datetime import date
+        try:
+            span = (date.fromisoformat(ds[-1][:10]) - date.fromisoformat(ds[0][:10])).days * 5 / 7  # sessions
+        except ValueError:
+            n += len(ds)
+            continue
+        n += max(1, int(span // h) + 1)
+    return n
+
+
+def verdict(xs: list[float], n_ind: int | None = None, right_if_negative: bool = False) -> str:
+    """Plain words: is the average real or still noise? Uses the 95% range and the number of independent calls."""
+    c = ci(xs)
+    if not c:
+        return "too few to judge"
+    m, hw = c
+    n_eff = n_ind if n_ind else len(xs)
+    if n_eff < len(xs):          # overlapping calls: widen the range by the square root of the overlap
+        from math import sqrt
+        hw *= sqrt(len(xs) / max(1, n_eff))
+    good = (m + hw < 0) if right_if_negative else (m - hw > 0)
+    bad = (m - hw > 0) if right_if_negative else (m + hw < 0)
+    rng = f"{m:+.1f}% (95% range {m - hw:+.1f} to {m + hw:+.1f})"
+    if good:
+        return f"{rng}: works so far"
+    if bad:
+        return f"{rng}: failing so far"
+    from statistics import stdev
+    sd = stdev(xs) if len(xs) > 2 else 0
+    need = int((2 * sd / 3) ** 2) if sd else 0
+    return f"{rng}: no proof yet" + (f" (a +3% edge needs about {need} independent calls, this has {n_eff})" if need else "")
+
+
 def _right(view: str | None, rel: float) -> bool | None:
     if view == "Outperform":
         return rel > 0
@@ -70,6 +126,10 @@ def _ai_section(title: str, rows: list[dict], base: bool = True) -> list[str]:
         if "Outperform" in g["by"] and "Underperform" in g["by"]:
             line += f" · spread {g['by']['Outperform'][1] - g['by']['Underperform'][1]:+.1f}%"
         out.append(line)
+        sc = [r for r in rows if r.get(f"r{h}") is not None]
+        outs = [r[f"r{h}"] for r in sc if r.get("view") == "Outperform"]
+        if len(outs) >= 3:
+            out.append(f"    Outperform calls vs KSE-100: {verdict(outs, independent([r for r in sc if r.get('view') == 'Outperform'], h))}")
         if base:  # the same dates judged by the simple yardsticks
             for who in ("scs", "momentum"):
                 hits = [x for x in (_right((r.get("base") or {}).get(who), r[f"r{h}"]) for r in rows
@@ -94,7 +154,9 @@ def _scan_section(rows: list[dict]) -> list[str]:
             xs = [r[f"r{h}"] for r in sub if r.get(f"r{h}") is not None]
             if xs:
                 right = sum((x < 0) if k == "warning" else (x > 0) for x in xs) / len(xs) * 100
-                bits.append(f"{h}s: {len(xs)} scored, avg {mean(xs):+.1f}%, median {median(xs):+.1f}%, right {right:.0f}%")
+                bits.append(f"{h}s: {len(xs)} scored, avg {mean(xs):+.1f}%, median {median(xs):+.1f}%, right {right:.0f}%"
+                            + (f", {verdict(xs, independent([r for r in sub if r.get(f'r{h}') is not None], h), k == 'warning')}"
+                               if h == 5 and len(xs) >= 10 else ""))
         out.append(f"  {nm}: {len(sub)} flags; " + ("; ".join(bits) if bits else "none scored yet"))
     return out
 
@@ -113,7 +175,8 @@ def _swing_section(st: dict) -> list[str]:
         s = f"  {nm}: {len(es)} signals"
         if closed:
             right = sum((x < 0) if risk else (x > 0) for x in closed) / len(closed) * 100
-            s += f"; closed {len(closed)}: avg {mean(closed) * 100:+.1f}%, right {right:.0f}%"
+            s += (f"; closed {len(closed)}: avg {mean(closed) * 100:+.1f}%, right {right:.0f}%"
+                  + (f", {verdict([x * 100 for x in closed], None, risk)}" if len(closed) >= 10 else ""))
         if open_:
             s += f"; still open {len(open_)}: avg so far {mean(open_) * 100:+.1f}%"
         out.append(s)

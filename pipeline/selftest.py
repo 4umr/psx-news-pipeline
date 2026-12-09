@@ -1704,6 +1704,41 @@ def research_tests() -> list[str]:
     return bad
 
 
+def smartflow_tests() -> list[str]:
+    """Daily smart-money note (smartflow.py): streaks, entry / exit / turn rules, bond trades left out."""
+    from . import smartflow as sf
+    bad = []
+    if sf.streak([3, 3, 2]) != 3 or sf.streak([3, -3, -2]) != -2 or sf.streak([3, 0.5]) != 0:
+        bad.append("streak counts wrong")
+    for name, series, want in (("Mutual Funds", [-3, -3, -3, -4], "EXIT"), ("Banks / Dfi", [0.1, 0.2, 8.0], "ENTRY"),
+                               ("Foreign", [3, 3, 3, -2.5], "TURN"), ("Foreign", [3, -3], None),
+                               ("Foreign", [-3, -3, 2.5, 2.5], None)):
+        got = sf.classify(name, series)
+        if (got[0] if got else None) != want:
+            bad.append(f"classify {name} {series}: wanted {want}, got {got}")
+    rows = [{"FLTypeNew": "MUTUAL FUNDS", "FLSectorName": "Debt Market (mn$)", "FLNetValueUSD": -19.86},
+            {"FLTypeNew": "MUTUAL FUNDS", "FLSectorName": "Cement (mn$)", "FLNetValueUSD": 1.5},
+            {"FLTypeNew": "FIPI", "FLSectorName": "Banks (mn$)", "FLNetValueUSD": -0.5},
+            {"FLTypeNew": "FIPI", "FLSectorName": "Fertilizer (mn$)", "FLNetValueUSD": -0.4}]
+    t = sf.types_of(rows)
+    if abs(t.get("Mutual Funds", 0) - 1.5) > 1e-9 or abs(t.get("Foreign", 0) + 0.9) > 1e-9:
+        bad.append(f"types_of should leave the debt market out: {t}")
+    msg = sf.build("2026-12-08", {f"2026-12-0{i}": {"Mutual Funds": -3.0, "Individuals": 1.0} for i in (3, 4, 5)} |
+                   {"2026-12-08": {"Mutual Funds": -9.0, "Individuals": 2.5}}, sf.sector_rows(rows))
+    if "EXIT" not in msg or "Mutual Funds sold" not in msg or "Retail-in" not in msg:
+        bad.append("message missing the exit or the retail-in line")
+    from . import record, trials
+    if abs(trials.threshold(100) - 3.47) > 0.01 or abs(trials.threshold(200) - 3.66) > 0.01:
+        bad.append(f"trial bar wrong: {trials.threshold(100):.3f} / {trials.threshold(200):.3f}")
+    if "no proof yet" not in record.verdict([0.5, -1, 2, 0.1, -0.4, 1.2, 0.3, -0.9, 0.7, 0.2]) or \
+            "works so far" not in record.verdict([-5, -6, -4, -7, -5.5, -4.8, -6.2], None, True):
+        bad.append("record verdict wording wrong")
+    rows = [{"sym": "A", "date": f"2026-11-{d:02d}"} for d in range(2, 30)]
+    if record.independent(rows, 5) >= len(rows) or record.independent(rows, 20) > 3:
+        bad.append("independent-call count did not collapse overlapping daily calls")
+    return bad
+
+
 def run(with_live: bool = True) -> list[str]:
     import logging
 
@@ -1715,7 +1750,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

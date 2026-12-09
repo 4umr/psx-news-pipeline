@@ -1344,3 +1344,24 @@ PDFs are ~2 months late: news reports come within days).
 - Known, not fixed: the daily 'errors' stat counts slow sources (SBP, Trade Chronicle), not crashes (comp_errors is
   empty); audit.py reads `briefs` that keep only the latest date, so it is only meaningful for the current day;
   `max_per_topic_day` 3 keeps later Afghanistan-Pakistan strike headlines off the channel (admin gets them).
+
+## Accuracy work 2026-12-09 (Umer: "what and how can you improve the accuracy ... ok you can do it")
+- WHY LIVE CALLS CANNOT PROVE AN EDGE FAST (measured on data/history_2010, liquid Rs 10m+, 2015-26, outliers trimmed):
+  spread of excess returns 5.4% (5 sessions), 11% (20), 20% (60). Independent calls for t = 2: a +3% edge needs ~13 /
+  54 / 176 calls (5 / 20 / 60 sessions), +1% needs 119 / 488 / 1,587. Grade A makes 4-5 calls a year; the blue-chip AI
+  views cover 5 stocks, so 112 daily calls are ~5 stocks of evidence. Backtests are the evidence, live is a safeguard.
+- `record.py`: every group now shows the mean with a 95% range, the number of INDEPENDENT calls (one per stock per h
+  sessions: `independent`) and a plain verdict ("no proof yet (a +3% edge needs about N independent calls)").
+- `trials.py` (`python -m pipeline.trials`): register of tested ideas with the Sidak bar for N trials (t >= 3.47 at
+  100, 3.66 at 200, 3.83 at 400; N is an estimate: the notes hold well over 150 ideas). Only earnings growth (t 3.67)
+  and Conviction A (t ~6.3 estimated from n 74) clear it; momentum, Core growth, dividend capture do not; results
+  momentum / reaction / earn_accel have NO recorded t-statistic: re-test them (scratch scripts were not kept).
+- SURVIVORSHIP: PSX's delisting report (psx.com.pk/psx/themes/psx/uploads/Delisted-Report-<date>.pdf, 397 rows) lists 103
+  liquidation / default delistings since 2010 (57 in the 2012 clean-up, mostly tiny; liquid ones: Japan Power, Southern
+  Electric, Javed Omer Vohra, Beema, Mukhtar Textile) and 110 buy-backs (holders paid out: PMPK, GLPL, Shield). data/
+  history_2010 holds 477 stocks, ALL still listed. scstrade DOES serve price history of buy-back delistings (PMPK
+  2010-Oct 2025, GLPL to May 2026) but the PDF has names, not tickers: guessed tickers mostly hit other companies
+  (INDU, ISL, SAIF are live stocks), JPGL / SEPCO / BEEMA returned nothing. The PSX Data Portal needs a browser.
+  Not repaired; next step = a ticker list for the delisted names (browser or archive-psx from 4 Dec 2026 on).
+- `smartflow.py`: daily private smart-money entry / exit note (see docs/smart-money.md). Self-test `smartflow_tests`.
+
