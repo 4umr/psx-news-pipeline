@@ -23,7 +23,7 @@ history you need for accuracy and the best predictions").
   archive-flow-YYYY-MM-DD.csv.gz     order flow of the day for the KSE-30 stocks from Karachi Stocks' tick feed (quote-
                                      rule buyer share, VWAP, volume by hour, closing queue); untested, kept for later.
 
-News / filings / PSX / Karachi Stocks are written by the news loop after 23:30 (`daily`); files sit in state/intraday (already
+News / filings / PSX / Karachi Stocks are written by the news loop after 23:30 (`daily`), index + flow after the close (`after_close`); files sit in state/intraday (already
 cached by pipeline.yml) and are uploaded to the PUBLIC release 'archive' by the workflow (public data only;
 nothing private goes in). Kept locally for KEEP_DAYS. Snapshots: `snapshots`, state/lab/archive, lab.yml.
 """
@@ -207,6 +207,42 @@ def _flow(now: datetime) -> list[dict]:
     return flow_rows(khi, now) if khi.enabled("archive") else []
 
 
+def after_close(state, now: datetime) -> list[str]:
+    """Weekdays from 16:45 PKT (after Friday's later close too), once: PSX's index tables and the KSE-30 order flow
+    of the session. Written soon after the close because the tick feed is only certain to hold today's session then;
+    skipped on a day PSX did not trade (no official closing file by 22:00 = holiday, then given up)."""
+    if now.weekday() > 4 or (now.hour, now.minute) < (16, 45):
+        return []
+    day = f"{now:%Y-%m-%d}"
+    if state.flag(f"archive2:{day}"):
+        return []
+    from .sources import psxfile
+    last = state.data.get("archive2_try") or 0
+    if now.timestamp() - last < 600:   # the closing file is asked at most every 10 minutes
+        return []
+    state.data["archive2_try"] = now.timestamp()
+    if psxfile._CACHE.get(now.date().isoformat(), 0) is None:
+        psxfile._CACHE.pop(now.date().isoformat())  # a 'not out yet' answer is cached per process: ask again
+    if not psxfile.closing(now.date()):
+        if now.hour >= 22:
+            state.set_flag(f"archive2:{day}")  # no session today (holiday): nothing to save
+        return []                              # file not out yet: asked again next pass
+    state.set_flag(f"archive2:{day}")
+    out = []
+    for name, fn, cols in (("index", index_rows, INDEX_COLS), ("flow", lambda: _flow(now), FLOW_COLS)):
+        try:
+            rows = fn()
+        except Exception:  # noqa: BLE001
+            log.exception("archive: %s failed", name)
+            rows = []
+        if rows:
+            p = DIR / f"archive-{name}-{day}.csv.gz"
+            _write(p, rows, cols)
+            out.append(p.name)
+    log.info("archive after close: %s", ", ".join(out) or "nothing")
+    return out
+
+
 def daily(state, now: datetime) -> list[str]:
     """Once a day after 23:30 PKT: write today's news, filings and PSX closing file. Returns the files written."""
     if (now.hour, now.minute) < (23, 30):
@@ -250,18 +286,6 @@ def daily(state, now: datetime) -> list[str]:
             p = DIR / f"archive-khi-{day}.csv.gz"
             _write(p, rows, KHI_COLS)
             out.append(p.name)
-    if now.weekday() < 5:
-        for name, fn, cols in (("index", lambda: index_rows(), INDEX_COLS),
-                               ("flow", lambda: _flow(now), FLOW_COLS)):
-            try:
-                rows = fn()
-            except Exception:  # noqa: BLE001
-                log.exception("archive: %s failed", name)
-                rows = []
-            if rows:
-                p = DIR / f"archive-{name}-{day}.csv.gz"
-                _write(p, rows, cols)
-                out.append(p.name)
     _clean(DIR, "archive-", now)
     log.info("archive: %s written (%d headlines, %d filings)", ", ".join(out) or "nothing", len(news), len(fil))
     return out

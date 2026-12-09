@@ -1391,6 +1391,7 @@ PDFs are ~2 months late: news reports come within days).
   explain it), so the preview stays OFF (`rebalance.enabled` false). `archive.index_rows` saves both tables daily
   (`archive-index-*`) to fit the real rule after the March 2027 notice. Self-test `rebalance_tests`.
 - ORDER FLOW: `archive.flow_rows` saves a compact daily row per KSE-30 stock (`archive-flow-*`, quote-rule buyer share, VWAP,
-  hourly volume, closing queue; 170 s limit); test in ~May 2027.
+  hourly volume, closing queue; 170 s limit); test in ~May 2027. Index + flow files are written by `archive.after_close`
+  (weekdays from 16:45, once PSX's closing file for the day exists; asked every 10 min; no file by 22:00 = holiday, skipped).
 - STARTING PLAN: staged entry with gates (30% of intended money in 3 tranches, Gate A at 3 months + 20 logged fills, Gate B
   at 12 months), kill rules and sizing are in docs/trading-system.md. Not built: fill log buttons in the bot.

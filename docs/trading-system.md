@@ -27,7 +27,10 @@ Model plan for study, not personal investment advice (SECP licenses investment a
    | **Conviction A** (Rs 2m floor) | **+19.5%** (n 8, 5 of 5 years up) | +10.0% | +18.4% | **+16.0%** (n 66, t 3.2 daily, 3.8 monthly) | Best, but a few big winners |
 
    Without the five best trades the edge falls to about +1% (Rs 10m floor) or +7% (Rs 2m floor), and the median
-   trade is near zero or slightly negative. These are group edges: a handful of large winners pay for many flat
+   trade is near zero or slightly negative. Check of the method: on 2018-26 the re-run reproduces
+   the stored backtest (results momentum 199 cases +5.5% vs 197 / +5.9% stored; reaction 361 / +4.4% vs 353 / +4.8%;
+   acceleration 194 / +2.4% vs 188 / +2.9%), so the weak 2011-17 numbers come from the data, not a different
+   method. These are group edges: a handful of large winners pay for many flat
    trades. None of the plain results rules clears the bar for 100 tested ideas (t of 3.5). Conviction A reaches it
    on monthly t only. The public Saturday lesson that said "+6.2%, 9 of 9 years" was corrected: it is true for
    2018-26 only.
@@ -90,5 +93,5 @@ are taxed once at the end. After tax the study's system returned about 26% again
 - Order flow (KSE-30) and the index table are being archived daily; test order flow after about 6 months (May 2027)
   and fit the index rule after the March 2027 notice.
 - Re-test the whole rule set every quarter on new data; any rule whose recent years turn negative loses its slot.
-- The weakest claim we still show on cards: "tested +6%" for results momentum. It should read "+4% over 2011-26,
-  mainly 2018 onwards".
+- Swing cards quote the 2018-26 backtest (results momentum +5.9%); over 2011-26 it is about +4%. The weekly
+  re-test only looks at 2018 onwards, so it will not show the weaker early years by itself.

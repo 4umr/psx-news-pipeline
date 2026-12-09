@@ -16,7 +16,7 @@ contrarian (after heavy foreign selling the market did better: +9.3% vs +3.4% ov
 institutions sell was not a reliable trap. The alert is information, never a buy or sell call."""
 from __future__ import annotations
 
-from .common import esc, log
+from .common import esc
 
 SMART = ("Mutual Funds", "Banks / Dfi", "Insurance Companies", "Broker Proprietary Trading", "Foreign")
 OTHER = ("Companies", "Nbfc", "Other Organization")
@@ -80,7 +80,7 @@ def streak(series: list[float], min_day: float = MIN_DAY) -> int:
 
 
 def classify(name: str, series: list[float]) -> tuple[str, str] | None:
-    """(kind, text) for one investor type, or None when nothing notable. series = daily PKR nets, oldest first."""
+    """(kind, text) for one investor type, or None when nothing notable. series = daily nets in USD m, oldest first."""
     if not series:
         return None
     today = series[-1]

@@ -867,6 +867,7 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         S("intraday record", lambda: intraday.record(now, scs.live_activity(view_now)[0], view_now))
     S("intraday housekeeping", intraday.housekeeping, now)
     S("daily archive", archive.daily, state, now)
+    S("archive after close", archive.after_close, state, now)
     if not light and not bootstrap:
         S("Karachi Stocks market pack", _refresh_khi_market, state, now)
     S("PSX screener probe", _screener_probe, now, state, view_now)
