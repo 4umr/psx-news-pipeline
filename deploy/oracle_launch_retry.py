@@ -5,6 +5,8 @@ at random moments, so the only way in is to ask again every minute or so. Cloud 
 without typing, so this runs locally with an Oracle API key (~/.oci/config, key file ~/.oci/oci_api_key.pem).
 
     python deploy/oracle_launch_retry.py            (or pythonw, hidden)
+    python deploy/oracle_launch_retry.py --micro    the small free AMD server instead (VM.Standard.E2.1.Micro,
+                                                    1 GB; the free tier allows two, n8n-host uses one)
 
 - Stops as soon as an instance called psx-pipeline exists (created by this script or by hand).
 - When it is created: waits until it runs and writes the public IP to ~/.oci/psx_server.txt.
@@ -13,14 +15,16 @@ without typing, so this runs locally with an Oracle API key (~/.oci/config, key 
 from __future__ import annotations
 
 import os
+import sys
 import time
 from pathlib import Path
 
 import oci
 
 NAME = "psx-pipeline"
-SHAPE = "VM.Standard.A1.Flex"
-OCPUS, MEMORY = 1, 6
+MICRO = "--micro" in sys.argv
+SHAPE = "VM.Standard.E2.1.Micro" if MICRO else "VM.Standard.A1.Flex"
+OCPUS, MEMORY = (1, 1) if MICRO else (1, 6)   # a micro is a fixed shape: no shape_config is sent
 HOME = Path.home()
 LOG = HOME / ".oci" / "psx_launch.log"
 DONE = HOME / ".oci" / "psx_server.txt"
@@ -82,7 +86,7 @@ def main() -> None:
             tries += 1
             details = oci.core.models.LaunchInstanceDetails(
                 compartment_id=comp, availability_domain=ad, display_name=NAME, shape=SHAPE,
-                shape_config=oci.core.models.LaunchInstanceShapeConfigDetails(ocpus=OCPUS, memory_in_gbs=MEMORY),
+                shape_config=None if MICRO else oci.core.models.LaunchInstanceShapeConfigDetails(ocpus=OCPUS, memory_in_gbs=MEMORY),
                 source_details=oci.core.models.InstanceSourceViaImageDetails(image_id=img),
                 create_vnic_details=oci.core.models.CreateVnicDetails(subnet_id=sub, assign_public_ip=True),
                 metadata={"ssh_authorized_keys": ssh})
