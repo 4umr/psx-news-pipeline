@@ -1331,3 +1331,67 @@ PDFs are ~2 months late: news reports come within days).
   the market 12/12 cohorts (~+32% / 5 years, both halves); momentum and growth did NOT pick 5-year winners; 10x
   cases are not predictable (as many in the worst fifth as the best). Cards sent once via outbox (8 Dec);
   not a live feature.
+
+## Full system check 2026-12-09 (Umer: "check all systems a to z, apply fixes")
+- Evidence: last 40 workflow runs green, selftest passes, pyflakes finds no undefined names, all workflow YAML and
+  .sh files parse, 14 of 16 news feeds fresh (Trade Chronicle times out often, PBS posts weekly), state saved every
+  few minutes, KSE-100 closes recorded through 8 Dec, ~690 passes a weekday, AI 13 requests / day, no watchdog restarts,
+  scheduled backstop runs (Lab, Swing, SOTD at 05:16-06:10) correctly did nothing ("already done" / "outside window").
+- Fixed: (1) selftest muted only INFO, so its made-up warnings ('PBS trade: exports - imports != balance' with a
+  -4,000 deficit, 'source paused ... x') sat in the public run log looking real: now everything below ERROR is muted.
+  (2) `runner.sub`: on an MPC day SBP is no longer skipped while its breaker is paused (3 slow answers = 10 minutes
+  without SBP exactly when the rate decision is out; SBP answered 'too slow' 5 times in one hour on 9 Dec).
+- Known, not fixed: the daily 'errors' stat counts slow sources (SBP, Trade Chronicle), not crashes (comp_errors is
+  empty); audit.py reads `briefs` that keep only the latest date, so it is only meaningful for the current day;
+  `max_per_topic_day` 3 keeps later Afghanistan-Pakistan strike headlines off the channel (admin gets them).
+
+## Accuracy work 2026-12-09 (Umer: "what and how can you improve the accuracy ... ok you can do it")
+- WHY LIVE CALLS CANNOT PROVE AN EDGE FAST (measured on data/history_2010, liquid Rs 10m+, 2015-26, outliers trimmed):
+  spread of excess returns 5.4% (5 sessions), 11% (20), 20% (60). Independent calls for t = 2: a +3% edge needs ~13 /
+  54 / 176 calls (5 / 20 / 60 sessions), +1% needs 119 / 488 / 1,587. Grade A makes 4-5 calls a year; the blue-chip AI
+  views cover 5 stocks, so 112 daily calls are ~5 stocks of evidence. Backtests are the evidence, live is a safeguard.
+- `record.py`: every group now shows the mean with a 95% range, the number of INDEPENDENT calls (one per stock per h
+  sessions: `independent`) and a plain verdict ("no proof yet (a +3% edge needs about N independent calls)").
+- `trials.py` (`python -m pipeline.trials`): register of tested ideas with the Sidak bar for N trials (t >= 3.47 at
+  100, 3.66 at 200, 3.83 at 400; N is an estimate: the notes hold well over 150 ideas). Only earnings growth (t 3.67)
+  and Conviction A (t ~6.3 estimated from n 74) clear it; momentum, Core growth, dividend capture do not; results
+  momentum / reaction / earn_accel have NO recorded t-statistic: re-test them (scratch scripts were not kept).
+- SURVIVORSHIP: PSX's delisting report (psx.com.pk/psx/themes/psx/uploads/Delisted-Report-<date>.pdf, 397 rows) lists 103
+  liquidation / default delistings since 2010 (57 in the 2012 clean-up, mostly tiny; liquid ones: Japan Power, Southern
+  Electric, Javed Omer Vohra, Beema, Mukhtar Textile) and 110 buy-backs (holders paid out: PMPK, GLPL, Shield). data/
+  history_2010 holds 477 stocks, ALL still listed. scstrade DOES serve price history of buy-back delistings (PMPK
+  2010-Oct 2025, GLPL to May 2026) but the PDF has names, not tickers: guessed tickers mostly hit other companies
+  (INDU, ISL, SAIF are live stocks), JPGL / SEPCO / BEEMA returned nothing. The PSX Data Portal needs a browser.
+  Not repaired; next step = a ticker list for the delisted names (browser or archive-psx from 4 Dec 2026 on).
+- `smartflow.py`: daily private smart-money entry / exit note (see docs/smart-money.md). Self-test `smartflow_tests`.
+- KARACHI STOCKS AS AN EDGE (9 Dec): market-wide delivered share, MTS change, futures OI and the BRIndex100 P/E tested as
+  KSE-100 timing signals (research/khistocks/market_timing.py): none works (all |t| < 1 except P/E buckets that
+  contradict each other); broker research archive only from ~2022-23 and almost all sector / macro notes. No new
+  signal taken; see docs/khistocks.md.
+
+
+## Validation + trading system (10 Dec 2026) - `docs/trading-system.md`, `research/validation/`
+- Umer: "implement those ideas, research more, make the system dependable, a proper trading system to make real money".
+- RESULTS RULES RE-TESTED OUT OF SAMPLE (`results_rules.py`, history_2010 + results.csv.gz, same code as the live backtest,
+  2011-17 = years the rules never saw): results_momentum 2011-17 -4.3% (n 41; Rs 2m floor +0.5%, n 89), 2018-22 +3.0%,
+  2023-26 +6.9%, all +3.8-4.1% (t 1.6-2.7); results_reaction +4.2 / +6.1 / +3.2% (all +4.3%, t 2.1); earn_accel -0.5 /
+  +1.9 / +2.7%; Conviction A (Rs 2m floor) 2011-17 +19.5% (n 8), 2018-22 +10.0, 2023-26 +18.4, all +16.0% (n 66, t 3.2 daily,
+  3.8 monthly; +6.9% without the 5 best; Rs 10m floor +14.6%, n 43, t 2.1, +0.8% without the best 5). The 2018-26 numbers in
+  swing_stats.json carry t 2.1-2.3 (earlier notes said 'not recorded'); none of the plain rules clears the 100-trial bar.
+  `learn.py` public lesson corrected (was '+6.2%, 9 of 9 years'). `trials.py` register updated.
+- WHAT TO EXPECT (`expectations.py`, Momentum 8 + filter curve): 2018-22 CAGR only 10.6% vs T-bills 9.6% (2010-17 44.2%,
+  2023-26 47.3%); bootstrap 3 years: 17% forward case median 1.6x, 14% lose money, 48% see a 30%+ fall. money_study
+  systems.csv: Core defensive + results + filter 28.0%/yr, worst fall -26%, worst 3 years -4.9%, halves 31.2 / 25.2 = the
+  steadiest combination.
+- KSE-100 REBALANCING: `rebalance.py` + `psx.index_table(index)` (dps.psx.com.pk/indices/KSE100 and ALLSHR: price, index
+  weight, FREEFLOAT (M) for members, SHARES (M) for all, cap; free float on company pages equals the index figure). PSX
+  reviews twice a year (period Sep-Feb -> notice mid-March, effective 1 April; Mar-Aug -> mid-Sept, 1 October; 13 Mar 2026
+  and Oct 2026 notices read). The 2012 brochure rules (largest free-float cap per sector + biggest to 100) do NOT reproduce
+  the real 1 Oct 2026 list (PRL, NRL, HASCOL, EPCL, DLL, SLM come out 'in', nine smaller members 'out'; liquidity does not
+  explain it), so the preview stays OFF (`rebalance.enabled` false). `archive.index_rows` saves both tables daily
+  (`archive-index-*`) to fit the real rule after the March 2027 notice. Self-test `rebalance_tests`.
+- ORDER FLOW: `archive.flow_rows` saves a compact daily row per KSE-30 stock (`archive-flow-*`, quote-rule buyer share, VWAP,
+  hourly volume, closing queue; 170 s limit); test in ~May 2027. Index + flow files are written by `archive.after_close`
+  (weekdays from 16:45, once PSX's closing file for the day exists; asked every 10 min; no file by 22:00 = holiday, skipped).
+- STARTING PLAN: staged entry with gates (30% of intended money in 3 tranches, Gate A at 3 months + 20 logged fills, Gate B
+  at 12 months), kill rules and sizing are in docs/trading-system.md. Not built: fill log buttons in the bot.

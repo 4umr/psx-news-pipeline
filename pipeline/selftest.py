@@ -1704,17 +1704,96 @@ def research_tests() -> list[str]:
     return bad
 
 
+def rebalance_tests() -> list[str]:
+    """KSE-100 rule reading (rebalance.py, off by default) and the PSX index table parser."""
+    from . import rebalance as rb
+    from .sources import psx
+    bad = []
+    old = rb.SIZE
+    rb.SIZE = 4
+    try:
+        code = {"A": "0801", "B": "0801", "C": "0802", "D": "0802", "E": "0803", "F": "0803", "G": "0837"}
+        members = [{"sym": "A", "price": 10, "ff_m": 100}, {"sym": "C", "price": 10, "ff_m": 5},
+                   {"sym": "E", "price": 10, "ff_m": 4}, {"sym": "B", "price": 10, "ff_m": 50}]
+        allshr = [{"sym": s, "price": 10, "shares_m": 200, "cap_m": 0} for s in "ABCDEFG"]
+        ff = {"D": 20e6, "F": 90e6, "G": 900e6}  # D beats C by 4x (value rule), F beats E, G is an ETF (never eligible)
+        r = rb.rank(members, allshr, code, ff)
+        if set(r["order"]) != {"A", "D", "F", "B"}:
+            bad.append(f"rules gave {sorted(r['order'])}, expected A, B, D, F")
+        if set(r["enter"]) != {"D", "F"} or set(r["leave"]) != {"C", "E"}:
+            bad.append(f"changes {r['enter']} / {r['leave']}")
+        if "G" in r["cap"]:
+            bad.append("ETF counted")
+        if not any(m[0] == "0802" and m[2] == "D" and m[3] > 2.9 for m in r["sector_moves"]):
+            bad.append("sector lead change not found")
+    finally:
+        rb.SIZE = old
+    from datetime import date
+    if rb.next_review(date(2026, 12, 9))[2] != "1 April 2027" or rb.next_review(date(2026, 4, 2))[2] != "1 October 2026":
+        bad.append("review calendar wrong")
+    html = ("<table><thead><tr><th>SYMBOL</th><th>NAME</th><th>LDCP</th><th>CURRENT</th><th>CHANGE (%)</th><th>FREEFLOAT (M)</th>"
+            "<th>MARKET CAP (M)</th></tr></thead><tbody><tr><td>ABLXD</td><td>Allied</td><td>170.45</td><td>170.40</td>"
+            "<td>-0.03%</td><td>115</td><td>19,512</td></tr></tbody></table>")
+    import types
+    old_http = psx.http
+    psx.http = lambda: types.SimpleNamespace(get=lambda *a, **k: types.SimpleNamespace(
+        content=html.encode(), raise_for_status=lambda: None))
+    try:
+        t = psx.index_table("KSE100")
+        if not t or t[0]["sym"] != "ABL" or t[0]["ff_m"] != 115 or t[0]["cap_m"] != 19512 or t[0]["chg_pct"] != -0.03:
+            bad.append(f"index table parsed as {t}")
+    finally:
+        psx.http = old_http
+    return bad
+
+
+def smartflow_tests() -> list[str]:
+    """Daily smart-money note (smartflow.py): streaks, entry / exit / turn rules, bond trades left out."""
+    from . import smartflow as sf
+    bad = []
+    if sf.streak([3, 3, 2]) != 3 or sf.streak([3, -3, -2]) != -2 or sf.streak([3, 0.5]) != 0:
+        bad.append("streak counts wrong")
+    for name, series, want in (("Mutual Funds", [-3, -3, -3, -4], "EXIT"), ("Banks / Dfi", [0.1, 0.2, 8.0], "ENTRY"),
+                               ("Foreign", [3, 3, 3, -2.5], "TURN"), ("Foreign", [3, -3], None),
+                               ("Foreign", [-3, -3, 2.5, 2.5], None)):
+        got = sf.classify(name, series)
+        if (got[0] if got else None) != want:
+            bad.append(f"classify {name} {series}: wanted {want}, got {got}")
+    rows = [{"FLTypeNew": "MUTUAL FUNDS", "FLSectorName": "Debt Market (mn$)", "FLNetValueUSD": -19.86},
+            {"FLTypeNew": "MUTUAL FUNDS", "FLSectorName": "Cement (mn$)", "FLNetValueUSD": 1.5},
+            {"FLTypeNew": "FIPI", "FLSectorName": "Banks (mn$)", "FLNetValueUSD": -0.5},
+            {"FLTypeNew": "FIPI", "FLSectorName": "Fertilizer (mn$)", "FLNetValueUSD": -0.4}]
+    t = sf.types_of(rows)
+    if abs(t.get("Mutual Funds", 0) - 1.5) > 1e-9 or abs(t.get("Foreign", 0) + 0.9) > 1e-9:
+        bad.append(f"types_of should leave the debt market out: {t}")
+    msg = sf.build("2026-12-08", {f"2026-12-0{i}": {"Mutual Funds": -3.0, "Individuals": 1.0} for i in (3, 4, 5)} |
+                   {"2026-12-08": {"Mutual Funds": -9.0, "Individuals": 2.5}}, sf.sector_rows(rows))
+    if "EXIT" not in msg or "Mutual Funds sold" not in msg or "Retail-in" not in msg:
+        bad.append("message missing the exit or the retail-in line")
+    from . import record, trials
+    if abs(trials.threshold(100) - 3.47) > 0.01 or abs(trials.threshold(200) - 3.66) > 0.01:
+        bad.append(f"trial bar wrong: {trials.threshold(100):.3f} / {trials.threshold(200):.3f}")
+    if "no proof yet" not in record.verdict([0.5, -1, 2, 0.1, -0.4, 1.2, 0.3, -0.9, 0.7, 0.2]) or \
+            "works so far" not in record.verdict([-5, -6, -4, -7, -5.5, -4.8, -6.2], None, True):
+        bad.append("record verdict wording wrong")
+    rows = [{"sym": "A", "date": f"2026-11-{d:02d}"} for d in range(2, 30)]
+    if record.independent(rows, 5) >= len(rows) or record.independent(rows, 20) > 3:
+        bad.append("independent-call count did not collapse overlapping daily calls")
+    return bad
+
+
 def run(with_live: bool = True) -> list[str]:
     import logging
 
     from .common import log
-    # the tests use made-up data: their own log lines ('price history adjusted', 'owner command started') would
-    # look like real events in the public run log, so they are muted while the tests run
-    logging.disable(logging.INFO)
+    # the tests use made-up data: their own log lines ('price history adjusted', 'owner command started') and
+    # warnings ('PBS trade: exports - imports != balance', 'source paused ... x') would look like real events in
+    # the public run log, so everything below ERROR is muted while the tests run
+    logging.disable(logging.WARNING)
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

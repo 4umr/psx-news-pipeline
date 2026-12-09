@@ -1,0 +1,30 @@
+stocks with delivery 189, MTS 102, futures 123
+
+KSE-100 forward return by tercile of the feature's trailing-250-session percentile (every 20th session sampled)
+feature      bucket     n   fwd20  up20   fwd60  up60  fwd120   halves fwd60 (first/second)
+deliv20      low       57   +0.1%   54%   +2.0%   49%   +6.7%    -2.0 /  +6.5
+deliv20      mid       37   +2.1%   59%   +5.4%   62%   +9.5%    +0.3 /  +9.8
+deliv20      high      19   +1.4%   53%   +3.6%   58%   +6.4%    -1.2 /  +7.8
+             high minus low (60 sessions): +1.5%, rough t 0.5, all samples average +3.4%, 113 samples = 9.0 years
+
+mts_chg      low       20   +1.9%   55%   +6.9%   70%  +14.1%    +2.9 / +11.0
+mts_chg      mid       19   +2.9%   63%  +10.1%   68%  +17.9%    +8.3 / +12.1
+mts_chg      high      21   +2.5%   52%   +5.8%   67%  +18.6%    +5.3 /  +6.2
+             high minus low (60 sessions): -1.1%, rough t -0.3, all samples average +7.5%, 60 samples = 4.8 years
+
+fut_rel      low       25   +2.2%   56%   +5.6%   76%  +13.2%    +6.4 /  +4.6
+fut_rel      mid       26   +2.1%   62%   +8.7%   58%  +17.5%    +1.5 / +13.1
+fut_rel      high      10   +3.6%   70%   +9.0%   80%  +22.2%    +7.9 / +10.7
+             high minus low (60 sessions): +3.4%, rough t 0.8, all samples average +7.5%, 61 samples = 4.9 years
+
+pe           low       33   +0.5%   55%   +0.9%   48%   +3.3%    +0.6 /  +3.1
+pe           mid       13   +4.7%   85%  +16.5%   92%  +28.3%    -3.2 / +18.2
+pe           high      24   +2.6%   58%   +8.7%   79%  +21.4%   +22.8 /  +5.0
+             high minus low (60 sessions): +7.8%, rough t 2.8, all samples average +6.5%, 70 samples = 5.6 years
+
+Index P/E now 7.2 range 3.9 - 15.25 from 2020-08-24
+  P/E 0-5: 41 samples, next 60 sessions +7.8%, next 120 +17.6%, up 71%
+  P/E 5-6: 34 samples, next 60 sessions +8.5%, next 120 +18.2%, up 74%
+  P/E 6-7: 7 samples, next 60 sessions +5.3%, next 120 +6.6%, up 43%
+  P/E 7-8: 16 samples, next 60 sessions +8.0%, next 120 +13.2%, up 69%
+  P/E 8-99: 49 samples, next 60 sessions +4.7%, next 120 +9.4%, up 69%

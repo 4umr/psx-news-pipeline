@@ -1,0 +1,120 @@
+everyone                                                   n 1139 med 1.48x mean 2.16x 3x+  20% 5x+   8% lost  31% vs med   +1% cohorts+ 6/12 halves +0/+1%
+good business (ROE5 15%+, no loss in 5y)                   n  392 med 1.67x mean 2.23x 3x+  20% 5x+   7% lost  22% vs med  +14% cohorts+ 11/12 halves +3/+20%
+good + profits depressed (ROE < 0.75x own 5y avg)          n   91 med 1.70x mean 2.16x 3x+  20% 5x+   5% lost  22% vs med   +4% cohorts+ 7/11 halves +15/+2%
+good + profits at a peak (ROE > 1.25x own avg)             n   57 med 1.50x mean 2.01x 3x+  21% 5x+   5% lost  28% vs med  +11% cohorts+ 7/12 halves -4/+25%
+good + cheap on NORMAL earnings (eyn top 30%)              n  165 med 1.70x mean 2.64x 3x+  26% 5x+  12% lost  18% vs med  +34% cohorts+ 10/12 halves +10/+49%
+good + depressed + cheap on normal earnings                n   51 med 2.20x mean 2.37x 3x+  22% 5x+  10% lost  14% vs med  +27% cohorts+ 7/11 halves +9/+35%
+good + depressed + P/B <= 1.5                              n   49 med 2.31x mean 2.39x 3x+  24% 5x+   6% lost  12% vs med  +24% cohorts+ 9/11 halves +13/+29%
+best fifth qv                                              n  204 med 1.92x mean 2.67x 3x+  28% 5x+  12% lost  15% vs med  +38% cohorts+ 10/12 halves +4/+62%
+best fifth qv + depressed                                  n   49 med 2.28x mean 2.71x 3x+  24% 5x+  14% lost  10% vs med  +44% cohorts+ 9/11 halves +9/+56%
+best fifth qv + at peak                                    n   68 med 1.77x mean 2.75x 3x+  29% 5x+  10% lost  13% vs med  +33% cohorts+ 10/12 halves +4/+60%
+
+sector profits depressed (sector ROE < 0.75x its 5y, 3+ firms) n  241 med 1.69x mean 2.31x 3x+  19% 5x+   8% lost  23% vs med   -8% cohorts+ 4/10 halves -4/-10%
+sector profits at peak (> 1.25x)                           n  274 med 1.19x mean 1.56x 3x+   9% 5x+   3% lost  41% vs med   -6% cohorts+ 3/10 halves -0/-9%
+depressed sector + good business                           n   64 med 1.92x mean 2.27x 3x+  16% 5x+   8% lost  11% vs med   -2% cohorts+ 3/8 halves -21/+2%
+depressed sector + good + P/B <= 1.5                       n   30 med 2.48x mean 2.54x 3x+  20% 5x+  13% lost   7% vs med  +22% cohorts+ 5/7 halves -3/+29%
+
+by sector state, cohort list (depressed sectors):
+                                                n    R5   dep
+yr   sector                                                  
+2011 FERTILIZER                                 3  2.12  0.36
+2012 CHEMICAL                                   3  3.49  0.70
+     FERTILIZER                                 3  1.58  0.43
+     INSURANCE                                  3  2.71  0.06
+     INV. BANKS / INV. COS. / SECURITIES COS.   4  2.11 -0.09
+     REFINERY                                   3  1.87  0.57
+     TEXTILE COMPOSITE                          4  2.37  0.63
+2013 CHEMICAL                                   8  2.97  0.71
+     INV. BANKS / INV. COS. / SECURITIES COS.   3  1.88 -0.71
+     TEXTILE COMPOSITE                          4  1.87  0.58
+2014 ENGINEERING                                3  2.19  0.69
+     INV. BANKS / INV. COS. / SECURITIES COS.   4  1.74 -1.10
+2015 FOOD & PERSONAL CARE PRODUCTS              4  0.55  0.60
+     OIL & GAS MARKETING COMPANIES              5  1.29 -4.29
+     REFINERY                                   4  0.78 -5.58
+     TECHNOLOGY & COMMUNICATION                 6  1.39  0.54
+2017 FOOD & PERSONAL CARE PRODUCTS              4  0.58  0.03
+     TECHNOLOGY & COMMUNICATION                 4  0.85  0.21
+     TEXTILE COMPOSITE                          4  0.88  0.65
+2018 CEMENT                                    11  1.12  0.73
+     OIL & GAS MARKETING COMPANIES              7  1.02  0.74
+     PAPER, BOARD & PACKAGING                   4  0.93  0.24
+     REFINERY                                   4  1.26 -2.11
+2019 AUTOMOBILE ASSEMBLER                       5  2.98  0.55
+     CEMENT                                     9  2.51  0.36
+     ENGINEERING                                7  1.14  0.57
+     INV. BANKS / INV. COS. / SECURITIES COS.   3  1.51  0.30
+     OIL & GAS MARKETING COMPANIES              7  1.69  0.13
+     PAPER, BOARD & PACKAGING                   4  1.48  0.59
+     REFINERY                                   4  1.75 -5.57
+2020 AUTOMOBILE ASSEMBLER                       6  2.97  0.13
+     AUTOMOBILE PARTS & ACCESSORIES             4  1.33 -0.49
+     CEMENT                                    12  2.62 -0.25
+     ENGINEERING                                9  1.53 -0.67
+     FOOD & PERSONAL CARE PRODUCTS              8  1.43  0.54
+     GLASS & CERAMICS                           5  1.41  0.39
+     INSURANCE                                  3  1.58  0.72
+     INV. BANKS / INV. COS. / SECURITIES COS.   4  3.75  0.26
+     OIL & GAS MARKETING COMPANIES              6  2.44 -0.10
+     PAPER, BOARD & PACKAGING                   7  1.13  0.62
+     TECHNOLOGY & COMMUNICATION                 7  1.66  0.27
+     TEXTILE COMPOSITE                          6  2.17  0.30
+2021 AUTOMOBILE ASSEMBLER                       7  2.66  0.60
+     GLASS & CERAMICS                           4  1.26  0.68
+     POWER GENERATION & DISTRIBUTION            5  2.74  0.65
+     PROPERTY                                   3  2.01 -1.87
+     REFINERY                                   4  4.01 -3.78
+
+TODAY sector profit state (median ROE now / 5-year avg, 3+ firms):
+                                           n   roe  roe5   dep    pb     pe
+sector                                                                     
+PROPERTY                                   3 -0.01  0.08 -0.13  1.29  10.20
+TRANSPORT                                  3 -0.02  0.21 -0.08  3.75  18.88
+ENGINEERING                                8  0.00  0.08  0.02  0.64   9.44
+PAPER, BOARD & PACKAGING                   6  0.05  0.12  0.45  0.78   9.05
+TEXTILE COMPOSITE                          6  0.06  0.12  0.49  0.53  10.84
+TEXTILE SPINNING                           3  0.10  0.19  0.51  0.39   3.67
+POWER GENERATION & DISTRIBUTION            8  0.06  0.09  0.66  0.67   9.56
+CHEMICAL                                  11  0.12  0.15  0.76  1.43  10.37
+TECHNOLOGY & COMMUNICATION                12  0.10  0.12  0.84  1.40  15.07
+COMMERCIAL BANKS                          16  0.16  0.18  0.87  0.95   6.37
+OIL & GAS EXPLORATION COMPANIES            4  0.21  0.23  0.95  1.59   6.39
+AUTOMOBILE PARTS & ACCESSORIES             5  0.05  0.05  0.99  0.91  13.30
+AUTOMOBILE ASSEMBLER                       9  0.30  0.30  1.02  2.21   8.61
+REFINERY                                   4  0.12  0.10  1.14  0.59   4.33
+INSURANCE                                  4  0.11  0.09  1.15  0.58  12.21
+OIL & GAS MARKETING COMPANIES              7  0.21  0.17  1.25  1.38   7.78
+PHARMACEUTICALS                            8  0.22  0.17  1.28  3.14  14.20
+CEMENT                                    15  0.14  0.11  1.32  1.42   9.56
+FERTILIZER                                 4  0.48  0.34  1.43  4.05  10.84
+FOOD & PERSONAL CARE PRODUCTS             12  0.08  0.05  1.53  4.33  13.72
+INV. BANKS / INV. COS. / SECURITIES COS.   8  0.17  0.04  4.36  1.37  15.12
+
+TODAY good businesses with depressed profits (ROE < 0.85x own 5y avg), by normal earnings yield:
+     sym                          sector      c    pe   pb   dy  roe  roe5  roe5min  dep_ratio  eyn    adv  mcap_bn     fy
+    GADT                TEXTILE SPINNING 290.90  3.10 0.31 0.02 0.10  0.19     0.10       0.51 0.63   2.21     8.15 2026.0
+    KOHE POWER GENERATION & DISTRIBUTION  14.79  3.46 0.62 0.47 0.18  0.27     0.18       0.67 0.43   3.07     2.51 2025.0
+    SNGP   OIL & GAS MARKETING COMPANIES  87.05  3.78 0.78 0.03 0.21  0.26     0.21       0.78 0.34  84.06    55.21 2025.0
+    BIPL                COMMERCIAL BANKS  24.76  4.54 0.56 0.11 0.12  0.19     0.09       0.66 0.33   4.82    27.26 2025.0
+   HUMNL      TECHNOLOGY & COMMUNICATION   8.11  4.37 0.77 0.00 0.18  0.25     0.18       0.70 0.33  15.04     9.20 2025.0
+    ATRL                        REFINERY 896.90  4.33 0.55 0.02 0.13  0.17     0.08       0.74 0.31 381.46    95.62 2026.0
+     APL   OIL & GAS MARKETING COMPANIES 565.20  4.15 0.93 0.11 0.22  0.28     0.17       0.80 0.30  14.98    70.32 2026.0
+   PAKRI                       INSURANCE  16.40  4.72 0.57 0.06 0.12  0.17     0.12       0.72 0.29   4.83    14.76 2025.0
+    WAHN                        CHEMICAL 229.00  4.28 0.78 0.04 0.18  0.22     0.15       0.84 0.28   2.62     2.06 2025.0
+     HMB                COMMERCIAL BANKS 101.60  4.71 0.83 0.12 0.18  0.21     0.18       0.84 0.25  13.46   106.46 2025.0
+     PSO   OIL & GAS MARKETING COMPANIES 352.00  7.90 0.66 0.03 0.08  0.16     0.03       0.53 0.24 414.93   165.25 2025.0
+    GHGL                GLASS & CERAMICS  39.66  5.49 0.94 0.09 0.17  0.22     0.15       0.78 0.23   3.95    39.65 2026.0
+     ABL                COMMERCIAL BANKS 170.50  5.55 0.74 0.09 0.13  0.17     0.13       0.81 0.22   3.89   195.24 2025.0
+    AGTL            AUTOMOBILE ASSEMBLER 400.70 17.86 2.20 0.00 0.12  0.48     0.12       0.26 0.22   5.93    23.23 2025.0
+    PABC                   MISCELLANEOUS 103.30  7.15 1.70 0.00 0.24  0.36     0.24       0.66 0.21   2.25    37.30 2025.0
+    BAFL                COMMERCIAL BANKS  56.93  6.34 0.91 0.09 0.14  0.19     0.14       0.76 0.21  90.01   179.52 2025.0
+    BAHL                COMMERCIAL BANKS 163.70  5.94 1.06 0.09 0.18  0.22     0.17       0.81 0.21  41.77   181.94 2025.0
+     POL OIL & GAS EXPLORATION COMPANIES 667.90  6.56 2.33 0.14 0.36  0.44     0.30       0.82 0.19 127.82   209.46 2026.0
+    AKBL                COMMERCIAL BANKS 113.10  7.19 1.08 0.04 0.15  0.18     0.15       0.83 0.17  91.10   163.92 2025.0
+     LCI                        CHEMICAL 180.80  8.61 1.56 0.06 0.18  0.26     0.18       0.71 0.16   8.23    83.49 2026.0
+   PREMA   FOOD & PERSONAL CARE PRODUCTS  30.76 12.73 1.10 0.00 0.09  0.15     0.07       0.57 0.14  29.06     6.73 2025.0
+NOVENTRA                        CHEMICAL  24.40 33.02 1.57 0.20 0.05  0.22     0.05       0.22 0.14  54.85    36.95 2025.0
+     ILP               TEXTILE COMPOSITE 101.70 10.84 2.21 0.04 0.20  0.29     0.10       0.69 0.13  25.07   142.55 2026.0
+     ICL                        CHEMICAL 134.60 10.37 1.32 0.03 0.13  0.15     0.08       0.83 0.12   3.48    13.46 2025.0
+    MEBL                COMMERCIAL BANKS 546.80 11.06 3.53 0.05 0.32  0.38     0.32       0.84 0.11 245.14   984.54 2025.0
+     SYM      TECHNOLOGY & COMMUNICATION  10.04 18.13 2.93 0.00 0.16  0.22     0.15       0.73 0.08   4.26     2.86 2025.0

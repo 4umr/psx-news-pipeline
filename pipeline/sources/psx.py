@@ -193,6 +193,40 @@ def index_members(index: str, known: set[str] | None = None) -> list[str]:
     return out
 
 
+def index_table(index: str) -> list[dict]:
+    """The constituent table of a PSX index page (dps.psx.com.pk/indices/KSE100): price, change, index weight,
+    points, volume, FREE-FLOAT shares (members of KSE100 / KSE30 / sector indices) or total shares (ALLSHR,
+    KMIALLSHR) and market cap. Shares and cap are in millions. [] when the page does not answer."""
+    try:
+        r = http().get(f"{BASE}/indices/{index}", timeout=30)
+        r.raise_for_status()
+    except Exception as e:  # noqa: BLE001
+        log.warning("PSX index table %s failed: %s", index, e)
+        return []
+    tb = BeautifulSoup(r.content, "lxml").select_one("table")
+    if not tb:
+        return []
+    heads = [clean_ws(th.get_text()).upper() for th in tb.select("thead th")]
+    out = []
+    for tr in tb.select("tbody tr"):
+        cells = [clean_ws(td.get_text()) for td in tr.find_all("td")]
+        if len(cells) != len(heads) or not cells[0]:
+            continue
+        row = dict(zip(heads, cells))
+        sym = _SUFFIX.sub("", row["SYMBOL"].upper())
+        d = {"sym": sym, "raw": row["SYMBOL"].upper(), "name": row.get("NAME", ""),
+             "price": _num(row.get("CURRENT", "")), "ldcp": _num(row.get("LDCP", "")),
+             "chg_pct": _num(row.get("CHANGE (%)", "").replace("%", "")),
+             "wtg": _num(row.get("IDX WTG (%)", "").replace("%", "")), "pts": _num(row.get("IDX POINT", "")),
+             "vol": _num(row.get("VOLUME", "")), "cap_m": _num(row.get("MARKET CAP (M)", ""))}
+        if "FREEFLOAT (M)" in row:
+            d["ff_m"] = _num(row["FREEFLOAT (M)"])
+        if "SHARES (M)" in row:
+            d["shares_m"] = _num(row["SHARES (M)"])
+        out.append(d)
+    return out
+
+
 _SCR: dict = {"at": 0.0, "prices": {}, "live": None}
 
 

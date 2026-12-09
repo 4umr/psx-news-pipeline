@@ -828,7 +828,9 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
     t_sub = time.time()
 
     def sub(name, limit, fn, *a, default=None):
-        if BREAKER.paused(name):
+        # on an MPC day SBP is asked every pass whatever its past failures: its site is slowest when the decision
+        # is out, and a 10-minute pause after 3 slow answers would hold the rate card back for 10 minutes
+        if BREAKER.paused(name) and not (name == "SBP" and mpc_today):
             return None, limit, default
         return ex.submit(S, name, fn, *a, default=default), limit, default
 
@@ -865,6 +867,7 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         S("intraday record", lambda: intraday.record(now, scs.live_activity(view_now)[0], view_now))
     S("intraday housekeeping", intraday.housekeeping, now)
     S("daily archive", archive.daily, state, now)
+    S("archive after close", archive.after_close, state, now)
     if not light and not bootstrap:
         S("Karachi Stocks market pack", _refresh_khi_market, state, now)
     S("PSX screener probe", _screener_probe, now, state, view_now)
@@ -881,6 +884,10 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
             sender.send_admin(msg)
         from . import holdwatch
         msg = S("holdings watch", holdwatch.check, now, state, cfg)
+        if msg:
+            sender.send_admin(msg)
+        from . import smartflow   # who bought and who left today (investor types and sectors), after the FIPI data
+        msg = S("smart money", smartflow.check, now, state, cfg)
         if msg:
             sender.send_admin(msg)
         from . import season   # results season mode: results due (morning), tested rule met (in session)

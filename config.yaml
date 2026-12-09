@@ -223,6 +223,9 @@ smart_money:                # trap watch (pipeline/smartmoney.py, docs/smart-mon
   min_adtv: 2000000         # Rs a day
   max_per_day: 8
 
+smart_flow:         # smartflow.py: daily private note of who bought and who left (funds, banks, insurers, foreigners)
+  enabled: true     # after the FIPI / LIPI data is out (about 17:00-19:00 PKT); bot chat only
+
 conviction:         # conviction.py: results calls only when all four tested checks pass (+14.6% vs similar, 2010-2026)
   enabled: true     # evening, inside the swing scan; every A and B call is logged and followed for 60 sessions
   chat: admin       # admin = the bot chat (private); channel = the main channel

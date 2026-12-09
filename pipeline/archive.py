@@ -18,7 +18,12 @@ history you need for accuracy and the best predictions").
                                      P/E, breadth, PKRV curve, KIBOR, commodities, mutual fund NAVs and returns,
                                      broker research titles. Long format: kind, sym, date, key, value (`khi_rows`).
 
-News / filings / PSX / Karachi Stocks are written by the news loop after 23:30 (`daily`); files sit in state/intraday (already
+  archive-index-YYYY-MM-DD.csv.gz    PSX's KSE-100 table (free-float shares, weight) joined to the all-share table
+                                     (total shares, price, cap): data for testing index recompositions (rebalance.py).
+  archive-flow-YYYY-MM-DD.csv.gz     order flow of the day for the KSE-30 stocks from Karachi Stocks' tick feed (quote-
+                                     rule buyer share, VWAP, volume by hour, closing queue); untested, kept for later.
+
+News / filings / PSX / Karachi Stocks are written by the news loop after 23:30 (`daily`), index + flow after the close (`after_close`); files sit in state/intraday (already
 cached by pipeline.yml) and are uploaded to the PUBLIC release 'archive' by the workflow (public data only;
 nothing private goes in). Kept locally for KEEP_DAYS. Snapshots: `snapshots`, state/lab/archive, lab.yml.
 """
@@ -91,6 +96,10 @@ PSX_COLS = ["sym", "sector", "name", "o", "h", "l", "c", "v", "ref"]
 
 
 KHI_COLS = ["kind", "sym", "date", "key", "value"]
+INDEX_COLS = ["sym", "member", "price", "ldcp", "vol", "ff_m", "shares_m", "cap_m", "wtg"]
+FLOW_COLS = ["sym", "vwap", "last", "prev", "volume", "trades", "buy_pct", "classified_pct", "bid", "bid_qty", "ask",
+             "ask_qty", "h09", "h10", "h11", "h12", "h13", "h14", "h15", "time"]
+FLOW_SECONDS = 170  # stop reading tick files after this long (30 files of ~3 MB at 0.8 s apart)
 
 
 def khi_rows(khi, now: datetime) -> list[dict]:
@@ -145,6 +154,93 @@ def khi_rows(khi, now: datetime) -> list[dict]:
     for r in khi.research_day(today):
         add("research", r["broker"], today, r["title"], r["url"])
     return rows
+
+
+def index_rows() -> list[dict]:
+    """PSX's KSE-100 table (free-float shares, weight) + the all-share table (total shares, price, cap), one row per
+    listed stock: the point-in-time data a future test of index recompositions needs (see rebalance.py)."""
+    from .sources import psx
+    k, a = psx.index_table("KSE100"), psx.index_table("ALLSHR")
+    if len(k) < 90 or len(a) < 400:
+        return []
+    kk = {r["sym"]: r for r in k}
+    out = []
+    for r in a:
+        m = kk.get(r["sym"])
+        out.append({"sym": r["sym"], "member": 1 if m else 0, "price": r["price"], "ldcp": r["ldcp"], "vol": r["vol"],
+                    "ff_m": m["ff_m"] if m else "", "shares_m": r.get("shares_m"), "cap_m": r.get("cap_m"),
+                    "wtg": m["wtg"] if m else ""})
+    return out
+
+
+def flow_rows(khi, now: datetime) -> list[dict]:
+    """Order flow of today's session for the KSE-30 stocks (quote-rule buyer share, VWAP, volume by hour, closing
+    queue): one compact row per stock instead of ~3 MB of ticks. NOT tested yet: collected to be tested later."""
+    import time as _t
+    from .sources import psx
+    syms = psx.index_members("KSE30")
+    if len(syms) < 20:
+        return []
+    out, t0 = [], _t.time()
+    for s in syms:
+        if _t.time() - t0 > FLOW_SECONDS:
+            log.warning("archive: order flow stopped after %d stocks (time limit)", len(out))
+            break
+        try:
+            of = khi.orderflow(khi.ticks(s))
+        except Exception:  # noqa: BLE001
+            continue
+        if not of:
+            continue
+        row = {"sym": s, "time": of.get("time", "")}
+        for k in ("vwap", "last", "prev", "volume", "trades", "buy_pct", "classified_pct", "bid", "bid_qty", "ask", "ask_qty"):
+            v = of.get(k)
+            row[k] = round(v, 4) if isinstance(v, float) else v
+        for h in range(9, 16):
+            row[f"h{h:02d}"] = of.get("by_hour", {}).get(f"{h:02d}", 0)
+        out.append(row)
+    return out
+
+
+def _flow(now: datetime) -> list[dict]:
+    from .sources import khi
+    return flow_rows(khi, now) if khi.enabled("archive") else []
+
+
+def after_close(state, now: datetime) -> list[str]:
+    """Weekdays from 16:45 PKT (after Friday's later close too), once: PSX's index tables and the KSE-30 order flow
+    of the session. Written soon after the close because the tick feed is only certain to hold today's session then;
+    skipped on a day PSX did not trade (no official closing file by 22:00 = holiday, then given up)."""
+    if now.weekday() > 4 or (now.hour, now.minute) < (16, 45):
+        return []
+    day = f"{now:%Y-%m-%d}"
+    if state.flag(f"archive2:{day}"):
+        return []
+    from .sources import psxfile
+    last = state.data.get("archive2_try") or 0
+    if now.timestamp() - last < 600:   # the closing file is asked at most every 10 minutes
+        return []
+    state.data["archive2_try"] = now.timestamp()
+    if psxfile._CACHE.get(now.date().isoformat(), 0) is None:
+        psxfile._CACHE.pop(now.date().isoformat())  # a 'not out yet' answer is cached per process: ask again
+    if not psxfile.closing(now.date()):
+        if now.hour >= 22:
+            state.set_flag(f"archive2:{day}")  # no session today (holiday): nothing to save
+        return []                              # file not out yet: asked again next pass
+    state.set_flag(f"archive2:{day}")
+    out = []
+    for name, fn, cols in (("index", index_rows, INDEX_COLS), ("flow", lambda: _flow(now), FLOW_COLS)):
+        try:
+            rows = fn()
+        except Exception:  # noqa: BLE001
+            log.exception("archive: %s failed", name)
+            rows = []
+        if rows:
+            p = DIR / f"archive-{name}-{day}.csv.gz"
+            _write(p, rows, cols)
+            out.append(p.name)
+    log.info("archive after close: %s", ", ".join(out) or "nothing")
+    return out
 
 
 def daily(state, now: datetime) -> list[str]:
