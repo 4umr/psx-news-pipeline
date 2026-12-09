@@ -401,8 +401,8 @@ def financials(sym: str) -> dict:
         for k, vals in data.items():
             if k == "Year" or not isinstance(vals, list):
                 continue
-            if len(vals) != len(years):
-                continue
+            if len(vals) != len(years) or len(vals) != len(out["years"]):
+                continue  # a section with a different set of years (SYS, 9 Dec 2026) would misalign the columns
             name = re.sub(r"\s+", " ", k.replace("*", "")).strip()
             out[name] = [num(v) for v in vals]
     if not out.get("years"):
@@ -413,9 +413,13 @@ def financials(sym: str) -> dict:
 def check_financials(f: dict) -> dict:
     """Drop years whose statements contradict themselves (equity > assets, EPS sign vs PAT sign); note it."""
     yrs, bad = f["years"], []
+
+    def at(k, i):
+        v = f.get(k) or []
+        return v[i] if i < len(v) else None
     for i, y in enumerate(yrs):
-        a, e = (f.get("Total Assets") or [None] * len(yrs))[i], (f.get("Shareholder Equity") or [None] * len(yrs))[i]
-        p, eps = (f.get("PAT") or [None] * len(yrs))[i], (f.get("EPS") or [None] * len(yrs))[i]
+        a, e = at("Total Assets", i), at("Shareholder Equity", i)
+        p, eps = at("PAT", i), at("EPS", i)
         if a and e and e > a * 1.001:
             bad.append(y)
         elif p and eps and (p > 0) != (eps > 0) and abs(eps) > 0.05:

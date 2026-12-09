@@ -267,7 +267,7 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
         log.warning("deals for %s failed: %s", sym, e)
     divrec = {}
     try:  # dividend record (skipped / cut / raised, streak, growth): same definitions as the 2010-2026 test
-        from . import divrecord, earnings
+        from . import divrecord  # earnings is imported at module level (a local import here shadowed it)
         h = earnings.company(sym)
         if h is not None and not h.empty:
             divrec = divrecord.record(h, prof.get("face_value"))

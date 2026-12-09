@@ -127,8 +127,10 @@ def main() -> None:
                 print(cap)
             elif png:
                 snd.send_admin_photo(png, cap, name=f"trade_{sym}")
+                log.info("trade card %s sent", sym)
             else:
                 snd.send_admin(cap)
+                log.info("trade card %s: no card, text sent", sym)
         return
     if args.cmd == "eventstats":
         from . import cards, eventstats
