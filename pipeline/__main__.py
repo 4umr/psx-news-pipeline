@@ -60,6 +60,7 @@ def main() -> None:
     lb.add_argument("--symbols", default="", help="comma-separated; default config lab.symbols")
     lb.add_argument("--analyse", default="", help="any stock(s), comma-separated: full analysis now, always sent")
     lb.add_argument("--morning", action="store_true", help="pre-open message: last night's levels + what is new")
+    lb.add_argument("--night", action="store_true", help="the levels message for the next session, sent at night")
     lb.add_argument("--record", action="store_true", help="our calls' live track record (run log + bot chat)")
     lb.add_argument("--scorecard", action="store_true", help="monthly public scorecard of our calls (channel)")
     lb.add_argument("--preview", action="store_true", help="with --scorecard: bot chat only")
@@ -98,9 +99,9 @@ def main() -> None:
         from .record import run as record
         record(args.dry_run)
         return
-    if args.cmd == "lab" and args.morning:
+    if args.cmd == "lab" and (args.morning or args.night):
         from .lab import morning
-        morning(load_config(), args.dry_run, args.force)
+        morning(load_config(), args.dry_run, args.force, night=args.night)
         return
     if args.cmd == "lab":
         from .lab import run as lab

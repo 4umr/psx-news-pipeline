@@ -1433,3 +1433,9 @@ summary in clear words, nothing AI-sounding"
 - Sent to the bot chat only: albums of 10 pages, the PDF, then the short summary text (`summary_text`, templates only).
   Counts toward commands.max_per_day. Local: `python -m pipeline report --symbol LUCK --dry-run` -> out/report.
   Self-test `report_tests`. First live run 9 Dec (SYS, 12 pages, ~2 min of work after data load).
+- Pre-open levels moved to the NIGHT (Umer, 9 Dec 2026: "I often miss 08:00"): `lab --night` at 22:00 Mon-Fri
+  (start_workflows, grace 90) sends the card + levels for the NEXT session (Friday night -> Monday) with filings,
+  headlines, board meetings and ex-dates known by then (state calls.json `night_for`, `night_items`). Nothing the
+  morning used is only available at 08:00 (levels are from the evening run; filings / news are searched again).
+  The 08:40 `lab --morning` then sends ONLY what is new overnight ("Pre-open update"), and nothing when there is none;
+  without a night message it sends the old full pre-open message.
