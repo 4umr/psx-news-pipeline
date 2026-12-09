@@ -1,7 +1,9 @@
-"""Who runs the loop: the Oracle server (primary) or GitHub Actions (standby). Built 30 Nov 2026.
+"""Who runs the loop: GitHub Actions or the Oracle server. Built 30 Nov 2026; roles made switchable 9 Dec 2026.
 
-The server renews a lease (file lease.json on the branch 'lease': {"host": "oracle", "t": epoch}) every 2 minutes.
-A GitHub loop job checks it before every pass:
+config `server.primary` names the main host ('github' by default since 9 Dec: SBP, Business Recorder and The News
+answer the Oracle server with 403, so it only covers while GitHub is stopped). The PRIMARY renews a lease (file
+lease.json on the branch 'lease': {"host": <primary>, "t": epoch}) every 2 minutes. The STANDBY checks it before
+every pass (the text below was written for primary = oracle; with primary = github read the roles the other way):
   - lease fresh (renewed within LEASE_SECONDS) -> STANDBY: no passes, no Telegram polling, no posts; it only
     watches, so the chain of GitHub jobs stays ready.
   - lease stale -> TAKEOVER: GitHub restores the newest state from the 'state' branch (the server backs it up every
@@ -24,10 +26,25 @@ from .common import ROOT, http, log
 
 LEASE_SECONDS = 600
 BRANCH = "lease"
+_PRIMARY = {"host": "github"}
 
 
 def host() -> str:
     return os.environ.get("PIPELINE_HOST", "github").strip() or "github"
+
+
+def set_primary(cfg: dict | None) -> str:
+    p = str(((cfg or {}).get("server") or {}).get("primary") or "github").strip().lower()
+    _PRIMARY["host"] = p if p in ("github", "oracle") else "github"
+    return _PRIMARY["host"]
+
+
+def primary() -> str:
+    return _PRIMARY["host"]
+
+
+def is_primary() -> bool:
+    return host() == primary()
 
 
 def _api() -> tuple[str, str] | None:
@@ -57,17 +74,25 @@ def read() -> dict | None:
         return None
 
 
+def alive(lease: dict | None, who: str) -> bool:
+    """True when `who` renewed the lease within LEASE_SECONDS."""
+    return bool(lease and lease.get("host") == who and time.time() - float(lease.get("t", 0)) < LEASE_SECONDS)
+
+
+def primary_alive(lease: dict | None = None) -> bool:
+    return alive(lease if lease is not None else read(), primary())
+
+
 def server_alive(lease: dict | None = None) -> bool:
-    lz = lease if lease is not None else read()
-    return bool(lz and lz.get("host") == "oracle" and time.time() - float(lz.get("t", 0)) < LEASE_SECONDS)
+    return alive(lease if lease is not None else read(), "oracle")
 
 
 _LAST = {"t": 0.0}
 
 
 def renew(force: bool = False) -> bool:
-    """Server only: write {"host": "oracle", "t": now} to the lease branch (at most every 2 minutes)."""
-    if host() != "oracle" or (not force and time.time() - _LAST["t"] < 120):
+    """Primary host only: write {"host": <me>, "t": now} to the lease branch (at most every 2 minutes)."""
+    if not is_primary() or (not force and time.time() - _LAST["t"] < 120):
         return False
     a = _api()
     if not a:
@@ -75,7 +100,7 @@ def renew(force: bool = False) -> bool:
     token, repo = a
     url = f"https://api.github.com/repos/{repo}/contents/lease.json"
     body = {"message": "lease", "branch": BRANCH,
-            "content": base64.b64encode(json.dumps({"host": "oracle", "t": int(time.time())}).encode()).decode()}
+            "content": base64.b64encode(json.dumps({"host": host(), "t": int(time.time())}).encode()).decode()}
     try:
         cur = http().get(url, params={"ref": BRANCH}, headers=_headers(token), timeout=(5, 10))
         if cur.status_code == 200:
@@ -152,16 +177,16 @@ def push_state() -> None:
         log.warning("state push failed: %s", str(e)[:120])
 
 
-def server_wait_for_github(max_wait: int = 720) -> None:
-    """Server start: if GitHub has been running (it took over while the server was away), claim the lease, wait
-    for GitHub to yield, then continue from GitHub's state."""
+def wait_for_standby(max_wait: int = 720) -> None:
+    """Primary start: if the standby host has been running (it took over while the primary was away), claim the
+    lease, wait for it to yield, then continue from its state."""
     b = branch_state() or {}
-    if b.get("_host", "github") != "github" or time.time() - b.get("_saved", 0) > 900:
+    if b.get("_host", "github") == host() or time.time() - b.get("_saved", 0) > 900:
         take_newer_state()
         return
     renew(force=True)
     claimed = time.time()
-    log.info("server: GitHub is running; lease claimed, waiting for it to hand back")
+    log.info("%s: %s is running; lease claimed, waiting for it to hand back", host(), b.get("_host"))
     from .common import heartbeat
     while time.time() - claimed < max_wait:
         heartbeat()
@@ -171,3 +196,6 @@ def server_wait_for_github(max_wait: int = 720) -> None:
         if b.get("_yield", 0) >= claimed - 60:
             break
     take_newer_state()
+
+
+server_wait_for_github = wait_for_standby  # old name

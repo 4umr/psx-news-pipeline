@@ -133,6 +133,13 @@ fast_loop:
   always_on: true
   idle_seconds: 600
 
+# Backup host (pipeline/lease.py, deploy/): the primary runs the news loop and renews a lease every 2 minutes; the
+# other host stands by and runs the loop only while the primary's lease is older than 10 minutes.
+# github (default): the Oracle server covers when GitHub stops (SBP, Business Recorder and The News block the
+# server, so it is the weaker main host). oracle = the server runs it and GitHub stands by.
+server:
+  primary: github
+
 # Official data straight from the publishers, one infographic per new release (pipeline/official.py):
 # fuel = petrol/diesel prices (PSO list), remittances and bop = SBP monthly files, autos = PAMA vehicle sales.
 official_data:

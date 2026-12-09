@@ -1,5 +1,5 @@
 [Unit]
-Description=PSX news pipeline (main host; GitHub Actions stands by)
+Description=PSX news pipeline (backup host: runs the loop only while GitHub is silent, config server.primary)
 After=network-online.target
 Wants=network-online.target
 

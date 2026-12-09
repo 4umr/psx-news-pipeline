@@ -1395,3 +1395,15 @@ PDFs are ~2 months late: news reports come within days).
   (weekdays from 16:45, once PSX's closing file for the day exists; asked every 10 min; no file by 22:00 = holiday, skipped).
 - STARTING PLAN: staged entry with gates (30% of intended money in 3 tranches, Gate A at 3 months + 20 logged fills, Gate B
   at 12 months), kill rules and sizing are in docs/trading-system.md. Not built: fill log buttons in the bot.
+
+## Backup host + volume recorder (9 Dec 2026)
+- Oracle server psx-pipeline is up: VM.Standard.E2.1.Micro (1 GB + 2 GB swap), IP in ~/.oci/psx_server.txt, setup done,
+  /etc/psx-pipeline.env filled by Umer. First run (9 Dec 23:29): SBP, Business Recorder and The News answer 403 from
+  Oracle; TELEGRAM_ADMIN_CHAT_ID there was the BOT's id (Umer to fix via @userinfobot); the server's bot token did not
+  open lab-data (differs from GitHub's secret: ask Umer if he revoked it). Service stopped + disabled until fixed.
+- Roles switchable: config `server.primary` (github default). The primary renews the lease; the standby runs passes
+  only while the primary's lease is > 10 min old (`lease.set_primary/is_primary/primary_alive/wait_for_standby`,
+  `runner._take_over/_yield_to_primary`). Start the server only after a GitHub job on this code renewed the lease
+  as host "github" (else the server sees a stale oracle lease and both would post).
+- `intraday.record_khi`: Karachi Stocks KSE-100 member quotes WITH volume + trades every pass -> state/intraday/
+  khi-YYYY-MM-DD.csv (gz -> release 'intraday'). Data for testing early unusual volume (~3 months).
