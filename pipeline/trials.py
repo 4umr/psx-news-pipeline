@@ -34,9 +34,16 @@ REGISTER = [
     # t-statistic NOT in the notes (an estimate is given and marked): the headline live rules
     ("Conviction Stack grade A", "+14.6% over 60 sessions, n 74, 11 of 13 years", None,
      "CLAUDE.md Conviction Stack; t estimated below from n 74 and a 19.9% spread of 60-session excess returns", True),
-    ("Results momentum (EPS +50%, up 3%)", "+6.2% over 60 sessions, positive all 9 years", None, "CLAUDE.md swing research", True),
-    ("Results reaction (up 5% on results day)", "+5.0% over 60 sessions", None, "CLAUDE.md swing research", True),
-    ("Earnings acceleration", "+3.0% over 60 sessions", None, "CLAUDE.md phase 4", True),
+    # t as stored by the 2018-2026 backtest (pipeline/swing_stats.json, daily means); re-run 9 Dec 2026 on 2011-2026
+    # (research/validation/results_rules.py): 2011-17 = data the rules never saw
+    ("Results momentum (EPS +50%, up 3%)", "2018-26 +5.9% (n 197); 2011-17 out of sample -4.3% (n 41)", 2.32,
+     "swing_stats.json; research/validation/results_rules.out", True),
+    ("Results reaction (up 5% on results day)", "2018-26 +4.8% (n 353); 2011-17 out of sample +4.2% (n 38, t 0.8)", 2.08,
+     "swing_stats.json; research/validation/results_rules.out", True),
+    ("Earnings acceleration", "2018-26 +2.9% (n 188); 2011-17 out of sample -0.5% (n 24)", 2.22,
+     "swing_stats.json; research/validation/results_rules.out", True),
+    ("Conviction A, re-run 2011-26 (Rs 2m floor)", "+16.0% (n 66, t 3.2 daily / 3.8 monthly); 2011-17 +19.5% (n 8); "
+     "without the 5 best +6.9%", 3.24, "research/validation/results_rules.out", True),
     ("Good business below book value (P/B <= 0.8)", "2.5x typical over 5 years, lost money 3%", None,
      "9 Dec five-year study", False),
 ]

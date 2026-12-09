@@ -1369,3 +1369,28 @@ PDFs are ~2 months late: news reports come within days).
   contradict each other); broker research archive only from ~2022-23 and almost all sector / macro notes. No new
   signal taken; see docs/khistocks.md.
 
+
+## Validation + trading system (10 Dec 2026) - `docs/trading-system.md`, `research/validation/`
+- Umer: "implement those ideas, research more, make the system dependable, a proper trading system to make real money".
+- RESULTS RULES RE-TESTED OUT OF SAMPLE (`results_rules.py`, history_2010 + results.csv.gz, same code as the live backtest,
+  2011-17 = years the rules never saw): results_momentum 2011-17 -4.3% (n 41; Rs 2m floor +0.5%, n 89), 2018-22 +3.0%,
+  2023-26 +6.9%, all +3.8-4.1% (t 1.6-2.7); results_reaction +4.2 / +6.1 / +3.2% (all +4.3%, t 2.1); earn_accel -0.5 /
+  +1.9 / +2.7%; Conviction A (Rs 2m floor) 2011-17 +19.5% (n 8), 2018-22 +10.0, 2023-26 +18.4, all +16.0% (n 66, t 3.2 daily,
+  3.8 monthly; +6.9% without the 5 best; Rs 10m floor +14.6%, n 43, t 2.1, +0.8% without the best 5). The 2018-26 numbers in
+  swing_stats.json carry t 2.1-2.3 (earlier notes said 'not recorded'); none of the plain rules clears the 100-trial bar.
+  `learn.py` public lesson corrected (was '+6.2%, 9 of 9 years'). `trials.py` register updated.
+- WHAT TO EXPECT (`expectations.py`, Momentum 8 + filter curve): 2018-22 CAGR only 10.6% vs T-bills 9.6% (2010-17 44.2%,
+  2023-26 47.3%); bootstrap 3 years: 17% forward case median 1.6x, 14% lose money, 48% see a 30%+ fall. money_study
+  systems.csv: Core defensive + results + filter 28.0%/yr, worst fall -26%, worst 3 years -4.9%, halves 31.2 / 25.2 = the
+  steadiest combination.
+- KSE-100 REBALANCING: `rebalance.py` + `psx.index_table(index)` (dps.psx.com.pk/indices/KSE100 and ALLSHR: price, index
+  weight, FREEFLOAT (M) for members, SHARES (M) for all, cap; free float on company pages equals the index figure). PSX
+  reviews twice a year (period Sep-Feb -> notice mid-March, effective 1 April; Mar-Aug -> mid-Sept, 1 October; 13 Mar 2026
+  and Oct 2026 notices read). The 2012 brochure rules (largest free-float cap per sector + biggest to 100) do NOT reproduce
+  the real 1 Oct 2026 list (PRL, NRL, HASCOL, EPCL, DLL, SLM come out 'in', nine smaller members 'out'; liquidity does not
+  explain it), so the preview stays OFF (`rebalance.enabled` false). `archive.index_rows` saves both tables daily
+  (`archive-index-*`) to fit the real rule after the March 2027 notice. Self-test `rebalance_tests`.
+- ORDER FLOW: `archive.flow_rows` saves a compact daily row per KSE-30 stock (`archive-flow-*`, quote-rule buyer share, VWAP,
+  hourly volume, closing queue; 170 s limit); test in ~May 2027.
+- STARTING PLAN: staged entry with gates (30% of intended money in 3 tranches, Gate A at 3 months + 20 logged fills, Gate B
+  at 12 months), kill rules and sizing are in docs/trading-system.md. Not built: fill log buttons in the bot.
