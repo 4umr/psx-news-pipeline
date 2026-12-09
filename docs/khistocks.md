@@ -106,3 +106,20 @@ archive. Setting one to `false` turns that use off; a missing switch counts as o
 - A 403 pauses it for 6 hours, other failures for 30 minutes. Every feature falls back to what it did before.
 - KSE Alert's Cloudflare started refusing GitHub on ~28 Nov. If Karachi Stocks does the same, the daily 23:45 audit
   lists it as a paused source.
+
+## What the site's data does and does not give as an EDGE (tested 9 Dec 2026)
+Script `research/khistocks/market_timing.py` (+ `.out`): the stock-level footprints added up for the WHOLE market
+(189 stocks' delivered share since 2016, 102 stocks' margin financing and 123 stocks' futures open interest since 2021)
+and the BRIndex100 P/E (since Aug 2020), bucketed by their own trailing-250-session percentile, against the KSE-100's
+next 20 / 60 / 120 sessions (sampled every 20th session; halves shown).
+- Delivered share (market, 20-day): high minus low +1.5% over 60 sessions, t 0.5. No timing signal.
+- Margin financing (MTS) 20-day change: high minus low -1.1%, t -0.3. None.
+- Futures open interest in days of value traded: high minus low +3.4%, t 0.8. None (opposite of a warning).
+- Index P/E: percentile buckets contradict each other (low +0.9%, mid +16.5%, high +8.7%); absolute bands 0-6 gave +8% over
+  60 sessions vs +4.7% at 8+, on only 5.6 years that include one boom. Not an edge. (Today 7.2.)
+- Broker research: the site's archive starts about 2022-23 and holds sector, macro, technical and daily notes (6 'company'
+  notes in two weeks, all sector reports from JS Global / AHL / Next Capital): no stock-level call history to test.
+=> The site's value is DEPTH and ACCURACY (20-year statements for the fair-value and five-year studies, payout history,
+cross-checks of scstrade, stock-level trap warnings), not a market-timing signal. Untested still: intraday order flow
+(needs ~6 months of the archive) and a KSE-100 rebalancing preview (needs PSX's index rules and past constituents).
+

@@ -1364,4 +1364,8 @@ PDFs are ~2 months late: news reports come within days).
   (INDU, ISL, SAIF are live stocks), JPGL / SEPCO / BEEMA returned nothing. The PSX Data Portal needs a browser.
   Not repaired; next step = a ticker list for the delisted names (browser or archive-psx from 4 Dec 2026 on).
 - `smartflow.py`: daily private smart-money entry / exit note (see docs/smart-money.md). Self-test `smartflow_tests`.
+- KARACHI STOCKS AS AN EDGE (9 Dec): market-wide delivered share, MTS change, futures OI and the BRIndex100 P/E tested as
+  KSE-100 timing signals (research/khistocks/market_timing.py): none works (all |t| < 1 except P/E buckets that
+  contradict each other); broker research archive only from ~2022-23 and almost all sector / macro notes. No new
+  signal taken; see docs/khistocks.md.
 
