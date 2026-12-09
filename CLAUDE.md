@@ -1344,6 +1344,13 @@ PDFs are ~2 months late: news reports come within days).
 - Known, not fixed: the daily 'errors' stat counts slow sources (SBP, Trade Chronicle), not crashes (comp_errors is
   empty); audit.py reads `briefs` that keep only the latest date, so it is only meaningful for the current day;
   `max_per_topic_day` 3 keeps later Afghanistan-Pakistan strike headlines off the channel (admin gets them).
+- 9 Dec 2026 (SYS research request): Stock of the Day had published NOTHING on 8 and 9 Dec. `sotd.collect` had a local
+  `from . import divrecord, earnings` (added 8 Dec) that made `earnings` a local name for the whole function, so the earlier
+  `earnings.assess` raised UnboundLocalError for every stock; runs stayed green. Fixed; the no-report admin note now carries
+  the error and says when every stock failed the same way. AST check for names used before a later local import in the same
+  function: only this case. Also: khi.financials skipped sections whose year list differs (IndexError for SYS), report
+  listing retried 3 times (financials.psx.com.pk flapped 200/502), `trade` command logs what it sent. sotd-data backup
+  tar is 50 MB (GitHub refuses files over 100 MB): prune before it doubles.
 
 ## Accuracy work 2026-12-09 (Umer: "what and how can you improve the accuracy ... ok you can do it")
 - WHY LIVE CALLS CANNOT PROVE AN EDGE FAST (measured on data/history_2010, liquid Rs 10m+, 2015-26, outliers trimmed):
