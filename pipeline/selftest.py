@@ -1704,6 +1704,49 @@ def research_tests() -> list[str]:
     return bad
 
 
+def rebalance_tests() -> list[str]:
+    """KSE-100 rule reading (rebalance.py, off by default) and the PSX index table parser."""
+    from . import rebalance as rb
+    from .sources import psx
+    bad = []
+    old = rb.SIZE
+    rb.SIZE = 4
+    try:
+        code = {"A": "0801", "B": "0801", "C": "0802", "D": "0802", "E": "0803", "F": "0803", "G": "0837"}
+        members = [{"sym": "A", "price": 10, "ff_m": 100}, {"sym": "C", "price": 10, "ff_m": 5},
+                   {"sym": "E", "price": 10, "ff_m": 4}, {"sym": "B", "price": 10, "ff_m": 50}]
+        allshr = [{"sym": s, "price": 10, "shares_m": 200, "cap_m": 0} for s in "ABCDEFG"]
+        ff = {"D": 20e6, "F": 90e6, "G": 900e6}  # D beats C by 4x (value rule), F beats E, G is an ETF (never eligible)
+        r = rb.rank(members, allshr, code, ff)
+        if set(r["order"]) != {"A", "D", "F", "B"}:
+            bad.append(f"rules gave {sorted(r['order'])}, expected A, B, D, F")
+        if set(r["enter"]) != {"D", "F"} or set(r["leave"]) != {"C", "E"}:
+            bad.append(f"changes {r['enter']} / {r['leave']}")
+        if "G" in r["cap"]:
+            bad.append("ETF counted")
+        if not any(m[0] == "0802" and m[2] == "D" and m[3] > 2.9 for m in r["sector_moves"]):
+            bad.append("sector lead change not found")
+    finally:
+        rb.SIZE = old
+    from datetime import date
+    if rb.next_review(date(2026, 12, 9))[2] != "1 April 2027" or rb.next_review(date(2026, 4, 2))[2] != "1 October 2026":
+        bad.append("review calendar wrong")
+    html = ("<table><thead><tr><th>SYMBOL</th><th>NAME</th><th>LDCP</th><th>CURRENT</th><th>CHANGE (%)</th><th>FREEFLOAT (M)</th>"
+            "<th>MARKET CAP (M)</th></tr></thead><tbody><tr><td>ABLXD</td><td>Allied</td><td>170.45</td><td>170.40</td>"
+            "<td>-0.03%</td><td>115</td><td>19,512</td></tr></tbody></table>")
+    import types
+    old_http = psx.http
+    psx.http = lambda: types.SimpleNamespace(get=lambda *a, **k: types.SimpleNamespace(
+        content=html.encode(), raise_for_status=lambda: None))
+    try:
+        t = psx.index_table("KSE100")
+        if not t or t[0]["sym"] != "ABL" or t[0]["ff_m"] != 115 or t[0]["cap_m"] != 19512 or t[0]["chg_pct"] != -0.03:
+            bad.append(f"index table parsed as {t}")
+    finally:
+        psx.http = old_http
+    return bad
+
+
 def smartflow_tests() -> list[str]:
     """Daily smart-money note (smartflow.py): streaks, entry / exit / turn rules, bond trades left out."""
     from . import smartflow as sf
@@ -1750,7 +1793,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

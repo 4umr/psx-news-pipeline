@@ -18,6 +18,11 @@ history you need for accuracy and the best predictions").
                                      P/E, breadth, PKRV curve, KIBOR, commodities, mutual fund NAVs and returns,
                                      broker research titles. Long format: kind, sym, date, key, value (`khi_rows`).
 
+  archive-index-YYYY-MM-DD.csv.gz    PSX's KSE-100 table (free-float shares, weight) joined to the all-share table
+                                     (total shares, price, cap): data for testing index recompositions (rebalance.py).
+  archive-flow-YYYY-MM-DD.csv.gz     order flow of the day for the KSE-30 stocks from Karachi Stocks' tick feed (quote-
+                                     rule buyer share, VWAP, volume by hour, closing queue); untested, kept for later.
+
 News / filings / PSX / Karachi Stocks are written by the news loop after 23:30 (`daily`); files sit in state/intraday (already
 cached by pipeline.yml) and are uploaded to the PUBLIC release 'archive' by the workflow (public data only;
 nothing private goes in). Kept locally for KEEP_DAYS. Snapshots: `snapshots`, state/lab/archive, lab.yml.
@@ -91,6 +96,10 @@ PSX_COLS = ["sym", "sector", "name", "o", "h", "l", "c", "v", "ref"]
 
 
 KHI_COLS = ["kind", "sym", "date", "key", "value"]
+INDEX_COLS = ["sym", "member", "price", "ldcp", "vol", "ff_m", "shares_m", "cap_m", "wtg"]
+FLOW_COLS = ["sym", "vwap", "last", "prev", "volume", "trades", "buy_pct", "classified_pct", "bid", "bid_qty", "ask",
+             "ask_qty", "h09", "h10", "h11", "h12", "h13", "h14", "h15", "time"]
+FLOW_SECONDS = 170  # stop reading tick files after this long (30 files of ~3 MB at 0.8 s apart)
 
 
 def khi_rows(khi, now: datetime) -> list[dict]:
@@ -147,6 +156,57 @@ def khi_rows(khi, now: datetime) -> list[dict]:
     return rows
 
 
+def index_rows() -> list[dict]:
+    """PSX's KSE-100 table (free-float shares, weight) + the all-share table (total shares, price, cap), one row per
+    listed stock: the point-in-time data a future test of index recompositions needs (see rebalance.py)."""
+    from .sources import psx
+    k, a = psx.index_table("KSE100"), psx.index_table("ALLSHR")
+    if len(k) < 90 or len(a) < 400:
+        return []
+    kk = {r["sym"]: r for r in k}
+    out = []
+    for r in a:
+        m = kk.get(r["sym"])
+        out.append({"sym": r["sym"], "member": 1 if m else 0, "price": r["price"], "ldcp": r["ldcp"], "vol": r["vol"],
+                    "ff_m": m["ff_m"] if m else "", "shares_m": r.get("shares_m"), "cap_m": r.get("cap_m"),
+                    "wtg": m["wtg"] if m else ""})
+    return out
+
+
+def flow_rows(khi, now: datetime) -> list[dict]:
+    """Order flow of today's session for the KSE-30 stocks (quote-rule buyer share, VWAP, volume by hour, closing
+    queue): one compact row per stock instead of ~3 MB of ticks. NOT tested yet: collected to be tested later."""
+    import time as _t
+    from .sources import psx
+    syms = psx.index_members("KSE30")
+    if len(syms) < 20:
+        return []
+    out, t0 = [], _t.time()
+    for s in syms:
+        if _t.time() - t0 > FLOW_SECONDS:
+            log.warning("archive: order flow stopped after %d stocks (time limit)", len(out))
+            break
+        try:
+            of = khi.orderflow(khi.ticks(s))
+        except Exception:  # noqa: BLE001
+            continue
+        if not of:
+            continue
+        row = {"sym": s, "time": of.get("time", "")}
+        for k in ("vwap", "last", "prev", "volume", "trades", "buy_pct", "classified_pct", "bid", "bid_qty", "ask", "ask_qty"):
+            v = of.get(k)
+            row[k] = round(v, 4) if isinstance(v, float) else v
+        for h in range(9, 16):
+            row[f"h{h:02d}"] = of.get("by_hour", {}).get(f"{h:02d}", 0)
+        out.append(row)
+    return out
+
+
+def _flow(now: datetime) -> list[dict]:
+    from .sources import khi
+    return flow_rows(khi, now) if khi.enabled("archive") else []
+
+
 def daily(state, now: datetime) -> list[str]:
     """Once a day after 23:30 PKT: write today's news, filings and PSX closing file. Returns the files written."""
     if (now.hour, now.minute) < (23, 30):
@@ -190,6 +250,18 @@ def daily(state, now: datetime) -> list[str]:
             p = DIR / f"archive-khi-{day}.csv.gz"
             _write(p, rows, KHI_COLS)
             out.append(p.name)
+    if now.weekday() < 5:
+        for name, fn, cols in (("index", lambda: index_rows(), INDEX_COLS),
+                               ("flow", lambda: _flow(now), FLOW_COLS)):
+            try:
+                rows = fn()
+            except Exception:  # noqa: BLE001
+                log.exception("archive: %s failed", name)
+                rows = []
+            if rows:
+                p = DIR / f"archive-{name}-{day}.csv.gz"
+                _write(p, rows, cols)
+                out.append(p.name)
     _clean(DIR, "archive-", now)
     log.info("archive: %s written (%d headlines, %d filings)", ", ".join(out) or "nothing", len(news), len(fil))
     return out
