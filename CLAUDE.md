@@ -1418,3 +1418,18 @@ its impact on that stock in research too"
 - Used by: Stock of the Day note page "News and what it means" (`note._news_page`, before ownership; `sotd.collect` ->
   d["news"]), Research Lab card panel "News and what it means" (`labcard.lab_card` builds d["newsread"] only for cards
   that are drawn; switch `lab.news_read`), deep research reports (SYS 9 Dec: page 7). Self-test `stocknews_tests`.
+
+## /report (built 9 Dec 2026) - `deepreport.py`, Umer: "type /report STOCK in Telegram, get such a report + a short
+summary in clear words, nothing AI-sounding"
+- Bot chat `/report SYS` (aliases research, deep, r) -> stock.yml command `report` -> `python -m pipeline report --symbol SYS`:
+  the Stock of the Day note (sotd.collect + lab.note_analysis, same pages) with a FRONT PAGE "Our read"
+  (`deepreport.draw_page`, band "RESEARCH REPORT | ON REQUEST"): call = levels.setup label in words (Buy side / Leaning
+  buy / Wait / Leaning sell / Avoid for now), held at Wait when a high-impact negative company story is under 7 days
+  old; one-line read (kind of company + price vs the 12-month range); What is good / What to watch (PSX company
+  figures, dividend record, balance sheet, chart, value model, news, similar past cases, group vs company-only
+  mismatch); What would change the view (board meeting, next result and last year's figure to beat, 200-day average,
+  chart zone); 12-month range = profit a share x the stock's own P/E (2-year point-in-time P/E, else the past year's
+  prices at today's profit), bear/base/bull 25/50/25 + last dividend vs required return; key numbers.
+- Sent to the bot chat only: albums of 10 pages, the PDF, then the short summary text (`summary_text`, templates only).
+  Counts toward commands.max_per_day. Local: `python -m pipeline report --symbol LUCK --dry-run` -> out/report.
+  Self-test `report_tests`. First live run 9 Dec (SYS, 12 pages, ~2 min of work after data load).
