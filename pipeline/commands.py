@@ -4,6 +4,7 @@ used from the phone without opening GitHub:
   STCL   or   /analyse STCL,LUCK     Research Lab card(s) for any stock now (starts lab.yml, about 3-6 minutes)
   /trade MLCF                        trade card (buy range, closing stop, targets) for any stock, within a minute
   /note FABL                         Stock of the Day note preview for that company, to this chat only
+  /report SYS                        full research report (10+ pages + PDF) with a short plain-words summary
   /portfolio + holdings, or a CSV / Excel file from the broker: full portfolio review, 8 pages (lab.yml)
   /levels                            last night's Research Lab levels with live prices
   /status                           is everything running? today's numbers
@@ -28,6 +29,7 @@ _OFFSET: dict = {"next": None}   # next update id; also in state 'tg_offset' so 
 HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "<b>/trade MLCF</b>: trade card for any stock (buy range, closing stop, targets), within a minute\n"
         "<b>STCL</b> or <b>/analyse STCL,LUCK</b>: Research Lab card for any stock, now (about 3-6 minutes)\n"
+        "<b>/report SYS</b>: full research report with a short summary on top (about 6-8 minutes)\n"
         "<b>/note FABL</b>: Stock of the Day note preview for that company, to this chat only (about 5 minutes)\n"
         "<b>/portfolio</b> then one holding per line (FFC 500 @ 450, MEBL 800, OGDC 20%, cash 100000), or send the "
         "broker's CSV / Excel file: full portfolio review, 8 pages (about 6-8 minutes). <b>/portfolio</b> alone "
@@ -251,12 +253,15 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         syms, what = _symbols(arg), "lab"
     elif cmd in ("note", "sotd"):
         syms, what = _symbols(arg)[:1], "note"
+    elif cmd in ("report", "research", "deep", "r"):
+        syms, what = _symbols(arg)[:1], "report"
     elif re.fullmatch(r"[A-Za-z0-9]{2,10}([\s,]+[A-Za-z0-9]{2,10}){0,2}", text.strip()):
         syms, what = _symbols(text), "lab"   # a bare ticker (or two or three)
     else:
         return "I did not understand that.\n\n" + HELP
     if not syms:
-        return "Which stock? For example: <b>/analyse STCL</b>\n\n" + HELP
+        return ("Which stock? For example: <b>/report SYS</b>" if what == "report" else
+                "Which stock? For example: <b>/analyse STCL</b>") + "\n\n" + HELP
     known = _known()
     if known and not text.startswith("/") and not any(s in known for s in syms):
         return "I did not understand that.\n\n" + HELP  # ordinary words ('hi there'), not tickers
@@ -275,6 +280,10 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         ok, why = dispatch("lab.yml", {"command": "lab", "symbol": ",".join(syms)})
         msg = (f"Analysing <b>{esc(', '.join(syms))}</b> now: the Research Lab card"
                f"{'s arrive' if len(syms) > 1 else ' arrives'} here in about {3 + 2 * len(syms)} minutes.")
+    elif what == "report":
+        ok, why = dispatch("stock.yml", {"command": "report", "symbol": syms[0]})
+        msg = (f"Preparing a full research report on <b>{esc(syms[0])}</b>: the pages, the PDF and a short "
+               "summary arrive here in about 6-8 minutes.")
     else:
         ok, why = dispatch("stock.yml", {"command": "sotd --preview", "symbol": syms[0]})
         msg = (f"Preparing a Stock of the Day note on <b>{esc(syms[0])}</b> (preview, to this chat only): "

@@ -158,17 +158,22 @@ class Sender:
             ok &= self._post(self.admin, text[i:i + MAX_LEN], False, html_mode=False)
         return ok
 
-    def send_album(self, pngs: list[bytes], caption: str = "", name: str = "card") -> bool:
-        """Several cards as one album (caption on the first). Falls back to single photos."""
+    def send_album(self, pngs: list[bytes], caption: str = "", name: str = "card", admin_only: bool = False) -> bool:
+        """Several cards as one album (caption on the first). Falls back to single photos.
+        admin_only: to the owner's bot chat only (private research), never the channel."""
         pngs = [p for p in pngs if p]
         caption = tidy(caption)
         if not pngs:
             return False
+        if admin_only and not self.dry and not self.admin:
+            log.warning("ADMIN album '%s' not sent: TELEGRAM_ADMIN_CHAT_ID is not set", name)
+            return False
         if len(pngs) == 1:
-            return self.send_photo(pngs[0], caption, name=name)
+            return self.send_admin_photo(pngs[0], caption, name=name) if admin_only else self.send_photo(pngs[0], caption, name=name)
         if self.dry:
             for i, p in enumerate(pngs, 1):
-                self.send_photo(p, caption if i == 1 else "", name=f"{name}_{i}")
+                self.send_photo(p, ("[ADMIN ONLY] " if admin_only and i == 1 else "") + (caption if i == 1 else ""),
+                                name=f"{name}_{i}")
             return True
         import json as _json
         url = f"https://api.telegram.org/bot{self.token}/sendMediaGroup"
@@ -177,7 +182,7 @@ class Sender:
                  for i in range(len(pngs))]
         files = {f"p{i}": (f"{name}_{i}.png", p, "image/png") for i, p in enumerate(pngs)}
         ok = True
-        for chat in self.chats:
+        for chat in ([self.admin] if admin_only else self.chats):
             sent = False
             for attempt in range(3):
                 try:
@@ -195,7 +200,7 @@ class Sender:
                     time.sleep(2 * (attempt + 1))
             if sent:
                 self.sent += 1
-                log.info("album of %d cards sent to %s", len(pngs), "channel")
+                log.info("album of %d cards sent to %s", len(pngs), "admin" if admin_only else "channel")
                 time.sleep(1.5)
             else:  # fall back to individual photos so the cards still arrive
                 for i, p in enumerate(pngs):

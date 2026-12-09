@@ -81,6 +81,9 @@ def main() -> None:
     so.add_argument("--dry-run", action="store_true")
     so.add_argument("--preview", action="store_true", help="send to the admin chat only (not the channel)")
     so.add_argument("--symbol", default="", help="report on this company instead of the queue")
+    rp = sub.add_parser("report", help="full research report on one stock with a plain-words front page (bot chat)")
+    rp.add_argument("--symbol", required=True)
+    rp.add_argument("--dry-run", action="store_true", help="write to out/report instead of sending")
     bt = sub.add_parser("backtest", help="test the swing rules on PSX history since 2018")
     bt.add_argument("--refresh", action="store_true", help="download the full history again")
     bt.add_argument("--send", action="store_true", help="send the report cards to the admin chat")
@@ -149,9 +152,14 @@ def main() -> None:
         from .review import run as review
         review(load_config(), args.hours)
         return
-    if args.cmd in ("swing", "backtest", "site", "sotd"):
+    if args.cmd in ("swing", "backtest", "site", "sotd", "report"):
         cfg = load_config()
-        if args.cmd == "sotd":
+        if args.cmd == "report":
+            from . import analysis, deepreport
+            from .state import State
+            analysis.init(State(), cfg)
+            deepreport.run(cfg, args.symbol, args.dry_run)
+        elif args.cmd == "sotd":
             from . import analysis, sotd
             from .state import State
             analysis.init(State(), cfg)  # shares the news pipeline's daily AI budget counter when present

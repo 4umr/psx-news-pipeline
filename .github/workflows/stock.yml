@@ -15,6 +15,7 @@ on:
         options:
           - sotd
           - sotd --preview
+          - report
       symbol:
         description: "Company symbol (optional, e.g. LUCK); empty = next in the queue"
         required: false

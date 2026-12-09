@@ -417,6 +417,8 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
     price_day = datetime.strptime(str(d["date"])[:10], "%Y-%m-%d")
     meta = {"date_long": f"{pub.day} {pub:%B %Y}",
             "tag": f"{d['sector']}  |  {'KMI-30  |  ' if d.get('kmi') else ''}PSX: {d['sym']}"}
+    if d.get("deep"):  # /report: full research report with a plain-words front page (deepreport.py)
+        meta["band"] = "RESEARCH REPORT  |  ON REQUEST"
     tech = d.get("ta") or {}
     story = bool(rp) and has_story(rp)
     from . import deepdive
@@ -429,7 +431,7 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
     dl = d.get("deals") or {}
     has_deals = bool((dl.get("mix") or {}) or dl.get("past") or dl.get("plans") or dl.get("filings") or dl.get("news"))
     has_news = bool((d.get("news") or {}).get("items"))
-    order = (["summary", "check", "fin"] + (["analysis"] if has_analysis else []) + (["value"] if has_value else [])
+    order = ((["verdict"] if d.get("deep") else []) + ["summary", "check", "fin"] + (["analysis"] if has_analysis else []) + (["value"] if has_value else [])
              + (["tech"] if tech else []) + (["story"] if story else []) + (["deals"] if has_deals else [])
              + (["news"] if has_news else []) + (["owner"] if has_owner else [])
              + (["biz"] if rp else []))
@@ -438,6 +440,9 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
     last = order[-1]
     tech_page, story_page, biz_page = P.get("tech"), P.get("story"), P.get("biz")
     SP = 18  # space between blocks
+    if d.get("deep"):
+        from .deepreport import draw_page
+        draw_page(P["verdict"], d, d["deep"], price_day)
     _check_page(P["check"], d)
     if has_analysis:
         _analysis_page(P["analysis"], d, rp, divs_rec, BOTTOM - 190 if last == "analysis" else BOTTOM)
@@ -451,7 +456,7 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
         _news_page(P["news"], d, BOTTOM - 190 if last == "news" else BOTTOM)
 
     # ================= page 1: summary (sidebar of key data, main column of the story)
-    p = pages[0]
+    p = P["summary"]
     top = _title(p, d, price_day)
     x, sy = M, top
     ey = d.get("eps_year", "")

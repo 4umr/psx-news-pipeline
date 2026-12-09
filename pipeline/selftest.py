@@ -857,6 +857,53 @@ def trade_tests() -> list[str]:
     return bad
 
 
+def report_tests() -> list[str]:
+    """/report front page: call from the setup label, news hold, results bar, scenarios, plain text."""
+    from datetime import datetime
+    from . import deepreport as dr
+    bad = []
+    ser = [["2026-01-%02d" % (i % 28 + 1), 100 + (i % 20)] for i in range(200)]
+    d = {"sym": "TST", "name": "Test Ltd", "price": 110.0, "hi": 125, "lo": 95, "adtv": 5e7, "series": ser,
+         "profile": {"annual": {"2024": {"Profit after Taxation": 1.0e6, "Sales": 9.0e6},
+                                "2025": {"Profit after Taxation": 1.3e6, "Sales": 1.0e7}},
+                     "quarterly": {"Q2 2026": {"Profit after Taxation": 3.0e5}, "Q2 2025": {"Profit after Taxation": 4.0e5},
+                                   "Q3 2025": {"Profit after Taxation": 3.5e5}}},
+         "events": ["Board meeting on Tue 15 Dec 2026"],
+         "divrec": {"status": "raised", "face": 10, "cur": {"cash": 50, "label": "FY25"}, "prev": {"cash": 30}},
+         "ta": {"setup": {"label": "LEANING BUY", "side": "buy", "zone": [100.0, 103.0], "risk": 96.0, "s1": 100.0},
+                "fv": {"eps_used": 10.0, "g": 0.05, "g_hist": 0.10, "coe": 0.1785, "liab_pct": 30.0, "fair": 120.0,
+                       "fade": 100.0, "upside": 9, "fade_upside": -9},
+                "chart": {"sma200": 115.0}},
+         "news": {"items": []}}
+    a = dr.assess(d, [], datetime(2026, 12, 9))
+    if a["call"] != "Leaning buy":
+        bad.append(f"call {a['call']}")
+    if not any("down 25%" in x for x in a["watch"]):
+        bad.append(f"quarter fall not flagged: {a['watch']}")
+    if not any("Q3 2026 profit needs to beat Rs 350 m" in x and "15 Dec" in x for x in a["change"]):
+        bad.append(f"results bar: {a['change']}")
+    if not any("Rs 5.00 a share" in x for x in a["good"]):
+        bad.append(f"dividend line: {a['good']}")
+    sc = a["scen"]
+    if not sc or abs(sc["rows"][1]["eps"] - 10.5) > 1e-9 or abs(sc["rows"][0]["eps"] - 9.0) > 1e-9:
+        bad.append(f"scenario eps {sc and [r['eps'] for r in sc['rows']]}")
+    d["news"]["items"] = [{"date": "2026-12-08", "title": "Regulator fines Test Ltd Rs 5bn", "source": "Dawn",
+                           "scope": "company", "effect": "negative", "size": "high", "trusted": True}]
+    a2 = dr.assess(d, [], datetime(2026, 12, 9))
+    if a2["call"] != "Wait" or not a2["held"]:
+        bad.append("serious news did not hold the call at Wait")
+    t = dr.summary_text(d, a2, html=False)
+    if "Test Ltd (TST) at Rs 110.00: wait" not in t or "not investment advice" not in t:
+        bad.append("summary text")
+    for w in ("delve", "robust", "notably", "landscape", "In summary", "Overall,"):
+        if w.lower() in t.lower():
+            bad.append(f"AI-sounding word '{w}' in the summary")
+    d["profile"]["annual"]["2025"]["Profit after Taxation"] = -5.0e4
+    if dr.assess(d, [], datetime(2026, 12, 9))["short"].split(".")[0] != "Profits have been patchy":
+        bad.append("loss year not described as patchy")
+    return bad
+
+
 def stocknews_tests() -> list[str]:
     """Research news (stocknews.py): legal-name match, peers kept, 30-day window, AI reading checked, rules fallback."""
     from . import newsrisk, stocknews
@@ -1839,7 +1886,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:
