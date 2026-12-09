@@ -265,6 +265,24 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
         deal = deals.collect(sym, prof["name"], report, filings, cfg)
     except Exception as e:  # noqa: BLE001
         log.warning("deals for %s failed: %s", sym, e)
+    news = {}
+    try:  # current company / sector / peer news and what each item means for this company (stocknews.py)
+        from . import stocknews
+        rpd = report if isinstance(report, dict) else {}
+        nfacts = "\n".join(x for x in [
+            (prof.get("description") or "")[:900],
+            f"Sector: {sector_name}",
+            "Latest results: " + "; ".join(str(x) for x in (result_lines or [])[:3]) if result_lines else "",
+            "Story: " + str((rpd.get("story") or {}).get("text") if isinstance(rpd.get("story"), dict)
+                            else rpd.get("story") or "")[:600] if rpd.get("story") else "",
+            "Where it earns: " + "; ".join(f"{s.get('segment') or s.get('source') or s.get('name')}: "
+                                           f"{s.get('revenue') or s.get('amount') or ''}"
+                                           for s in (rpd.get("segment_results") or rpd.get("profit_sources") or [])[:6]
+                                           if isinstance(s, dict)) if (rpd.get("segment_results") or rpd.get("profit_sources")) else "",
+        ] if x)
+        news = stocknews.build(sym, prof["name"], cfg, facts=nfacts)
+    except Exception as e:  # noqa: BLE001
+        log.warning("stock news for %s failed: %s", sym, e)
     divrec = {}
     try:  # dividend record (skipped / cut / raised, streak, growth): same definitions as the 2010-2026 test
         from . import divrecord  # earnings is imported at module level (a local import here shadowed it)
@@ -275,7 +293,7 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
         log.warning("dividend record for %s failed: %s", sym, e)
     logo = LOGOS / f"{sym}.png"
     return {
-        "deals": deal, "divrec": divrec,
+        "deals": deal, "divrec": divrec, "news": news,
         "fin": fin, "val_hist": val_hist, "peers": peer_rows, "filings": filings, "khi": kp,
         "stakes": stakes, "defaulter": "defaulter" in (prof.get("name") or "").lower(),
         "sym": sym, "name": prof["name"], "sector": sector_name, "profile": prof, "date": f"{end:%Y-%m-%d}",

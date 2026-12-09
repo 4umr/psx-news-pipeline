@@ -428,8 +428,10 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
                      or d.get("filings"))
     dl = d.get("deals") or {}
     has_deals = bool((dl.get("mix") or {}) or dl.get("past") or dl.get("plans") or dl.get("filings") or dl.get("news"))
+    has_news = bool((d.get("news") or {}).get("items"))
     order = (["summary", "check", "fin"] + (["analysis"] if has_analysis else []) + (["value"] if has_value else [])
-             + (["tech"] if tech else []) + (["story"] if story else []) + (["deals"] if has_deals else []) + (["owner"] if has_owner else [])
+             + (["tech"] if tech else []) + (["story"] if story else []) + (["deals"] if has_deals else [])
+             + (["news"] if has_news else []) + (["owner"] if has_owner else [])
              + (["biz"] if rp else []))
     pages = [Page(i, len(order), meta) for i in range(1, len(order) + 1)]
     P = dict(zip(order, pages))
@@ -445,6 +447,8 @@ def build(d: dict) -> tuple[list[bytes], bytes]:
         _owner_page(P["owner"], d, rp, BOTTOM - 190 if last == "owner" and not rp else BOTTOM)
     if has_deals:
         _deals_page(P["deals"], d, BOTTOM - 190 if last == "deals" else BOTTOM)
+    if has_news:
+        _news_page(P["news"], d, BOTTOM - 190 if last == "news" else BOTTOM)
 
     # ================= page 1: summary (sidebar of key data, main column of the story)
     p = pages[0]
@@ -694,6 +698,45 @@ def _deals_page(p: Page, d: dict, end: float) -> None:
     p.para(M, min(end - 50, y + 8), "Only what the company has stated, filed or what the press has reported is listed: "
            "no deal is predicted. News from outlets outside our trusted list is marked unconfirmed.",
            full, size=7.3, color=MUTED, max_y=end)
+
+
+def _news_page(p: Page, d: dict, end: float) -> None:
+    """Current news on the company (30 days), its sector and peers (14 days), and what each item means for this
+    company (stocknews.py: AI reading checked against the headlines and our facts, or headline tone only)."""
+    from . import stocknews
+    from .newsrisk import _when
+    full = W - 2 * M
+    nw = d.get("news") or {}
+    y = _page_title(p, d, "News and what it means")
+    y = p.section(M, y, full, "The news flow in one line")
+    y = p.para(M, y, stocknews.summary_line(nw) + ".", full, size=9, bold=True)
+    if nw.get("balance"):
+        y = p.para(M, y + 2, nw["balance"], full, size=9)
+    y += 14
+    for scope, title in (("company", "Company news (last 30 days)"), ("sector", "Sector news (last 14 days)"),
+                         ("peer", "Peers in the news (last 14 days)")):
+        rows = [x for x in nw.get("items") or [] if x["scope"] == scope]
+        if not rows or end - y < 140:
+            continue
+        y = p.section(M, y, full, title)
+        cells, cols = [], []
+        for x in rows:
+            head = clean(x["title"]) + f" ({clean(x.get('source') or 'news')}" + ("" if x.get("trusted") else ", unconfirmed") + ")"
+            cells.append([_when(x["date"]), head, stocknews.label(x), clean(x.get("why") or "-")])
+            c = UP if x["effect"] == "positive" else DOWN if x["effect"] == "negative" else GOLD if x["effect"] == "mixed" else None
+            cols.append([None, None, c, None])
+        if nw.get("by") == "ai":
+            y = p.table(M, y, [95, full - 95 - 190 - 520, 190, 520], cells,
+                        header=["Date", "Headline (source)", "Effect, size", "What it means for the company"],
+                        size=8, align=["left", "left", "left", "left"], colors=cols, max_y=end - 90) + 14
+        else:  # no AI reading: no 'why' column, tone from the headline words only
+            y = p.table(M, y, [95, full - 95 - 230, 230], [c[:3] for c in cells],
+                        header=["Date", "Headline (source)", "Tone, size"], size=8.3,
+                        align=["left", "left", "left"], colors=[c[:3] for c in cols], max_y=end - 90) + 14
+    p.para(M, min(end - 60, y), "Company news is searched by ticker, name and legal name; sector news by the sector's "
+           "words with Pakistan. 'Effect' is for this company's business and earnings, not a price forecast; 'high' = "
+           "can move earnings, a key risk or ownership materially. Outlets outside our trusted list are marked "
+           "unconfirmed. Reading, not a tested signal.", full, size=7.3, color=MUTED, max_y=end)
 
 
 def _story_page(p: Page, d: dict, rp: dict) -> None:

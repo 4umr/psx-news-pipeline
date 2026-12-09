@@ -1402,3 +1402,19 @@ PDFs are ~2 months late: news reports come within days).
   (weekdays from 16:45, once PSX's closing file for the day exists; asked every 10 min; no file by 22:00 = holiday, skipped).
 - STARTING PLAN: staged entry with gates (30% of intended money in 3 tranches, Gate A at 3 months + 20 logged fills, Gate B
   at 12 months), kill rules and sizing are in docs/trading-system.md. Not built: fill log buttons in the bot.
+
+## News and what it means (built 9 Dec 2026) - `stocknews.py`, Umer: "add current news of that stock or sectors and
+its impact on that stock in research too"
+- `newsrisk.check(..., days=30, broad=True)`: company news 30 days (ticker, core name, and the LEGAL name 'Systems Ltd /
+  Limited' via `legal_name_rx` / `legal_hit`: 'Systems' alone found world news; 'Elbit Systems Ltd' rejected because a
+  capitalised word precedes it and no Pakistan word), sector news of any kind 14 days, peers' items kept as scope 'peer'.
+  The 7-day trade-card risk flag is unchanged (computed on the last 7 days only); 'calls for' added to SPECULATIVE
+  ("PTA calls for lower telecom taxes" is a request, not a decided change); _JUNK drops data-site pages ("SYS Technical
+  Analysis - Systems Ltd").
+- `stocknews.build(sym, name, cfg, facts)`: one Gemini research call reads up to 18 headlines against the business facts:
+  relevant?, effect (positive / negative / mixed / neutral), size (high / medium / low), why (checked numbers, advice
+  dropped), plus a one-line balance. No AI -> headline tone only, said on the page. Untrusted outlets marked unconfirmed.
+  Reading, not a tested signal.
+- Used by: Stock of the Day note page "News and what it means" (`note._news_page`, before ownership; `sotd.collect` ->
+  d["news"]), Research Lab card panel "News and what it means" (`labcard.lab_card` builds d["newsread"] only for cards
+  that are drawn; switch `lab.news_read`), deep research reports (SYS 9 Dec: page 7). Self-test `stocknews_tests`.

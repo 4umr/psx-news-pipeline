@@ -857,6 +857,52 @@ def trade_tests() -> list[str]:
     return bad
 
 
+def stocknews_tests() -> list[str]:
+    """Research news (stocknews.py): legal-name match, peers kept, 30-day window, AI reading checked, rules fallback."""
+    from . import newsrisk, stocknews
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    def row(t, d="2026-12-08", s="Business Recorder"):
+        return {"title": t, "date": d, "source": s}
+    company = [row("Systems Limited approves up to 49% investment in US spin-off"),
+               row("Elbit Systems Ltd. wins $150M in contracts"),
+               row("Pakistan's Systems Ltd to buy 49% in Visionet spin-off", "2026-11-20"),
+               row("SYS Technical Analysis - Systems Ltd", s="Investify"),
+               row("Systems Limited old news", "2026-10-01")]
+    sector = [row("Pakistan's IT exports to UAE rise 41% to $536 million", "2026-12-09", "UrduPoint"),
+              row("NetSol Technologies posts record IT exports revenue in Pakistan"),
+              row("PTA calls for lower telecom taxes in Pakistan", "2026-12-08")]
+    fake = lambda q: company if ("Limited" in q or "Systems" in q) else sector  # noqa: E731
+    items = stocknews.gather("SYS", "Systems Limited", "TECHNOLOGY & COMMUNICATION", ["NetSol Technologies"],
+                             today="2026-12-09", search=fake)
+    t = [i["title"] for i in items]
+    ok("legal name found, lookalike and data pages dropped",
+       "Systems Limited approves up to 49% investment in US spin-off" in t and not any("Elbit" in x or "Technical" in x for x in t))
+    ok("30-day window", "Pakistan's Systems Ltd to buy 49% in Visionet spin-off" in t and "Systems Limited old news" not in t)
+    ok("peer item kept as peer", any(i["scope"] == "peer" and "NetSol" in i["title"] for i in items))
+    ok("a call for lower taxes is no risk", not newsrisk.check("SYS", "Systems Limited", "TECHNOLOGY & COMMUNICATION", [],
+                                                                search=lambda q: sector[2:], today="2026-12-09")["risk"])
+    ans = {"items": [{"i": 1, "relevant": True, "effect": "mixed", "size": "high",
+                      "why": "Adds revenue but SYS keeps only 25.3% of the profit."},
+                     {"i": 2, "relevant": True, "effect": "positive", "size": "medium",
+                      "why": "Exports to the UAE rose 99% this year."},
+                     {"i": 3, "relevant": False, "effect": "neutral", "size": "low", "why": "x"}],
+           "balance": "Deal news dominates."}
+    facts = "SYS would own 25.3% of Systems West."
+    out = stocknews.read("SYS", "Systems Limited", "TECH", facts, items, {}, call=lambda p: ans)
+    ok("AI reading kept, sorted high first", out["by"] == "ai" and out["items"][0]["size"] == "high")
+    ok("number not in the sources -> sentence dropped", any(x["why"] == "" and x["effect"] == "positive" for x in out["items"]))
+    ok("not relevant dropped", len(out["items"]) == 2)
+    rules = stocknews.read("SYS", "Systems Limited", "TECH", facts, items, {}, call=lambda p: None)
+    ok("no AI -> headline tone", rules["by"] == "rules" and rules["items"] and all(x["why"] == "" for x in rules["items"]))
+    ok("lines and summary", stocknews.lines(out, 2) and "relevant items" in stocknews.summary_line(out))
+    return bad
+
+
 def news_risk_tests() -> list[str]:
     """Trade-card news check (newsrisk.py) on the real 3-4 Dec 2026 headlines, offline (search replaced)."""
     from . import newsrisk
@@ -1793,7 +1839,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

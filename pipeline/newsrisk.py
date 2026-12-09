@@ -76,19 +76,41 @@ RELIEF = re.compile(
     r"record high|five-year high|\bhigh of\b|\bhits? .{0,30}high\b|jump|surge|\brise[sn]?\b|\brose\b|\bgrow|\bbeats?\b",
     re.I)
 _JUNK = re.compile(r"stock discussion|seasonal returns|stock price, news, quote|latest .{0,40} updates|"
-                   r"company announcements|share price|stock forecast|price target", re.I)
+                   r"company announcements|share price|stock forecast|price target|"
+                   r"^[A-Z]{2,7} (competitors|technical analysis|financial results & fundamentals|stock (price|chart))\b|"
+                   r"interactive stock chart|company profile & facts", re.I)
+_LEAD_OK = {"pakistan", "pakistan's", "pakistan’s", "psx", "kse", "psx-listed", "listed"}
+
+
+def legal_name_rx(name: str):
+    """'Systems Limited' -> a pattern for 'Systems Ltd' / 'Systems Limited' (the legal name), used when the name
+    itself is too short or common to search ('Systems' alone finds world news)."""
+    base = _name_words(name)
+    return re.compile(rf"\b{re.escape(base)},? (ltd|limited)\b", re.I) if base else None
+
+
+def legal_hit(rx, t: str) -> bool:
+    """The legal name, not part of a longer foreign name: 'Pakistan's Systems Ltd' yes, 'Elbit Systems Ltd' no."""
+    if not rx:
+        return False
+    for m in rx.finditer(t):
+        prev = t[:m.start()].rstrip().split()[-1:]
+        if not prev or not prev[0][:1].isupper() or prev[0].lower().strip(":,-") in _LEAD_OK or _PK_LOCAL.search(t):
+            return True
+    return False
 
 _MEMO: dict[str, tuple[float, list[dict]]] = {}
 
 
-def _search(query: str) -> list[dict]:
-    """Google News for the last DAYS days, memoised 30 minutes (the evening scan asks the same sector often)."""
-    hit = _MEMO.get(query)
+def _search(query: str, days: int = DAYS) -> list[dict]:
+    """Google News for the last `days` days, memoised 30 minutes (the evening scan asks the same sector often)."""
+    key = f"{days}|{query}"
+    hit = _MEMO.get(key)
     if hit and time.time() - hit[0] < 1800:
         return hit[1]
     from . import lab
-    rows = lab._news(query, DAYS, 25)
-    _MEMO[query] = (time.time(), rows)
+    rows = lab._news(query, days, 25 if days <= DAYS else 40)
+    _MEMO[key] = (time.time(), rows)
     return rows
 
 
@@ -154,7 +176,7 @@ def _core(name: str) -> str:
     return _core_name(name)
 
 
-SPECULATIVE = re.compile(r"\b(propos\w*|may|might|could|warns?|likely|mulls?|consider\w*|seeks?|demands?|urges?|"
+SPECULATIVE = re.compile(r"\b(propos\w*|may|might|could|warns?|likely|mulls?|consider\w*|seeks?|demands?|urges?|calls? for|"
                          r"plans?|expected|to (announce|decide|hear)|reserves? (verdict|judgment)|hearing)\b", re.I)
 SECTOR_IGNORE = {"OIL & GAS MARKETING COMPANIES": r"petroleum levy|petrol price|diesel price|\bHSD\b|fuel prices?",
                  "REFINERY": r"petroleum levy|petrol price|diesel price|\bHSD\b"}
@@ -163,11 +185,13 @@ CONTEXT = {"COMMERCIAL BANKS": r"\bbank"}
 
 
 def check(sym: str, name: str, sector: str, peers: list[str] | None = None, fell5: float | None = None,
-          search=None, today: str | None = None) -> dict:
+          search=None, today: str | None = None, days: int = DAYS, broad: bool = False) -> dict:
     """{'items': [...], 'negative': [...], 'risk': bool}. items: {date, title, source, scope, tone}.
     peers = names of the sector's other listed companies; fell5 = % change over the last 5 sessions;
-    today = 'YYYY-MM-DD' (items from the 7 days up to it)."""
-    search = search or _search
+    today = 'YYYY-MM-DD' (items from the `days` days up to it). broad = research use (stocknews): company news
+    over `days`, sector news of any kind (not only policy / legal) over the last 14 days, and the sector peers'
+    news kept as scope 'peer' instead of dropped. The risk flag always uses the 7-day policy rules."""
+    _s = (lambda q, d: search(q)) if search else _search
     items: list[dict] = []
     full, core = _name_words(name), _core(name)
     if _generic(full):
@@ -179,10 +203,16 @@ def check(sym: str, name: str, sector: str, peers: list[str] | None = None, fell
     core_rx = re.compile(rf"\b{re.escape(core)}\b", re.I) if core else None
 
     ctx_rx = re.compile(CONTEXT.get((sector or "").upper(), sec[1] if sec else r"$^"), re.I)
-    cut = time.strftime("%Y-%m-%d", time.localtime(time.mktime(time.strptime(today, "%Y-%m-%d")) - DAYS * 86400)) \
-        if today else time.strftime("%Y-%m-%d", time.localtime(time.time() - DAYS * 86400))
+    def _cut(n: int) -> str:
+        t0 = time.mktime(time.strptime(today, "%Y-%m-%d")) if today else time.time()
+        return time.strftime("%Y-%m-%d", time.localtime(t0 - n * 86400))
+    cut, cut_sec, cut_risk = _cut(days), _cut(min(days, 14)), _cut(DAYS)
+
+    legal_rx = legal_name_rx(name)
 
     def mine(t: str) -> bool:
+        if legal_hit(legal_rx, t):
+            return True  # 'Systems Limited approves ...'
         if full_rx and full_rx.search(t):
             return True  # 'Maple Leaf Cement'
         if (core_rx and core_rx.search(t)) or sym_rx.search(t):
@@ -190,40 +220,52 @@ def check(sym: str, name: str, sector: str, peers: list[str] | None = None, fell
             return bool(_PK_LOCAL.search(t) or ctx_rx.search(t))
         return False
 
-    def fresh(r: dict) -> bool:
-        return bool(r.get("date")) and cut <= r["date"] <= (today or "9999")  # Google's 7 days is not always kept
+    def fresh(r: dict, c: str = "") -> bool:
+        return bool(r.get("date")) and (c or cut) <= r["date"] <= (today or "9999")  # Google's window is not always kept
 
     try:
         q = f'"{core}" OR {sym}' if core else (f'"{full}" OR {sym}' if full_rx else f"{sym} OR {sym}L")
-        for r in search(q):
-            if fresh(r) and mine(r["title"]) and not _JUNK.search(r["title"]):
-                items.append({**r, "scope": "company"})
+        qs = [q]
+        if broad and _name_words(name):
+            base = _name_words(name)
+            qs.append(f'"{base} Limited" OR "{base} Ltd"')
+        for qq in qs:
+            for r in _s(qq, days):
+                if fresh(r) and mine(r["title"]) and not _JUNK.search(r["title"]):
+                    items.append({**r, "scope": "company"})
     except Exception:  # noqa: BLE001
         log.warning("news risk: company search failed for %s", sym)
     if sec:
         other = [re.compile(rf"\b{re.escape(p)}\b", re.I) for p in (peers or []) if p and len(p) >= 6
                  and p.lower() not in full.lower()]
-        try:
-            for r in search(f"({sec[0]}) Pakistan ({_POLICY})"):
-                t = r["title"]
-                if not fresh(r) or not sec_rx.search(t) or _JUNK.search(t) or any(o.search(t) for o in other) or mine(t):
-                    continue  # another company's news, or already a company item
-                if _foreign(t) or not (_PK_LOCAL.search(t) or _PK_BODY.search(t)):
-                    continue  # 'India cement duty' / 'Czech-Polish refinery tax' are not Pakistan's
-                items.append({**r, "scope": "sector"})
-        except Exception:  # noqa: BLE001
-            log.warning("news risk: sector search failed for %s", sector)
+        queries = [f"({sec[0]}) Pakistan ({_POLICY})"] + ([f"({sec[0]}) Pakistan"] if broad else [])
+        for qs in queries:
+            try:
+                for r in _s(qs, min(days, 14) if broad else DAYS):
+                    t = r["title"]
+                    if not fresh(r, cut_sec if broad else cut_risk) or not sec_rx.search(t) or _JUNK.search(t) or mine(t):
+                        continue  # already a company item
+                    if _foreign(t) or not (_PK_LOCAL.search(t) or _PK_BODY.search(t)):
+                        continue  # 'India cement duty' / 'Czech-Polish refinery tax' are not Pakistan's
+                    if any(o.search(t) for o in other):
+                        if broad:
+                            items.append({**r, "scope": "peer"})
+                        continue  # another company's news, not the sector's
+                    items.append({**r, "scope": "sector"})
+            except Exception:  # noqa: BLE001
+                log.warning("news risk: sector search failed for %s", sector)
     items = _dedupe(items)
     for it in items:
         it["tone"] = tone(it["title"])
     # a sector item counts only when it is a decided policy / legal change: not a proposal, warning or routine
     # statistic (petroleum levy collections, the fortnightly fuel prices)
     ign = SECTOR_IGNORE.get((sector or "").upper())
-    neg = [it for it in items if it["tone"] == "negative"
+    recent = [it for it in items if it["date"] >= cut_risk and it["scope"] != "peer"]  # the risk flag: 7 days
+    neg = [it for it in recent if it["tone"] == "negative"
            and (it["scope"] == "company" or (POLICY_ADVERSE.search(it["title"]) and not SPECULATIVE.search(it["title"])
                                              and not (ign and re.search(ign, it["title"], re.I))))]
     if fell5 is not None and fell5 <= -5:
-        neg += [it for it in items if it["tone"] == "mixed" and it["scope"] == "company"]
+        neg += [it for it in recent if it["tone"] == "mixed" and it["scope"] == "company"]
     return {"items": items, "negative": neg, "risk": bool(neg)}
 
 

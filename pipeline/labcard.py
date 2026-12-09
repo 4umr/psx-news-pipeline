@@ -219,6 +219,13 @@ def _draw(c: Card, d: dict, call: dict, sb: dict, session: str) -> int:
     if dl:
         y = c.highlights(y, dl, title="Dividends and deals", max_lines=16)
 
+    # current news on the company, its sector and peers, and what each item means for this company
+    from . import stocknews
+    nr = d.get("newsread") or {}
+    if nr.get("items"):
+        y = c.highlights(y, [stocknews.summary_line(nr)] + ([nr["balance"]] if nr.get("balance") else [])
+                         + stocknews.lines(nr, 4, 220), title="News and what it means", max_lines=16)
+
     # quarterly EPS vs the same quarter a year earlier
     # the snapshot can be a quarter behind: add the quarters checked against the results announcements
     # one set of quarters for the whole card: the same figures as the trailing EPS and the results posts
@@ -309,6 +316,18 @@ def lab_card(cfg: dict, d: dict, call: dict, sb: dict, session: str) -> bytes:
         d["_index_rebased"] = np.array(reb)
     # measured on a tall canvas: on a 3400 px one, long cards dropped lines near the bottom and came out too short,
     # so the last panels ran into the footer (OGDC, 20 Nov 2026)
+    if "newsread" not in d and ((cfg.get("lab") or {}).get("news_read", True)):
+        # current company / sector / peer news and what it means for this company (stocknews.py), only for cards
+        # that are drawn (one AI request each, research model)
+        from . import deals, stocknews
+        qs = ((d.get("ver") or {}).get("quarters") or {})
+        dls = deals.lines(d.get("deals") or {})[:4]
+        facts = "\n".join(x for x in [
+            f"Sector: {d.get('sector') or '-'}",
+            "Quarterly EPS (latest four, checked): " + ", ".join(f"{k} {v:.2f}" for k, v in qs.items()) if qs else "",
+            "Deals and filings: " + " | ".join(dls) if dls else "",
+        ] if x)
+        d["newsread"] = stocknews.build(d["sym"], d.get("name") or d["sym"], cfg, facts=facts)
     probe = Card(cfg, "research", height=9000)
     need = _draw(probe, d, call, sb, session)
     plt.close(probe.fig)

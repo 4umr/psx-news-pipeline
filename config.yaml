@@ -150,6 +150,7 @@ official_data:
 # 20 sessions, scored automatically. Goes ONLY to the test chat (secret TELEGRAM_RESEARCH_CHAT_ID, or the
 # admin chat until that is set). news_terms = Google News search words per symbol.
 lab:
+  news_read: true            # "News and what it means" panel on Lab cards (stocknews.py; one AI request per card drawn)
   symbols: [FFC, UBL, MEBL, ENGROH, OGDC]
   distress:                 # distressed asset-heavy watch (pipeline/distress.py): a few names a day, every figure checked
     enabled: true
