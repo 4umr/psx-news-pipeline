@@ -806,6 +806,57 @@ def guard_tests() -> list[str]:
        lease.server_alive({"host": "oracle", "t": time.time() - 60}))
     ok("lease: a lease 15 minutes old means GitHub takes over", not lease.server_alive({"host": "oracle", "t": time.time() - 900}))
     ok("lease: no lease (no server set up) means GitHub runs as before", not lease.server_alive({}))
+    import os as _os
+    old_host, old_primary = _os.environ.get("PIPELINE_HOST"), lease.primary()
+    try:
+        ok("lease: GitHub is the primary unless the config says otherwise", lease.set_primary({}) == "github")
+        ok("lease: an unknown primary falls back to GitHub", lease.set_primary({"server": {"primary": "x"}}) == "github")
+        _os.environ["PIPELINE_HOST"] = "oracle"
+        ok("lease: with GitHub primary the server is the standby", not lease.is_primary())
+        ok("lease: the server stands by while GitHub renewed 3 minutes ago",
+           lease.primary_alive({"host": "github", "t": time.time() - 180}))
+        ok("lease: the server takes over when GitHub's lease is 11 minutes old",
+           not lease.primary_alive({"host": "github", "t": time.time() - 660}))
+        ok("lease: an old server lease does not count as GitHub alive",
+           not lease.primary_alive({"host": "oracle", "t": time.time() - 30}))
+        ok("lease: the standby never renews the lease", lease.renew(force=True) is False)
+        lease.set_primary({"server": {"primary": "oracle"}})
+        ok("lease: with oracle primary the server is the primary", lease.is_primary())
+    finally:
+        if old_host is None:
+            _os.environ.pop("PIPELINE_HOST", None)
+        else:
+            _os.environ["PIPELINE_HOST"] = old_host
+        lease.set_primary({"server": {"primary": old_primary}})
+    import tempfile
+    from datetime import datetime as _dt
+    from pathlib import Path as _P
+
+    from . import intraday
+    old_dir = intraday.DIR
+    with tempfile.TemporaryDirectory() as td:
+        intraday.DIR = _P(td)
+        intraday._khi_day = ""
+        try:
+            t1, t2 = _dt(2026, 12, 9, 10, 0), _dt(2026, 12, 9, 10, 1)
+            q = [{"sym": "FFC", "price": 570.5, "vol": 1000, "trades": 12, "high": 571, "low": 566},
+                 {"sym": "UBL", "price": 430, "vol": None}]
+            n1 = intraday.record_khi(t1, q)
+            n2 = intraday.record_khi(t2, q)
+            q[0]["vol"] = 1500
+            n3 = intraday.record_khi(t2, q)
+            body = (intraday.DIR / "khi-2026-12-09.csv").read_text(encoding="utf-8").splitlines()
+            ok("intraday volume: changed rows only, quotes without volume skipped",
+               (n1, n2, n3) == (1, 0, 1) and body[0] == intraday.KHI_HEADER.strip()
+               and body[1] == "10:00:00,FFC,570.5,1000,12,571,566" and body[2].startswith("10:01:00,FFC,570.5,1500"))
+            intraday.housekeeping(_dt(2026, 12, 10, 9, 0))
+            ok("intraday volume: a finished day is gzipped", (intraday.DIR / "khi-2026-12-09.csv.gz").exists()
+               and not (intraday.DIR / "khi-2026-12-09.csv").exists())
+            intraday.housekeeping(_dt(2026, 12, 25, 9, 0))
+            ok("intraday volume: files older than 10 days are removed", not (intraday.DIR / "khi-2026-12-09.csv.gz").exists())
+        finally:
+            intraday.DIR = old_dir
+            intraday._khi_day = ""
     return bad
 
 

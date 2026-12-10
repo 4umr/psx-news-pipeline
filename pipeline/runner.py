@@ -553,35 +553,43 @@ def _watchdog_report(dry_run: bool) -> None:
                             + esc("; ".join(when)) + ". Monitoring continued in the same job; nothing for you to do.")
 
 
+_NAMES = {"github": "GitHub", "oracle": "the Oracle server"}
+
+
 def _take_over(lz: dict) -> None:
-    """GitHub starts running the loop because the Oracle server stopped renewing its lease."""
+    """The standby host starts running the loop because the primary stopped renewing its lease."""
     from . import lease
-    lease.take_newer_state()  # the server's last backup (at most 5 minutes old)
+    lease.take_newer_state()  # the primary's last backup
     st = State()
     first = not st.data.get("takeover_since")
     if first:
         st.data["takeover_since"] = int(time.time())
         st.save()
-    silent = int((time.time() - float(lz.get("t", 0))) // 60)
-    log.warning("takeover: the Oracle server has been silent for %d minutes; GitHub runs the loop", silent)
+    me, other = _NAMES.get(lease.host(), lease.host()), _NAMES.get(lease.primary(), lease.primary())
+    silent = int((time.time() - float(lz.get("t", 0))) // 60) if lz.get("t") else None
+    log.warning("takeover: %s has been silent for %s minutes; %s runs the loop", other, silent, me)
     if first:
-        Sender().send_admin(f"<b>Server silent for {silent} minutes</b>\nGitHub has taken over the news loop, so "
-                            "nothing is missed. It hands back automatically when the server returns. If this lasts "
-                            "hours, the Oracle server may be stopped: check it in the Oracle console.")
+        how = f"for {silent} minutes" if silent is not None and silent < 10000 else "for a while"
+        extra = (" Note: SBP, Business Recorder and The News block this server, so SBP figures and those feeds "
+                 "wait until GitHub is back." if lease.host() == "oracle" else "")
+        Sender().send_admin(f"<b>Backup host running</b>\n{other[0].upper() + other[1:]} has been silent {how}, so "
+                            f"{me} has taken over the news loop and nothing is missed. It hands back automatically "
+                            f"when {other} returns.{extra}")
 
 
-def _yield_to_server() -> None:
-    """The Oracle server renewed its lease again: save, push the state with a '_yield' stamp, stand by."""
+def _yield_to_primary() -> None:
+    """The primary renewed its lease again: save, push the state with a '_yield' stamp, stand by."""
     from . import lease
     st = State()
     since = st.data.pop("takeover_since", None)
     st.data["_yield"] = int(time.time())
     st.save()
     lease.push_state()
-    log.info("standby: handed the loop back to the Oracle server")
+    other = _NAMES.get(lease.primary(), lease.primary())
+    log.info("standby: handed the loop back to %s", other)
     if since:
-        Sender().send_admin(f"<b>Server back</b>\nThe Oracle server is running the news loop again (GitHub covered "
-                            f"{int((time.time() - since) // 60)} minutes).")
+        Sender().send_admin(f"<b>Main host back</b>\n{other[0].upper() + other[1:]} is running the news loop again "
+                            f"({_NAMES.get(lease.host(), lease.host())} covered {int((time.time() - since) // 60)} minutes).")
 
 
 def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bool:
@@ -601,32 +609,33 @@ def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bo
              every, full_every, idle, minutes)
     _watchdog_report(dry_run)
     from . import lease
-    on_github = lease.host() == "github"
-    if not on_github and not dry_run:
-        lease.server_wait_for_github()  # GitHub ran while the server was away: let it hand back first
-    mode = None  # GitHub only: 'run' (doing the passes) or 'standby' (the Oracle server does them)
+    lease.set_primary(cfg)
+    standby_role = not lease.is_primary()  # the standby host only runs passes while the primary is silent
+    if not standby_role and not dry_run:
+        lease.wait_for_standby()  # the standby ran while this primary was away: let it hand back first
+    mode = None  # standby host only: 'run' (doing the passes) or 'standby' (the primary does them)
     checked = 0.0
     try:
         while loop_wanted(cfg) and time.time() < stop_at:
             t0 = time.time()
-            if on_github and not dry_run:
+            if standby_role and not dry_run:
                 lz = lease.read()
                 checked = time.time()
-                if lease.server_alive(lz):
+                if lease.primary_alive(lz) or (lz is None and lease.host() == "oracle"):  # lease unreadable: do not risk double posts
                     if mode == "run":
-                        _yield_to_server()
+                        _yield_to_primary()
                     if mode != "standby":
-                        log.info("standby: the Oracle server is running the loop; checking every 2 minutes")
+                        log.info("standby: %s is running the loop; checking every 2 minutes", _NAMES.get(lease.primary()))
                     mode = "standby"
                     end = min(time.time() + 120, stop_at)
                     while time.time() < end:
                         heartbeat()
                         time.sleep(min(20, max(0.5, end - time.time())))
                     continue
-                if lz is not None and mode != "run":
-                    _take_over(lz)  # a server is set up but silent: GitHub runs the loop until it is back
+                if mode != "run":
+                    _take_over(lz or {})  # the primary is silent: this host runs the loop until it is back
                 mode = "run"
-            elif not on_github:
+            elif not standby_role:
                 lease.renew()
             fast = fast_window(cfg)
             heartbeat()  # the workflow's watchdog restarts the loop when this file stops changing (a frozen pass)
@@ -638,12 +647,12 @@ def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bo
             from . import commands
             while time.time() < wake:
                 heartbeat()
-                if not on_github:
+                if not standby_role:
                     lease.renew()  # at most every 2 minutes
                 elif mode == "run" and not dry_run and time.time() - checked > 90:
                     checked = time.time()
-                    if lease.server_alive():
-                        break  # the server is back: hand back at the top of the loop
+                    if lease.primary_alive():
+                        break  # the primary is back: hand back at the top of the loop
                 if commands.wait(min(20.0, max(0.5, wake - time.time()))):
                     break  # the owner sent a command: answer it now, not at the next scheduled pass
                 if not fast and fast_window(cfg):
@@ -767,6 +776,14 @@ def _refresh_broker_notes(state: State, now: datetime) -> None:
         state.set_snap("broker_notes", notes[:10])
 
 
+def _record_volume(now: datetime) -> int:
+    """Minute-by-minute KSE-100 member quotes WITH volume from Karachi Stocks (intraday.record_khi)."""
+    from .sources import khi
+    if not khi.enabled("archive"):
+        return 0
+    return intraday.record_khi(now, khi.constituents("KSE100"))
+
+
 def _refresh_khi_market(state: State, now: datetime) -> None:
     """Karachi Stocks market pack (index P/E vs history, leverage, breadth, yield curve, KIBOR, commodities) for the
     AI context pack: every 2 hours 08:00-20:00 on weekdays, once around noon at weekends (~15 polite requests)."""
@@ -865,6 +882,7 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         del fs[url]  # a feed removed from the config
     if intraday.session_open(now) and not bootstrap:
         S("intraday record", lambda: intraday.record(now, scs.live_activity(view_now)[0], view_now))
+        S("intraday volume", _record_volume, now)
     S("intraday housekeeping", intraday.housekeeping, now)
     S("daily archive", archive.daily, state, now)
     S("archive after close", archive.after_close, state, now)

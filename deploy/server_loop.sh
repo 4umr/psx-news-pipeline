@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The server's main loop (started by systemd, psx-pipeline.service). Same work as one GitHub loop job after
+# The server's loop (started by systemd, psx-pipeline.service). Same work as one GitHub loop job after
 # another: newest code, Research Lab levels, the pipeline under the watchdog, state backup, intraday archive.
-# GitHub Actions stands by and takes over only when this server stops renewing its lease (pipeline/lease.py).
+# Which host runs the passes is set by config server.primary (pipeline/lease.py): GitHub by default, this server covers.
 set -u
 cd /opt/psx-pipeline || exit 1
 export PATH="$PWD/.venv/bin:$PATH" PIPELINE_HOST=oracle TZ=Asia/Karachi PYTHONUNBUFFERED=1
