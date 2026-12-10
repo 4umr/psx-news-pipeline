@@ -857,6 +857,31 @@ def trade_tests() -> list[str]:
     return bad
 
 
+def pkprices_tests() -> list[str]:
+    """Pakistan prices: unit words, names, change cells, SPI grouping, daily checks, text has no made-up figures."""
+    from . import pkprices as pk
+    bad = []
+    if pk._unit("20 Kg") != "per 20 kg" or pk._unit("1 Kg") != "per kg" or pk._unit("Each") != "each":
+        bad.append(f"units {pk._unit('20 Kg')} / {pk._unit('1 Kg')}")
+    if pk._short("Toilet Soap LIFEBUOY 115 gm") != "Toilet soap, 115 g" or pk._short("Mutton (Average Quality)") != "Mutton":
+        bad.append("short names")
+    if pk._chg_cell(0.02)[0] != "0.0%" or pk._chg_cell(None)[0] != "n/a" or not pk._chg_cell(-2.34)[0].endswith("2.3%"):
+        bad.append(f"change cells {pk._chg_cell(0.02)} {pk._chg_cell(-2.34)}")
+    grp = lambda n: next(g for g, rx in pk.GROUPS if pk.re.search(rx, n, pk.re.I))  # noqa: E731
+    if grp("Toilet Soap LIFEBUOY 115 gm") == "Food" or grp("Eggs Hen (Farm)") != "Food" or grp("LPG 11.67 kg Cylinder") != "Energy and fuel":
+        bad.append("SPI groups")
+    if pk._pct(110, 100) != pk._pct(110.0, 100.0) or round(pk._pct(110, 100), 6) != 10.0 or pk._pct(5, 0) is not None:
+        bad.append("pct")
+    if pk.daily_ok(None) == "" or pk.daily_ok({"mandi": [1] * 8, "global": [1] * 10, "gold_tola": {"price": 1}}) != "":
+        bad.append("daily checks")
+    items = [{"short": "Potatoes", "price": 63.25, "wow": 8.73, "yoy": -10.1}, {"short": "Onions", "price": 119.6, "wow": -9.58, "yoy": 12.1},
+             {"short": "Sugar", "price": 138.85, "wow": -0.48, "yoy": -24.4}]
+    txt = pk.weekly_text({"items": items}, "03 Dec 2026", {"wow": -0.26})
+    if "Potatoes +8.7%" not in txt or "Onions -9.6%" not in txt or "Sugar Rs 139" not in txt or "-0.26%" not in txt:
+        bad.append("weekly text: " + txt.replace("\n", " | "))
+    return bad
+
+
 def report_tests() -> list[str]:
     """/report front page: call from the setup label, news hold, results bar, scenarios, plain text."""
     from datetime import datetime
@@ -1886,7 +1911,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

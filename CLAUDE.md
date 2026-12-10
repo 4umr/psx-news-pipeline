@@ -1439,3 +1439,19 @@ summary in clear words, nothing AI-sounding"
   morning used is only available at 08:00 (levels are from the evening run; filings / news are searched again).
   The 08:40 `lab --morning` then sends ONLY what is new overnight ("Pre-open update"), and nothing when there is none;
   without a night message it sends the old full pre-open message.
+
+## Pakistan prices + every fuel change (built 10 Dec 2026) - `pkprices.py`, Umer: "post whatever petrol change;
+daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat, rice, with change %"
+- Fuel: `official_data.fuel_post_min_rs` 0.01 = every official PSO petrol / diesel change gets its channel card.
+- DAILY album (Mon-Sat, from `pk_prices.daily_after` 11:00, once a new market day is in Karachi Stocks' tables;
+  checked every 30 min): card 1 gold Rs per tola / 10 g (Karachi rate published by Business Recorder), gold /
+  silver $ an ounce, petrol, diesel, interbank and open-market dollar, KCA cotton spot (Rs per maund), PMEX rice and
+  maize, kerosene; card 2 Lahore Akbari Mandi wholesale food per kg (week and month change: these quotes change
+  rarely; items unchanged for 60+ days are left out and named: 15 of 26 on 10 Dec); card 3 global energy, metals,
+  crops. Day-on-day change against the previous market day in the same table; > 40% = table error, left out.
+- WEEKLY album after each PBS SPI release (snap spi post): all 51 SPI items from the report workbook (national
+  average this week / last week / a year ago) in Food / Energy and fuel / Clothing and other, plus Appendix B city
+  averages (urea, DAP, cement, wheat, fine flour). Releases older than 8 days are recorded, not posted.
+- Captions are WhatsApp-ready; copy to the admin chat. State `pk_prices` (day, spi_week, om_usd history).
+  Self-test `pkprices_tests` (prefix prices:). Gold per tola is now shown from this one labelled source.
+- Pre-open: the 08:40 `lab --morning` dispatch is removed; levels come only at 22:00 the night before.
