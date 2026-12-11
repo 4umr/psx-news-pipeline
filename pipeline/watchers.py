@@ -1467,17 +1467,30 @@ def next_mpc(state: State, now):
 
 
 # ---------------------------------------------------------------- global markets
-GLOBAL_WHY = {
-    "BZ=F": "Pakistan imports most of its oil — higher prices widen the import bill and inflation; good for E&P stocks.",
-    "CL=F": "Oil price moves feed into Pakistan's import bill, inflation and E&P/OMC earnings.",
-    "GC=F": "Gold moves affect local gold prices and signal global risk appetite.",
-    "DX-Y.NYB": "A stronger dollar pressures emerging-market currencies including PKR.",
-    "^GSPC": "Big Wall Street moves set global risk sentiment, which often spills into frontier markets.",
-    "^TNX": "Higher US yields pull money out of emerging/frontier markets.",
-    "^VIX": "A VIX spike signals global fear / risk-off.",
-    "CNY=X": "Yuan moves matter for Pakistan's China trade and CPEC-linked financing.",
-    "BTC-USD": "Large crypto swings reflect speculative risk appetite.",
+GLOBAL_WHY = {  # (when it rises, when it falls): the 12 Dec Brent card said "higher prices" under an 8.3% fall
+    "BZ=F": ("Pakistan imports most of its oil: a higher price widens the import bill and lifts inflation; it helps "
+             "E&P earnings (OGDC, PPL, POL, MARI).",
+             "Pakistan imports most of its oil: a lower price eases the import bill, the rupee and inflation (room for "
+             "rate cuts); it weighs on E&P earnings (OGDC, PPL, POL, MARI)."),
+    "CL=F": ("A higher oil price raises Pakistan's import bill and inflation; good for E&P earnings.",
+             "A lower oil price eases Pakistan's import bill and inflation; it weighs on E&P earnings."),
+    "GC=F": ("Gold up: local gold prices rise; investors are paying for safety.",
+             "Gold down: local gold prices fall; investors are less worried."),
+    "DX-Y.NYB": ("A stronger dollar puts pressure on emerging-market currencies, the rupee included.",
+                 "A weaker dollar takes pressure off emerging-market currencies, the rupee included."),
+    "^GSPC": ("A big Wall Street rise lifts global risk appetite, which can spill into frontier markets.",
+              "A big Wall Street fall hurts global risk appetite, which can spill into frontier markets."),
+    "^TNX": ("Higher US yields can pull money out of emerging and frontier markets.",
+             "Lower US yields make emerging and frontier markets more attractive to foreign money."),
+    "^VIX": ("A VIX jump means global fear is rising (risk-off).", "A falling VIX means global fear is easing."),
+    "CNY=X": ("Yuan moves matter for Pakistan's China trade and CPEC-linked financing.",) * 2,
+    "BTC-USD": ("Large crypto swings reflect speculative risk appetite.",) * 2,
 }
+
+
+def global_why(sym: str, pct: float) -> str:
+    w = GLOBAL_WHY.get(sym)
+    return (w[0] if pct >= 0 else w[1]) if w else ""
 
 
 GLOBAL_CHANNEL = ("BZ=F", "GC=F", "DX-Y.NYB")
@@ -1514,12 +1527,12 @@ def global_moves(mk: dict, state: State, cfg: dict) -> list[Alert]:
         alerts.append(Alert(
             header("🌐", f"{name} {fmt_pct(d['pct'], 1)}", "Global market move") + "\n"
             f"{arrow(d['pct'])} {esc(name)}: <b>{val}</b> ({fmt_pct(d['pct'], 1)} today)\n\n"
-            f"💡 {GLOBAL_WHY.get(sym, '')}", 8, k, tags=["GlobalMarkets"],
+            f"💡 {global_why(sym, d['pct'])}", 8, k, tags=["GlobalMarkets"],
             extra={"card": {"theme": "commodity" if sym in ("BZ=F", "CL=F", "GC=F") else "us",
                             "kicker": "Global market move",
                             "title": f"{name} {'jumps' if d['pct'] > 0 else 'drops'} {abs(d['pct']):.1f}% to {val}",
                             "stats": [(name, val, None), ("Daily change", f"{d['pct']:+.1f}%", d["pct"])],
-                            "why": GLOBAL_WHY.get(sym, ""), "source": "Yahoo Finance"}}, admin=private))
+                            "why": global_why(sym, d["pct"]), "source": "Yahoo Finance"}}, admin=private))
     if alerts:
         log.info("global alerts: %d", len(alerts))
     return alerts

@@ -41,6 +41,29 @@ UP = "#1a8a4a"
 DOWN = "#c8372f"
 FLAT = "#8a928c"
 SERIF = "STIXGeneral"
+SANS = "DejaVu Sans"
+
+
+def _style(cfg: dict) -> str:
+    return str(((cfg or {}).get("brand") or {}).get("style", "v1"))
+
+
+def _fonts() -> bool:
+    """Register the bundled Inter family (assets/fonts, SIL OFL) once; False if the files are missing."""
+    global _FONTS_OK
+    if _FONTS_OK is None:
+        from matplotlib import font_manager
+        files = sorted((ASSETS / "fonts").glob("Inter*.otf"))
+        for f in files:
+            try:
+                font_manager.fontManager.addfont(str(f))
+            except Exception:  # noqa: BLE001
+                pass
+        _FONTS_OK = bool(files)
+    return _FONTS_OK
+
+
+_FONTS_OK: bool | None = None
 
 _LIGHT = {"bg": "#f3efe4", "bg2": "#fdfcf8", "accent": "#1d6b3c", "accent2": "#1d6b3c", "title2": "#a87b22",
           "panel": "#ffffff", "edge": "#e1dccd", "tile": "#f7f5ef", "muted": "#6b766e", "glow": "#d8b45a",
@@ -118,6 +141,9 @@ class Card:
 
     def __init__(self, cfg: dict, theme: str = "psx", height: int = 1560):
         self.cfg = cfg
+        self.v2 = _style(cfg) == "v2" and _fonts()
+        global _SP_PLAIN
+        _SP_PLAIN = self.v2
         self.t = THEMES.get(theme, THEMES["psx"])
         self.H = height
         self.fig = plt.figure(figsize=(self.W / 100, height / 100), dpi=100)
@@ -133,9 +159,14 @@ class Card:
 
     def text(self, x, y, s, size, color=CREAM, bold=False, ha="left", va="center", serif=False,
              alpha=1.0, italic=False):
+        if self.v2:  # Inter everywhere; titles in Inter Display (no serif, no italic tricks)
+            fam = "Inter Display" if serif else "Inter"
+            wt = "bold" if (bold or serif) else "normal"
+            size = size * (0.86 if serif else 1.0)
+        else:
+            fam, wt = (SERIF if serif else SANS), ("bold" if bold else "normal")
         self.fig.text(self._x(x), self._y(y), s, fontsize=size, color=color, ha=ha, va=va, alpha=alpha,
-                      fontweight="bold" if bold else "normal", fontstyle="italic" if italic else "normal",
-                      family=SERIF if serif else "DejaVu Sans", zorder=10)
+                      fontweight=wt, fontstyle="italic" if italic else "normal", family=fam, zorder=10)
 
     def rect(self, x, y, w, h, color, radius=18, edge=None, lw=1.2, alpha=1.0, z=1):
         self.fig.patches.append(FancyBboxPatch(
@@ -164,6 +195,12 @@ class Card:
     def _background(self):
         ax = self.fig.add_axes([0, 0, 1, 1], zorder=-10)
         ax.axis("off")
+        if self.v2:  # one flat paper colour: the gradient + glow read as a template
+            ax.add_patch(Rectangle((0, 0), 1, 1, color="#f7f5ef", transform=ax.transAxes))
+            ax.add_patch(Rectangle((0, 1 - 8 / self.H), 1, 8 / self.H, color=WORDMARK, transform=ax.transAxes))
+            ax.set_xlim(0, 1)
+            ax.set_ylim(0, 1)
+            return
         top, bot = np.array(to_rgb(self.t["bg2"])), np.array(to_rgb(self.t["bg"]))
         k = np.linspace(0, 1, 400)[:, None, None] ** 0.8
         grad = np.repeat(top * (1 - k) + bot * k, 2, axis=1)
@@ -202,6 +239,12 @@ class Card:
 
     def _header(self):
         b = self.cfg.get("brand", {})
+        if self.v2:  # compact masthead: mark + wordmark left, nothing decorative on the right
+            self.logo(40, 34, 64)
+            self.text(118, 56, (b.get("name") or "PAKISTAN INVESTORS").upper(), 19, WORDMARK, bold=True)
+            self.text(119, 84, "Pakistan Stock Exchange research and data", 10.5, self.t["muted"])
+            self.line(self.L, 124, self.R, 124, color=self.t["edge"], lw=1.2)
+            return
         self.logo(40, 26, 100)
         words = (b.get("name") or "PAKISTAN INVESTORS").upper().split(" ", 1)
         self.text(158, 52, sp(words[0]), 23, WORDMARK, bold=True, serif=True)
@@ -214,7 +257,7 @@ class Card:
     def title_block(self, t1: str, t2: str, sub: str, y: int = 160, series=None, base=None) -> int:
         s1 = min(80, 1000 / max(1, len(t1)) / 1.389 / 0.74)
         s2 = min(50, 1000 / max(1, len(t2)) / 1.389 / 0.74)
-        if series and len(series) >= 2:
+        if series and len(series) >= 2 and not self.v2:
             # keep the decorative chart clear of the title text
             x0 = max(640, 40 + max(len(t1) * s1, len(t2) * s2) * 1.389 * 0.74 + 50)
             if x0 <= 1040 - 220:
@@ -238,6 +281,17 @@ class Card:
         ax.set_xlim(0, len(series) - 1)
 
     def footer(self):
+        if self.v2:  # one line: who, the disclaimer; the card itself names its sources
+            b = self.cfg.get("brand", {})
+            y0 = self.H - 64
+            self.line(self.L, y0, self.R, y0, color=self.t["edge"], lw=1.2)
+            self.text(self.L, self.H - 32, (b.get("name") or "PAKISTAN INVESTORS").upper(), 10.5, WORDMARK, bold=True)
+            if b.get("channel_link"):
+                self.text(self.W / 2, self.H - 32, clean(b["channel_link"]).replace("https://", ""), 10.5,
+                          self.t["accent2"], ha="center")
+            self.text(self.R, self.H - 32, "For information only. Not investment advice.", 10.5, self.t["muted"],
+                      ha="right")
+            return
         y0 = self.H - 172
         self.line(self.L, y0, self.R, y0, color=GOLD, lw=1, alpha=0.45)
         navs = [(self.t.get("nav", "MARKETS"), "bars" if self.t.get("nav") != "GLOBAL MARKETS" else "globe"),

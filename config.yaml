@@ -8,6 +8,7 @@ timezone: Asia/Karachi
 # Branding shown on every message and image card
 brand:
   name: "PAKISTAN INVESTORS"
+  style: v1                # card look: v2 = Inter type, flat paper, compact masthead and footer (v1 = the old look)
   author: "Umer"
   title: "Financial Analyst"
   channel_link: ""     # e.g. https://t.me/+AbCdEf... — shown as "Join" link when set
