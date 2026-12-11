@@ -1460,7 +1460,9 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 - Oracle server psx-pipeline is up: VM.Standard.E2.1.Micro (1 GB + 2 GB swap), IP in ~/.oci/psx_server.txt, setup done,
   /etc/psx-pipeline.env filled by Umer. First run (9 Dec 23:29): SBP, Business Recorder and The News answer 403 from
   Oracle; TELEGRAM_ADMIN_CHAT_ID there was the BOT's id (Umer to fix via @userinfobot); the server's bot token did not
-  open lab-data (differs from GitHub's secret: ask Umer if he revoked it). Service stopped + disabled until fixed.
+  open lab-data. FIXED 11 Dec: admin id set (test note 200); GitHub's TELEGRAM_BOT_TOKEN secret is the token + TWO
+  trailing line breaks and the workflows' openssl backups (lab-data, swing-data) use it raw (Python `pf` strips it),
+  so server_loop.sh tries token+"\n\n" first. Service enabled 11 Dec 12:23 PKT: "standby: GitHub is running the loop".
 - Roles switchable: config `server.primary` (github default). The primary renews the lease; the standby runs passes
   only while the primary's lease is > 10 min old (`lease.set_primary/is_primary/primary_alive/wait_for_standby`,
   `runner._take_over/_yield_to_primary`). Start the server only after a GitHub job on this code renewed the lease
