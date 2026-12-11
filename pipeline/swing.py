@@ -628,6 +628,11 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("swing: smart money watch failed")
         notes.append(f"Trap watch failed today ({type(e).__name__}).")
+    try:  # open trade cards + Conviction calls for the live alerts in the news loop (callwatch.py, encrypted)
+        from . import callwatch
+        callwatch.export(st, sess)
+    except Exception:  # noqa: BLE001
+        log.exception("call watch export failed")
     try:  # monthly Top 20 / Avoid 20 from the prediction model (predict.py), scored at 21 / 63 sessions
         from . import predict
         predict.monthly(cfg, df, sess, s, force)

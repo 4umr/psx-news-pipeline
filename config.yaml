@@ -687,3 +687,9 @@ topic_meta:
 predict:
   ai: true
   monthly: true
+
+# Live alerts for our open trade cards + Conviction calls (callwatch.py; bot chat): 'Today's plan' at plan_at,
+# then buy range / stop / target / buy-day messages during the session.
+call_alerts:
+  enabled: true
+  plan_at: "09:05"

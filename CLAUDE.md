@@ -1518,3 +1518,17 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   stock.yml step "Market readings" copies the state branch to state/news_state.json (read only, never saved).
 - Self-test `predict_tests` (prefix predict:): deciles, made-up strong / weak stocks, illiquid scoring, reasons,
   news cap, falling-alone rule, excess return, calibration, rate line, rupee / oil change, lens mapping, AI number check.
+
+## Live alerts for our calls (built 11 Dec 2026) - `callwatch.py`, private, bot chat
+- Umer: "notification of which stock is in buy range / sell range / hit target on our calls; make sure our calls are
+  done when needed". Trade cards and Conviction A calls are made in the evening swing scan; `callwatch.export(st)`
+  (end of swing.scan) writes the open ones to state/calls_watch.enc, ENCRYPTED with the bot token (pf.encrypt), and
+  swing.yml step "Publish open calls (encrypted)" force-pushes it to the branch `calls`.
+- News loop (runner, after level alerts): `callwatch.plan` = "Today's plan" at `call_alerts.plan_at` 09:05 on trading
+  days (not on fixed holidays): Conviction buys at the open, trade-card limit ranges with stops, open trades with stop
+  and target. `callwatch.check` each pass 09:32-16:35 once trading started: trade card in_range / void (fell through
+  to below the stop while waiting) / stop (says the stop counts on the close) / target1 / target2; Conviction buy_day
+  on the first session after the call (+ do-not-chase line when 9%+ up). A card that entered its range earlier the
+  same day is watched as open. File re-read every 10 min from raw.githubusercontent.com (cache-busting param).
+  Keys `call_alerts` (dedupe) and `call_log` (price, KSE-100) are PRIVATE (sealed in the public state).
+- Self-test `callwatch_tests` (prefix calls:).
