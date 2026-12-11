@@ -173,6 +173,7 @@ def setup(d: dict, call: dict | None, scan_item: dict | None, result: dict | Non
     out["atr_pct"] = atrp
     volatile = atrp is not None and atrp >= 7.0
     out["volatile"] = volatile
+    cap_r = lv.get("r1")  # the nearest resistance still caps the buy zone, even when it is too close to be a target
     if price and atrp and lv.get("r1") and (lv["r1"] - price) < price * atrp / 100:
         near = lv["r1"]
         out["r1"], out["r2"] = lv.get("r2"), None
@@ -186,7 +187,7 @@ def setup(d: dict, call: dict | None, scan_item: dict | None, result: dict | Non
     if price and lv.get("s1") and not volatile:
         s1 = lv["s1"]
         # the zone never reaches the first target (FFC 20 Nov 2026: zone to 579.99 with target 1 at 579.80)
-        top = min(round(s1 * 1.03, 2), round(lv["r1"] * 0.99, 2)) if lv.get("r1") else round(s1 * 1.03, 2)
+        top = min(round(s1 * 1.03, 2), round(cap_r * 0.99, 2)) if cap_r else round(s1 * 1.03, 2)
         out["zone"] = (s1, max(top, s1))
         # the next support if it is close (within 8%); otherwise 5% under the first support, so the risk stays small
         risk = lv["s2"] if lv.get("s2") and lv["s2"] >= s1 * 0.92 else round(s1 * 0.95, 2)

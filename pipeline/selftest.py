@@ -204,6 +204,8 @@ def levels_tests() -> list[str]:
     sun = levels.setup({**d, "atr_pct": 5.0}, None, None, None)
     ok("target 104 is 4% away with 5% daily moves: no room, target becomes 110",
        sun.get("r1") == 110.0 and any("no room" in x for x in sun["info"]))
+    ok("the skipped resistance 104 still caps the buy zone (top 102.96 = 104 x 0.99, not 98 x 1.03 = 100.94 -> 100.94)",
+       _close(sun["zone"][1], min(98 * 1.03, 104 * 0.99)))
     sui = levels.setup({**d, "atr_pct": 2.0, "snap": {"values": {"price": 99.0}}}, None, None, None)
     ok("closed inside the zone: wait for a fresh dip", sui.get("in_zone_close") and "fresh dip" in sui["now"])
     from . import checks as _ck, earnings as _ea
