@@ -15,8 +15,13 @@ while :; do
   pip install -q -r requirements.txt >/dev/null 2>&1 || true
   # last night's Research Lab levels for the level alerts (encrypted branch, read only)
   if git fetch -q --depth=1 origin lab-data 2>/dev/null && git show FETCH_HEAD:lab.tgz.enc > /tmp/lab.tgz.enc; then
-    KEY="$TELEGRAM_BOT_TOKEN" openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY -in /tmp/lab.tgz.enc \
-      | tar xz -C state/lab 2>/dev/null || echo "Research Lab levels not refreshed"
+    # GitHub's secret holds the token followed by two line breaks, and the workflows encrypt with it as is
+    ok=""
+    for KEY in "$TELEGRAM_BOT_TOKEN"$'\n\n' "$TELEGRAM_BOT_TOKEN"; do
+      KEY="$KEY" openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY -in /tmp/lab.tgz.enc 2>/dev/null \
+        | tar xz -C state/lab 2>/dev/null && { ok=1; break; }
+    done
+    [ -n "$ok" ] || echo "Research Lab levels not refreshed"
   fi
   JOB_MINUTES=100 BACKUP_SECONDS=300 STALE_MINUTES=15 \
     bash .github/run_watchdog.sh auto "$GITHUB_REPOSITORY" "$GITHUB_TOKEN"
