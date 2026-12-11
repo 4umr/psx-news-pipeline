@@ -2121,7 +2121,13 @@ def run(with_live: bool = True) -> list[str]:
     finally:
         logging.disable(logging.NOTSET)
     if with_live:
-        bad += [f"data: {x}" for x in live()]
+        lb = live()
+        if lb:  # one failed download (12 Dec 02:12, OGDC book values) must not stop the Lab for a day: ask again
+            import time
+            log.info("selftest: live source check failed (%s), asking again in 45 s", "; ".join(lb)[:200])
+            time.sleep(45)
+            lb = live()
+        bad += [f"data: {x}" for x in lb]
     for b in bad:
         log.error("SELFTEST FAILED: %s", b)
     log.info("selftest: %s", "all checks passed" if not bad else f"{len(bad)} failure(s)")
