@@ -21,6 +21,7 @@ on:
           - lab --morning
           - lab --night
           - lab --record
+          - lab --wide
           - lab --scorecard --preview
           - lab --scorecard
           - lab --morning --force

@@ -62,6 +62,7 @@ def main() -> None:
     lb.add_argument("--morning", action="store_true", help="pre-open message: last night's levels + what is new")
     lb.add_argument("--night", action="store_true", help="the levels message for the next session, sent at night")
     lb.add_argument("--record", action="store_true", help="our calls' live track record (run log + bot chat)")
+    lb.add_argument("--wide", action="store_true", help="AI views on trial for the top 30 KSE-100 stocks (logged only)")
     lb.add_argument("--scorecard", action="store_true", help="monthly public scorecard of our calls (channel)")
     lb.add_argument("--preview", action="store_true", help="with --scorecard: bot chat only")
     lb.add_argument("--month", default="", help="with --scorecard: YYYY-MM (default last month)")
@@ -101,6 +102,10 @@ def main() -> None:
     if args.cmd == "lab" and args.record:
         from .record import run as record
         record(args.dry_run)
+        return
+    if args.cmd == "lab" and args.wide:
+        from .lab import wide
+        wide(load_config(), args.dry_run, args.force)
         return
     if args.cmd == "lab" and (args.morning or args.night):
         from .lab import morning

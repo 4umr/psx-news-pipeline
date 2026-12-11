@@ -998,6 +998,113 @@ def morning(cfg: dict, dry: bool = False, force: bool = False, night: bool = Fal
     log.info("morning: %d stocks, %d with news since the close", len(rows), len(news_lines))
 
 
+def wide_universe(n: int = 30, skip: list[str] | None = None) -> list[str]:
+    """The n largest KSE-100 members by index weight (PSX's own table), minus the ones already in the Lab."""
+    from .sources import psx
+    rows = [r for r in psx.index_table("KSE100") if r.get("wtg")]
+    rows.sort(key=lambda r: -r["wtg"])
+    skip = set(skip or [])
+    return [r["sym"] for r in rows[:n] if r["sym"] not in skip]
+
+
+def wide(cfg: dict, dry: bool = False, force: bool = False) -> None:
+    """AI views on trial for the 30 largest KSE-100 stocks (11 Dec 2026): five blue chips give the AI too
+    little evidence to judge it in months, so every trading day it also makes and LOGS a call for the rest of
+    the top 30 (calls.json -> calls_wide), scored at 5 / 20 sessions like the blue chips. Nothing is sent: the
+    record (lab --record, monthly scorecard) shows whether its views separate winners from losers."""
+    from . import selftest
+    from .state import State
+    from .telegram import Sender
+    conf = _cfg(cfg)
+    wc = conf.get("wide") or {}
+    if not wc.get("enabled", True):
+        log.info("lab wide: switched off")
+        return
+    st = _load()
+    idx = _index()
+    if not idx:
+        log.warning("lab wide: no index data")
+        return
+    session = max(idx)
+    if st.get("wide_last") == session and not force:
+        log.info("lab wide: session %s already done", session)
+        return
+    if session < (now_pkt() - timedelta(days=4)).strftime("%Y-%m-%d") and not force:
+        log.info("lab wide: latest session %s is old (holiday?)", session)
+        return
+    bad = selftest.run()
+    if bad:
+        log.error("lab wide: self-test failed, nothing logged")
+        return
+    rows = st.setdefault("calls_wide", [])
+    open_w = [x for x in rows if not all(f"r{h}" in x for h in HORIZONS)]
+    if open_w:
+        cache = {sym: _history(sym) for sym in {x["sym"] for x in open_w}}
+        score({"calls": open_w}, idx, cache)
+    syms = wide_universe(int(wc.get("n", 30)), conf.get("symbols") or [])
+    if not syms:
+        log.warning("lab wide: PSX index table did not answer; nothing to do")
+        _save(st)
+        return
+    analysis.init(State(), cfg)
+    shared, _, _ = _shared(cfg, idx, session, scs.kse100_view())
+    with ThreadPoolExecutor(3) as ex:
+        dossiers = dict(zip(syms, ex.map(lambda x: _try(dossier, x, shared, cfg), syms)))
+    made, failed = [], []
+    for sym in syms:
+        d = dossiers.get(sym)
+        c = _call_retry(d, cfg) if d else None
+        if not c:
+            failed.append(sym)
+            continue
+        cid = f"W:{sym}:{session}"
+        if not any(x["id"] == cid for x in rows):
+            rows.append({"id": cid, "sym": sym, "date": session, "price": d["snap"]["values"].get("price"),
+                         "view": c["view"], "conf": c["confidence"], "base": _baselines(d)})
+        made.append(f"{sym} {c['view'][0]}{c['confidence']}")
+    st["calls_wide"] = rows[-6000:]
+    if made:  # no view at all (AI down): not marked done, so a later run the same evening can try again
+        st["wide_last"] = session
+    _save(st)
+    log.info("lab wide %s: %d views logged (%s), %d without a view (%s)", session, len(made), ", ".join(made),
+             len(failed), ", ".join(failed))
+    if failed and len(failed) > len(syms) // 2 and not dry:
+        s = Sender(dry)
+        if s.admin:
+            s.send_admin(f"<b>AI trial on the top 30</b>: only {len(made)} of {len(syms)} views made today "
+                         f"(AI busy or data missing). Nothing is affected; the record just grows slower.")
+
+
+def _shared(cfg: dict, idx: dict, session: str, view: dict | None) -> tuple[dict, float, dict]:
+    """Market-wide inputs every dossier uses (shared, 10-year required-return base, SBP snapshot)."""
+    from . import context, fairvalue, flows
+    from .sources import brokers
+    from .state import State
+    sbp_snap = State().snap("sbp")
+    if not (sbp_snap or {}).get("pib"):
+        try:  # no news-pipeline state (or no PIB in it): read the 10-year PIB yield from SBP directly
+            from .sources import sbp
+            sbp_snap = sbp.fetch()[0] or sbp_snap
+        except Exception:  # noqa: BLE001
+            pass
+    sbp_snap = fairvalue.with_market_rf(sbp_snap)  # SBP's PIB missing: the 10-year PKRV yield (labelled)
+    policy = fairvalue.risk_free(sbp_snap)  # 10-year PIB yield, else the policy rate
+    end = now_pkt().replace(tzinfo=None)
+    act = {r["company_code"].strip(): r for r in scs.daily_activity() if r.get("company_code")}
+    shared = {"index": idx, "session": session, "tech": scs_deep.technicals(), "opinions": scs_deep.opinions(),
+              "meetings": scs.board_meetings(), "xdates": scs.book_closures(), "brokers": brokers.reports(),
+              "flows": flows.week(end - timedelta(days=28), end), "act": act,
+              "context": context.build(State(), view, (State().snap("mk_last") or {})),
+              "coe": fairvalue.coe(cfg, policy), "coe_note": fairvalue.rf_source(sbp_snap, cfg),
+              "rs": _try(_rs_ranks), "regime": _try(_regime, idx), "khi_pos": _try(_khi_positions)}
+    if "Karachi Stocks" not in (shared["context"] or ""):  # the state copy had no recent market pack: read it now
+        km = _try(_khi_market)
+        if km:
+            shared["context"] = (shared["context"] or "") + "\nMarket data from Karachi Stocks (Business Recorder):\n" + "\n".join(
+                f"- {x}" for x in km)
+    return shared, policy, sbp_snap
+
+
 def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | None = None,
         only: bool = False) -> None:
     """Daily (after the close): calls for the blue chips and the underdog scan every trading day, logged and
@@ -1005,9 +1112,8 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
     Friday roundup. only=True with symbols: full analysis of those stocks now, always sent."""
     import os
 
-    from . import context, fairvalue, flows, selftest, underdog
+    from . import selftest, underdog
     from .labcard import lab_card
-    from .sources import brokers
     from .state import State
     from .telegram import Sender
     from .underdogcard import radar_card, watch_card
@@ -1057,28 +1163,7 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
     syms = symbols or conf.get("symbols") or ["FFC", "UBL", "MEBL", "ENGROH", "OGDC"]
     view = scs.kse100_view()
     analysis.init(State(), cfg)
-    sbp_snap = State().snap("sbp")
-    if not (sbp_snap or {}).get("pib"):
-        try:  # no news-pipeline state (or no PIB in it): read the 10-year PIB yield from SBP directly
-            from .sources import sbp
-            sbp_snap = sbp.fetch()[0] or sbp_snap
-        except Exception:  # noqa: BLE001
-            pass
-    sbp_snap = fairvalue.with_market_rf(sbp_snap)  # SBP's PIB missing: the 10-year PKRV yield (labelled)
-    policy = fairvalue.risk_free(sbp_snap)  # 10-year PIB yield, else the policy rate
-    end = now_pkt().replace(tzinfo=None)
-    act = {r["company_code"].strip(): r for r in scs.daily_activity() if r.get("company_code")}
-    shared = {"index": idx, "session": session, "tech": scs_deep.technicals(), "opinions": scs_deep.opinions(),
-              "meetings": scs.board_meetings(), "xdates": scs.book_closures(), "brokers": brokers.reports(),
-              "flows": flows.week(end - timedelta(days=28), end), "act": act,
-              "context": context.build(State(), view, (State().snap("mk_last") or {})),
-              "coe": fairvalue.coe(cfg, policy), "coe_note": fairvalue.rf_source(sbp_snap, cfg),
-              "rs": _try(_rs_ranks), "regime": _try(_regime, idx), "khi_pos": _try(_khi_positions)}
-    if "Karachi Stocks" not in (shared["context"] or ""):  # the state copy had no recent market pack: read it now
-        km = _try(_khi_market)
-        if km:
-            shared["context"] = (shared["context"] or "") + "\nMarket data from Karachi Stocks (Business Recorder):\n" + "\n".join(
-                f"- {x}" for x in km)
+    shared, policy, sbp_snap = _shared(cfg, idx, session, view)
     with ThreadPoolExecutor(3) as ex:
         dossiers = dict(zip(syms, ex.map(lambda x: _try(dossier, x, shared, cfg), syms)))
     if not only:
@@ -1218,7 +1303,8 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                             rlines.append(f"{sym}: data could not be collected")
                             continue
                         c = _call_retry(d, cfg)
-                        shown = None if g_sc else c   # paused: logged for the record, not shown, no vote
+                        # paused, or switched off (live record 30% right, 11 Dec 2026): logged, not shown, no vote
+                        shown = None if (g_sc or not ud_conf.get("scan_ai_show", True)) else c
                         d["kicker"], d["fv_rank"] = "Research Lab · daily scan", None
                         d["setup"] = levels.setup(d, shown, it, scan._last_result(sym, session))
                         _size(d)
@@ -1237,7 +1323,7 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                                  "view": c["view"], "conf": c["confidence"], "kind": it["kind"], "setup": d["setup"]["score"],
                                  "base": _baselines(d)})
                         rlines.append(f"<b>{sym}</b> ({levels.SECTION.get(it['kind'])}): "
-                                      + ("AI view paused; " if c and g_sc else f"AI {c['view']} {c['confidence']}/5; " if c else "no AI view; ")
+                                      + ("AI view logged, not shown; " if c and not shown else f"AI {c['view']} {c['confidence']}/5; " if c else "no AI view; ")
                                       + _levels_line(d["setup"]))
                     if rlines:
                         scan_text += "\n\n<b>Full research on today's scan stocks</b> (one card each)\n" + "\n".join(rlines)
