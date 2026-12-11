@@ -281,16 +281,29 @@ class Card:
         ax.set_xlim(0, len(series) - 1)
 
     def footer(self):
-        if self.v2:  # one line: who, the disclaimer; the card itself names its sources
+        if self.v2:  # name + disclaimer left; Instagram / WhatsApp (logo, handle, scan code) right
             b = self.cfg.get("brand", {})
-            y0 = self.H - 64
+            y0 = self.H - 150
             self.line(self.L, y0, self.R, y0, color=self.t["edge"], lw=1.2)
-            self.text(self.L, self.H - 32, (b.get("name") or "PAKISTAN INVESTORS").upper(), 10.5, WORDMARK, bold=True)
-            if b.get("channel_link"):
-                self.text(self.W / 2, self.H - 32, clean(b["channel_link"]).replace("https://", ""), 10.5,
-                          self.t["accent2"], ha="center")
-            self.text(self.R, self.H - 32, "For information only. Not investment advice.", 10.5, self.t["muted"],
-                      ha="right")
+            self.text(self.L, y0 + 50, (b.get("name") or "PAKISTAN INVESTORS").upper(), 12, WORDMARK, bold=True)
+            self.text(self.L, y0 + 78, "For information only. Not investment advice.", 10.5, self.t["muted"])
+            socials = []
+            ig = (b.get("instagram") or "").lstrip("@").strip()
+            if ig:
+                socials.append(("instagram", f"@{ig}", f"https://instagram.com/{ig}"))
+            wa = (b.get("whatsapp_link") or "").strip()
+            if wa.startswith("http"):
+                socials.append(("whatsapp", b.get("whatsapp_label") or "WhatsApp", wa))
+            x = self.R
+            for kind, label, url in reversed(socials):
+                q = _qr_matrix(url)
+                qs = 92
+                if q is not None:
+                    self._qr(q, x - qs / 2, y0 + 72, qs)
+                    x -= qs + 22
+                self._brand_glyph(kind, x - 15, y0 + 56, 30)
+                self.text(x, y0 + 92, label, 11, CREAM, ha="right", bold=True)
+                x -= max(150, len(label) * 9) + 26
             return
         y0 = self.H - 172
         self.line(self.L, y0, self.R, y0, color=GOLD, lw=1, alpha=0.45)
@@ -315,6 +328,25 @@ class Card:
             self.text(self.W / 2, self.H - 30, clean(b["channel_link"]).replace("https://", ""), 10.5,
                       self.t["accent2"], ha="center")
         self.text(self.R, self.H - 30, "Information only · not investment advice", 10.5, self.t["muted"], ha="right")
+
+    def _brand_glyph(self, kind: str, cx: float, cy: float, s: float):
+        """Simple one-colour Instagram / WhatsApp marks (as the platforms' guidelines allow for linking)."""
+        ax = self.axes(cx - s / 2, cy - s / 2, s, s, z=7)
+        ax.set_xlim(0, 10)
+        ax.set_ylim(0, 10)
+        ax.set_aspect("equal")
+        col = CREAM
+        if kind == "instagram":
+            ax.add_patch(FancyBboxPatch((1, 1), 8, 8, boxstyle="round,pad=0,rounding_size=2.4", fill=False,
+                                        edgecolor=col, lw=s * 0.075))
+            ax.add_patch(Circle((5, 5), 2.0, fill=False, edgecolor=col, lw=s * 0.075))
+            ax.add_patch(Circle((7.35, 7.35), 0.55, color=col))
+        else:  # WhatsApp: round speech bubble with a tail and a handset
+            ax.add_patch(Circle((5.2, 5.2), 3.9, fill=False, edgecolor=col, lw=s * 0.075))
+            ax.add_patch(Polygon([(1.0, 0.6), (1.9, 3.1), (3.4, 1.8)], closed=True, color=col))
+            ax.add_patch(Arc((5.2, 5.2), 3.6, 3.6, theta1=200, theta2=340, color=col, lw=s * 0.14))
+            ax.add_patch(Circle((3.6, 4.5), 0.55, color=col))
+            ax.add_patch(Circle((6.8, 4.5), 0.55, color=col))
 
     def _qr(self, m, cx: float, cy: float, s: float):
         """Draw a QR matrix (rows of 0/1) as a square of side s px centred on (cx, cy), with a white quiet zone."""
@@ -448,8 +480,9 @@ class Card:
         natural = 78 + n * 34 + len(wrapped) * 8
         h = min(h, room) if h and h - natural < 260 else natural  # fill the space, but don't leave a huge empty box
         self.panel(self.L, y, 1000, h)
-        self._icon("doc", self.L + 50, y + 44, 40)
-        self.label(self.L + 92, y + 44, title, 15)
+        if not self.v2:
+            self._icon("doc", self.L + 50, y + 44, 40)
+        self.label(self.L + (30 if self.v2 else 92), y + 44, title, 15)
         yy = y + 92
         for w in wrapped:
             self.rect(self.L + 98, yy - 5, 10, 10, self.t["accent"], radius=5, z=6)
@@ -1118,8 +1151,9 @@ def alert_card(cfg: dict, spec: dict, when: datetime, tiles: list | None = None)
     if why:
         ph = 66 + len(why) * 32
         c.panel(c.L, y, 1000, ph)
-        c._icon("search", c.L + 48, y + 38, 30)
-        c.label(c.L + 80, y + 38, spec.get("why_title") or ("What it means" if imp else "Why it matters"), 13.5)
+        if not c.v2:
+            c._icon("search", c.L + 48, y + 38, 30)
+        c.label(c.L + (30 if c.v2 else 80), y + 38, spec.get("why_title") or ("What it means" if imp else "Why it matters"), 13.5)
         for j, ln in enumerate(why):
             c.text(c.L + 30, y + 80 + j * 32, ln, 15, CREAM)
         y += ph + 16

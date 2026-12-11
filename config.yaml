@@ -8,9 +8,11 @@ timezone: Asia/Karachi
 # Branding shown on every message and image card
 brand:
   name: "PAKISTAN INVESTORS"
-  style: v1                # card look: v2 = Inter type, flat paper, compact masthead and footer (v1 = the old look)
+  style: v2                # card look: v2 = Inter type, flat paper, compact masthead and footer (v1 = the old look)
   author: "Umer"
   title: "Financial Analyst"
+  instagram: "pakistaninvestor"   # footer of every card: Instagram mark, handle and scan code
+  whatsapp_link: ""    # WhatsApp channel / group invite link (https://...): footer mark + scan code when set
   channel_link: ""     # e.g. https://t.me/+AbCdEf... — shown as "Join" link when set
   # Infographic mode: briefs (market open / midday / close / week ahead, US market & commodity
   # update, top stories) and every data alert & important news item are posted as branded
