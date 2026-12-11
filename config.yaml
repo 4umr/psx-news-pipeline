@@ -166,6 +166,9 @@ official_data:
 lab:
   news_read: true            # "News and what it means" panel on Lab cards (stocknews.py; one AI request per card drawn)
   symbols: [FFC, UBL, MEBL, ENGROH, OGDC]
+  wide:                     # AI views on trial for the rest of the top 30 KSE-100 (lab --wide, 19:30): logged, never sent
+    enabled: true
+    n: 30
   distress:                 # distressed asset-heavy watch (pipeline/distress.py): a few names a day, every figure checked
     enabled: true
     per_day: 5              # new entrants first, then the longest not shown
@@ -176,6 +179,7 @@ lab:
     max_list: 10
     daily_scan: true        # daily stock scan card every trading day
     research_max: 6         # full research card (AI view, technicals, fair value, buy/sell levels) per scan stock
+    scan_ai_show: false     # AI view on scan cards: logged and scored, not shown or voting (live 30% right, 11 Dec 2026)
   news_terms:
     FFC: '"Fauji Fertilizer" OR FFC'
     UBL: '"United Bank" OR UBL'
@@ -250,6 +254,7 @@ start_workflows:
   - {workflow: stock.yml, command: "sotd", time: "18:00"}
   - {workflow: stock.yml, command: "sotd", time: "20:00"}            # publishes only if 18:00 could not
   - {workflow: lab.yml, command: "lab", time: "18:20", days: [0, 1, 2, 3, 4]}
+  - {workflow: lab.yml, command: "lab --wide", time: "19:30", days: [0, 1, 2, 3, 4], grace: 120}   # AI trial, top 30 (logged)
   - {workflow: lab.yml, command: "lab --night", time: "22:00", days: [0, 1, 2, 3, 4], grace: 90}   # levels for the next session
   # 08:40 "lab --morning" removed (Umer, 10 Dec 2026): levels come only at 22:00 the night before
   - {workflow: swing.yml, command: "swing --weekly", time: "18:00", days: [6]}

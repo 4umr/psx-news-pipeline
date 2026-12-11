@@ -203,6 +203,8 @@ def report() -> str:
     now = now_pkt()
     lines = [f"<b>Our calls: live track record</b> · {now:%a %d %b %Y}", ""]
     lines += _ai_section("Research Lab blue-chip AI views (stock vs KSE-100)", lab.get("calls") or [])
+    if lab.get("calls_wide"):
+        lines += _ai_section("AI views on trial, rest of the top 30 KSE-100 (logged, not sent)", lab["calls_wide"])
     lines += [""] + _ai_section("AI views on daily-scan stocks", lab.get("calls_scan_ai") or [])
     g = lab.get("ai_guard") or {}
     lines += ["", "AI guard (pauses an AI family whose 20-session record fails): "
