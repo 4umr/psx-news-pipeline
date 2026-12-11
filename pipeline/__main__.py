@@ -66,6 +66,9 @@ def main() -> None:
     lb.add_argument("--scorecard", action="store_true", help="monthly public scorecard of our calls (channel)")
     lb.add_argument("--preview", action="store_true", help="with --scorecard: bot chat only")
     lb.add_argument("--month", default="", help="with --scorecard: YYYY-MM (default last month)")
+    sh = sub.add_parser("sheets", help="fill the Google Sheets mirror (prices, market, company, calls, news)")
+    sh.add_argument("--backfill", action="store_true", help="rewrite everything from 2016 (one time, ~1 hour)")
+    sh.add_argument("--only", default="", help="comma-separated parts: prices,market,company,calls,news")
     es = sub.add_parser("eventstats", help="'What history says' after SBP decisions: --build (local data) or preview a card")
     es.add_argument("--build", action="store_true")
     es.add_argument("--move", default="cut", choices=["cut", "hike"])
@@ -95,6 +98,11 @@ def main() -> None:
     bt.add_argument("--notify-changes", action="store_true", help="send the report only if a live rule's verdict changed")
     args = p.parse_args()
 
+    if args.cmd == "sheets":
+        from .sheets import run as sheets_run
+        for line in sheets_run(load_config(), args.backfill, [x for x in args.only.split(",") if x] or None):
+            print(line)
+        return
     if args.cmd == "lab" and args.scorecard:
         from .scorecard import run as scorecard
         scorecard(load_config(), args.dry_run, args.preview, args.month)

@@ -15,6 +15,7 @@ All values are returned as plain numbers where possible; anything missing is sim
 from __future__ import annotations
 
 import re
+import time
 from datetime import datetime, timedelta
 
 from bs4 import BeautifulSoup
@@ -200,10 +201,15 @@ def opinions() -> dict[str, list[dict]]:
 def book_values(sym: str) -> dict[str, float]:
     """Book value per share by fiscal year label (latest first on the page, up to 5 years), from the snapshot
     chart. The newest label can be a part year (e.g. '2027' = up to 2027 1Q)."""
-    try:
-        h = http().get(f"{BASE}stockscreening/SS_CompanySnapShot.aspx?symbol={sym}", timeout=40).text
-    except Exception as e:  # noqa: BLE001
-        log.warning("SCS book values %s failed: %s", sym, e)
+    h = ""
+    for attempt in range(2):  # the page is slow at night (12 Dec: two time-outs stopped the self-test)
+        try:
+            h = http().get(f"{BASE}stockscreening/SS_CompanySnapShot.aspx?symbol={sym}", timeout=60).text
+            break
+        except Exception as e:  # noqa: BLE001
+            log.warning("SCS book values %s failed: %s", sym, e)
+            time.sleep(10)
+    if not h:
         return {}
     i = h.find("name: 'Book Value'")
     if i < 0:

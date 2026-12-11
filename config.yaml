@@ -249,7 +249,23 @@ conviction:         # conviction.py: results calls only when all four tested che
   enabled: true     # evening, inside the swing scan; every A and B call is logged and followed for 60 sessions
   chat: admin       # admin = the bot chat (private); channel = the main channel
 
+# Google Sheets mirror (pipeline/sheets.py, workflow sheets.yml, nightly 23:50): Umer's Drive folder
+# "PSX research data", shared with the service account in secret GOOGLE_SERVICE_ACCOUNT.
+sheets:
+  enabled: true
+  first_year: 2016
+  books:
+    prices_2016-2018: 1iS83I0srFhQiiNAdd9pwLWNG9HJnOK-p0OOxuMCowRw
+    prices_2019-2021: 14ZBQS8JDzPP1Sjo604ZUXTovH--JM_UDABAm5sl3D_8
+    prices_2022-2024: 1wzo4gwPsxZY_Lg4VbqQTcrq951yrWlmhqgCexSc8gEo
+    prices_2025-2027: 16VP2BH9Xe-I_VrfOj-Cm0eM8wsDVXd5neLRYl6zU7dg
+    market: 1dkuoz1qKONvSBwJSjDAoRes1vDJ-9SqIgXSI66D-GQs
+    company: 1uy-SKo0kNvrFis31LgsD1-Elp_UrJiyIcotURETgLjs
+    calls: 1vRu7DtnoVEigbMmPBHa8G6-WqZkknc4WRT7hCS7j7DY
+    news: 1Wwu7NdOTTx0fsMeI0D1L4iK-wqpxNTzpStpS0xJ3gtU
+
 start_workflows:
+  - {workflow: sheets.yml, command: "sheets", time: "23:50", grace: 120}
   - {workflow: swing.yml, command: "swing", time: "17:40", days: [0, 1, 2, 3, 4]}
   - {workflow: stock.yml, command: "sotd", time: "18:00"}
   - {workflow: stock.yml, command: "sotd", time: "20:00"}            # publishes only if 18:00 could not

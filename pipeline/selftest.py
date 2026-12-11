@@ -132,7 +132,7 @@ def scoring() -> list[str]:
     px = [(f"2026-01-{d:02d}", 100.0 + d, 100.0 + d, 0) for d in range(1, 31)]
     idx = {p[0]: 1000.0 for p in px}
     st = {"calls": [{"id": "x", "sym": "T", "date": "2026-01-01", "view": "Outperform"}]}
-    lab.score(st, idx, {"T": px})
+    lab.score(st, idx, {"T": px}, {})  # explicit: no real index opens (a run may have loaded them)
     c = st["calls"][0]
     # entry = open of 01-02 = 102; after 5 sessions close of 01-06 = 106 -> +3.92%; index flat
     bad = []
