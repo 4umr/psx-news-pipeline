@@ -280,7 +280,11 @@ def now_lines(lens: str, m: dict) -> list[str]:
     elif lens == "omc":
         L.append(brent[:-1] + (": a fall means inventory losses this quarter, a rise means gains." if m.get("brent_1m") is not None else "."))
         if m.get("petrol"):
-            L.append(f"Petrol is Rs {m['petrol']:,.2f} a litre (from {m['fuel_date']}).")
+            try:
+                fd = datetime.strptime(str(m.get("fuel_date")), "%Y-%m-%d").strftime("%d %b %Y").lstrip("0")
+            except ValueError:
+                fd = m.get("fuel_date") or "the latest list"
+            L.append(f"Petrol is Rs {m['petrol']:,.2f} a litre (from {fd}).")
         L.append(rate)
     elif lens == "power":
         L += [rate, pkr]

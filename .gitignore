@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 state/state.json
+state/news_state.json
 out/
 .venv/
 samples/

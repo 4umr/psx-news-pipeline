@@ -45,7 +45,9 @@ MODEL_FILE = Path(__file__).with_name("predict_model.json")
 LOG_FILE = ROOT / "state" / "lab" / "predict_log.json"
 LIST_FILE = ROOT / "state" / "predict.json"
 FEATS = ["sue", "ear", "good", "mom", "rev", "vol", "hi", "seas"]
-OUTLOOK = {10: "Strong", 9: "Positive", 8: "Positive", 7: "Positive", 6: "Neutral", 5: "Neutral", 4: "Neutral",
+# labels follow the tested odds (predict_model.json calibration, 3 months): only tenths 9-10 beat the market more
+# often than not with a positive median (52-55%); 7-8 beat it 47-49% with a negative median -> Neutral, not Positive
+OUTLOOK = {10: "Strong", 9: "Positive", 8: "Neutral", 7: "Neutral", 6: "Neutral", 5: "Neutral", 4: "Neutral",
            3: "Neutral", 2: "Weak", 1: "Avoid"}
 STEPS = ["Avoid", "Weak", "Neutral", "Positive", "Strong"]
 SIGN = {"Strong": 1, "Positive": 1, "Neutral": None, "Weak": -1, "Avoid": -1}
@@ -450,6 +452,10 @@ def predict(cfg: dict, sym: str, data=None, news_fn=None, ai_call=None, today: d
         except Exception:  # noqa: BLE001
             log.exception("prediction: research file for %s failed", sym)
     expl = explain(cfg, sym, name, sector, outlook, facts, call=ai_call) if use_ai else {}
+    if use_ai:  # visible in the run log, so a silent AI failure is noticed
+        log.info("prediction %s: AI read %s (facts %d chars)", sym,
+                 ", ".join(sorted(expl)) if expl else "EMPTY (AI unavailable, or nothing passed the number check)",
+                 len(facts))
     return {"sym": sym, "name": name, "sector": sector, "price": price, "p": p, "outlook": outlook, "reasons": rs,
             "warnings": warns, "sector_view": sv, "ai": expl, "long_term": lt, "news": news, "facts": facts,
             "extra_rows": extra_rows,
