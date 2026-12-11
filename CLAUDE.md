@@ -1344,6 +1344,13 @@ PDFs are ~2 months late: news reports come within days).
 - Known, not fixed: the daily 'errors' stat counts slow sources (SBP, Trade Chronicle), not crashes (comp_errors is
   empty); audit.py reads `briefs` that keep only the latest date, so it is only meaningful for the current day;
   `max_per_topic_day` 3 keeps later Afghanistan-Pakistan strike headlines off the channel (admin gets them).
+- 9 Dec 2026 (SYS research request): Stock of the Day had published NOTHING on 8 and 9 Dec. `sotd.collect` had a local
+  `from . import divrecord, earnings` (added 8 Dec) that made `earnings` a local name for the whole function, so the earlier
+  `earnings.assess` raised UnboundLocalError for every stock; runs stayed green. Fixed; the no-report admin note now carries
+  the error and says when every stock failed the same way. AST check for names used before a later local import in the same
+  function: only this case. Also: khi.financials skipped sections whose year list differs (IndexError for SYS), report
+  listing retried 3 times (financials.psx.com.pk flapped 200/502), `trade` command logs what it sent. sotd-data backup
+  tar is 50 MB (GitHub refuses files over 100 MB): prune before it doubles.
 
 ## Accuracy work 2026-12-09 (Umer: "what and how can you improve the accuracy ... ok you can do it")
 - WHY LIVE CALLS CANNOT PROVE AN EDGE FAST (measured on data/history_2010, liquid Rs 10m+, 2015-26, outliers trimmed):
@@ -1395,6 +1402,59 @@ PDFs are ~2 months late: news reports come within days).
   (weekdays from 16:45, once PSX's closing file for the day exists; asked every 10 min; no file by 22:00 = holiday, skipped).
 - STARTING PLAN: staged entry with gates (30% of intended money in 3 tranches, Gate A at 3 months + 20 logged fills, Gate B
   at 12 months), kill rules and sizing are in docs/trading-system.md. Not built: fill log buttons in the bot.
+
+## News and what it means (built 9 Dec 2026) - `stocknews.py`, Umer: "add current news of that stock or sectors and
+its impact on that stock in research too"
+- `newsrisk.check(..., days=30, broad=True)`: company news 30 days (ticker, core name, and the LEGAL name 'Systems Ltd /
+  Limited' via `legal_name_rx` / `legal_hit`: 'Systems' alone found world news; 'Elbit Systems Ltd' rejected because a
+  capitalised word precedes it and no Pakistan word), sector news of any kind 14 days, peers' items kept as scope 'peer'.
+  The 7-day trade-card risk flag is unchanged (computed on the last 7 days only); 'calls for' added to SPECULATIVE
+  ("PTA calls for lower telecom taxes" is a request, not a decided change); _JUNK drops data-site pages ("SYS Technical
+  Analysis - Systems Ltd").
+- `stocknews.build(sym, name, cfg, facts)`: one Gemini research call reads up to 18 headlines against the business facts:
+  relevant?, effect (positive / negative / mixed / neutral), size (high / medium / low), why (checked numbers, advice
+  dropped), plus a one-line balance. No AI -> headline tone only, said on the page. Untrusted outlets marked unconfirmed.
+  Reading, not a tested signal.
+- Used by: Stock of the Day note page "News and what it means" (`note._news_page`, before ownership; `sotd.collect` ->
+  d["news"]), Research Lab card panel "News and what it means" (`labcard.lab_card` builds d["newsread"] only for cards
+  that are drawn; switch `lab.news_read`), deep research reports (SYS 9 Dec: page 7). Self-test `stocknews_tests`.
+
+## /report (built 9 Dec 2026) - `deepreport.py`, Umer: "type /report STOCK in Telegram, get such a report + a short
+summary in clear words, nothing AI-sounding"
+- Bot chat `/report SYS` (aliases research, deep, r) -> stock.yml command `report` -> `python -m pipeline report --symbol SYS`:
+  the Stock of the Day note (sotd.collect + lab.note_analysis, same pages) with a FRONT PAGE "Our read"
+  (`deepreport.draw_page`, band "RESEARCH REPORT | ON REQUEST"): call = levels.setup label in words (Buy side / Leaning
+  buy / Wait / Leaning sell / Avoid for now), held at Wait when a high-impact negative company story is under 7 days
+  old; one-line read (kind of company + price vs the 12-month range); What is good / What to watch (PSX company
+  figures, dividend record, balance sheet, chart, value model, news, similar past cases, group vs company-only
+  mismatch); What would change the view (board meeting, next result and last year's figure to beat, 200-day average,
+  chart zone); 12-month range = profit a share x the stock's own P/E (2-year point-in-time P/E, else the past year's
+  prices at today's profit), bear/base/bull 25/50/25 + last dividend vs required return; key numbers.
+- Sent to the bot chat only: albums of 10 pages, the PDF, then the short summary text (`summary_text`, templates only).
+  Counts toward commands.max_per_day. Local: `python -m pipeline report --symbol LUCK --dry-run` -> out/report.
+  Self-test `report_tests`. First live run 9 Dec (SYS, 12 pages, ~2 min of work after data load).
+- Pre-open levels moved to the NIGHT (Umer, 9 Dec 2026: "I often miss 08:00"): `lab --night` at 22:00 Mon-Fri
+  (start_workflows, grace 90) sends the card + levels for the NEXT session (Friday night -> Monday) with filings,
+  headlines, board meetings and ex-dates known by then (state calls.json `night_for`, `night_items`). Nothing the
+  morning used is only available at 08:00 (levels are from the evening run; filings / news are searched again).
+  The 08:40 `lab --morning` then sends ONLY what is new overnight ("Pre-open update"), and nothing when there is none;
+  without a night message it sends the old full pre-open message.
+
+## Pakistan prices + every fuel change (built 10 Dec 2026) - `pkprices.py`, Umer: "post whatever petrol change;
+daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat, rice, with change %"
+- Fuel: `official_data.fuel_post_min_rs` 0.01 = every official PSO petrol / diesel change gets its channel card.
+- DAILY album (Mon-Sat, from `pk_prices.daily_after` 11:00, once a new market day is in Karachi Stocks' tables;
+  checked every 30 min): card 1 gold Rs per tola / 10 g (Karachi rate published by Business Recorder), gold /
+  silver $ an ounce, petrol, diesel, interbank and open-market dollar, KCA cotton spot (Rs per maund), PMEX rice and
+  maize, kerosene; card 2 Lahore Akbari Mandi wholesale food per kg (week and month change: these quotes change
+  rarely; items unchanged for 60+ days are left out and named: 15 of 26 on 10 Dec); card 3 global energy, metals,
+  crops. Day-on-day change against the previous market day in the same table; > 40% = table error, left out.
+- WEEKLY album after each PBS SPI release (snap spi post): all 51 SPI items from the report workbook (national
+  average this week / last week / a year ago) in Food / Energy and fuel / Clothing and other, plus Appendix B city
+  averages (urea, DAP, cement, wheat, fine flour). Releases older than 8 days are recorded, not posted.
+- Captions are WhatsApp-ready; copy to the admin chat. State `pk_prices` (day, spi_week, om_usd history).
+  Self-test `pkprices_tests` (prefix prices:). Gold per tola is now shown from this one labelled source.
+- Pre-open: the 08:40 `lab --morning` dispatch is removed; levels come only at 22:00 the night before.
 
 ## Backup host + volume recorder (9 Dec 2026)
 - Oracle server psx-pipeline is up: VM.Standard.E2.1.Micro (1 GB + 2 GB swap), IP in ~/.oci/psx_server.txt, setup done,

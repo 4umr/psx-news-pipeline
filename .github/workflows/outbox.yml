@@ -1,5 +1,5 @@
 name: Send outbox
-# Sends the images in outbox/ (made on the laptop) to the owner's bot chat as one album.
+# Sends the images in outbox/ to the owner's bot chat as one album, then any PDF in outbox/ as a document.
 # Runs when a commit changes outbox/, or by hand. Never the main channel.
 on:
   push:
@@ -35,3 +35,18 @@ jobs:
                  --form-string chat_id="${ADMIN}" --form-string media="$media" "${args[@]}")
           echo "Telegram answered $code"
           [ "$code" = "200" ]
+      - name: Send PDF documents to the bot chat
+        if: always()
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ADMIN: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: |
+          TOKEN=$(printf '%s' "$TOKEN" | tr -d '[:space:]'); ADMIN=$(printf '%s' "$ADMIN" | tr -d '[:space:]')
+          cd outbox
+          shopt -s nullglob
+          for f in *.pdf; do
+            code=$(curl -s -o /tmp/d.json -w '%{http_code}' -X POST "https://api.telegram.org/bot${TOKEN}/sendDocument" \
+                   --form-string chat_id="${ADMIN}" -F "document=@$f")
+            echo "Telegram answered $code for $f"
+            [ "$code" = "200" ]
+          done

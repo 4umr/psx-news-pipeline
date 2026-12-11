@@ -6,7 +6,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from . import analysis, archive, briefs, context, editor, expectations, impact, intraday, official, street, watchers
+from . import analysis, archive, briefs, context, editor, expectations, impact, intraday, official, pkprices, street, watchers
 from .common import BREAKER, Alert, NewsItem, esc, heartbeat, hours_ago, in_window, link, log, now_pkt, result_within, to_pkt
 from .links import short
 from .scoring import Scorer, is_duplicate, is_stale, title_tokens
@@ -967,6 +967,7 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
 
     S("outbox retry", sender.retry_outbox, state.data.pop("outbox", []))
     S("MPC poll", watchers.mpc_poll, now, state, sender)
+    S("Pakistan prices", pkprices.run, now, state, cfg, sender)
     if not sender.dry:
         S("workflow starter", _start_workflows, cfg, state, now)
 

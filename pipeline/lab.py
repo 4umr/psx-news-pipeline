@@ -872,10 +872,21 @@ def _report_item(d: dict, c: dict | None, it: dict | None) -> dict:
             "fair": (d.get("fv") or {}).get("fair"), "fade": (d.get("fv") or {}).get("fade")}
 
 
-def morning(cfg: dict, dry: bool = False, force: bool = False) -> None:
-    """Pre-open (about 08:45 on trading days): last night's levels for every stock researched, plus what is
-    new since the close: PSX filings, headlines, board meetings and ex-dates today. No AI call, nothing is
-    re-valued: the evening report stays the analysis; this is the checklist for the open."""
+def _next_session(now: datetime) -> datetime:
+    """The next weekday after today (PSX trades Monday to Friday)."""
+    d = now + timedelta(days=1)
+    while d.weekday() >= 5:
+        d += timedelta(days=1)
+    return d
+
+
+def morning(cfg: dict, dry: bool = False, force: bool = False, night: bool = False) -> None:
+    """Pre-open levels for every stock researched + what is new since the close: PSX filings, headlines, board
+    meetings and ex-dates. No AI call, nothing is re-valued: the evening report stays the analysis.
+
+    night=True (22:00, Umer 9 Dec 2026: he often misses 08:40): the full message for the NEXT session (card +
+    levels + news so far). The 08:40 run then only sends what is new since that night message (overnight filings
+    or headlines, board meeting / ex-date of the day already listed at night are not repeated); quiet if nothing."""
     import os
 
     from .sources import psx
@@ -884,29 +895,34 @@ def morning(cfg: dict, dry: bool = False, force: bool = False) -> None:
     st = _load()
     rep_ = st.get("report") or {}
     today = now_pkt().strftime("%Y-%m-%d")
+    target = _next_session(now_pkt()) if night else now_pkt()
+    tday = target.strftime("%Y-%m-%d")
+    sent_key = "night_sent" if night else "morning_sent"
+    followup = (not night) and st.get("night_for") == today   # last night's message already covered this session
     if not rep_.get("items"):
         # never stay silent: say why there are no levels this morning (13 Nov 2026 the owner got nothing and no reason)
         log.info("morning: no evening report to follow up")
-        if not dry and st.get("morning_sent") != today:
+        if not dry and not followup and st.get(sent_key) != today:
             s0 = Sender(dry)
             chat0 = os.environ.get("TELEGRAM_RESEARCH_CHAT_ID", "").strip() or s0.admin
             if chat0:
-                s0._post(chat0, f"<b>Pre-open · {now_pkt():%a %d %b}</b>\nNo levels this morning: last night's Research Lab "
+                s0._post(chat0, f"<b>Pre-open · {target:%a %d %b}</b>\nNo levels for this session: the evening Research Lab "
                                 "run did not save a levels report. The next full research arrives after the close (about 18:20).",
                          False)
-                st["morning_sent"] = today
+                st[sent_key] = today
                 _save(st)
         return
     if rep_["session"] < (now_pkt() - timedelta(days=5)).strftime("%Y-%m-%d"):
         log.info("morning: the last report (%s) is too old", rep_["session"])
         return
-    if st.get("morning_sent") == today and not force:
-        log.info("morning: already sent today")
+    if st.get(sent_key) == today and not force:
+        log.info("%s: already sent today", "night" if night else "morning")
         return
     meetings = {(b.get("company_code") or "").strip(): b for b in scs.board_meetings()
-                if b.get("date") and f"{b['date']:%Y-%m-%d}" == today}
+                if b.get("date") and f"{b['date']:%Y-%m-%d}" == tday}
     xdates = {(x.get("company_code") or "").strip(): x for x in scs.book_closures()
-              if x.get("date") and today <= f"{x['date']:%Y-%m-%d}" <= (now_pkt() + timedelta(days=1)).strftime("%Y-%m-%d")}
+              if x.get("date") and tday <= f"{x['date']:%Y-%m-%d}" <= (target + timedelta(days=1)).strftime("%Y-%m-%d")}
+    told = set(st.get("night_items") or []) if followup else set()
     news_lines: list[str] = []
     for it in rep_["items"]:
         sym, new = it["sym"], []
@@ -927,14 +943,30 @@ def morning(cfg: dict, dry: bool = False, force: bool = False) -> None:
                 new.append(f"News {n['date']}: {n['title'][:100]} ({n['source']}, unverified)")
         if sym in meetings:
             b = meetings[sym]
-            new.append("Board meeting today" + (f" ({b.get('bm_quarter_number')})" if b.get("bm_quarter_number") else "")
+            new.append(("Board meeting tomorrow" if night else "Board meeting today")
+                       + (f" ({b.get('bm_quarter_number')})" if b.get("bm_quarter_number") else "")
                        + ": results can move the price; the levels were set before them")
         if sym in xdates:
             new.append(f"Ex-date {xdates[sym]['date']:%d %b}: the price drops by about the payout; levels are before it")
         it["new"] = new[:3]
+        if night:
+            st.setdefault("_told", []).extend(f"{sym}|{x[:60]}" for x in new)
+        new = [x for x in new if f"{sym}|{x[:60]}" not in told and not (followup and x.startswith(("Board meeting", "Ex-date")))]
         if new:
             news_lines.append(f"<b>{sym}</b>: " + "; ".join(esc(x) for x in new[:3]))
-    head = f"<b>Pre-open · {now_pkt():%a %d %b}</b>\nLevels from last night's research (close of {rep_['session']}):"
+    if followup:  # 08:40 after the night message: only what is new overnight, else nothing at all
+        s = Sender(dry)
+        chat = os.environ.get("TELEGRAM_RESEARCH_CHAT_ID", "").strip() or s.admin
+        if news_lines and chat and not dry:
+            s._post(chat, f"<b>Pre-open update · {now_pkt():%a %d %b}</b>\nNew since last night's levels message:\n"
+                    + "\n".join(news_lines) + "\n\n<i>The levels themselves have not changed. Not investment advice.</i>", False)
+        st["morning_sent"] = today
+        _save(st)
+        log.info("morning: follow-up of last night's message, %d stocks with something new", len(news_lines))
+        return
+    told_now = st.pop("_told", [])
+    head = (f"<b>Levels for {target:%a %d %b}</b> (sent the night before)\nFrom this evening's research (close of {rep_['session']}):"
+            if night else f"<b>Pre-open · {now_pkt():%a %d %b}</b>\nLevels from last night's research (close of {rep_['session']}):")
     rows = []
     for it in rep_["items"]:
         lv = (f"sell zone {it['sell_zone'][0]:,.2f} to {it['sell_zone'][1]:,.2f}, breaks below {it['exit']:,.2f}"
@@ -946,7 +978,7 @@ def morning(cfg: dict, dry: bool = False, force: bool = False) -> None:
             + ("\n".join(news_lines) if news_lines else "No new PSX filing, headline, board meeting or ex-date for these stocks.")
             + "\n\n<i>Levels are from chart support and resistance (not tested); the setup comes from tested signals. "
               "Not investment advice.</i>")
-    card = preopen_card(cfg, rep_, now_pkt().strftime("%Y-%m-%d"))
+    card = preopen_card(cfg, rep_, tday)
     s = Sender(dry)
     chat = os.environ.get("TELEGRAM_RESEARCH_CHAT_ID", "").strip() or s.admin
     if dry or not chat:
@@ -956,10 +988,12 @@ def morning(cfg: dict, dry: bool = False, force: bool = False) -> None:
         (out / "preopen.txt").write_text(text, encoding="utf-8")
         log.info("morning (dry run): written to %s", out)
     else:
-        s._photo(chat, card, f"Pre-open levels · {now_pkt():%a %d %b}", "lab_preopen")
+        s._photo(chat, card, f"{'Levels for' if night else 'Pre-open levels ·'} {target:%a %d %b}", "lab_preopen")
         for part in chunks(text):
             s._post(chat, part, False)
-        st["morning_sent"] = today
+        st[sent_key] = today
+        if night:
+            st["night_for"], st["night_items"] = tday, told_now
         _save(st)
     log.info("morning: %d stocks, %d with news since the close", len(rows), len(news_lines))
 

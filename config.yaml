@@ -142,10 +142,17 @@ server:
 
 # Official data straight from the publishers, one infographic per new release (pipeline/official.py):
 # fuel = petrol/diesel prices (PSO list), remittances and bop = SBP monthly files, autos = PAMA vehicle sales.
+pk_prices:            # pkprices.py: daily Pakistan prices album + weekly PBS inflation basket (Umer, 10 Dec 2026)
+  enabled: true
+  daily: true          # gold, silver, fuel, rupee, wholesale food, cotton, global commodities (Mon-Sat)
+  daily_after: "11:00" # Karachi Stocks fills the previous market day's tables in the morning
+  daily_until: "21:00"
+  every_minutes: 30
+  weekly: true         # all 51 SPI items + wheat, urea, DAP, cement, after each PBS SPI release
 official_data:
   enabled: true
   fuel: true
-  fuel_post_min_rs: 5   # own channel post only if petrol or diesel moves Rs 5+; smaller -> morning card line
+  fuel_post_min_rs: 0.01   # every official petrol / diesel change gets its own channel card (Umer, 10 Dec 2026)
   remit: true
   bop: true
   trade: true     # PBS monthly exports, imports and trade deficit (first working days of the month)
@@ -157,6 +164,7 @@ official_data:
 # 20 sessions, scored automatically. Goes ONLY to the test chat (secret TELEGRAM_RESEARCH_CHAT_ID, or the
 # admin chat until that is set). news_terms = Google News search words per symbol.
 lab:
+  news_read: true            # "News and what it means" panel on Lab cards (stocknews.py; one AI request per card drawn)
   symbols: [FFC, UBL, MEBL, ENGROH, OGDC]
   distress:                 # distressed asset-heavy watch (pipeline/distress.py): a few names a day, every figure checked
     enabled: true
@@ -242,7 +250,8 @@ start_workflows:
   - {workflow: stock.yml, command: "sotd", time: "18:00"}
   - {workflow: stock.yml, command: "sotd", time: "20:00"}            # publishes only if 18:00 could not
   - {workflow: lab.yml, command: "lab", time: "18:20", days: [0, 1, 2, 3, 4]}
-  - {workflow: lab.yml, command: "lab --morning", time: "08:40", days: [0, 1, 2, 3, 4], grace: 40}   # pre-open levels
+  - {workflow: lab.yml, command: "lab --night", time: "22:00", days: [0, 1, 2, 3, 4], grace: 90}   # levels for the next session
+  # 08:40 "lab --morning" removed (Umer, 10 Dec 2026): levels come only at 22:00 the night before
   - {workflow: swing.yml, command: "swing --weekly", time: "18:00", days: [6]}
   - {workflow: swing.yml, command: "backtest --notify-changes", time: "10:00", days: [5]}
 

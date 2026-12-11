@@ -60,6 +60,7 @@ def main() -> None:
     lb.add_argument("--symbols", default="", help="comma-separated; default config lab.symbols")
     lb.add_argument("--analyse", default="", help="any stock(s), comma-separated: full analysis now, always sent")
     lb.add_argument("--morning", action="store_true", help="pre-open message: last night's levels + what is new")
+    lb.add_argument("--night", action="store_true", help="the levels message for the next session, sent at night")
     lb.add_argument("--record", action="store_true", help="our calls' live track record (run log + bot chat)")
     lb.add_argument("--scorecard", action="store_true", help="monthly public scorecard of our calls (channel)")
     lb.add_argument("--preview", action="store_true", help="with --scorecard: bot chat only")
@@ -81,6 +82,9 @@ def main() -> None:
     so.add_argument("--dry-run", action="store_true")
     so.add_argument("--preview", action="store_true", help="send to the admin chat only (not the channel)")
     so.add_argument("--symbol", default="", help="report on this company instead of the queue")
+    rp = sub.add_parser("report", help="full research report on one stock with a plain-words front page (bot chat)")
+    rp.add_argument("--symbol", required=True)
+    rp.add_argument("--dry-run", action="store_true", help="write to out/report instead of sending")
     bt = sub.add_parser("backtest", help="test the swing rules on PSX history since 2018")
     bt.add_argument("--refresh", action="store_true", help="download the full history again")
     bt.add_argument("--send", action="store_true", help="send the report cards to the admin chat")
@@ -95,9 +99,9 @@ def main() -> None:
         from .record import run as record
         record(args.dry_run)
         return
-    if args.cmd == "lab" and args.morning:
+    if args.cmd == "lab" and (args.morning or args.night):
         from .lab import morning
-        morning(load_config(), args.dry_run, args.force)
+        morning(load_config(), args.dry_run, args.force, night=args.night)
         return
     if args.cmd == "lab":
         from .lab import run as lab
@@ -127,8 +131,10 @@ def main() -> None:
                 print(cap)
             elif png:
                 snd.send_admin_photo(png, cap, name=f"trade_{sym}")
+                log.info("trade card %s sent", sym)
             else:
                 snd.send_admin(cap)
+                log.info("trade card %s: no card, text sent", sym)
         return
     if args.cmd == "eventstats":
         from . import cards, eventstats
@@ -147,9 +153,14 @@ def main() -> None:
         from .review import run as review
         review(load_config(), args.hours)
         return
-    if args.cmd in ("swing", "backtest", "site", "sotd"):
+    if args.cmd in ("swing", "backtest", "site", "sotd", "report"):
         cfg = load_config()
-        if args.cmd == "sotd":
+        if args.cmd == "report":
+            from . import analysis, deepreport
+            from .state import State
+            analysis.init(State(), cfg)
+            deepreport.run(cfg, args.symbol, args.dry_run)
+        elif args.cmd == "sotd":
             from . import analysis, sotd
             from .state import State
             analysis.init(State(), cfg)  # shares the news pipeline's daily AI budget counter when present

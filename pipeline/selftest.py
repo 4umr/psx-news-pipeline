@@ -908,6 +908,124 @@ def trade_tests() -> list[str]:
     return bad
 
 
+def pkprices_tests() -> list[str]:
+    """Pakistan prices: unit words, names, change cells, SPI grouping, daily checks, text has no made-up figures."""
+    from . import pkprices as pk
+    bad = []
+    if pk._unit("20 Kg") != "per 20 kg" or pk._unit("1 Kg") != "per kg" or pk._unit("Each") != "each":
+        bad.append(f"units {pk._unit('20 Kg')} / {pk._unit('1 Kg')}")
+    if pk._short("Toilet Soap LIFEBUOY 115 gm") != "Toilet soap, 115 g" or pk._short("Mutton (Average Quality)") != "Mutton":
+        bad.append("short names")
+    if pk._chg_cell(0.02)[0] != "0.0%" or pk._chg_cell(None)[0] != "n/a" or not pk._chg_cell(-2.34)[0].endswith("2.3%"):
+        bad.append(f"change cells {pk._chg_cell(0.02)} {pk._chg_cell(-2.34)}")
+    grp = lambda n: next(g for g, rx in pk.GROUPS if pk.re.search(rx, n, pk.re.I))  # noqa: E731
+    if grp("Toilet Soap LIFEBUOY 115 gm") == "Food" or grp("Eggs Hen (Farm)") != "Food" or grp("LPG 11.67 kg Cylinder") != "Energy and fuel":
+        bad.append("SPI groups")
+    if pk._pct(110, 100) != pk._pct(110.0, 100.0) or round(pk._pct(110, 100), 6) != 10.0 or pk._pct(5, 0) is not None:
+        bad.append("pct")
+    if pk.daily_ok(None) == "" or pk.daily_ok({"mandi": [1] * 8, "global": [1] * 10, "gold_tola": {"price": 1}}) != "":
+        bad.append("daily checks")
+    items = [{"short": "Potatoes", "price": 63.25, "wow": 8.73, "yoy": -10.1}, {"short": "Onions", "price": 119.6, "wow": -9.58, "yoy": 12.1},
+             {"short": "Sugar", "price": 138.85, "wow": -0.48, "yoy": -24.4}]
+    txt = pk.weekly_text({"items": items}, "03 Dec 2026", {"wow": -0.26})
+    if "Potatoes +8.7%" not in txt or "Onions -9.6%" not in txt or "Sugar Rs 139" not in txt or "-0.26%" not in txt:
+        bad.append("weekly text: " + txt.replace("\n", " | "))
+    return bad
+
+
+def report_tests() -> list[str]:
+    """/report front page: call from the setup label, news hold, results bar, scenarios, plain text."""
+    from datetime import datetime
+    from . import deepreport as dr
+    bad = []
+    ser = [["2026-01-%02d" % (i % 28 + 1), 100 + (i % 20)] for i in range(200)]
+    d = {"sym": "TST", "name": "Test Ltd", "price": 110.0, "hi": 125, "lo": 95, "adtv": 5e7, "series": ser,
+         "profile": {"annual": {"2024": {"Profit after Taxation": 1.0e6, "Sales": 9.0e6},
+                                "2025": {"Profit after Taxation": 1.3e6, "Sales": 1.0e7}},
+                     "quarterly": {"Q2 2026": {"Profit after Taxation": 3.0e5}, "Q2 2025": {"Profit after Taxation": 4.0e5},
+                                   "Q3 2025": {"Profit after Taxation": 3.5e5}}},
+         "events": ["Board meeting on Tue 15 Dec 2026"],
+         "divrec": {"status": "raised", "face": 10, "cur": {"cash": 50, "label": "FY25"}, "prev": {"cash": 30}},
+         "ta": {"setup": {"label": "LEANING BUY", "side": "buy", "zone": [100.0, 103.0], "risk": 96.0, "s1": 100.0},
+                "fv": {"eps_used": 10.0, "g": 0.05, "g_hist": 0.10, "coe": 0.1785, "liab_pct": 30.0, "fair": 120.0,
+                       "fade": 100.0, "upside": 9, "fade_upside": -9},
+                "chart": {"sma200": 115.0}},
+         "news": {"items": []}}
+    a = dr.assess(d, [], datetime(2026, 12, 9))
+    if a["call"] != "Leaning buy":
+        bad.append(f"call {a['call']}")
+    if not any("down 25%" in x for x in a["watch"]):
+        bad.append(f"quarter fall not flagged: {a['watch']}")
+    if not any("Q3 2026 profit needs to beat Rs 350 m" in x and "15 Dec" in x for x in a["change"]):
+        bad.append(f"results bar: {a['change']}")
+    if not any("Rs 5.00 a share" in x for x in a["good"]):
+        bad.append(f"dividend line: {a['good']}")
+    sc = a["scen"]
+    if not sc or abs(sc["rows"][1]["eps"] - 10.5) > 1e-9 or abs(sc["rows"][0]["eps"] - 9.0) > 1e-9:
+        bad.append(f"scenario eps {sc and [r['eps'] for r in sc['rows']]}")
+    d["news"]["items"] = [{"date": "2026-12-08", "title": "Regulator fines Test Ltd Rs 5bn", "source": "Dawn",
+                           "scope": "company", "effect": "negative", "size": "high", "trusted": True}]
+    a2 = dr.assess(d, [], datetime(2026, 12, 9))
+    if a2["call"] != "Wait" or not a2["held"]:
+        bad.append("serious news did not hold the call at Wait")
+    t = dr.summary_text(d, a2, html=False)
+    if "Test Ltd (TST) at Rs 110.00: wait" not in t or "not investment advice" not in t:
+        bad.append("summary text")
+    for w in ("delve", "robust", "notably", "landscape", "In summary", "Overall,"):
+        if w.lower() in t.lower():
+            bad.append(f"AI-sounding word '{w}' in the summary")
+    d["profile"]["annual"]["2025"]["Profit after Taxation"] = -5.0e4
+    if dr.assess(d, [], datetime(2026, 12, 9))["short"].split(".")[0] != "Profits have been patchy":
+        bad.append("loss year not described as patchy")
+    return bad
+
+
+def stocknews_tests() -> list[str]:
+    """Research news (stocknews.py): legal-name match, peers kept, 30-day window, AI reading checked, rules fallback."""
+    from . import newsrisk, stocknews
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    def row(t, d="2026-12-08", s="Business Recorder"):
+        return {"title": t, "date": d, "source": s}
+    company = [row("Systems Limited approves up to 49% investment in US spin-off"),
+               row("Elbit Systems Ltd. wins $150M in contracts"),
+               row("Pakistan's Systems Ltd to buy 49% in Visionet spin-off", "2026-11-20"),
+               row("SYS Technical Analysis - Systems Ltd", s="Investify"),
+               row("Systems Limited old news", "2026-10-01")]
+    sector = [row("Pakistan's IT exports to UAE rise 41% to $536 million", "2026-12-09", "UrduPoint"),
+              row("NetSol Technologies posts record IT exports revenue in Pakistan"),
+              row("PTA calls for lower telecom taxes in Pakistan", "2026-12-08")]
+    fake = lambda q: company if ("Limited" in q or "Systems" in q) else sector  # noqa: E731
+    items = stocknews.gather("SYS", "Systems Limited", "TECHNOLOGY & COMMUNICATION", ["NetSol Technologies"],
+                             today="2026-12-09", search=fake)
+    t = [i["title"] for i in items]
+    ok("legal name found, lookalike and data pages dropped",
+       "Systems Limited approves up to 49% investment in US spin-off" in t and not any("Elbit" in x or "Technical" in x for x in t))
+    ok("30-day window", "Pakistan's Systems Ltd to buy 49% in Visionet spin-off" in t and "Systems Limited old news" not in t)
+    ok("peer item kept as peer", any(i["scope"] == "peer" and "NetSol" in i["title"] for i in items))
+    ok("a call for lower taxes is no risk", not newsrisk.check("SYS", "Systems Limited", "TECHNOLOGY & COMMUNICATION", [],
+                                                                search=lambda q: sector[2:], today="2026-12-09")["risk"])
+    ans = {"items": [{"i": 1, "relevant": True, "effect": "mixed", "size": "high",
+                      "why": "Adds revenue but SYS keeps only 25.3% of the profit."},
+                     {"i": 2, "relevant": True, "effect": "positive", "size": "medium",
+                      "why": "Exports to the UAE rose 99% this year."},
+                     {"i": 3, "relevant": False, "effect": "neutral", "size": "low", "why": "x"}],
+           "balance": "Deal news dominates."}
+    facts = "SYS would own 25.3% of Systems West."
+    out = stocknews.read("SYS", "Systems Limited", "TECH", facts, items, {}, call=lambda p: ans)
+    ok("AI reading kept, sorted high first", out["by"] == "ai" and out["items"][0]["size"] == "high")
+    ok("number not in the sources -> sentence dropped", any(x["why"] == "" and x["effect"] == "positive" for x in out["items"]))
+    ok("not relevant dropped", len(out["items"]) == 2)
+    rules = stocknews.read("SYS", "Systems Limited", "TECH", facts, items, {}, call=lambda p: None)
+    ok("no AI -> headline tone", rules["by"] == "rules" and rules["items"] and all(x["why"] == "" for x in rules["items"]))
+    ok("lines and summary", stocknews.lines(out, 2) and "relevant items" in stocknews.summary_line(out))
+    return bad
+
+
 def news_risk_tests() -> list[str]:
     """Trade-card news check (newsrisk.py) on the real 3-4 Dec 2026 headlines, offline (search replaced)."""
     from . import newsrisk
@@ -1844,7 +1962,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

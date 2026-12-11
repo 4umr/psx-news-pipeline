@@ -265,9 +265,27 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
         deal = deals.collect(sym, prof["name"], report, filings, cfg)
     except Exception as e:  # noqa: BLE001
         log.warning("deals for %s failed: %s", sym, e)
+    news = {}
+    try:  # current company / sector / peer news and what each item means for this company (stocknews.py)
+        from . import stocknews
+        rpd = report if isinstance(report, dict) else {}
+        nfacts = "\n".join(x for x in [
+            (prof.get("description") or "")[:900],
+            f"Sector: {sector_name}",
+            "Latest results: " + "; ".join(str(x) for x in (result_lines or [])[:3]) if result_lines else "",
+            "Story: " + str((rpd.get("story") or {}).get("text") if isinstance(rpd.get("story"), dict)
+                            else rpd.get("story") or "")[:600] if rpd.get("story") else "",
+            "Where it earns: " + "; ".join(f"{s.get('segment') or s.get('source') or s.get('name')}: "
+                                           f"{s.get('revenue') or s.get('amount') or ''}"
+                                           for s in (rpd.get("segment_results") or rpd.get("profit_sources") or [])[:6]
+                                           if isinstance(s, dict)) if (rpd.get("segment_results") or rpd.get("profit_sources")) else "",
+        ] if x)
+        news = stocknews.build(sym, prof["name"], cfg, facts=nfacts)
+    except Exception as e:  # noqa: BLE001
+        log.warning("stock news for %s failed: %s", sym, e)
     divrec = {}
     try:  # dividend record (skipped / cut / raised, streak, growth): same definitions as the 2010-2026 test
-        from . import divrecord, earnings
+        from . import divrecord  # earnings is imported at module level (a local import here shadowed it)
         h = earnings.company(sym)
         if h is not None and not h.empty:
             divrec = divrecord.record(h, prof.get("face_value"))
@@ -275,7 +293,7 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
         log.warning("dividend record for %s failed: %s", sym, e)
     logo = LOGOS / f"{sym}.png"
     return {
-        "deals": deal, "divrec": divrec,
+        "deals": deal, "divrec": divrec, "news": news,
         "fin": fin, "val_hist": val_hist, "peers": peer_rows, "filings": filings, "khi": kp,
         "stakes": stakes, "defaulter": "defaulter" in (prof.get("name") or "").lower(),
         "sym": sym, "name": prof["name"], "sector": sector_name, "profile": prof, "date": f"{end:%Y-%m-%d}",
@@ -507,11 +525,13 @@ def run(cfg: dict, dry: bool = False, force: str | None = None, preview: bool = 
         return
     kmi = set(members(st, "KMI30", set(syms)))
     final_try = tries >= 1 or force  # the 20:00 run publishes even if the annual report could not be read
+    errors = []
     for sym in cands[:3]:
         try:
             d = collect(sym, cfg, df, v, res, kse, sectors, kmi=kmi)
         except Exception as e:  # noqa: BLE001
             log.warning("stock of the day: %s skipped (%s)", sym, e)
+            errors.append(f"{sym}: {e}")
             continue
         if not d.get("report") and not final_try:
             s.send_admin(f"<b>Stock of the Day</b>\n{esc(sym)}: the annual report could not be read yet "
@@ -553,8 +573,11 @@ def run(cfg: dict, dry: bool = False, force: str | None = None, preview: bool = 
         _save(st)
         log.info("stock of the day: %s %s", sym, "published" if ok else "send failed")
         return
+    same = len(errors) >= 2 and len({x.split(": ", 1)[1] for x in errors}) == 1
     s.send_admin("<b>Stock of the Day</b>\nNo report could be built today (checked " + ", ".join(cands[:3]) +
-                 "). It retries at the next run.")
+                 "). It retries at the next run."
+                 + ("\nThe same error for every stock, so it is a code fault, not the data: " if same else "\nReasons: ")
+                 + esc("; ".join(errors[:3]))[:600])
     _save(st)
 
 
