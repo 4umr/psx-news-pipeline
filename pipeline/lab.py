@@ -751,7 +751,7 @@ def note_analysis(sym: str, cfg: dict) -> dict:
     long_px = _history(sym, 720) or d["px"]   # enough sessions for the 150 / 200-day averages over the whole chart
     return {"setup": su, "fv": fv, "chart": d.get("chart") or {}, "patterns": pt, "px": long_px[-460:],
             "analog": d.get("analog") or {}, "breadth": d.get("breadth"),
-            "problems": (d.get("ver") or {}).get("problems", [])}
+            "problems": (d.get("ver") or {}).get("problems", []), "text": d.get("text") or ""}
 
 
 def chunks(text: str, limit: int = 3900) -> list[str]:
