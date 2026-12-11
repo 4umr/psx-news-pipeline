@@ -16,6 +16,7 @@ on:
         default: lab
         options:
           - lab
+          - predict
           - trade
           - lab --morning
           - lab --night
@@ -114,6 +115,8 @@ jobs:
             python -m pipeline portfolio
           elif [ -n "$SYMBOL" ] && [ "$COMMAND" = "trade" ]; then
             python -m pipeline trade "$SYMBOL"
+          elif [ -n "$SYMBOL" ] && [ "$COMMAND" = "predict" ]; then
+            python -m pipeline predict "$SYMBOL"
           elif [ -n "$SYMBOL" ]; then
             python -m pipeline lab --analyse "$SYMBOL"
           else

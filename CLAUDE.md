@@ -1486,3 +1486,35 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 - Google Drive folder "PSX research data" (Umer's Drive, private): KSE-100 daily 2007-2026, company results
   2010-2026, SBP policy rate history, PSX trade log (Umer types his real trades; read it with the Drive connector
   when he asks "check my trade log").
+
+## Prediction card + sector lens (built 11 Dec 2026) - `predict.py`, `sectorview.py`, `pipeline/predict_model.json`
+- Research (research/edge/combined*.py, predict_build.py, market_dip.py): one walk-forward model of 8 inputs the
+  system always has (results surprise + reaction, strong-result flag, 12-1 momentum, 1-month reversal, 60-day
+  volatility, 52-week-high distance, the stock's own same-month history), ranked within the 150 most traded stocks.
+  2016-2026 out of sample: top 20 +12.6%/yr over the universe after costs (t 3.08, 11/11 yrs), bottom 20 -10.6%;
+  decile 10 beat the market 54.7% over 3 months (avg +3.65%), decile 1 36.4% (-1.53%). Statement features (F-score,
+  P/B, yield) added almost nothing (all 12: +13.2%), so the live model uses the 8 only (fewer failure points).
+  predict_build.py writes predict_model.json (weights, decile calibration 1 + 3 months, per-stock month table).
+- DIP BUYING TESTED: a stock 25%+ below its 52-week high lagged other stocks by 7.2%/yr over 12 months (t -3.0,
+  both halves); quality (F-score 7-9) dips -10.3%. Falling ALONE (market within 15% of its high) -7.1%; in a
+  market-wide sell-off about the market (+1.4%). KSE-100 25%+ below its high: next 12 months +30% (only 4 months
+  since 2011). => for long-term buyers: quality + cheap (P/B cheapest fifth +8.7%/yr, 5-year score), add in
+  market-wide sell-offs; never buy a stock just because it fell.
+- `/predict SYM[,SYM]` (aliases odds, outlook, p) -> lab.yml command predict -> `python -m pipeline predict SYM`:
+  card (cards.alert_card: odds 1 / 3 months + usual range, outlook Strong / Positive / Neutral / Weak / Avoid, for /
+  against with numbers, warnings, sector lens, long-term line, AI "what it means") + caption, bot chat only.
+  Warnings only lower the outlook: company negative news (cap Neutral; sector items shown only), falling alone,
+  lower circuit. Stocks outside the 150 scored against them and flagged. Logged state/lab/predict_log.json,
+  scored at 21 / 63 sessions (record line on the card).
+- Monthly Top 20 / Avoid 20: swing.scan -> predict.monthly on the first evening of a month (bot chat), logged in
+  state/predict.json, scored 21 / 63; paused when 6+ lists at 63 sessions show Top - Avoid <= 0.
+- SECTOR LENS (`sectorview.view`): Umer (11 Dec) "research pulls generic stuff for every stock; think per sector and
+  its current scenario". 14 lenses (banks, cement, fertilizer, E&P, OMC/refinery, power, tech, textiles, autos,
+  pharma, food, industrial, engineering, financial): the 3-4 drivers of profit, today's readings (policy rate +
+  last move + run + next MPC + real rate, KIBOR, T-bill, rupee 1-month, Brent 1-month, petrol, cotton, copper,
+  sugar, market P/E from the state), the sector's liquid stocks 1 / 3 months vs all, the sector's last-100-day
+  results (strong / weak), and tested facts only (event_stats: cuts -> autos +11.4%, cement +5.2%; banks / E&P /
+  exporters no reliable pattern). Used on the /report front page + summary, and on the prediction card.
+  stock.yml step "Market readings" copies the state branch to state/news_state.json (read only, never saved).
+- Self-test `predict_tests` (prefix predict:): deciles, made-up strong / weak stocks, illiquid scoring, reasons,
+  news cap, falling-alone rule, excess return, calibration, rate line, rupee / oil change, lens mapping, AI number check.

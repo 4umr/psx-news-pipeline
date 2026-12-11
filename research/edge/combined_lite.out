@@ -1,0 +1,13 @@
+/home/user/psx-news-pipeline/research/edge/combined_lite.py:17: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  ic = T.groupby("m").apply(lambda x: x["s"].corr(x["y"], method="spearman"))
+all 12       IC +0.083 t 5.2 | top-20 +13.2%/yr t 3.46 yrs+ 11/11 | bottom-20 -10.0%/yr
+/home/user/psx-news-pipeline/research/edge/combined_lite.py:17: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  ic = T.groupby("m").apply(lambda x: x["s"].corr(x["y"], method="spearman"))
+lite 8       IC +0.083 t 5.0 | top-20 +12.6%/yr t 3.08 yrs+ 11/11 | bottom-20 -10.6%/yr
+/home/user/psx-news-pipeline/research/edge/combined_lite.py:17: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  ic = T.groupby("m").apply(lambda x: x["s"].corr(x["y"], method="spearman"))
+lite lam10   IC +0.084 t 5.2 | top-20 +12.1%/yr t 2.98 yrs+ 11/11 | bottom-20 -10.9%/yr
+/home/user/psx-news-pipeline/research/edge/combined_lite.py:17: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  ic = T.groupby("m").apply(lambda x: x["s"].corr(x["y"], method="spearman"))
+lite lam200  IC +0.081 t 4.8 | top-20 +11.7%/yr t 2.91 yrs+ 11/11 | bottom-20  -9.9%/yr
+lite weights fitted on 2011-2025 (for 2026): {'sue': np.float64(0.0055), 'ear': np.float64(0.0089), 'good': np.float64(0.0034), 'mom': np.float64(0.0062), 'rev': np.float64(-0.0017), 'vol': np.float64(-0.0046), 'hi': np.float64(0.0085), 'seas': np.float64(0.005)}

@@ -30,6 +30,7 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "<b>/trade MLCF</b>: trade card for any stock (buy range, closing stop, targets), within a minute\n"
         "<b>STCL</b> or <b>/analyse STCL,LUCK</b>: Research Lab card for any stock, now (about 3-6 minutes)\n"
         "<b>/report SYS</b>: full research report with a short summary on top (about 6-8 minutes)\n"
+        "<b>/predict SYS</b>: prediction card, odds from history for the next 1-3 months (about 4-5 minutes)\n"
         "<b>/note FABL</b>: Stock of the Day note preview for that company, to this chat only (about 5 minutes)\n"
         "<b>/portfolio</b> then one holding per line (FFC 500 @ 450, MEBL 800, OGDC 20%, cash 100000), or send the "
         "broker's CSV / Excel file: full portfolio review, 8 pages (about 6-8 minutes). <b>/portfolio</b> alone "
@@ -255,12 +256,15 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         syms, what = _symbols(arg)[:1], "note"
     elif cmd in ("report", "research", "deep", "r"):
         syms, what = _symbols(arg)[:1], "report"
+    elif cmd in ("predict", "prediction", "odds", "outlook", "p"):
+        syms, what = _symbols(arg)[:3], "predict"
     elif re.fullmatch(r"[A-Za-z0-9]{2,10}([\s,]+[A-Za-z0-9]{2,10}){0,2}", text.strip()):
         syms, what = _symbols(text), "lab"   # a bare ticker (or two or three)
     else:
         return "I did not understand that.\n\n" + HELP
     if not syms:
         return ("Which stock? For example: <b>/report SYS</b>" if what == "report" else
+                "Which stock? For example: <b>/predict SYS</b>" if what == "predict" else
                 "Which stock? For example: <b>/analyse STCL</b>") + "\n\n" + HELP
     known = _known()
     if known and not text.startswith("/") and not any(s in known for s in syms):
@@ -280,6 +284,10 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         ok, why = dispatch("lab.yml", {"command": "lab", "symbol": ",".join(syms)})
         msg = (f"Analysing <b>{esc(', '.join(syms))}</b> now: the Research Lab card"
                f"{'s arrive' if len(syms) > 1 else ' arrives'} here in about {3 + 2 * len(syms)} minutes.")
+    elif what == "predict":
+        ok, why = dispatch("lab.yml", {"command": "predict", "symbol": ",".join(syms)})
+        msg = (f"Working out the odds for <b>{esc(', '.join(syms))}</b>: the prediction card"
+               f"{'s arrive' if len(syms) > 1 else ' arrives'} here in about 4-5 minutes.")
     elif what == "report":
         ok, why = dispatch("stock.yml", {"command": "report", "symbol": syms[0]})
         msg = (f"Preparing a full research report on <b>{esc(syms[0])}</b>: the pages, the PDF and a short "
