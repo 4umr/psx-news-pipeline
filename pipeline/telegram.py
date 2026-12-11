@@ -168,6 +168,12 @@ class Sender:
         if admin_only and not self.dry and not self.admin:
             log.warning("ADMIN album '%s' not sent: TELEGRAM_ADMIN_CHAT_ID is not set", name)
             return False
+        if len(pngs) > 10:  # Telegram takes at most 10 items per album (11-page notes fell back to single photos)
+            ok = True
+            for i in range(0, len(pngs), 10):
+                ok &= self.send_album(pngs[i:i + 10], caption if i == 0 else "", name=f"{name}_{i // 10 + 1}",
+                                      admin_only=admin_only)
+            return ok
         if len(pngs) == 1:
             return self.send_admin_photo(pngs[0], caption, name=name) if admin_only else self.send_photo(pngs[0], caption, name=name)
         if self.dry:
