@@ -1540,3 +1540,16 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   confidence 1-5) logged in predict_log (ai_view, ai_conf) and scored on its own ("AI read ... on trial" row; record
   line compares its Outperform vs Underperform once 5+ each are scored). It never changes the outlook or the odds.
   Card rows Value (both model values, info) and Chart (first chart-read line).
+
+## Audit 11 Dec 2026 (Umer: "check everything, faults and accuracy, fix")
+- Evidence: last 40 workflow runs green; selftest passes; pyflakes clean; no name-before-local-import cases (the 8 Dec
+  SOTD bug class); all feeds fresh; KSE-100 closes recorded through 10 Dec; comp_errors empty; AI 14 of 200 a day.
+- Prediction model checked against raw prices (FFC 3Q26 reaction +2.23%, GHNI +9.98%, LUCK -0.28%, 1-month moves);
+  150-stock universe, deciles 15 each, missing inputs <= 9%. Sector lens readings checked for 14 sectors against
+  the live state (policy 12%, KIBOR 12.58, T-bill 12.64, CPI 9.7, PKR 276.27, Brent 84.3, petrol 315).
+- Not faults: no fuel card for the 11 Dec diesel cut (Rs 3) because the loop job that saw it (10 Dec 21:21) ran the
+  code before PR #4 (old Rs 5 rule): the next change posts. No 13:05 Broker Views on 11 Dec: only 2 notes (the card
+  needs 3; KSE Alert blocks GitHub). The 08:40 'lab --morning' dispatch on 11 Dec came from a job started before the
+  merge; config on main has only the 22:00 night run.
+- Fixed: prediction run log now says whether the AI read came through ("AI read ... / EMPTY"); petrol date on the
+  sector lens in words.
