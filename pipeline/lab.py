@@ -1063,7 +1063,8 @@ def wide(cfg: dict, dry: bool = False, force: bool = False) -> None:
                          "view": c["view"], "conf": c["confidence"], "base": _baselines(d)})
         made.append(f"{sym} {c['view'][0]}{c['confidence']}")
     st["calls_wide"] = rows[-6000:]
-    st["wide_last"] = session
+    if made:  # no view at all (AI down): not marked done, so a later run the same evening can try again
+        st["wide_last"] = session
     _save(st)
     log.info("lab wide %s: %d views logged (%s), %d without a view (%s)", session, len(made), ", ".join(made),
              len(failed), ", ".join(failed))
