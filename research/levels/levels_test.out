@@ -1,0 +1,32 @@
+ALL plan days, control (buy next open, hold 20): n  59668  avg -1.16%  med -2.48%  beat  38%
+Filled at the zone, HOLD 20  : n  41658  avg -0.63%  med -1.85%  beat  41% | 0/15 yrs +, 2012-18 -0.87 / 2019-26 -0.49
+Filled at the zone, LEVELS   : n  41658  avg -0.49%  med -0.44%  beat  47% | 1/15 yrs +, 2012-18 -0.73 / 2019-26 -0.34
+  exits: {'target': 0.529, 'fail': 0.343, 'time': 0.128}
+  fill rate 0.716  gapped through fail 62
+
+By target distance in ATRs (dT):
+  0-1 ATR  levels: n  15065  avg -0.37%  med -0.01%  beat  50%  | hold: n  15065  avg -0.37%  med -1.55%  beat  42%  target hit 65%
+  1-2 ATR  levels: n  19034  avg -0.63%  med -0.59%  beat  46%  | hold: n  19034  avg -0.95%  med -2.18%  beat  40%  target hit 51%
+  2-4 ATR  levels: n   7297  avg -0.34%  med -1.47%  beat  42%  | hold: n   7297  avg -0.29%  med -1.70%  beat  42%  target hit 34%
+  4-7 ATR  levels: n    245  avg -0.64%  med -2.56%  beat  39%  | hold: n    245  avg -1.29%  med -1.79%  beat  42%  target hit 16%
+  7-99 ATR  levels: n 17  | hold: n 17  target hit 6%
+
+By reward/risk:
+  0-0.5  levels: n  17792  avg -0.76%  med -0.20%  beat  48%  | hold: n  17792  avg -0.81%  med -1.63%  beat  41%
+  0.5-1  levels: n  12889  avg -0.53%  med -0.32%  beat  48%  | hold: n  12889  avg -0.87%  med -2.14%  beat  40%
+  1-1.5  levels: n   5945  avg -0.33%  med -1.23%  beat  45%  | hold: n   5945  avg -0.33%  med -2.11%  beat  41%
+  1.5-3  levels: n   4353  avg +0.42%  med -1.91%  beat  42%  | hold: n   4353  avg +0.21%  med -1.57%  beat  44%
+  3-99  levels: n    679  avg +0.37%  med -3.86%  beat  37%  | hold: n    679  avg +0.70%  med -2.46%  beat  44%
+
+By daily volatility (ATR %):
+  0.0-2.0%  levels: n   4102  avg -0.77%  med -0.31%  beat  46%  | hold: n   4102  avg -0.67%  med -0.83%  beat  45%
+  2.0-3.5%  levels: n  16264  avg -0.63%  med -0.20%  beat  48%  | hold: n  16264  avg -0.67%  med -1.60%  beat  41%
+  3.5-5.0%  levels: n  12810  avg -0.54%  med -0.43%  beat  47%  | hold: n  12810  avg -0.72%  med -2.11%  beat  40%
+  5.0-7.0%  levels: n   6246  avg +0.26%  med -1.25%  beat  45%  | hold: n   6246  avg -0.29%  med -2.69%  beat  40%
+  7.0-100.0%  levels: n   2236  avg -0.65%  med -3.90%  beat  38%  | hold: n   2236  avg -0.67%  med -3.79%  beat  39%
+
+Trend: above 200-day: n  27707  avg -0.61%  med -0.37%  beat  47%  below: n  13951  avg -0.24%  med -0.54%  beat  46%
+Already in the zone at the close: n  23921  avg -0.79%  med -0.70%  beat  44%  not: n  17737  avg -0.08%  med +0.01%  beat  50%
+
+FILTERED (target 1-7 ATR, R/R >= 1.5, ATR < 5%): levels n   1290  avg -0.08%  med -1.30%  beat  43% | 6/15 yrs +, 2012-18 +0.15 / 2019-26 -0.22 | hold n   1290  avg -0.04%  med -0.93%  beat  46%
+  + above 200-day: n    718  avg +0.12%  med -1.32%  beat  43% | 7/15 yrs +, 2012-18 -0.07 / 2019-26 +0.24 | hold n    718  avg +0.59%  med -1.07%  beat  45%

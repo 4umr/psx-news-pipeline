@@ -173,27 +173,41 @@ def levels_tests() -> list[str]:
     px = [(f"2026-01-{i:02d}", 100.0, 100.0, 0, 110.0, 90.0) for i in range(1, 31)] +          [(f"2026-02-{i:02d}", 100.0, 100.0, 0, 104.0, 98.0) for i in range(1, 11)]
     lv = levels.swing_levels(px, 100.0)
     ok("supports 98 / 90, resistances 104 / 110", (lv["s1"], lv["s2"], lv["r1"], lv["r2"]) == (98.0, 90.0, 104.0, 110.0))
-    d = {"snap": {"values": {"price": 100.0}}, "px": px, "fv": {"pb": 0.8, "fair": 150.0, "upside": 50.0, "nav": 125.0}}
+    d = {"snap": {"values": {"price": 100.0}}, "px": px, "atr_pct": 2.0,
+         "fv": {"pb": 0.8, "fair": 150.0, "upside": 50.0, "nav": 125.0}}
     good = {"cls": "big_up", "label": "1Q27", "line": "x"}
     su = levels.setup(d, {"view": "Outperform", "confidence": 4}, {"kind": "backed", "tested": "t"}, good)
     ok("setup: results + value + AI = BUY SIDE (+3)", su["score"] == 3 and su["label"] == "BUY SIDE")
     # the next support 90 is more than 8% under 98, so the risk line is 98 x 0.95 = 93.10; reward to risk (104-100)/(100-93.1)
     ok("risk line 93.10, buy zone 98 to 100.94", _close(su["risk"], 93.1) and _close(su["zone"][1], 100.94))
     ok("reward to risk 0.58", _close(su["rr"], 4 / 6.9))
-    d2 = {"snap": {"values": {"price": 100.0}}, "px": px, "fv": {"fair": 60.0, "upside": -40.0}}
+    d2 = {"snap": {"values": {"price": 100.0}}, "px": px, "atr_pct": 2.0, "fv": {"fair": 60.0, "upside": -40.0}}
     su2 = levels.setup(d2, None, {"kind": "warning", "tested": "t"}, {"cls": "big_down", "label": "1Q27", "line": "x"})
     ok("setup: warning -2; the model fair value (40% above) does not vote = LEANING SELL",
        su2["score"] == -2 and su2["side"] == "sell" and any("does not vote" in x for x in su2["info"]))
     # value votes only where tested: a large cap at 0.8x book with good results gets no value vote
-    d3 = {"snap": {"values": {"price": 100.0}}, "px": px, "tier": "Large", "fv": {"pb": 0.8, "fair": 150.0, "upside": 50.0}}
+    d3 = {"snap": {"values": {"price": 100.0}}, "px": px, "atr_pct": 2.0, "tier": "Large",
+          "fv": {"pb": 0.8, "fair": 150.0, "upside": 50.0}}
     su3 = levels.setup(d3, None, None, good)
     ok("large cap: results vote only (value rules were tested on mid and small caps)", su3["score"] == 1)
     d4 = {"snap": {"values": {"price": 100.0}}, "px": px, "tier": "Small", "fv": {"pb": 2.0, "epv": 160.0, "epv_gap": 60.0}}
     ok("small cap 60% below its no-growth value: tested value vote", levels.setup(d4, None, None, None)["score"] == 1)
     # the buy zone stops below the first target (support 98, resistance 99.5 -> zone top 98.5, not 100.94)
     px5 = px[:-1] + [("2026-02-11", 98.6, 98.6, 0, 99.5, 98.0)]
-    su5 = levels.setup({"snap": {"values": {"price": 98.6}}, "px": px5, "fv": {}}, None, None, None)
+    su5 = levels.setup({"snap": {"values": {"price": 98.6}}, "px": px5, "atr_pct": 0.5, "fv": {}}, None, None, None)
     ok("buy zone below target 1", su5.get("r1") is None or su5["zone"][1] < su5["r1"])
+    # level quality rules (research/levels, 11 Dec 2026)
+    ok("ATR of the fixture: last 14 sessions = 10 calm (6) and 4 wide (20) -> 10%", _close(levels.atr_pct(px), 10.0))
+    suv = levels.setup({**d, "atr_pct": 8.0}, None, None, None)
+    ok("moves 8% a day: too volatile, no buy zone", suv.get("volatile") and not suv.get("zone")
+       and "Too volatile" in suv["now"])
+    sun = levels.setup({**d, "atr_pct": 5.0}, None, None, None)
+    ok("target 104 is 4% away with 5% daily moves: no room, target becomes 110",
+       sun.get("r1") == 110.0 and any("no room" in x for x in sun["info"]))
+    ok("the skipped resistance 104 still caps the buy zone (top 102.96 = 104 x 0.99, not 98 x 1.03 = 100.94 -> 100.94)",
+       _close(sun["zone"][1], min(98 * 1.03, 104 * 0.99)))
+    sui = levels.setup({**d, "atr_pct": 2.0, "snap": {"values": {"price": 99.0}}}, None, None, None)
+    ok("closed inside the zone: wait for a fresh dip", sui.get("in_zone_close") and "fresh dip" in sui["now"])
     from . import checks as _ck, earnings as _ea
     ok("EPS with notes: '12.23 Restated' 12.23, '(0.45)' -0.45, 'B-53.87 D- 31.07' -53.87, '-0..11' -0.11",
        _ea._num("12.23 Restated") == 12.23 and _ea._num("(0.45)") == -0.45 and _ea._num("B-53.87 D- 31.07") == -53.87

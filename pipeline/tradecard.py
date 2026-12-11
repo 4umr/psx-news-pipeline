@@ -174,6 +174,9 @@ def spec(sym: str, name: str, p: dict, when: datetime, results: dict | None = No
                 " (weak results: a tested warning sign)" if bad else "")
         rows.append(("Results", f"{results['label']} {tag.get(results['cls'], '')} {results['line']}".replace("  ", " ")
                      .strip() + note, "", None))
+    if not (results and results["cls"] in ("big_up", "turnaround")):
+        rows.append(("Tested reason", "none (no strong result in the last 90 days): these are chart levels only, "
+                     "which did not beat the market on their own (tested 2012-2026)", "", None))
     rows += more or []
     lo_a, hi_a = p["alloc"]
     rows += [("Risk", {"Low": "Low", "Medium": "Medium", "High": "High"}[p["level"]]
@@ -455,9 +458,12 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, min_
     day_s = f"{sess:%Y-%m-%d}"
     for sym, p in ready[:12]:
         res = dscan._last_result(sym, day_s)
-        if res and res["cls"] in ("big_down", "to_loss"):
-            continue  # weak last result: a tested warning, no card
-        picked.append((0 if res and res["cls"] in ("big_up", "turnaround") else 1, sym, p, res))
+        # only stocks with a TESTED reason get a card: a strong result in the last 90 days (11 Dec 2026: the
+        # levels recipe alone was positive in 4 of 17 years; a zone fill held 20 sessions -0.6% vs the market,
+        # research/levels). Weak or no recent result -> no card.
+        if not (res and res["cls"] in ("big_up", "turnaround")):
+            continue
+        picked.append((0, sym, p, res))
     picked.sort(key=lambda x: x[0])
     final = []
     for k, sym, p, res in picked:  # news check only for the candidates (two Google searches each, memoised)

@@ -1,0 +1,33 @@
+A. SAME-MONTH PATTERN OF EACH STOCK (2016-2026, monthly)
+   historically best fifth for this month vs worst fifth: +1.30% a month, t 3.43, won 59% of months, 2016-20 +0.71 / 2021-26 +1.80
+   'repeat risers' (rose in this month 4-5 of the last 5 years): +0.18% a month vs all liquid stocks, t 0.46, ~25 stocks a month
+   'repeat fallers' (rose in this month 0-1 of 5 years): -1.23% a month, t -2.91
+
+B. KSE-100 CALENDAR (2007-2026), all days avg +0.059%, up 53%
+   Monday                             n   955 avg -0.149%  up  47%  vs all days t -4.51  2007-16 -0.169 / 2017-26 -0.131
+   Tuesday                            n   952 avg +0.102%  up  53%  vs all days t +1.12  2007-16 +0.119 / 2017-26 +0.086
+   Wednesday                          n   950 avg +0.131%  up  55%  vs all days t +1.90  2007-16 +0.124 / 2017-26 +0.138
+   Thursday                           n   958 avg +0.065%  up  53%  vs all days t +0.18  2007-16 +0.071 / 2017-26 +0.060
+   Friday                             n   929 avg +0.148%  up  57%  vs all days t +2.70  2007-16 +0.152 / 2017-26 +0.145
+   turn of month (last day + first 3) n   924 avg +0.226%  up  61%  vs all days t +4.07  2007-16 +0.262 / 2017-26 +0.193
+   rest of the month                  n  3820 avg +0.018%  up  51%  vs all days t -2.13  2007-16 +0.009 / 2017-26 +0.027
+   day after a 3%+ fall               n    88 avg -0.095%  up  57%  vs all days t -0.51  2007-16 -0.734 / 2017-26 +0.574
+   day after a 3%+ rise               n    60 avg +0.613%  up  58%  vs all days t +2.08  2007-16 +0.798 / 2017-26 +0.473
+   day after a 1.5-3% fall            n   230 avg -0.171%  up  54%  vs all days t -2.07  2007-16 -0.301 / 2017-26 -0.056
+   open-to-close after a 1%+ gap up   n    83 avg +0.528%  up  65%  vs all days t +3.48  2007-16 +0.759 / 2017-26 +0.375
+   open-to-close after a 1%+ gap down n    61 avg -0.161%  up  43%  vs all days t -0.42  2007-16 +0.015 / 2017-26 -0.355
+   day before a 2+ day break          n    99 avg +0.200%  up  58%  vs all days t +1.36  2007-16 +0.143 / 2017-26 +0.260
+
+   Month of year (KSE-100 monthly return, years up):
+     Jan: avg  +2.5%  up 14/19  2007-16  +1.3 / 2017-26  +3.6
+     Feb: avg  -0.6%  up 7/19  2007-16  +1.4 / 2017-26  -2.4
+     Mar: avg  +0.6%  up 11/19  2007-16  +4.2 / 2017-26  -2.6
+     Apr: avg  +3.5%  up 14/19  2007-16  +4.4 / 2017-26  +2.8
+     May: avg  +0.4%  up 10/19  2007-16  -1.2 / 2017-26  +1.8
+     Jun: avg  +0.3%  up 11/19  2007-16  +1.3 / 2017-26  -0.7
+     Jul: avg  +2.9%  up 11/19  2007-16  +3.0 / 2017-26  +2.9
+     Aug: avg  -1.6%  up 9/19  2007-16  -2.6 / 2017-26  -0.7
+     Sep: avg  +1.4%  up 11/19  2007-16  +1.5 / 2017-26  +1.3
+     Oct: avg  +1.9%  up 13/20  2007-16  +1.7 / 2017-26  +2.1
+     Nov: avg  +3.6%  up 15/20  2007-16  +1.6 / 2017-26  +5.6
+     Dec: avg  +0.5%  up 14/20  2007-16  -0.5 / 2017-26  +1.5
