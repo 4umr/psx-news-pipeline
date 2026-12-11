@@ -170,6 +170,8 @@ def _history() -> tuple[pd.DataFrame, dict]:
         syms, sectors = prices.universe()
         log.info("sheets: downloading price history of %d stocks since %d", len(syms), _FIRST)
         df = prices.fetch(syms, datetime(_FIRST, 1, 1), now_pkt().replace(tzinfo=None), workers=6)
+    import html
+    sectors = {k: html.unescape(v) for k, v in sectors.items()}
     _HIST = (df, sectors)
     return _HIST
 
@@ -262,7 +264,8 @@ def prices(cfg: dict, tok: str, backfill: bool) -> str:
     start = date.fromisoformat(last) + timedelta(days=1) if last else date(year, 1, 1)
     if not sectors:
         from . import prices as _px
-        sectors = _px.universe()[1]
+        import html
+        sectors = {k: html.unescape(v) for k, v in _px.universe()[1].items()}
     new = 0
     d = start
     while d <= now_pkt().date():
@@ -352,8 +355,10 @@ def market(cfg: dict, tok: str, backfill: bool) -> str:
         parts = list(ex.map(_flows_week, fris))
     wr = [r for p in parts for r in p]
     b.append("Investor flows", wr)
-    if fris:
-        m["flows_week_last"] = fris[-1].isoformat()
+    for f_, p_ in zip(fris, parts):  # stop at the first week scstrade did not answer: it is asked again next run
+        if not p_ and not backfill:
+            break
+        m["flows_week_last"] = f_.isoformat()
     out.append(f"flows weekly {len(wr):,}")
     fl_last = m.get("flows_daily_last", "")
     d = (date.fromisoformat(fl_last) + timedelta(days=1)) if fl_last else now_pkt().date() - timedelta(days=7)
