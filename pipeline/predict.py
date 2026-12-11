@@ -103,7 +103,7 @@ def table(df: pd.DataFrame, res: pd.DataFrame, asof: pd.Timestamp | None = None,
     raw = pd.DataFrame(index=AC.columns)
     raw["mom"] = AC.iloc[i - 21] / AC.iloc[max(i - 252, 0)] - 1
     raw["rev"] = AC.iloc[i] / AC.iloc[i - 21] - 1
-    raw["vol"] = AC.pct_change().tail(60).std()
+    raw["vol"] = AC.ffill().pct_change(fill_method=None).tail(60).std()
     raw["hi"] = AC.iloc[i] / AC.tail(250).max()
     raw["liq"] = liq
     month = asof.month if asof.day <= 15 else asof.month % 12 + 1  # the month the next ~21 sessions mostly cover
