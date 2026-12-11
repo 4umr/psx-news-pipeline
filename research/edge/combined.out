@@ -1,0 +1,51 @@
+panel: 20287 stock-months, 160 months, tested 2016-2026 (129 months)
+
+Single signals (rank, sign as theory says):
+sue                          IC +0.047 (t  4.1, positive  64% of months) | top-20 after costs +11.0%/yr over the universe (t 3.15, years + 10/11) | bottom-20  -1.2%/yr
+ear                          IC +0.055 (t  7.3, positive  73% of months) | top-20 after costs +13.8%/yr over the universe (t 4.17, years + 8/11) | bottom-20  -5.8%/yr
+good                         IC +0.011 (t  1.1, positive  49% of months) | top-20 after costs  +3.0%/yr over the universe (t 0.89, years + 6/11) | bottom-20  +0.2%/yr
+mom                          IC +0.040 (t  2.5, positive  56% of months) | top-20 after costs  +3.4%/yr over the universe (t 0.80, years + 7/11) | bottom-20 -10.0%/yr
+rev                          IC +0.012 (t  0.9, positive  52% of months) | top-20 after costs  -7.1%/yr over the universe (t -2.23, years + 3/11) | bottom-20  +0.5%/yr
+vol                          IC +0.112 (t  5.7, positive  69% of months) | top-20 after costs  +2.0%/yr over the universe (t 0.50, years + 7/11) | bottom-20  +1.8%/yr
+hi                           IC +0.081 (t  4.3, positive  69% of months) | top-20 after costs  +5.9%/yr over the universe (t 1.36, years + 7/11) | bottom-20  -5.6%/yr
+seas                         IC +0.027 (t  2.6, positive  58% of months) | top-20 after costs  -4.2%/yr over the universe (t -1.26, years + 3/11) | bottom-20 -10.7%/yr
+fscore                       IC +0.033 (t  3.6, positive  58% of months) | top-20 after costs  -1.5%/yr over the universe (t -0.56, years + 6/11) | bottom-20  -6.9%/yr
+pb                           IC +0.007 (t  0.6, positive  49% of months) | top-20 after costs  +0.6%/yr over the universe (t 0.18, years + 4/11) | bottom-20  -6.9%/yr
+dy                           IC +0.076 (t  4.8, positive  63% of months) | top-20 after costs  +3.7%/yr over the universe (t 1.08, years + 7/11) | bottom-20  -6.2%/yr
+du                           IC +0.004 (t  0.4, positive  48% of months) | top-20 after costs  +1.5%/yr over the universe (t 0.48, years + 7/11) | bottom-20  -4.1%/yr
+
+Combined:
+A. equal-weight composite    IC +0.125 (t  7.5, positive  73% of months) | top-20 after costs  +8.9%/yr over the universe (t 2.32, years + 8/11) | bottom-20 -11.1%/yr
+B. walk-forward ridge        IC +0.083 (t  5.2, positive  68% of months) | top-20 after costs +13.2%/yr over the universe (t 3.46, years + 11/11) | bottom-20 -10.0%/yr
+Results Leaders (sue+ear)    IC +0.063 (t  6.5, positive  69% of months) | top-20 after costs +13.7%/yr over the universe (t 4.01, years + 11/11) | bottom-20  -3.7%/yr
+results + seasonality        IC +0.065 (t  6.7, positive  73% of months) | top-20 after costs  +8.8%/yr over the universe (t 2.94, years + 8/11) | bottom-20 -11.2%/yr
+results+seas+quality-vol     IC +0.112 (t  7.4, positive  73% of months) | top-20 after costs +10.6%/yr over the universe (t 3.10, years + 9/11) | bottom-20  -8.3%/yr
+
+Calibration (ridge score decile -> share of stocks that beat the market next month, avg excess):
+   decile  1: beat 37.0%  avg excess -1.00%  median -2.37%
+   decile  2: beat 40.6%  avg excess -0.63%  median -1.80%
+   decile  3: beat 40.0%  avg excess -0.39%  median -2.22%
+   decile  4: beat 40.8%  avg excess -0.16%  median -1.98%
+   decile  5: beat 41.0%  avg excess -0.35%  median -1.65%
+   decile  6: beat 43.1%  avg excess +0.01%  median -1.14%
+   decile  7: beat 44.1%  avg excess -0.01%  median -1.15%
+   decile  8: beat 45.8%  avg excess +0.23%  median -0.78%
+   decile  9: beat 48.2%  avg excess +0.43%  median -0.38%
+   decile 10: beat 51.1%  avg excess +1.86%  median +0.18%
+
+Ridge weights learned (last year), per 1.0 of rank: {'sue': np.float64(0.56), 'ear': np.float64(0.89), 'good': np.float64(0.35), 'mom': np.float64(0.65), 'rev': np.float64(-0.18), 'vol': np.float64(-0.46), 'hi': np.float64(0.84), 'seas': np.float64(0.52), 'fscore': np.float64(0.27), 'pb': np.float64(-0.6), 'dy': np.float64(0.14), 'du': np.float64(0.04)}
+Halves (ridge top-20 over universe): 2016-20 +8.6%/yr | 2021-26 +16.9%/yr
+Halves (ridge top-20 over universe): 2016-20 +8.6%/yr | 2021-26 +16.9%/yr
+
+3-month calibration (ridge decile -> beat the market over 3 months, avg, median):
+   decile  1: beat 35.5%  avg -2.61%  median -5.55%
+   decile  2: beat 39.1%  avg -0.71%  median -3.98%
+   decile  3: beat 41.0%  avg -0.15%  median -3.05%
+   decile  4: beat 41.1%  avg -0.30%  median -3.98%
+   decile  5: beat 42.1%  avg -0.90%  median -3.48%
+   decile  6: beat 43.4%  avg +0.57%  median -2.15%
+   decile  7: beat 46.9%  avg +1.20%  median -1.10%
+   decile  8: beat 49.1%  avg +1.23%  median -0.52%
+   decile  9: beat 51.8%  avg +1.81%  median +0.64%
+   decile 10: beat 54.9%  avg +3.80%  median +2.54%
+composite decile 1 (worst) 3-month: beat 30.4% avg -2.10% | decile 10: 50.0% +2.88%
