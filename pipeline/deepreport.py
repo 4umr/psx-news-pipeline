@@ -118,13 +118,15 @@ def next_bar(d: dict):
 
 
 def pe_range(d: dict, pe_hist: list[float] | None = None):
-    """(low, middle, high) P/E: the stock's own trailing P/E over two years when known, else the past year's
+    """(low, middle, high) P/E: the stock's own trailing P/E over the past year when known, else the past year's
     prices divided by today's profit a share."""
     eps = ((d.get("ta") or {}).get("fv") or {}).get("eps_used") or d.get("eps")
-    vals = [x for x in (pe_hist or []) if x and 0 < x < 200]
+    # the LAST YEAR of daily P/E (was two years: a stock whose market re-rated, e.g. MEBL 4x -> 10x since 2024,
+    # got a bear case of -58% from a P/E it has not seen in a year)
+    vals = [x for x in (pe_hist or [])[-250:] if x and 0 < x < 200]
     if len(vals) >= 120:
         a = np.array(vals)
-        return float(np.percentile(a, 10)), float(np.median(a)), float(np.percentile(a, 90)), "its own P/E range over two years"
+        return float(np.percentile(a, 10)), float(np.median(a)), float(np.percentile(a, 90)), "its own P/E range over the past year"
     ser = [v for _, v in d.get("series") or []]
     if not eps or eps <= 0 or len(ser) < 120:
         return None
@@ -271,7 +273,12 @@ def assess(d: dict, pe_hist: list[float] | None = None, today: datetime | None =
         change.append(f"A close above {_rs(sma200)} (the 200-day average) would turn the trend up.")
     z = setup.get("zone")
     if setup.get("side") == "buy" and z:
-        change.append(f"A dip to Rs {_num(z[0])}-{_num(z[1])} is the chart's buy zone; below {_rs(setup['risk'])} that setup fails.")
+        if price and z[0] <= price <= z[1]:  # already inside: tested, a zone it closed in does no better
+            change.append(f"The price closed inside the chart's buy zone (Rs {_num(z[0])}-{_num(z[1])}); a zone the "
+                          f"stock already sits in did no better than the market in our test, so wait for a fresh dip. "
+                          f"Below {_rs(setup['risk'])} the setup fails.")
+        else:
+            change.append(f"A dip to Rs {_num(z[0])}-{_num(z[1])} is the chart's buy zone; below {_rs(setup['risk'])} that setup fails.")
     elif setup.get("side") == "sell" and z:
         change.append(f"Rs {_num(z[0])}-{_num(z[1])} is the chart's sell zone; a close below {_rs(setup['s1'])} breaks support.")
     if serious:

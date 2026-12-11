@@ -1553,3 +1553,8 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   merge; config on main has only the 22:00 night run.
 - Fixed: prediction run log now says whether the AI read came through ("AI read ... / EMPTY"); petrol date on the
   sector lens in words.
+- Fixed (accuracy, seen on a MEBL report): (1) the 12-month range used a TWO-year P/E window: MEBL re-rated 4x -> 10x,
+  so the bear case read -58%; now the past year (deepreport.pe_range): bear -12%, base +7%. (2) Prediction labels now
+  follow the tested odds: tenths 7-8 beat the market 47-49% with a negative median -> Neutral (was Positive); Positive
+  = tenth 9 (52%), Strong = 10 (55%). (3) "A dip to the buy zone" when the stock already closed inside it -> "closed
+  inside the zone ... wait for a fresh dip" (the tested in-zone rule).

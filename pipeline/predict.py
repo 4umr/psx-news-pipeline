@@ -45,7 +45,9 @@ MODEL_FILE = Path(__file__).with_name("predict_model.json")
 LOG_FILE = ROOT / "state" / "lab" / "predict_log.json"
 LIST_FILE = ROOT / "state" / "predict.json"
 FEATS = ["sue", "ear", "good", "mom", "rev", "vol", "hi", "seas"]
-OUTLOOK = {10: "Strong", 9: "Positive", 8: "Positive", 7: "Positive", 6: "Neutral", 5: "Neutral", 4: "Neutral",
+# labels follow the tested odds (predict_model.json calibration, 3 months): only tenths 9-10 beat the market more
+# often than not with a positive median (52-55%); 7-8 beat it 47-49% with a negative median -> Neutral, not Positive
+OUTLOOK = {10: "Strong", 9: "Positive", 8: "Neutral", 7: "Neutral", 6: "Neutral", 5: "Neutral", 4: "Neutral",
            3: "Neutral", 2: "Weak", 1: "Avoid"}
 STEPS = ["Avoid", "Weak", "Neutral", "Positive", "Strong"]
 SIGN = {"Strong": 1, "Positive": 1, "Neutral": None, "Weak": -1, "Avoid": -1}
