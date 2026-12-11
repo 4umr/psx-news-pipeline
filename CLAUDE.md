@@ -1467,3 +1467,20 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   as host "github" (else the server sees a stale oracle lease and both would post).
 - `intraday.record_khi`: Karachi Stocks KSE-100 member quotes WITH volume + trades every pass -> state/intraday/
   khi-YYYY-MM-DD.csv (gz -> release 'intraday'). Data for testing early unusual volume (~3 months).
+
+## Call improvements (11 Dec 2026) - from the levels backtest (`research/levels/levels_test.py`, 2012-2026)
+- Test: chart levels alone do not beat the market (zone fill held 20 sessions -0.63% vs the equal-weight liquid
+  market after 0.6% cost; level exits -0.49%; every filter combination positive in at most 7 of 15 years). Buying
+  on a dip into the zone beats a random next-open entry by ~0.5%. Closed already inside the zone -0.79% vs fresh dip
+  -0.08%; ATR >= 7% median -3.9%; target 1 within 1 ATR hit 65% but ~0% earned.
+- `levels.setup`: `atr_pct` (14-session ATR %, `d["atr_pct"]` overrides); volatile (>= 7%) -> no buy / sell zone;
+  target 1 closer than one ATR -> next level becomes target 1 (info line "no room"); price closed in the zone ->
+  `in_zone_close` + "wait for a fresh dip". Self-test covers all three.
+- Trade cards: the evening scan cards ONLY stocks with a strong result (big_up / turnaround) in the last 90 days;
+  on-request cards without one show a "Tested reason: none" row.
+- Live record 11 Dec (lab --record): warnings work (sell-zone alerts -14.8% at 5 sessions, 78% right; lower circuit
+  -5.4%, 72%), buy-zone alerts +0.3% (47%), asset-backed flag -0.6% (41%, scored at 5 sessions; tested at 60),
+  trade cards 2 closed both stopped.
+- Google Drive folder "PSX research data" (Umer's Drive, private): KSE-100 daily 2007-2026, company results
+  2010-2026, SBP policy rate history, PSX trade log (Umer types his real trades; read it with the Drive connector
+  when he asks "check my trade log").
