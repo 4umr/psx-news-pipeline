@@ -628,6 +628,11 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("swing: smart money watch failed")
         notes.append(f"Trap watch failed today ({type(e).__name__}).")
+    try:  # monthly Top 20 / Avoid 20 from the prediction model (predict.py), scored at 21 / 63 sessions
+        from . import predict
+        predict.monthly(cfg, df, sess, s, force)
+    except Exception:  # noqa: BLE001
+        log.exception("monthly prediction list failed")
     try:  # the Money System paper portfolio + owner instructions (moneysys.py, docs/money-system.md)
         from . import moneysys
         moneysys.run(df, sess, s, st, cfg, force)

@@ -70,6 +70,9 @@ def main() -> None:
     es.add_argument("--move", default="cut", choices=["cut", "hike"])
     es.add_argument("--first", action="store_true")
     sub.add_parser("selftest", help="check every Research Lab formula and the data sources")
+    pr = sub.add_parser("predict", help="prediction card (odds from history) for any stock, to the bot chat")
+    pr.add_argument("symbols", help="one or more symbols, comma-separated (max 3)")
+    pr.add_argument("--dry-run", action="store_true", help="write out/predict_SYM.png instead of sending")
     tc = sub.add_parser("trade", help="trade card (buy range, closing stop, targets) for any stock, to the bot chat")
     tc.add_argument("symbols", help="one or more symbols, comma-separated")
     tc.add_argument("--dry-run", action="store_true", help="write out/trade_SYM.png instead of sending")
@@ -118,6 +121,13 @@ def main() -> None:
             f = Path(args.file)
             text = holdings.from_file(f.name, f.read_bytes())
         sys.exit(0 if portfolio(load_config(), text, args.dry_run) else 1)
+    if args.cmd == "predict":
+        from . import analysis, predict
+        from .state import State
+        cfg = load_config()
+        analysis.init(State(), cfg)
+        predict.run(cfg, [x for x in args.symbols.split(",") if x.strip()], args.dry_run)
+        return
     if args.cmd == "trade":
         from . import tradecard
         from .common import ROOT, now_pkt

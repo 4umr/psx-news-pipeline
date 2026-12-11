@@ -1965,6 +1965,95 @@ def smartflow_tests() -> list[str]:
     return bad
 
 
+def predict_tests() -> list[str]:
+    """Prediction model (predict.py) and sector lens (sectorview.py) on made-up data with known answers."""
+    import numpy as np
+    import pandas as pd
+    from datetime import datetime
+    from . import predict, sectorview
+    bad: list[str] = []
+    rng = np.random.default_rng(7)
+    dates = pd.bdate_range("2025-01-01", periods=300)
+    rows = []
+    for k in range(170):
+        sym = f"S{k:03d}"
+        drift = 0.0
+        vol = 0.015
+        if sym == "S000":
+            drift, vol = 0.004, 0.008      # steady riser, calm, at its high
+        if sym == "S001":
+            drift, vol = -0.004, 0.04      # steady faller, jumpy
+        r = rng.normal(drift, vol, len(dates))
+        ac = 100 * np.exp(np.cumsum(r))
+        val = 1e7 if k < 160 else 1e5      # the last 10 are illiquid (outside the universe)
+        for d, a in zip(dates, ac):
+            rows.append((d, sym, a, a, val))
+    df = pd.DataFrame(rows, columns=["date", "sym", "ac", "c", "val"]).sort_values(["sym", "date"])
+    df["chg"] = df.groupby("sym")["ac"].pct_change().fillna(0)
+    rd = dates[-30]
+    res = pd.DataFrame([{"sym": "S000", "date": rd, "after_hours": False, "eps_q": 5.0, "eps_q_ly": 2.0, "cls": "big_up", "label": "1Q27"},
+                        {"sym": "S001", "date": rd, "after_hours": False, "eps_q": -1.0, "eps_q_ly": 2.0, "cls": "to_loss", "label": "1Q27"}])
+    df.loc[(df.sym == "S000") & (df.date == rd), "chg"] = 0.09
+    df.loc[(df.sym == "S001") & (df.date == rd), "chg"] = -0.08
+    uni, raw = predict.table(df, res)
+    if len(uni) != 150 or sorted(uni["decile"].value_counts().tolist()) != [15] * 10:
+        bad.append(f"universe {len(uni)} / deciles {sorted(uni['decile'].value_counts().tolist())}")
+    a, b = predict.score_one("S000", uni, raw), predict.score_one("S001", uni, raw)
+    if not a or a["decile"] < 9:
+        bad.append(f"strong made-up stock decile {a and a['decile']} (want 9-10)")
+    if not b or b["decile"] > 2:
+        bad.append(f"weak made-up stock decile {b and b['decile']} (want 1-2)")
+    c = predict.score_one("S165", uni, raw)
+    if not c or c["inside"] or not 1 <= c["decile"] <= 10:
+        bad.append("illiquid stock not scored against the universe")
+    rs = predict.reasons(a)
+    if not rs[0] or not any("EPS 5.00 vs 2.00" in x for x in rs[0]):
+        bad.append(f"reasons for the strong stock: {rs[0][:2]}")
+    w, cap = predict.warnings(a, -0.05, {"negative": [{"scope": "company", "title": "Plant shut", "date": "2026-12-10",
+                                                       "source": "Dawn", "tone": "negative"}]})
+    if cap != "Neutral" or predict.apply_cap("Strong", cap) != "Neutral" or predict.apply_cap("Weak", "Neutral") != "Weak":
+        bad.append("news warning does not cap the outlook at Neutral")
+    fake = {**a, "raw": {**a["raw"], "hi": 0.7}}
+    if not any("7.1%" in x for x in predict.warnings(fake, -0.05)[0]):
+        bad.append("falling-alone warning missing")
+    if any("7.1%" in x for x in predict.warnings(fake, -0.20)[0]):
+        bad.append("falling-alone warning shown in a market sell-off")
+    t0 = f"{dates[-11]:%Y-%m-%d}"
+    df2 = df.copy()
+    df2.loc[(df2.sym == "S000") & (df2.date > dates[-11]), "ac"] *= 2
+    x = predict.excess(df2, "S000", t0, 5)
+    if x is None or not 0.9 < x < 1.1:
+        bad.append(f"excess return {x} (want about +1.0)")
+    cal = predict.model()["calibration"]
+    if set(cal) != {str(i) for i in range(1, 11)} or cal["10"]["beat3"] <= cal["1"]["beat3"]:
+        bad.append("calibration table broken")
+    st = {"snap": {"sbp": {"policy_rate": 12.0, "usdpkr": {"m2m": 280.0}, "kibor": {"6M": [12.3, 12.6]},
+                           "mtb": {"yields": {"12-M": 12.6}}},
+                   "mpc": {"dates": ["2026-12-14", "2027-01-25"]}, "cpi": {"general": {"yoy": 9.7, "month": "November 2026", "prev_yoy": 9.6}},
+                   "mk_last": {"BZ=F": {"last": 86.9, "hist": [95.0] + [90.0] * 20 + [86.9]}}},
+          "hist": {"usdpkr": {"2026-11-01": 277.0}}}
+    m = sectorview.macro(st, datetime(2026, 12, 11))
+    rl = sectorview._rate_line(m)
+    if "raised by 50 basis points" not in rl or "second rise in a row" not in rl or "14 Dec" not in rl or "+2.3 points" not in rl:
+        bad.append(f"rate line: {rl}")
+    if m.get("pkr_1m") is None or not 1.0 < m["pkr_1m"] < 1.2 or m.get("brent_1m") is None or m["brent_1m"] > -8:
+        bad.append(f"rupee / oil month change {m.get('pkr_1m')} {m.get('brent_1m')}")
+    if sectorview.lens_of("COMMERCIAL BANKS") != "banks" or sectorview.lens_of("CEMENT") != "cement" or sectorview.lens_of("X") != "general":
+        bad.append("sector lens mapping")
+    if not any("11.4%" in x for x in sectorview.tested("autos", "AUTOMOBILE ASSEMBLER", m)):
+        bad.append("autos tested fact missing")
+    if not any("KIBOR" in x for x in sectorview.now_lines("banks", m)):
+        bad.append("bank lens has no KIBOR reading")
+    facts = "Outlook Strong; beat the market over 3 months 54.7%"
+    e1 = predict.explain({}, "S000", "Test", "CEMENT", "Strong", facts,
+                         call=lambda q: {"meaning": "Profit could rise 99.9% next year.", "blind_spot": "", "watch": ""})
+    e2 = predict.explain({}, "S000", "Test", "CEMENT", "Strong", facts,
+                         call=lambda q: {"meaning": "It beat the market 54.7% of the time in tests like this.", "watch": ""})
+    if e1.get("meaning") or not e2.get("meaning"):
+        bad.append("AI explanation number check")
+    return bad
+
+
 def run(with_live: bool = True) -> list[str]:
     import logging
 
@@ -1976,7 +2065,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

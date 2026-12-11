@@ -77,6 +77,11 @@ jobs:
             echo "No backup yet"
           fi
 
+      # The news pipeline's market readings (SBP rates, oil, rupee, CPI ...) for the report's sector lens, read only
+      - name: Market readings
+        continue-on-error: true
+        run: mkdir -p state && (git fetch --depth=1 origin state 2>/dev/null && git show FETCH_HEAD:state.json > state/news_state.json || echo "no state")
+
       - name: Run
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

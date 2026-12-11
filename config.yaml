@@ -681,3 +681,9 @@ topic_meta:
   global_shock:      {tags: [GlobalMarkets], sectors: []}
   middle_east:       {tags: [MiddleEast, Oil], sectors: ["E&P", OMCs]}
   official:          {tags: [Official], sectors: []}
+
+# Prediction card (predict.py): /predict SYM in the bot chat; monthly Top 20 / Avoid 20 (evening swing scan, first
+# session of a month, bot chat). ai = Gemini writes "what it means" (it cannot change the odds).
+predict:
+  ai: true
+  monthly: true

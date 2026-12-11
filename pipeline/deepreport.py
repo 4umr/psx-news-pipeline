@@ -310,6 +310,15 @@ def summary_text(d: dict, a: dict, html: bool = True) -> str:
         L += [b("Watch out"), *[e("- " + x) for x in a["watch"][:4]], ""]
     if a["change"]:
         L += [b("What would change it"), *[e("- " + x) for x in a["change"][:3]], ""]
+    pr = d.get("pred")
+    if pr:
+        from . import sectorview
+        sv, cal = pr["sector_view"], pr["p"]["cal"]
+        sl = sectorview.lines(sv, 3)
+        if sl:
+            L += [b(f"Sector lens: {sv.get('name') or ''}"), *[e("- " + x) for x in sl], ""]
+        L += [e(f"Odds from history: {pr['outlook'].lower()}. Stocks scoring like this beat the market {cal['beat3']:.0f}% "
+                f"of the time over 3 months (average {cal['avg3']:+.1f}%)."), ""]
     sc = a.get("scen")
     if sc:
         r = {x["case"]: x for x in sc["rows"]}
@@ -347,6 +356,19 @@ def draw_page(p, d: dict, a: dict, price_day: datetime) -> None:
     y = p.section(N.M, y, full, "What would change the view")
     y, _ = p.bullets(N.M, y, a["change"] or ["The next results are the next real test."], full, size=9.2, max_y=N.BOTTOM - 430)
     y += 10
+    pr = d.get("pred")
+    if pr:
+        from . import sectorview
+        sv = pr["sector_view"]
+        y = p.section(N.M, y, full, f"Sector lens: {sv.get('name') or 'the market'}")
+        items = (["What drives it: " + " ".join((sv.get("drivers") or [])[:2])] if sv.get("drivers") else []) \
+            + sectorview.lines(sv, 4)
+        y, _ = p.bullets(N.M, y, items[:5], full, size=8.8, max_y=N.BOTTOM - 340)
+        cal = pr["p"]["cal"]
+        line = (f"Odds from history: {pr['outlook']}. Stocks scoring like this beat the market {cal['beat3']:.0f}% of the time "
+                f"over 3 months (average {cal['avg3']:+.1f}%, median {cal['med3']:+.1f}%), judged on results, trend, calmness, "
+                "distance to the 52-week high and the stock's own calendar (tested on 2016-2026 years the model never saw).")
+        y = p.para(N.M, y + 4, line, full, size=8.6, color=N.INK, max_y=N.BOTTOM - 300) + 10
     sc = a.get("scen")
     if sc:
         y = p.section(N.M, y, full, "Where the price could be in 12 months")
@@ -424,6 +446,12 @@ def build_data(sym: str, cfg: dict) -> tuple[dict, list[float]]:
     except Exception:  # noqa: BLE001
         log.exception("report: technical analysis for %s failed", sym)
         d["ta"] = {}
+    try:  # odds from history (predict.py) + the sector lens (sectorview.py); no AI text in the report
+        from . import predict
+        kse_gap = float(kse.iloc[-1] / kse.tail(250).max() - 1) if len(kse) else None
+        d["pred"] = predict.predict(cfg, sym, (df, res, sectors, kse_gap), ai=False)
+    except Exception:  # noqa: BLE001
+        log.exception("report: prediction / sector lens for %s failed", sym)
     pe = v[v["sym"] == sym].sort_values("date")["pe"].tail(500).dropna().tolist()
     return d, pe
 
