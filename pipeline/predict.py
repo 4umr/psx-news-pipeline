@@ -278,7 +278,7 @@ def explain(cfg: dict, sym: str, name: str, sector: str, outlook: str, facts: st
     from . import analysis
     try:
         res = (call or (lambda q: analysis._call(cfg, q, timeout=120, research=True)))(
-            PROMPT.format(sym=sym, name=name, sector=sector or "-", outlook=outlook, facts=facts[:14000]))
+            PROMPT.format(sym=sym, name=name, sector=sector or "-", outlook=outlook, facts=facts[:22000]))
     except Exception as e:  # noqa: BLE001
         log.warning("prediction explanation for %s failed: %s", sym, e)
         return {}

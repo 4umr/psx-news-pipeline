@@ -1532,3 +1532,11 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   same day is watched as open. File re-read every 10 min from raw.githubusercontent.com (cache-busting param).
   Keys `call_alerts` (dedupe) and `call_log` (price, KSE-100) are PRIVATE (sealed in the public state).
 - Self-test `callwatch_tests` (prefix calls:).
+- v2 (11 Dec 2026, Umer "integrate AI, all in one"): with AI on, `predict` adds the Research Lab's full file
+  (`lab.note_analysis(...)["text"]`: snapshot valuation and quality, EPS by year / quarter, results, SCS technicals,
+  signal and its record, insider trades, filings, reports, fair value + balance sheet, dividend record, deals,
+  Karachi Stocks 10-year record and positioning, patterns, similar past cases, chart read) to the AI facts (up to
+  22k chars). The AI writes meaning / blind spot / watch and its OWN view (outperform / neutral / underperform,
+  confidence 1-5) logged in predict_log (ai_view, ai_conf) and scored on its own ("AI read ... on trial" row; record
+  line compares its Outperform vs Underperform once 5+ each are scored). It never changes the outlook or the odds.
+  Card rows Value (both model values, info) and Chart (first chart-read line).
