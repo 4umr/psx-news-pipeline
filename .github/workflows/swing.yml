@@ -137,6 +137,22 @@ jobs:
             data
           key: psx-swing-v1-${{ github.run_id }}
 
+      # Open trade cards + Conviction calls for the live alerts in the news loop (callwatch.py). The file is
+      # encrypted with the bot token before it leaves the job (the repository is public).
+      - name: Publish open calls (encrypted)
+        if: always() && hashFiles('state/calls_watch.enc') != ''
+        run: |
+          tmp=$(mktemp -d)
+          cp state/calls_watch.enc "$tmp/"
+          cd "$tmp"
+          git init -q -b calls
+          git config user.name "pipeline-bot"
+          git config user.email "pipeline-bot@users.noreply.github.com"
+          git add calls_watch.enc
+          git commit -qm "open calls $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" calls \
+            && echo "Open calls published" || echo "Open calls push failed (next run retries)"
+
       - name: Back up swing data (encrypted)
         if: always() && hashFiles('state/prices.csv.gz') != ''
         env:

@@ -2054,6 +2054,47 @@ def predict_tests() -> list[str]:
     return bad
 
 
+def callwatch_tests() -> list[str]:
+    """Live alerts for open trade cards and Conviction calls (callwatch.py)."""
+    import json
+    import os
+    from datetime import datetime
+    from . import callwatch, pf
+    bad: list[str] = []
+    t = {"kind": "trade", "sym": "ABC", "date": "2026-12-08", "status": "waiting", "lo": 100.0, "hi": 104.0, "stop": 96.0,
+         "t1": 112.0, "t2": 120.0, "close": 106.0}
+    ev = lambda c, p: [k for k, _ in callwatch.events(c, p, None, "2026-12-11")]  # noqa: E731
+    if ev(t, 102) != ["in_range"] or ev(t, 106) != [] or ev(t, 95) != ["void"]:
+        bad.append(f"waiting card events {ev(t, 102)} {ev(t, 106)} {ev(t, 95)}")
+    o = {**t, "status": "open", "entry": 103.0}
+    if ev(o, 111) != ["target1"] or ev(o, 119) != ["target1", "target2"] or ev(o, 95) != ["stop"] or ev(o, 105) != []:
+        bad.append(f"open card events {ev(o, 111)} {ev(o, 119)} {ev(o, 95)}")
+    if ev({**t, "date": "2026-12-11"}, 102):
+        bad.append("a card made today raised an alert")
+    cv = {"kind": "conviction", "sym": "XYZ", "date": "2026-12-10", "close": 50.0}
+    e = callwatch.events(cv, 54.6, 50.0, "2026-12-11")
+    if [k for k, _ in e] != ["buy_day"] or "upper limit" not in e[0][1]:
+        bad.append(f"conviction buy day {e}")
+    if callwatch._sessions_since("2026-12-11", datetime(2026, 12, 14)) != 1 or callwatch._sessions_since("2026-12-10", datetime(2026, 12, 11)) != 1:
+        bad.append("sessions since (Friday call -> Monday buy day)")
+    st = {"trade_cards": [t, {**t, "sym": "OLD", "status": "closed"}],
+          "conviction": [{**cv, "status": "open", "grade": "A"}, {**cv, "sym": "BBB", "status": "open", "grade": "B"}]}
+    d = callwatch.build(st, "2026-12-10")
+    if sorted(c["sym"] for c in d["calls"]) != ["ABC", "XYZ"]:
+        bad.append(f"export picks {[c['sym'] for c in d['calls']]}")
+    old = os.environ.get("TELEGRAM_BOT_TOKEN")
+    os.environ["TELEGRAM_BOT_TOKEN"] = "selftest-token"
+    try:
+        if json.loads(pf.decrypt(pf.encrypt(json.dumps(d)))) != d:
+            bad.append("encryption round trip")
+    finally:
+        if old is None:
+            os.environ.pop("TELEGRAM_BOT_TOKEN", None)
+        else:
+            os.environ["TELEGRAM_BOT_TOKEN"] = old
+    return bad
+
+
 def run(with_live: bool = True) -> list[str]:
     import logging
 
@@ -2065,7 +2106,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:
