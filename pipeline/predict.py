@@ -252,35 +252,51 @@ def apply_cap(outlook: str, cap: str | None) -> str:
 
 # ---------------------------------------------------------------- the AI explanation (cannot change the odds)
 PROMPT = """You are a senior equity analyst at a Karachi brokerage writing for retail investors on WhatsApp.
-Below are the facts about {name} ({sym}), sector {sector}. A tested statistical model has already given it the outlook
-"{outlook}" with the odds shown. You may NOT change the outlook or the odds, and you must not give buy/sell advice.
+Below are the facts about {name} ({sym}), sector {sector}: first what a tested statistical model found (outlook
+"{outlook}" with its odds), then the full research file (fundamentals, valuation and fair values, balance sheet,
+results, chart read and patterns, positioning and flows, broker notes, filings, insider trades, news, market).
+You may NOT change the outlook or the odds and must not give buy/sell advice.
 
 Write in plain, natural English (short sentences, no hype, no jargon, never say "the model" more than once):
-1. "meaning": 2-3 sentences on what the facts add up to for this company right now, linking the sector's current
-   drivers to the company.
-2. "blind_spot": one sentence on anything in the facts (news, sector conditions, an event date) that the numbers
-   cannot see and that could make the odds wrong; empty string if nothing.
+1. "meaning": 2-3 sentences on what all of it adds up to for this company right now, linking the sector's current
+   drivers, the latest results and the valuation.
+2. "blind_spot": one sentence on anything in the facts (news, an event date, the balance sheet, a sector change) that
+   the numbers cannot see and that could make the odds wrong; empty string if nothing.
 3. "watch": one sentence naming the next thing to watch (a date, a result, a price or a sector reading from the facts).
-Use ONLY numbers that appear in the facts. Return JSON: {{"meaning": "...", "blind_spot": "...", "watch": "..."}}
+4. Your OWN independent view of the stock against the KSE-100 over the next 3 months, from the whole file:
+   "own_view": "outperform" | "neutral" | "underperform", "own_conf": 1-5, "own_why": one sentence.
+   This is logged and scored separately to test whether your reading adds to the model; be honest, neutral is fine.
+Use ONLY numbers that appear in the facts. Return JSON with the keys meaning, blind_spot, watch, own_view, own_conf, own_why.
 
 FACTS
 {facts}
 """
+VIEWS = ("outperform", "neutral", "underperform")
 
 
 def explain(cfg: dict, sym: str, name: str, sector: str, outlook: str, facts: str, call=None) -> dict:
     from . import analysis
     try:
-        res = (call or (lambda q: analysis._call(cfg, q, timeout=90, research=True)))(
-            PROMPT.format(sym=sym, name=name, sector=sector or "-", outlook=outlook, facts=facts[:6000]))
+        res = (call or (lambda q: analysis._call(cfg, q, timeout=120, research=True)))(
+            PROMPT.format(sym=sym, name=name, sector=sector or "-", outlook=outlook, facts=facts[:22000]))
     except Exception as e:  # noqa: BLE001
         log.warning("prediction explanation for %s failed: %s", sym, e)
         return {}
     if not isinstance(res, dict):
         return {}
-    out = {k: analysis._checked(res.get(k), facts) for k in ("meaning", "blind_spot", "watch")}
+    out = {k: analysis._checked(res.get(k), facts) for k in ("meaning", "blind_spot", "watch", "own_why")}
     bad = ("buy now", "sell now", "guaranteed", "will surely", "must buy", "strong buy")
-    return {k: v for k, v in out.items() if v and not any(b in v.lower() for b in bad)}
+    out = {k: v for k, v in out.items() if v and not any(b in v.lower() for b in bad)}
+    view = str(res.get("own_view") or "").strip().lower()
+    try:
+        conf = int(res.get("own_conf"))
+    except (TypeError, ValueError):
+        conf = None
+    if view in VIEWS and conf and 1 <= conf <= 5:
+        out.update(own_view=view, own_conf=conf)
+    else:
+        out.pop("own_why", None)
+    return out
 
 
 # ---------------------------------------------------------------- the card
@@ -293,7 +309,7 @@ def _odds(cal: dict) -> list[tuple]:
 
 
 def card_spec(sym: str, name: str, sector: str, price: float | None, p: dict, outlook: str, rs: tuple, warns: list,
-              sv: dict, ai: dict, lt: list, record: str = "") -> dict:
+              sv: dict, ai: dict, lt: list, record: str = "", extra_rows: list | None = None) -> dict:
     from . import sectorview
     cal = p["cal"]
     rows = [("Outlook", f"{outlook}: score in the {_ord(p['decile'])} tenth of the 150 most traded stocks"
@@ -308,12 +324,17 @@ def card_spec(sym: str, name: str, sector: str, price: float | None, p: dict, ou
         rows.append(((sv.get("name") or "Sector").split(" ")[0] if i == 0 else "", x, "", None))
     for x in lt[:2]:
         rows.append(("Long term", x, "", None))
+    for lab_, x in (extra_rows or [])[:2]:
+        rows.append((lab_, x, "", None))
+    if ai.get("own_view"):
+        rows.append(("AI read", f"{ai['own_view'].capitalize()} vs the KSE-100 over 3 months, confidence {ai['own_conf']}/5"
+                     + (f": {ai['own_why']}" if ai.get("own_why") else "") + " (on trial, not counted in the outlook)", "", None))
     why = " ".join(x for x in (ai.get("meaning"), ai.get("blind_spot"), ai.get("watch")) if x) or (
         "How to use it: Strong and Positive stocks beat the market more often than not in the test; Weak and Avoid "
         "lagged in most years. It is a ranking for the next 1-3 months, refreshed with every result and price move.")
     extra = ["Model: results surprise and reaction, 12-month trend, calmness, distance to the 52-week high and the "
-             f"stock's own calendar, tested on 2016-2026 years it never saw (top 20 +12.6% a year over other stocks, "
-             f"11 of 11 years; bottom 20 -10.6%). Odds are what this tenth did in that test, not a promise."]
+             "stock's own calendar, tested on 2016-2026 years it never saw (top 20 +12.6% a year over other stocks, "
+             "11 of 11 years; bottom 20 -10.6%). Odds are what this tenth did in that test, not a promise."]
     if record:
         extra.append(record)
     return {"theme": "psx", "kicker": "Prediction · odds from history",
@@ -382,7 +403,7 @@ def facts_text(sym, name, sector, price, p, outlook, rs, warns, sv, news, lt) ->
 
 
 def predict(cfg: dict, sym: str, data=None, news_fn=None, ai_call=None, today: datetime | None = None,
-            ai: bool = True) -> dict:
+            ai: bool = True, dossier_fn=None) -> dict:
     """Everything for one stock's prediction card (no sending)."""
     from . import newsrisk, sectorview
     df, res, sectors, kse_gap = data or load()
@@ -411,10 +432,27 @@ def predict(cfg: dict, sym: str, data=None, news_fn=None, ai_call=None, today: d
     sv = sectorview.view(sym, sector, df, res, sectors, today=today)
     lt = long_term(sym, p, kse_gap)
     facts = facts_text(sym, name, sector, price, p, outlook, rs, warns, sv, news, lt)
-    expl = (explain(cfg, sym, name, sector, outlook, facts, call=ai_call)
-            if ai and (cfg.get("predict") or {}).get("ai", True) else {})
+    use_ai = ai and (cfg.get("predict") or {}).get("ai", True)
+    extra_rows: list = []
+    if use_ai:
+        try:  # the Research Lab's full file on the stock (fundamentals, fair value, chart, flows, brokers, news ...)
+            from . import lab, ta as ta_mod
+            full = (dossier_fn or lab.note_analysis)(sym, cfg) or {}
+            fv, ch = full.get("fv") or {}, full.get("chart") or {}
+            if fv.get("fair") and fv.get("fade"):
+                extra_rows.append(("Value", f"Model value Rs {fv['fair']:,.0f} if returns hold, Rs {fv['fade']:,.0f} if they "
+                                            "fade (information, not a tested signal)"))
+            cl = ta_mod.lines(ch) if ch else []
+            if cl:
+                extra_rows.append(("Chart", cl[0]))
+            if full.get("text"):
+                facts += "\n\nFULL RESEARCH FILE\n" + full["text"]
+        except Exception:  # noqa: BLE001
+            log.exception("prediction: research file for %s failed", sym)
+    expl = explain(cfg, sym, name, sector, outlook, facts, call=ai_call) if use_ai else {}
     return {"sym": sym, "name": name, "sector": sector, "price": price, "p": p, "outlook": outlook, "reasons": rs,
             "warnings": warns, "sector_view": sv, "ai": expl, "long_term": lt, "news": news, "facts": facts,
+            "extra_rows": extra_rows,
             "asof": f"{pd.Timestamp(p['asof']):%Y-%m-%d}"}
 
 
@@ -432,6 +470,9 @@ def caption(r: dict) -> str:
         L += ["<b>Against</b>"] + [esc("- " + x) for x in (r["reasons"][1][:3] + r["warnings"][:2])] + [""]
     if r["ai"].get("watch"):
         L += [esc("Watch: " + r["ai"]["watch"]), ""]
+    if r["ai"].get("own_view"):
+        L += [esc(f"AI's own read (on trial, not counted): {r['ai']['own_view']} over 3 months, confidence "
+                  f"{r['ai']['own_conf']}/5."), ""]
     L.append(esc(f"Prices to {r['asof']}. Odds, not promises. For information only, not investment advice."))
     return "\n".join(L)
 
@@ -471,7 +512,7 @@ def log_prediction(r: dict) -> None:
     d = _read(LOG_FILE)
     rows = d.setdefault("rows", [])
     rows.append({"date": r["asof"], "sym": r["sym"], "decile": r["p"]["decile"], "outlook": r["outlook"],
-                 "score": round(r["p"]["score"], 5)})
+                 "score": round(r["p"]["score"], 5), "ai_view": r["ai"].get("own_view"), "ai_conf": r["ai"].get("own_conf")})
     d["rows"] = rows[-2000:]
     _write(LOG_FILE, d)
 
@@ -497,6 +538,11 @@ def record_line(rows: list[dict]) -> str:
         s += f"Strong/Positive {np.mean(up) * 100:+.1f}% vs other stocks ({sum(x > 0 for x in up)}/{len(up)} beat)"
     if dn:
         s += f"; Weak/Avoid {np.mean(dn) * 100:+.1f}% ({sum(x < 0 for x in dn)}/{len(dn)} lagged)"
+    ai_up = [r["x21"] for r in sc if r.get("ai_view") == "outperform"]
+    ai_dn = [r["x21"] for r in sc if r.get("ai_view") == "underperform"]
+    if len(ai_up) >= 5 and len(ai_dn) >= 5:
+        s += (f". AI's own read: Outperform {np.mean(ai_up) * 100:+.1f}% vs Underperform {np.mean(ai_dn) * 100:+.1f}% "
+              "(on trial)")
     return s + ". Small samples swing a lot; judge after months, not weeks."
 
 
@@ -527,7 +573,7 @@ def run(cfg: dict, syms: list[str], dry: bool = False) -> None:
             s.send_admin(f"<b>Prediction {esc(sym)}</b>\nCould not be made: {esc(str(e))[:200]}")
             continue
         spec = card_spec(sym, r["name"], r["sector"], r["price"], r["p"], r["outlook"], r["reasons"], r["warnings"],
-                         r["sector_view"], r["ai"], r["long_term"], rec)
+                         r["sector_view"], r["ai"], r["long_term"], rec, r.get("extra_rows"))
         png = alert_card(cfg, spec, now_pkt())
         if dry:
             out = ROOT / "out"

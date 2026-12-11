@@ -2051,6 +2051,17 @@ def predict_tests() -> list[str]:
                          call=lambda q: {"meaning": "It beat the market 54.7% of the time in tests like this.", "watch": ""})
     if e1.get("meaning") or not e2.get("meaning"):
         bad.append("AI explanation number check")
+    e3 = predict.explain({}, "S000", "Test", "CEMENT", "Strong", facts,
+                         call=lambda q: {"meaning": "", "own_view": "Outperform", "own_conf": 4, "own_why": "Results are strong."})
+    e4 = predict.explain({}, "S000", "Test", "CEMENT", "Strong", facts,
+                         call=lambda q: {"own_view": "moon", "own_conf": 9, "own_why": "Results are strong."})
+    if e3.get("own_view") != "outperform" or e3.get("own_conf") != 4 or e4.get("own_view") or e4.get("own_why"):
+        bad.append(f"AI own view validation {e3} {e4}")
+    rows = [{"outlook": "Strong", "x21": 0.02, "ai_view": "outperform"} for _ in range(6)] + \
+           [{"outlook": "Avoid", "x21": -0.03, "ai_view": "underperform"} for _ in range(6)]
+    rl = predict.record_line(rows)
+    if "Strong/Positive +2.0%" not in rl or "AI's own read: Outperform +2.0% vs Underperform -3.0%" not in rl:
+        bad.append(f"record line: {rl}")
     return bad
 
 
