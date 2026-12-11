@@ -1,0 +1,104 @@
+# Google Sheets mirror (pipeline/sheets.py): prices, market, company results and dividends, our calls, news.
+# Started by the news loop at 23:50 PKT every night; this schedule is only a backstop. Manual menu below.
+# Needs the secret GOOGLE_SERVICE_ACCOUNT (a Google service account key, JSON) and the Drive folder
+# "PSX research data" shared with that account as Editor. Without the secret the run does nothing.
+name: Google Sheets
+
+on:
+  schedule:
+    - cron: "15 19 * * *"   # 00:15 PKT backstop (the run only adds what is missing)
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "What to do"
+        type: choice
+        default: sheets
+        options:
+          - sheets
+          - sheets --backfill
+          - sheets --only calls
+          - sheets --only prices
+          - sheets --only market
+          - sheets --only company
+          - sheets --only news
+          - sheets --backfill --only prices
+          - sheets --backfill --only market
+          - sheets --backfill --only company
+          - sheets --backfill --only news
+
+concurrency:
+  group: psx-sheets
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sheets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt || (sleep 20 && pip install -r requirements.txt)
+
+      # Read only: prices, company facts, swing / trade / conviction logs, monthly prediction lists
+      - name: Restore market data and swing logs
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            state
+            data
+          key: psx-swing-v1-${{ github.run_id }}
+          restore-keys: psx-swing-v1-
+
+      # Read only: Research Lab call logs and predictions
+      - name: Restore the Lab call log
+        id: lab
+        uses: actions/cache/restore@v4
+        with:
+          path: state/lab
+          key: psx-lab-v1-${{ github.run_id }}
+          restore-keys: psx-lab-v1-
+
+      - name: Lab call log from the encrypted backup
+        if: steps.lab.outputs.cache-matched-key == ''
+        env:
+          KEY: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          mkdir -p state/lab
+          if git fetch --depth=1 origin lab-data 2>/dev/null; then
+            git show FETCH_HEAD:lab.tgz.enc > /tmp/lab.tgz.enc \
+              && openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY -in /tmp/lab.tgz.enc | tar xz -C state/lab \
+              && echo "Restored from backup" || echo "Backup could not be read"
+          fi
+
+      # Level alerts and live call alerts are kept (sealed) in the news state
+      - name: News state (read only)
+        continue-on-error: true
+        run: mkdir -p state && (git fetch --depth=1 origin state 2>/dev/null && git show FETCH_HEAD:state.json > state/news_state.json || echo "no state")
+
+      - name: Run
+        env:
+          GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TZ: Asia/Karachi
+        run: python -m pipeline ${{ inputs.command || 'sheets' }}
+
+      - name: Tell the owner if it failed
+        if: failure()
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ADMIN: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: |
+          TOKEN=$(printf '%s' "$TOKEN" | tr -d '[:space:]'); ADMIN=$(printf '%s' "$ADMIN" | tr -d '[:space:]')
+          if [ -n "$ADMIN" ]; then
+            curl -s -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" -d chat_id="${ADMIN}" \
+              --data-urlencode text="Google Sheets update failed tonight; the sheets keep yesterday's data and the next run fills the gap. Details: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > /dev/null || true
+          fi

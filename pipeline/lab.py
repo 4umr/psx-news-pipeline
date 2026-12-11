@@ -1020,6 +1020,9 @@ def wide(cfg: dict, dry: bool = False, force: bool = False) -> None:
     if not wc.get("enabled", True):
         log.info("lab wide: switched off")
         return
+    if selftest.run():  # first: _index() below loads real index opens that the scoring test must not see
+        log.error("lab wide: self-test failed, nothing logged")
+        return
     st = _load()
     idx = _index()
     if not idx:
@@ -1031,10 +1034,6 @@ def wide(cfg: dict, dry: bool = False, force: bool = False) -> None:
         return
     if session < (now_pkt() - timedelta(days=4)).strftime("%Y-%m-%d") and not force:
         log.info("lab wide: latest session %s is old (holiday?)", session)
-        return
-    bad = selftest.run()
-    if bad:
-        log.error("lab wide: self-test failed, nothing logged")
         return
     rows = st.setdefault("calls_wide", [])
     open_w = [x for x in rows if not all(f"r{h}" in x for h in HORIZONS)]
