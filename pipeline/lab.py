@@ -48,6 +48,8 @@ mixed or weak, say Neutral: a wrong confident call is worse than an honest Neutr
 Return JSON with exactly these keys:
 "view": "Outperform", "Neutral" or "Underperform" (relative to the KSE-100, next 20 sessions).
 "confidence": 1 to 5 (5 = several independent strong reasons point the same way).
+"prob": a whole number 0 to 100: your probability that {sym} beats the KSE-100 over the next 20 sessions (50 = no
+edge either way). Use the full range when the evidence is one-sided, even if the view is Neutral.
 "headline": one sentence with the call and the main reason, with numbers from the dossier.
 "thesis": 3 short points supporting the call, each with a number from the dossier.
 "risks": 2 short points that could make the call wrong.
@@ -428,7 +430,11 @@ def call(d: dict, cfg: dict) -> dict | None:
     except (TypeError, ValueError):
         conf = 2
     chk = lambda s: analysis._checked(s, src)  # noqa: E731  numbers must be in the dossier; advice removed
-    res = {"view": view, "confidence": conf, "headline": chk(out.get("headline")),
+    try:  # 12 Dec 2026: the top-30 trial gave 19 of 19 Neutral; a probability can still be ranked and scored
+        prob = max(0, min(100, int(round(float(out.get("prob"))))))
+    except (TypeError, ValueError):
+        prob = None
+    res = {"view": view, "confidence": conf, "prob": prob, "headline": chk(out.get("headline")),
            "thesis": [x for x in (chk(t) for t in (out.get("thesis") or [])[:3]) if x],
            "risks": [x for x in (chk(t) for t in (out.get("risks") or [])[:2]) if x],
            "catalysts": [x for x in (chk(t) for t in (out.get("catalysts") or [])[:3]) if x],
@@ -1059,8 +1065,8 @@ def wide(cfg: dict, dry: bool = False, force: bool = False) -> None:
         cid = f"W:{sym}:{session}"
         if not any(x["id"] == cid for x in rows):
             rows.append({"id": cid, "sym": sym, "date": session, "price": d["snap"]["values"].get("price"),
-                         "view": c["view"], "conf": c["confidence"], "base": _baselines(d)})
-        made.append(f"{sym} {c['view'][0]}{c['confidence']}")
+                         "view": c["view"], "conf": c["confidence"], "prob": c.get("prob"), "base": _baselines(d)})
+        made.append(f"{sym} {c['view'][0]}{c['confidence']}" + (f" p{c['prob']}" if c.get("prob") is not None else ""))
     st["calls_wide"] = rows[-6000:]
     if made:  # no view at all (AI down): not marked done, so a later run the same evening can try again
         st["wide_last"] = session
@@ -1202,7 +1208,8 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                     log.exception("lab card %s failed", sym)
             continue
         entry = {"id": f"{sym}:{session}", "sym": sym, "date": session, "price": d["snap"]["values"].get("price"),
-                 "view": c["view"], "conf": c["confidence"], "headline": c["headline"], "base": _baselines(d)}
+                 "view": c["view"], "conf": c["confidence"], "prob": c.get("prob"), "headline": c["headline"],
+                 "base": _baselines(d)}
         if only:
             entry["on_demand"] = True
         if not any(x["id"] == entry["id"] for x in st["calls"]):
@@ -1319,7 +1326,7 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                         if c:
                             st.setdefault("calls_scan_ai", []).append(
                                 {"id": f"SA:{sym}:{session}", "sym": sym, "date": session, "price": d["snap"]["values"].get("price"),
-                                 "view": c["view"], "conf": c["confidence"], "kind": it["kind"], "setup": d["setup"]["score"],
+                                 "view": c["view"], "conf": c["confidence"], "prob": c.get("prob"), "kind": it["kind"], "setup": d["setup"]["score"],
                                  "base": _baselines(d)})
                         rlines.append(f"<b>{sym}</b> ({levels.SECTION.get(it['kind'])}): "
                                       + ("AI view logged, not shown; " if c and not shown else f"AI {c['view']} {c['confidence']}/5; " if c else "no AI view; ")

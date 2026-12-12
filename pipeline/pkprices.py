@@ -267,7 +267,7 @@ def spi_files(post_url: str) -> dict:
         h = a["href"]
         if re.search(r"SPI-Report.*\.xlsx$", h, re.I):
             out["report"] = h
-        elif re.search(r"Annex_.*\.xlsx$", h, re.I):
+        elif re.search(r"Anne(x|xure|xture)[-_ ].*\.xlsx$", h, re.I):  # "Annex_..." until Nov 2026, "SPI-Annexture_..." since
             out["annex"] = h
     return out
 
@@ -328,6 +328,8 @@ def weekly_data(post_url: str) -> dict | None:
             log.warning("SPI annex could not be read", exc_info=True)
     if len(items) < 45:
         return None
+    if not extra:
+        log.warning("SPI annex: no city averages read (%s)", f.get("annex") or "no annex link found")
     return {"items": items, "extra": extra}
 
 
@@ -385,7 +387,7 @@ def daily_cards(cfg: dict, d: dict, day: datetime) -> list[bytes]:
     f = d.get("fuel") or {}
     for k, lab in (("petrol", "Petrol"), ("diesel", "Diesel")):
         if k in f:
-            tiles.append((f"{lab}, Rs per litre", f"Rs {f[k]['price']:,.2f}", f[k]["chg"]))
+            tiles.append((f"{lab}, Rs per litre", f"Rs {f[k]['price']:,.2f}", f[k]["chg"], True))
     if u := d.get("usd_inter"):
         tiles.append(("US dollar, interbank", f"Rs {u['price']:,.2f}", u["chg"]))
     if u := d.get("usd_open"):

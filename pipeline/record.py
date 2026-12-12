@@ -130,6 +130,13 @@ def _ai_section(title: str, rows: list[dict], base: bool = True) -> list[str]:
         outs = [r[f"r{h}"] for r in sc if r.get("view") == "Outperform"]
         if len(outs) >= 3:
             out.append(f"    Outperform calls vs KSE-100: {verdict(outs, independent([r for r in sc if r.get('view') == 'Outperform'], h))}")
+        pr = [(r["prob"], r[f"r{h}"]) for r in sc if r.get("prob") is not None]
+        if len(pr) >= 30:  # the AI's probability ranked: top third vs bottom third
+            pr.sort()
+            k = len(pr) // 3
+            lo, hi = [b for _, b in pr[:k]], [b for _, b in pr[-k:]]
+            out.append(f"    by the AI's probability: top third {mean(hi):+.1f}% vs bottom third {mean(lo):+.1f}% "
+                       f"(spread {mean(hi) - mean(lo):+.1f}%, {len(pr)} scored)")
         if base:  # the same dates judged by the simple yardsticks
             for who in ("scs", "momentum"):
                 hits = [x for x in (_right((r.get("base") or {}).get(who), r[f"r{h}"]) for r in rows
