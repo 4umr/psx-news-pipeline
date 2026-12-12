@@ -1584,8 +1584,8 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   red. `watchers.global_why(sym, pct)` = direction-aware explanation (Brent card said "higher prices" under a fall).
 - CORE 20 (`core20.py`, end of swing.scan, config `core20`, state/core20.json): the predict model's top 20 of the
   150 most traded, max 3 a sector (`choose`), decided on the month-end session after the close, traded at the next
-  open, KSE-100 month-end close vs its 10-month average -> invested or T-bills (policy rate). A missed month end is
-  decided at the next run. Tested (research/system/core_portfolio.py, walk-forward 2016-2026): 26.0%/yr, worst fall
+  open, KSE-100 month-end close vs its 10-month average -> invested or T-bills (policy rate). A missed month end (and the
+  start) is decided at the next run on the last COMPLETED month's close. Tested (research/system/core_portfolio.py, walk-forward 2016-2026): 26.0%/yr, worst fall
   -26%, worst 12m -17%, 2 losing years of 11 (no filter 17.6% / -63%; KSE-100 price 14.2% / -56%; T-bills 11.8%);
   0.8% costs 22.4%. Filter held T-bills 6 months of 2017, 7 of 2018, 10 of 2019, all 2022. Record line in record.py.
 - CONVICTION MARKET RULES (research/system/asym_setups.py, asym_stops.py; 7,147 results 2011-2026, Rs 2m+):

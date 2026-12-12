@@ -187,7 +187,10 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
     def decide(d: pd.Timestamp, always: bool = False):
         if not always and not month_end_session(d.date(), holiday):
             return None
-        t = trend(month_closes(kse, d))
+        mc = month_closes(kse, d)
+        if not month_end_session(d.date(), holiday):
+            mc = mc.iloc[:-1]  # start / missed month end: judge on the last COMPLETED month, as tested
+        t = trend(mc)
         if not t:
             return None
         lst = list_fn(d) if t["in"] else []
