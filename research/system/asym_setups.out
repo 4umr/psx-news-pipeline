@@ -1,0 +1,25 @@
+60 sessions (absolute returns after costs; excess = vs same-tier liquid stocks)
+All results, liquid                                  n 7147  avg  +7.1% med  +2.3%  lose10+   23%  p10  -19.8%  win  55%  W/L 1.81  excess  -0.8% t -1.3  yrs+ 3/16  halves  -0.6/ -0.8
+Market up (KSE > 200-day), all results               n 5085  avg  +9.6% med  +4.0%  lose10+   19%  p10  -17.0%  win  60%  W/L 2.05  excess  -0.8% t -1.1  yrs+ 4/16  halves  -0.8/ -0.9
+Market down, all results                             n 2062  avg  +1.0% med  -2.7%  lose10+   34%  p10  -25.5%  win  44%  W/L 1.44  excess  -0.5% t -1.0  yrs+ 4/11  halves  -0.2/ -0.6
+Strong result + up 3% (results momentum)             n  592  avg +12.7% med  +4.1%  lose10+   21%  p10  -17.3%  win  59%  W/L 2.53  excess  +3.9% t  2.1  yrs+ 11/16  halves  -0.3/ +5.1
+  + market up (200-day)                              n  459  avg +16.0% med  +7.5%  lose10+   17%  p10  -15.1%  win  63%  W/L 2.85  excess  +4.7% t  2.0  yrs+ 10/15  halves  +0.3/ +5.9
+  + market up (10-month, month before)               n  434  avg +16.0% med  +6.4%  lose10+   17%  p10  -15.1%  win  62%  W/L 2.99  excess  +4.6% t  2.0  yrs+ 10/14  halves  +1.4/ +5.5
+  + market down                                      n  133  avg  +1.2% med  -1.6%  lose10+   34%  p10  -20.6%  win  44%  W/L 1.47  excess  +1.0% t  0.2  yrs+ 6/11  halves  -1.9/ +2.1
+  + stock above own 200-day                          n  462  avg +13.4% med  +4.9%  lose10+   19%  p10  -16.5%  win  60%  W/L 2.59  excess  +4.1% t  1.6  yrs+ 13/16  halves  +0.2/ +5.3
+  + market up + own 200-day                          n  394  avg +15.6% med  +6.6%  lose10+   17%  p10  -14.9%  win  62%  W/L 2.87  excess  +4.6% t  1.7  yrs+ 11/15  halves  +0.8/ +5.6
+  + market up + run-up <= 15%                        n  332  avg +16.7% med  +8.8%  lose10+   15%  p10  -12.5%  win  65%  W/L 3.13  excess  +5.3% t  2.5  yrs+ 11/15  halves  +3.0/ +5.9
+  + market up + own 200 + run-up <= 15%              n  280  avg +15.9% med  +8.3%  lose10+   16%  p10  -13.2%  win  64%  W/L 3.06  excess  +5.0% t  2.2  yrs+ 11/15  halves  +3.2/ +5.5
+Strong + up 5% + run-up <= 15%                       n  215  avg +18.7% med  +8.9%  lose10+   18%  p10  -14.9%  win  64%  W/L 3.28  excess  +9.0% t  3.5  yrs+ 12/16  halves  +7.2/ +9.2
+  + own 200-day (close to Conviction A)              n  162  avg +19.7% med  +9.8%  lose10+   17%  p10  -15.0%  win  67%  W/L 3.15  excess  +9.6% t  3.1  yrs+ 12/16  halves +11.0/ +9.4
+  + own 200 + market up                              n  147  avg +21.3% med +10.4%  lose10+   16%  p10  -14.8%  win  67%  W/L 3.35  excess +10.1% t  3.0  yrs+ 10/14  halves +11.0/+10.0
+  + own 200 + market down                            n   15  avg  +3.1% med  +5.0%  lose10+   27%  p10  -14.9%  win  60%  W/L 1.11  excess  +4.7% t  0.6  yrs+ 5/5  halves  +nan/ +4.7
+Top-fifth surprise + up 3%                           n  431  avg +12.4% med  +3.6%  lose10+   23%  p10  -19.0%  win  57%  W/L 2.46  excess  +4.0% t  2.3  yrs+ 11/16  halves  -1.7/ +5.9
+  + market up + own 200                              n  273  avg +16.2% med  +6.3%  lose10+   19%  p10  -15.4%  win  61%  W/L 2.90  excess  +5.1% t  2.0  yrs+ 8/14  halves  -0.7/ +6.8
+Weak or loss result (warning check)                  n 1381  avg  +6.9% med  +1.8%  lose10+   26%  p10  -22.0%  win  54%  W/L 1.75  excess  -2.0% t -3.8  yrs+ 4/16  halves  -3.3/ -1.6
+  + stock below own 200-day                          n  777  avg  +6.2% med  +0.3%  lose10+   28%  p10  -23.9%  win  50%  W/L 1.85  excess  -2.0% t -3.4  yrs+ 5/16  halves  -3.7/ -1.5
+
+20 sessions
+Strong + up 3%                                       n  592  avg  +2.6% med  -1.7%  lose10+   20%  p10  -13.9%  win  44%  W/L 1.98  excess  +0.5% t  0.7  yrs+ 8/16  halves  -2.3/ +1.3
+  + market up + own 200                              n  394  avg  +3.6% med  -0.9%  lose10+   19%  p10  -13.7%  win  46%  W/L 2.08  excess  +0.9% t  0.5  yrs+ 7/15  halves  -1.8/ +1.6
+Strong + up 5% + run-up <= 15% + own 200             n  162  avg  +4.9% med  -1.3%  lose10+   22%  p10  -13.6%  win  47%  W/L 2.33  excess  +2.9% t  1.1  yrs+ 10/16  halves  +3.0/ +2.9

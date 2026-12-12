@@ -644,6 +644,12 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("swing: money system failed")
         notes.append(f"Money System failed today ({type(e).__name__}).")
+    try:  # Core 20: the long-term core portfolio (core20.py, research/system/core_portfolio.py)
+        from . import core20
+        core20.run(cfg, df, sess, s, force)
+    except Exception as e:  # noqa: BLE001
+        log.exception("swing: core 20 failed")
+        notes.append(f"Core 20 portfolio failed today ({type(e).__name__}).")
     if notes:
         s.send_admin("<b>Swing scanner check</b>\n" + "\n".join(esc(n) for n in notes))
     st["last_scan"] = f"{sess:%Y-%m-%d}"

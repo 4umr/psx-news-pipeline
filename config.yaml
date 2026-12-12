@@ -239,6 +239,9 @@ trade_cards:        # tradecard.py: signal-channel style cards (buy range, closi
 money_system:       # moneysys.py (docs/money-system.md): Core growth base + results slots + 10-month trend filter
   enabled: true     # paper Rs 1m followed every session; month-end check, quarterly rebuild list, slot messages
   chat: admin       # admin = the bot chat (private); channel = the main channel
+core20:             # core20.py: model's top 20 (max 3 a sector), month-end rebuild, 10-month KSE-100 trend filter -> T-bills
+  enabled: true     # tested 2016-2026 out of sample 26.0%/yr, worst fall -26% (research/system/core_portfolio.out)
+  chat: admin
 smart_money:                # trap watch (pipeline/smartmoney.py, docs/smart-money.md): after the close in swing.yml
   enabled: true
   chat: admin               # admin = your bot chat; channel = main channel

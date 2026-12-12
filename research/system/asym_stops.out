@@ -1,0 +1,18 @@
+BEST SETUP
+  hold        n 147 avg +19.9% med  +9.2% lose10+  18% worst -38.2% p10 -16.3% win  66% W/L 3.06
+  stop8       n 147 avg +12.2% med  -9.4% lose10+  35% worst -17.9% p10 -11.8% win  39% W/L 4.45
+  stop10      n 147 avg +13.5% med  -4.0% lose10+  48% worst -17.9% p10 -13.9% win  48% W/L 3.40
+  stop12      n 147 avg +13.6% med  -0.0% lose10+  43% worst -20.8% p10 -15.7% win  50% W/L 3.08
+  rlow        n 147 avg +12.2% med  -7.2% lose10+  33% worst -21.6% p10 -14.2% win  42% W/L 4.03
+  trail15     n 147 avg +15.8% med  +2.7% lose10+  28% worst -24.2% p10 -18.4% win  55% W/L 3.04
+  mkt         n 147 avg +19.8% med  +7.9% lose10+  16% worst -25.3% p10 -12.8% win  63% W/L 3.85
+  stop10+mkt  n 147 avg +13.9% med  -3.3% lose10+  44% worst -17.9% p10 -13.5% win  46% W/L 3.86
+Results momentum + market up
+  hold        n 458 avg +14.7% med  +6.2% lose10+  19% worst -44.4% p10 -16.0% win  60% W/L 2.83
+  stop8       n 458 avg  +7.2% med  -9.4% lose10+  36% worst -27.0% p10 -12.0% win  36% W/L 3.76
+  stop10      n 458 avg  +8.0% med  -7.9% lose10+  49% worst -27.0% p10 -14.0% win  41% W/L 3.08
+  stop12      n 458 avg  +9.0% med  -3.3% lose10+  42% worst -27.0% p10 -16.0% win  45% W/L 2.78
+  rlow        n 458 avg  +6.8% med  -5.8% lose10+  27% worst -27.0% p10 -14.1% win  33% W/L 4.30
+  trail15     n 458 avg  +9.4% med  +0.2% lose10+  29% worst -39.1% p10 -18.2% win  51% W/L 2.52
+  mkt         n 458 avg +12.9% med  +2.5% lose10+  19% worst -44.4% p10 -14.4% win  55% W/L 3.20
+  stop10+mkt  n 458 avg  +7.1% med  -4.4% lose10+  43% worst -27.0% p10 -13.6% win  40% W/L 3.20
