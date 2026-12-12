@@ -332,13 +332,14 @@ def weekly_data(post_url: str) -> dict | None:
 
 
 # --------------------------------------------------------------------- cards
-def _chg_cell(ch):
+def _chg_cell(ch, consumer: bool = False):
+    """consumer=True for what households buy (inflation basket, food, fuel): a price rise is shown in red."""
     from .cards import _col
     if ch is None:
         return ("n/a", None)
     if abs(ch) < 0.05:
         return ("0.0%", None)
-    return (f"{'▲' if ch > 0 else '▼'} {abs(ch):.1f}%", _col(ch))
+    return (f"{'▲' if ch > 0 else '▼'} {abs(ch):.1f}%", _col(-ch if consumer else ch))
 
 
 def _card(cfg, t1, t2, sub, blocks) -> bytes:
@@ -396,7 +397,7 @@ def daily_cards(cfg: dict, d: dict, day: datetime) -> list[bytes]:
         if "PMEX" in x["label"]:
             farm.append([x["label"], x["unit"], f"{x['price']:,.0f}", _chg_cell(x["chg"])])
     if "kerosene" in f:
-        farm.append(["Kerosene (PSO)", "Rs per litre", f"{f['kerosene']['price']:,.2f}", _chg_cell(f["kerosene"]["chg"])])
+        farm.append(["Kerosene (PSO)", "Rs per litre", f"{f['kerosene']['price']:,.2f}", _chg_cell(f["kerosene"]["chg"], True)])
     hd, xs, al = ["Item", "Unit", "Price", "Change"], [30, 400, 800, 970], ["left", "left", "right", "right"]
     fuel_note = (f"Fuel: PSO list effective {datetime.strptime(f['effective'], '%Y-%m-%d'):%d %b}, change since the "
                  "previous list." if f.get("effective") else "")
@@ -407,7 +408,7 @@ def daily_cards(cfg: dict, d: dict, day: datetime) -> list[bytes]:
                                    "Rupee: SBP interbank (weighted average) and forex.pk open market selling rate.") if x])])
     mand = [[x["label"], x["unit"],
              (f"{x['lo']:,.0f}-{x['hi']:,.0f}" if round(x["lo"]) != round(x["hi"]) else f"{x['hi']:,.0f}"),
-             _chg_cell(x["chg"]), _chg_cell(x["month"])] for x in d["mandi"]]
+             _chg_cell(x["chg"], True), _chg_cell(x["month"], True)] for x in d["mandi"]]
     notes = ["Wholesale prices, low to high, turned into rupees per kg from the per 100 kg quote. Shop prices "
              "are higher.", "Week and month: middle of the range against a week and a month earlier."]
     if d.get("mandi_stale"):
@@ -432,7 +433,7 @@ def weekly_cards(cfg: dict, w: dict, week: str, spi: dict | None) -> list[bytes]
     for it in items:
         g = next(g for g, rx in GROUPS if re.search(rx, it["name"], re.I))
         by[g].append(it)
-    row = lambda it: [it["short"], it["unit"], _fmt(it["price"]), _chg_cell(it["wow"]), _chg_cell(it["yoy"])]  # noqa: E731
+    row = lambda it: [it["short"], it["unit"], _fmt(it["price"]), _chg_cell(it["wow"], True), _chg_cell(it["yoy"], True)]  # noqa: E731
     sub = f"Week ended {week} · national average of 17 cities · PBS"
     head = []
     if spi and spi.get("wow") is not None:
@@ -453,7 +454,7 @@ def weekly_cards(cfg: dict, w: dict, week: str, spi: dict | None) -> list[bytes]
         blocks.append(_grid("Farm and building (city average)", ["Item", "Unit", "Price (Rs)"],
                             [[e["short"], e["unit"], _fmt(e["price"])] for e in w["extra"]],
                             [30, 470, 970], ["left", "left", "right"], "THIS WEEK", row_h=34))
-    blocks.append(_note(["Week: against the previous week. Year: against the same week a year ago.",
+    blocks.append(_note(["Week: against the previous week. Year: against the same week a year ago. Red = dearer, green = cheaper.",
                          "Source: Pakistan Bureau of Statistics, Sensitive Price Indicator."]))
     c2 = _card(cfg, "Inflation basket", "Energy, clothing, other", sub, blocks)
     return [c1, c2]

@@ -12,7 +12,7 @@ brand:
   author: "Umer"
   title: "Financial Analyst"
   instagram: "pakistaninvestor"   # footer of every card: Instagram mark, handle and scan code
-  whatsapp_link: ""    # WhatsApp channel / group invite link (https://...): footer mark + scan code when set
+  whatsapp_link: "https://chat.whatsapp.com/H9kTuP81YTv0OiEKcBsRjV"    # WhatsApp channel / group invite link (https://...): footer mark + scan code when set
   channel_link: ""     # e.g. https://t.me/+AbCdEf... — shown as "Join" link when set
   # Infographic mode: briefs (market open / midday / close / week ahead, US market & commodity
   # update, top stories) and every data alert & important news item are posted as branded
