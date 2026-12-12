@@ -165,10 +165,12 @@ class Card:
             size = size * (0.86 if serif else 1.0)
         else:
             fam, wt = (SERIF if serif else SANS), ("bold" if bold else "normal")
+        self._mark(y + size * (1.2 if va == "center" else 1.5))
         self.fig.text(self._x(x), self._y(y), s, fontsize=size, color=color, ha=ha, va=va, alpha=alpha,
                       fontweight=wt, fontstyle="italic" if italic else "normal", family=fam, zorder=10)
 
     def rect(self, x, y, w, h, color, radius=18, edge=None, lw=1.2, alpha=1.0, z=1):
+        self._mark(y + h)
         self.fig.patches.append(FancyBboxPatch(
             (self._x(x), self._y(y + h)), w / self.W, h / self.H, transform=self.fig.transFigure,
             boxstyle=f"round,pad=0,rounding_size={radius / self.W}" if radius else "square,pad=0",
@@ -180,16 +182,37 @@ class Card:
                                        lw=lw, alpha=alpha, zorder=4))
 
     def axes(self, x, y, w, h, z=5):
+        self._mark(y + h)
         ax = self.fig.add_axes([self._x(x), self._y(y + h), w / self.W, h / self.H], zorder=z)
         ax.patch.set_alpha(0)
         ax.axis("off")
         return ax
 
+    def _mark(self, bottom: float) -> None:
+        """Lowest point drawn by the card's content (not the footer): used to close up empty space."""
+        if not getattr(self, "_in_footer", False):
+            self._ymax = max(getattr(self, "_ymax", 0.0), bottom)
+
     def png(self) -> bytes:
         buf = io.BytesIO()
         self.fig.savefig(buf, format="png", dpi=100)
         plt.close(self.fig)
-        return buf.getvalue()
+        data = buf.getvalue()
+        # v2: a card whose content ends well above the footer is closed up (the calendar card was half empty)
+        fy = getattr(self, "_footer_y", None)
+        bottom = getattr(self, "_ymax", 0.0)
+        if self.v2 and fy and bottom and fy - (bottom + 40) > 60:
+            from PIL import Image
+            im = Image.open(io.BytesIO(data))
+            cut_from, cut_to = int(bottom + 40), int(fy - 10)
+            top, foot = im.crop((0, 0, im.width, cut_from)), im.crop((0, cut_to, im.width, im.height))
+            out = Image.new(im.mode, (im.width, top.height + foot.height))
+            out.paste(top, (0, 0))
+            out.paste(foot, (0, top.height))
+            b2 = io.BytesIO()
+            out.save(b2, format="PNG")
+            data = b2.getvalue()
+        return data
 
     # ------------------------------------------------------------ frame
     def _background(self):
@@ -284,6 +307,7 @@ class Card:
         if self.v2:  # name + disclaimer left; Instagram / WhatsApp (logo, handle, scan code) right
             b = self.cfg.get("brand", {})
             y0 = self.H - 150
+            self._in_footer, self._footer_y = True, y0
             self.line(self.L, y0, self.R, y0, color=self.t["edge"], lw=1.2)
             self.text(self.L, y0 + 50, (b.get("name") or "PAKISTAN INVESTORS").upper(), 12, WORDMARK, bold=True)
             self.text(self.L, y0 + 78, "For information only. Not investment advice.", 10.5, self.t["muted"])
@@ -304,6 +328,7 @@ class Card:
                 self._brand_glyph(kind, x - 15, y0 + 56, 30)
                 self.text(x, y0 + 92, label, 11, CREAM, ha="right", bold=True)
                 x -= max(150, len(label) * 9) + 26
+            self._in_footer = False  # anything drawn after the footer still counts as content
             return
         y0 = self.H - 172
         self.line(self.L, y0, self.R, y0, color=GOLD, lw=1, alpha=0.45)
@@ -434,9 +459,17 @@ class Card:
             return y
         self.panel(self.L, y, 1000, h)
         cw = 1000 / len(items)
-        for i, (lab, val, col) in enumerate(items):
+        for i, it in enumerate(items):
+            lab, val, col = it[:3]
             x = self.L + cw * i + 28
             self.text(x, y + 36, sp(lab), 11, self.t["muted"], bold=True)
+            if len(it) > 3 and it[3] is not None:  # level in ink, the day's change beside it in colour
+                pct = it[3]
+                self.text(x, y + 76, val, 21 if len(items) <= 4 else 18, CREAM, bold=True)
+                self.text(x + cw - 50, y + 77, f"{_tri(pct)} {abs(pct):.2f}%", 12.5, _col(pct), bold=True, ha="right")
+                if i:
+                    self.line(self.L + cw * i, y + 20, self.L + cw * i, y + h - 20, alpha=0.8)
+                continue
             self.text(x, y + 76, val, 21 if len(items) <= 4 else 18, col or CREAM, bold=True)
             if i:
                 self.line(self.L + cw * i, y + 20, self.L + cw * i, y + h - 20, alpha=0.8)
@@ -699,10 +732,10 @@ def psx_card(cfg: dict, now: datetime, ctx: dict, kind: str) -> bytes:
                        series, base=series[0] if series else None,
                        times=[hist[-len(series)]["date"].strftime("%d %b"), hist[-1]["date"].strftime("%d %b")]
                        if len(series) >= 2 else None)
-        strip = [(lab, val, _col(p)) for lab, val, p in _index_tiles(idx)]
+        strip = [(lab, val, _col(p), p) if c.v2 else (lab, val, _col(p)) for lab, val, p in _index_tiles(idx)]
         if len(series) >= 2:
             m = (series[-1] / series[0] - 1) * 100
-            strip.append((f"{len(series)}-day change", f"{_tri(m)} {m:+.1f}%", _col(m)))
+            strip.append((f"{len(series)}-day change", f"{_tri(m)} {abs(m):.1f}%", _col(m)))
         y = c.strip(y, strip)
         y = c.tiles(y, _rates_items(ctx.get("sbp") or {}, ctx.get("cpi"))[:6], "Rates · PKR · Macro", cols=3, tile_h=92)
     else:
