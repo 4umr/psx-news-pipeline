@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from statistics import mean, median
 
-from .common import ROOT, log, now_pkt
+from .common import ROOT, esc, log, now_pkt
 
 LAB = ROOT / "state" / "lab" / "calls.json"
 SWING = ROOT / "state" / "swing.json"
@@ -234,6 +234,13 @@ def report() -> str:
     mp = _model_section(_read(MODEL))
     if mp:
         lines += [""] + mp
+    try:  # Core 20 long-term portfolio (core20.py, from 14 Dec 2026)
+        from . import core20
+        c20 = core20.load()
+        if c20:
+            lines += ["", "<b>Core 20 portfolio</b>: " + esc(core20.record_line(c20))]
+    except Exception:  # noqa: BLE001
+        log.exception("record: core 20 failed")
     lines += ["", "<i>Calls from 12 Nov 2026 onward. A few weeks of overlapping daily calls is a small sample: judge "
                   "after about 3 months. 'Right' = Outperform beat the KSE-100, Underperform lagged it, Neutral within "
                   "2%; warnings are right when the stock lagged.</i>"]

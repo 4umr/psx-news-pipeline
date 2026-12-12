@@ -1,0 +1,26 @@
+Months 128 (2016-02 to 2026-12)
+KSE-100 (price only)               CAGR  14.2%  vol 20.9%  worst fall  -56.4%  worst 12m  -40.4%  losing yrs 5/11  beat KSE 0/11  2016-20   1.2%  2021-26  25.4%
+Equal-weight 150 traded            CAGR  11.4%  vol 27.0%  worst fall  -69.8%  worst 12m  -53.8%  losing yrs 6/11  beat KSE 5/11  2016-20   2.7%  2021-26  18.7%
+T-bills                            CAGR  11.8%  vol  1.5%  worst fall    0.0%  worst 12m    5.9%  losing yrs 0/11  beat KSE 7/11  2016-20   8.0%  2021-26  14.9%
+Top 20                             CAGR  17.6%  vol 23.4%  worst fall  -62.5%  worst 12m  -43.3%  losing yrs 4/11  beat KSE 8/11  2016-20   5.3%  2021-26  28.2%
+Top 20 + trend filter              CAGR  25.9%  vol 19.0%  worst fall  -26.4%  worst 12m  -16.8%  losing yrs 2/11  beat KSE 8/11  2016-20  16.2%  2021-26  34.0%
+Top 20 + half filter               CAGR  22.0%  vol 20.3%  worst fall  -44.5%  worst 12m  -30.6%  losing yrs 2/11  beat KSE 9/11  2016-20  11.0%  2021-26  31.2%
+Top 20 + own 200-day               CAGR  21.1%  vol 24.7%  worst fall  -60.0%  worst 12m  -44.4%  losing yrs 4/11  beat KSE 8/11  2016-20  10.6%  2021-26  30.0%
+Top 20 + filter + own 200          CAGR  26.1%  vol 19.0%  worst fall  -26.7%  worst 12m  -17.8%  losing yrs 2/11  beat KSE 8/11  2016-20  15.5%  2021-26  35.0%
+Top 20 max 3/sector + filter       CAGR  26.0%  vol 18.5%  worst fall  -26.4%  worst 12m  -16.8%  losing yrs 2/11  beat KSE 7/11  2016-20  16.5%  2021-26  34.0%
+Top 30 + filter                    CAGR  24.5%  vol 18.2%  worst fall  -28.0%  worst 12m  -19.9%  losing yrs 2/11  beat KSE 6/11  2016-20  14.8%  2021-26  32.6%
+Top 10 + filter                    CAGR  30.5%  vol 20.5%  worst fall  -26.4%  worst 12m  -15.9%  losing yrs 1/11  beat KSE 7/11  2016-20  20.8%  2021-26  38.5%
+Top 20 + filter, cost 0.8%         CAGR  22.4%  vol 18.9%  worst fall  -27.1%  worst 12m  -18.0%  losing yrs 2/11  beat KSE 7/11  2016-20  12.9%  2021-26  30.2%
+
+Year by year, Top 20 + trend filter vs KSE-100:
+  2016:  +53.8%  KSE  +52.7%  T-bill   5.5%
+  2017:  +21.0%  KSE  -15.3%  T-bill   5.9%
+  2018:   +3.9%  KSE   -8.4%  T-bill   7.6%
+  2019:   +9.6%  KSE  -17.0%  T-bill   9.2%
+  2020:   -4.8%  KSE   +7.4%  T-bill   9.0%
+  2021:  +21.8%  KSE   +1.9%  T-bill   7.7%
+  2022:  +14.3%  KSE   -9.4%  T-bill  14.3%
+  2023:  +67.8%  KSE  +54.5%  T-bill  22.9%
+  2024:  +95.5%  KSE  +84.3%  T-bill  21.2%
+  2025:  +38.5%  KSE  +51.2%  T-bill  11.9%
+  2026:   -8.3%  KSE   -2.1%  T-bill  12.0%

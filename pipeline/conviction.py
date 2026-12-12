@@ -21,6 +21,14 @@ after tier costs, minus same-size liquid stocks bought and sold on the same days
   Buying at the reaction CLOSE was not better than the next open once locked stocks are excluded: entry = open.
   Exits: targets halved the edge and stops barely helped (scratch resultslevels2.py): hold 60 sessions.
 
+Market trend (12 Dec 2026, research/system/asym_setups.py + asym_stops.py, 2011-2026, all sizes Rs 2m+): the same
+setup (+ stock above its 200-day) with the KSE-100 above its 200-day average: 147 cases, average +21.3% after costs,
+median +10.4%, 67% made money, 16% lost 10% or more, +10.1% vs similar stocks (t 3.0, both halves +11 / +10); with
+the KSE-100 below its 200-day the results-momentum edge was gone (+1.0% vs similar, 34% lost 10%+). So an A in a
+falling market is logged, not sent ('A-market'). Exits on the best setup: fixed stops of 8-12% and trailing stops
+cut the average to +12-16% (whipsaw); selling when the KSE-100 closes under its 200-day kept the average (+19.8%)
+and cut the worst trade from -38% to -25% and the worst tenth from -16% to -13% -> the market-trend exit alert.
+
 Live: swing.scan calls scan() after the close (swing.yml). Grade A -> card + WhatsApp-ready text (config
 conviction.chat: admin = bot chat, channel = main channel); fresh negative company / sector news (newsrisk)
 holds a call back (logged, not sent: news risk is not back-tested). Every A and B is logged in the swing state
@@ -42,6 +50,9 @@ H = 60
 TESTED = ("Tested on PSX 2010-2026 (74 cases): +14.6% vs similar stocks over 60 sessions after costs, median "
           "+7.1%, 64% beat them, 11 of 13 years positive; 1 in 10 lagged by 20% or more.")
 TESTED_SHORT = "tested +14.6% vs similar stocks over 3 months (74 cases, 64% beat)"
+MARKET = ("Market trend: with the KSE-100 above its 200-day average this setup averaged +21% in 3 months after costs "
+          "(67% made money, 16% lost 10%+; 2011-2026); below it the edge was gone. Exit early only if the KSE-100 "
+          "closes under its 200-day average (tested: same average, worst loss -38% -> -25%).")
 B_NOTE = "two of the three extra checks only: tested +2.1% vs similar stocks, no real edge"
 GOOD = ("big_up", "turnaround")
 
@@ -140,7 +151,8 @@ def spec(c: dict, name: str, sess: pd.Timestamp, news: dict | None = None) -> di
     rows += [("Entry", "Buy at the next open (the tested entry). Locked at the upper limit all day = no fill: "
               "the test skipped those.", "", None),
              ("Hold", f"About 60 sessions (3 months), to around {_exit_guess(sess)}. No profit target: in tests "
-              "targets cut this edge by half.", "", None),
+              "targets cut this edge by half. Exit early only if the KSE-100 closes under its 200-day average "
+              "(a message will come).", "", None),
              ("Size", "Equal amounts, many calls, never one big bet: about 1 in 3 lagged similar stocks and the "
               "average comes from the bigger winners.", "", None)]
     if news and news.get("negative"):
@@ -157,7 +169,7 @@ def spec(c: dict, name: str, sess: pd.Timestamp, news: dict | None = None) -> di
             "rows_title": "Why it qualifies", "rows": rows,
             "why": ("A call only when strong results, a strong reaction, a confirming chart and no big run-up "
                     "line up. Past results on PSX, not a promise: individual cases ranged widely."),
-            "extra_title": "How this kind of call has done", "extra": [TESTED],
+            "extra_title": "How this kind of call has done", "extra": [TESTED, MARKET],
             "source": f"PSX closing prices {sess:%d %b %Y}, scstrade results, own calculation"}
 
 
@@ -167,7 +179,8 @@ def caption(c: dict, name: str, sess: pd.Timestamp, news: dict | None = None) ->
              f"{esc(c['label'])} results: {esc(c['line'] or 'strong')}",
              f"Reaction {c['chg'] * 100:+.1f}% to Rs {c['close']:,.2f} ({sess:%d %b})",
              "Chart: " + esc(next(t for lab, _, t in c["checks"] if lab == "Chart")),
-             "Plan: buy at the next open, hold about 3 months, equal size, no target",
+             "Plan: buy at the next open, hold about 3 months, equal size, no target; exit early only if the KSE-100 "
+             "closes under its 200-day average",
              f"Record: {TESTED_SHORT}"]
     if news and news.get("negative"):
         lines.append(f"News risk: {esc(newsrisk.line(news['negative'][0]))}")
@@ -203,7 +216,8 @@ def follow(book: list[dict], df: pd.DataFrame) -> list[str]:
 
 def record(book: list[dict]) -> str:
     parts = []
-    for gr, nm in (("A", "A calls"), ("A-held", "held back for news"), ("B", "B (no edge expected)")):
+    for gr, nm in (("A", "A calls"), ("A-held", "held back for news"), ("A-market", "held back, market under its 200-day"),
+                   ("B", "B (no edge expected)")):
         es = [e for e in book if e.get("grade") == gr]
         if not es:
             continue
@@ -228,8 +242,40 @@ def guard(book: list[dict]) -> str:
     return ""
 
 
+def market(kse: pd.Series | None, sess: pd.Timestamp) -> dict | None:
+    """KSE-100 close vs its 200-session average at `sess` (and the session before): {'up', 'close', 'avg', 'was_up'}."""
+    if kse is None:
+        return None
+    k = kse[~kse.index.duplicated(keep="last")].sort_index().dropna()
+    k = k[k.index <= sess]
+    if len(k) < 201:
+        return None
+    avg = k.rolling(200).mean()
+    return {"up": bool(k.iloc[-1] > avg.iloc[-1]), "close": float(k.iloc[-1]), "avg": float(avg.iloc[-1]),
+            "was_up": bool(k.iloc[-2] > avg.iloc[-2]), "date": f"{k.index[-1]:%Y-%m-%d}"}
+
+
+def market_exit(book: list[dict], mk: dict | None, df: pd.DataFrame, sess: pd.Timestamp) -> list[str]:
+    """The day the KSE-100 closes under its 200-day average: one exit note per open A call (stored as 'mx')."""
+    if not mk or mk["up"] or not mk["was_up"] or mk["date"] != f"{sess:%Y-%m-%d}":
+        return []
+    last = df[df["date"] == sess].set_index("sym")["c"] if "c" in df else pd.Series(dtype=float)
+    out = []
+    for e in book:
+        if e.get("status") != "open" or e.get("grade") != "A" or e.get("mx"):
+            continue
+        px = last.get(e["sym"])
+        e["mx"] = {"date": f"{sess:%Y-%m-%d}", "close": round(float(px), 2) if px == px and px is not None else None}
+        chg = f" ({(px / e['close'] - 1) * 100:+.1f}% since the call's close)" if px == px and px and e.get("close") else ""
+        out.append(f"{e['sym']} (called {pd.Timestamp(e['date']):%d %b}): market-trend exit at the next open{chg}.")
+    if out:
+        out.insert(0, f"KSE-100 closed at {mk['close']:,.0f}, under its 200-day average {mk['avg']:,.0f}: the tested "
+                      "exit for results calls (it cut the worst losses; same average return).")
+    return out
+
+
 def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, force: bool = False,
-         company=None, news_fn=None, name_fn=None) -> list[dict]:
+         company=None, news_fn=None, name_fn=None, kse: pd.Series | None = None) -> list[dict]:
     """After the close (swing.scan). Returns today's graded candidates (tests use the keyword stand-ins)."""
     from . import cards, ta
     cv = cfg.get("conviction") or {}
@@ -240,6 +286,14 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, forc
     changes = follow(book, df)
     if st.get("cv_day") == day_s and not force:
         return []
+    if kse is None:
+        try:
+            from . import prices
+            kse = prices.index_history((sess - pd.Timedelta(days=420)).to_pydatetime())
+        except Exception:  # noqa: BLE001
+            log.exception("conviction: KSE-100 history failed")
+    mk = market(kse, sess)
+    exits = market_exit(book, mk, df, sess)
     f = ta.features(df.copy())
     cands = candidates(f, sess, company)
     paused = guard(book)
@@ -269,6 +323,9 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, forc
             if news and news.get("risk"):
                 entry["grade"] = "A-held"
                 held.append((c, name, news))
+            elif mk is not None and not mk["up"]:
+                entry["grade"] = "A-market"
+                held.append((c, name, {"market": mk}))
             elif paused:
                 held.append((c, name, {"paused": paused}))
             else:
@@ -292,6 +349,11 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, forc
     for c, name, news in held:
         if news.get("paused"):
             lines.append(f"{esc(c['sym'])} passed all four checks, but the Conviction Stack is {esc(news['paused'])}.")
+        elif news.get("market"):
+            m = news["market"]
+            lines.append(f"{esc(c['sym'])} passed all four checks, but the KSE-100 ({m['close']:,.0f}) is under its 200-day "
+                         f"average ({m['avg']:,.0f}): tested, results calls in a falling market earned about the market and "
+                         "a third lost 10%+. Logged, not a call.")
         else:
             from . import newsrisk
             lines.append(f"{esc(c['sym'])} passed all four checks but is HELD BACK for fresh negative news: "
@@ -301,6 +363,8 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, forc
         for c in others:
             miss = "; ".join(t for lab, ok, t in c["checks"][1:] if not ok)
             lines.append(f"  {esc(c['sym'])} ({c['grade']}): {esc(miss)}" + (f" ({B_NOTE})" if c["grade"] == "B" else ""))
+    if exits:
+        lines += ["", "<b>Conviction calls: market-trend exit</b>"] + [esc(x) for x in exits]
     if changes:
         lines += ["", "<b>Conviction calls: follow-up</b>"] + [esc(x) for x in changes]
     if lines or (sess.dayofweek == 4 and book):

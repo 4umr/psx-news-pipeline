@@ -1293,6 +1293,81 @@ def moneysys_tests() -> list[str]:
     return bad
 
 
+def core20_tests() -> list[str]:
+    """Core 20 (core20.py): sector cap, trade costs by hand, month-end switch to T-bills and back, a full run;
+    Conviction market gate / market-trend exit (conviction.market, market_exit)."""
+    import tempfile
+    from datetime import date as _d
+    from pathlib import Path
+
+    import pandas as pd
+
+    from . import conviction as cv
+    from . import core20 as c
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    sc = pd.Series([9, 8, 7, 6, 5, 4.0], index=["A", "B", "C", "D", "E", "F"])
+    ok("max 3 a sector, highest first", c.choose(sc, {"A": "X", "B": "X", "C": "X", "D": "X", "E": "Y", "F": "Y"}, n=5)
+       == ["A", "B", "C", "E", "F"])
+    st = {"units": {}, "cash": 1.0, "last_px": {}, "entry": {}}
+    px = {"A": 10.0, "B": 20.0}
+    t = c.trade(st, px, True, ["A", "B"])
+    ok("first buy: 0.4% cost on everything", abs(c.nav_at(st, px) - 0.996) < 1e-12 and abs(st["units"]["A"] - 0.0498) < 1e-12
+       and abs(t - 0.5) < 1e-12)
+    c.trade(st, px, False, [])
+    ok("sell all to cash: another 0.4%", abs(st["cash"] - 0.996 * 0.996) < 1e-12 and not st["units"])
+    st = {"units": {}, "cash": 1.0, "last_px": {}, "entry": {}}
+    d0 = pd.Timestamp("2027-01-29")
+    c.step(st, d0, px, px, 0.0, lambda d: {"in": True, "list": ["A", "B"], "close": 2, "avg": 1, "gap": 1.0})
+    ok("decision pending after the close", st.get("pending", {}).get("in") is True)
+    c.step(st, d0 + pd.Timedelta(days=1), px, {"A": 11.0, "B": 20.0}, 0.0, lambda d: None)
+    ok("traded at the next open, valued at the close", st["in"] and abs(st["nav"] - (0.0498 * 11 + 0.0249 * 20)) < 1e-9)
+    c.step(st, d0 + pd.Timedelta(days=2), px, px, 0.001, lambda d: {"in": False, "list": [], "close": 1, "avg": 2, "gap": -.5})
+    c.step(st, d0 + pd.Timedelta(days=3), px, px, 0.001, lambda d: None)
+    ok("trend down -> T-bills, cash earns the rate", not st["in"] and not st["units"]
+       and abs(st["cash"] - 0.996 * 0.996 * 1.001) < 1e-9)
+    hol = lambda d: None  # noqa: E731
+    days = pd.bdate_range("2026-12-21", "2027-01-08")
+    df = pd.DataFrame([{"date": d, "sym": s, "ac": 100.0, "ao": 100.0} for d in days for s in "ABCDEFGHIJKL"])
+    kse = pd.Series([100.0 + i for i in range(14)], index=pd.date_range("2025-11-30", periods=14, freq="ME"))
+    kse = pd.concat([kse, pd.Series(130.0, index=days)]).sort_index()
+    kse = kse[~kse.index.duplicated(keep="last")]
+
+    class S:
+        out = []
+
+        def send_admin(self, t):
+            self.out.append(t)
+        send = send_admin
+    old = c.PATH
+    c.PATH = Path(tempfile.mkdtemp()) / "c20.json"
+    try:
+        snd = S()
+        c.run({}, df[df.date <= days[2]], days[2], snd, kse=kse, rf_annual=0.12, list_fn=lambda d: list("ABCDEFGHIJKL"), holiday=hol)
+        ok("start message with the list", snd.out and "Core 20 portfolio" in snd.out[0] and "trend UP" in snd.out[0])
+        st2 = c.run({}, df, days[-1], snd, kse=kse, rf_annual=0.12, list_fn=lambda d: list("ABCDEFGHIJKL"), holiday=hol)
+        ok("invested after the next open", st2["in"] and len(st2["units"]) == 12)
+        ok("missed 31 Dec month end decided at the next run", any("month end" in x for x in snd.out[1:]))
+    finally:
+        c.PATH = old
+    k = pd.Series([100.0] * 200 + [110.0, 90.0], index=pd.bdate_range("2026-01-01", periods=202))
+    mk = cv.market(k, k.index[-1])
+    ok("market: under the 200-day today, above yesterday", mk and not mk["up"] and mk["was_up"])
+    book = [{"sym": "X", "date": "2026-12-01", "close": 50.0, "status": "open", "grade": "A"},
+            {"sym": "Y", "date": "2026-12-01", "close": 50.0, "status": "open", "grade": "B"}]
+    pdf = pd.DataFrame([{"date": k.index[-1], "sym": "X", "c": 55.0}])
+    ex = cv.market_exit(book, mk, pdf, k.index[-1])
+    ok("market-trend exit for open A calls only", len(ex) == 2 and "X" in ex[1] and "+10.0%" in ex[1] and book[0].get("mx")
+       and not book[1].get("mx"))
+    ok("exit only once", cv.market_exit(book, mk, pdf, k.index[-1]) == [])
+    ok("no exit while the market is up", cv.market_exit(book, cv.market(k[:-1], k.index[-2]), pdf, k.index[-2]) == [])
+    _ = _d
+    return bad
+
+
 def conviction_tests() -> list[str]:
     """Conviction Stack: grades from the four tested checks, reaction session, results lookup, the evening scan
     with stand-ins (card sent for A, news risk holds it back, B listed), follow-up and the guard."""
@@ -2117,7 +2192,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:
