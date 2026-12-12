@@ -46,13 +46,16 @@ def reaction_day(day: date, bm_time: str) -> date:
     return day
 
 
-def add(state, sym: str, a: dict, day: date, bm_time: str) -> None:
+def add(state, sym: str, a: dict, day: date, bm_time: str, today: date | None = None) -> None:
     """Put a GOOD, liquid result on the watch list for its reaction day (called by watchers._results_hits)."""
     w = state.data.setdefault("season_watch", {})
     rd = reaction_day(day, bm_time)
     from .earnings import eps_line
     w[sym] = {"label": a.get("label", ""), "line": eps_line(a), "react": f"{rd}", "fired": False}
-    cut = f"{date.today() - timedelta(days=5)}"
+    if today is None:
+        from .common import now_pkt
+        today = now_pkt().date()
+    cut = f"{today - timedelta(days=5)}"
     for k in [k for k, v in w.items() if v.get("react", "") < cut]:
         del w[k]
 

@@ -1527,7 +1527,7 @@ def season_tests() -> list[str]:
     a = {"label": "1Q27", "eps": 2.0, "eps_ly": 1.0, "eps_q": 2.0, "eps_q_ly": 1.0, "yoy": 1.0, "yoy_q": 1.0,
          "cls": "big_up", "turnaround": False, "to_loss": False, "annual": False}
     for s in ("ABC", "BIG", "LOCK", "SLOW"):
-        season.add(st, s, a, _d(2026, 12, 7), "11:00 A.M")
+        season.add(st, s, a, _d(2026, 12, 7), "11:00 A.M", today=_d(2026, 12, 7))  # fixed date (13 Dec: pruned by the real clock)
     live = {"ABC": {"trading_close": 104.0, "trading_change": 4.0}, "BIG": {"trading_close": 105.0, "trading_change": 5.0},
             "LOCK": {"trading_close": 110.0, "trading_change": 10.0}, "SLOW": {"trading_close": 101.0, "trading_change": 1.0}}
     cfg = {"results_season": {"enabled": True, "due_at": "08:25", "trigger_pct": 3.0}}
