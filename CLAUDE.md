@@ -1558,3 +1558,55 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   follow the tested odds: tenths 7-8 beat the market 47-49% with a negative median -> Neutral (was Positive); Positive
   = tenth 9 (52%), Strong = 10 (55%). (3) "A dip to the buy zone" when the stock already closed inside it -> "closed
   inside the zone ... wait for a fresh dip" (the tested in-zone rule).
+
+## 11-13 Dec 2026: albums, top-30 AI trial, Google Sheets, card style v2, Core 20, market-trend rules
+- `telegram.send_album`: Telegram takes at most 10 photos per album; longer notes / reports go as parts of 10
+  (SOTD MTL's 11 pages were refused on 11 Dec). Self-test live check re-asked once after 45 s (one slow scstrade
+  answer at night stopped the Lab); `scs_deep.book_values` two tries, 60 s.
+- `lab --wide` (19:30 Mon-Fri via start_workflows, config lab.wide n 30): AI views on the rest of the top 30 KSE-100
+  (`wide_universe` = psx.index_table weights minus lab.symbols), logged in calls.json `calls_wide`, scored 5/20,
+  nothing sent; record.py section. Self-test runs FIRST in wide() (it had loaded `_IDX_OPEN` before the test). First
+  run 11 Dec: 19 views, ALL Neutral -> the prompt now also asks `prob` 0-100 (chance of beating the KSE-100 over 20
+  sessions), logged on every AI call (blue chip, scan, wide); record.py shows top third vs bottom third by prob once
+  30 are scored. Scan AI views hidden on cards (`lab.underdog.scan_ai_show` false, still logged; 29% right live).
+- `sheets.py` + `sheets.yml` (23:50 daily via start_workflows; menu sheets / --backfill / --only): Google Sheets in
+  Umer's Drive folder "PSX research data" (books in config `sheets:`): PSX prices 2016+ (4 books, one tab per year,
+  PSX closing file daily, bills/sukuk dropped), market (KSE-100 daily, breadth, value, policy rate in force, SBP
+  changes, investor flows weekly by type and sector 2019+ and daily FIPI), company (results 2010+, dividends paid
+  with Rs/share and yield, dividends by year 1999+ from khi.dividends), calls record (private), news archive.
+  Needs secret GOOGLE_SERVICE_ACCOUNT (service account with Editor on the folder): NOT set yet (Umer's 10-minute
+  setup, steps given). No secret = the job does nothing. The Sheets/Drive connector works in the chat for manual use.
+- CARD STYLE v2 (`brand.style: v2`, live since PR #15/16): Inter font (assets/fonts, OFL), flat paper #f7f5ef + 8 px
+  green bar, compact masthead, footer = name + disclaimer left, Instagram @pakistaninvestor and WhatsApp group QR
+  codes right (`brand.instagram`, `brand.whatsapp_link`, tracking params stripped), no decorative icons / slogan /
+  glow / deco chart; cards cropped to their content (`_mark` + crop in png()); index tiles = level in ink, change in
+  colour; consumer prices (SPI basket, mandi food, kerosene, petrol/diesel tiles: 4th tile element) show a RISE in
+  red. `watchers.global_why(sym, pct)` = direction-aware explanation (Brent card said "higher prices" under a fall).
+- CORE 20 (`core20.py`, end of swing.scan, config `core20`, state/core20.json): the predict model's top 20 of the
+  150 most traded, max 3 a sector (`choose`), decided on the month-end session after the close, traded at the next
+  open, KSE-100 month-end close vs its 10-month average -> invested or T-bills (policy rate). A missed month end is
+  decided at the next run. Tested (research/system/core_portfolio.py, walk-forward 2016-2026): 26.0%/yr, worst fall
+  -26%, worst 12m -17%, 2 losing years of 11 (no filter 17.6% / -63%; KSE-100 price 14.2% / -56%; T-bills 11.8%);
+  0.8% costs 22.4%. Filter held T-bills 6 months of 2017, 7 of 2018, 10 of 2019, all 2022. Record line in record.py.
+- CONVICTION MARKET RULES (research/system/asym_setups.py, asym_stops.py; 7,147 results 2011-2026, Rs 2m+):
+  results momentum with KSE-100 above its 200-day +16.0% avg, 17% lost 10%+; below it +1.2%, 34% lost 10%+.
+  Best setup (strong + up 5% + run-up <= 15% + stock above 200-day + market above 200-day): 147 cases, +21.3% avg,
+  median +10.4%, 67% made money, W/L 3.35, +10.1% vs similar (t 3.0, halves +11.0 / +10.0). Exits: fixed stops
+  8-12% / trailing 15% / reaction-day low cut the average to +12-16%; exit when the KSE-100 closes under its
+  200-day kept +19.8% and cut the worst trade -38% -> -25%. Live: `conviction.market` / `market_exit`: an A with
+  the KSE-100 under its 200-day = 'A-market' (logged, not sent); the day the index crosses under, every open A
+  gets a market-trend exit note (stored `mx`); card + caption say so. 20-session holds: no edge.
+- Market sell-offs (research/system/market_selloff.py, KSE-100 2007-2026): buying 10-30% below the 52-week high
+  was about the same as any day 12 months later (+17-29% vs +20%), 2008 kept falling 58-65%: not a signal.
+- Playbook for Umer: docs/playbook.md (Core 20 core + results slots + warnings + what does not work).
+- Audit fixes 13 Dec: PBS renamed the SPI annex ("SPI-Annexture_...xlsx"): urea / DAP / cement / wheat city averages
+  were missing from the weekly basket card; pattern fixed + warning when empty. PSX company pages: 6 failures in a
+  row pause them 10 minutes (`psx._PAGES`; 11 Dec 13:00-15:00 PKT outage = 61 retries per page). Checked against
+  second sources: KSE-100 close 170,407.69 (state = scstrade history), breadth 194/275 (khi) vs 191/269 (PSX file,
+  ETFs and debt excluded), fuel 12 Dec card = PSO page (petrol 313, diesel 328, kerosene 241.41, LDO 193.61), AGL
+  prediction figures = PSX filing (9M EPS -6.92 = -1.70 -1.83 -3.39). Daily prices album waits for Business
+  Recorder's next market day (11 Dec data not out on Saturday): correct, not a fault.
+- Sources probed, not added: PBS LSM item tables (Table-2-<Mon>-<yy>.xlsx: item production monthly, ~6 weeks late,
+  after the quarter's results: little prediction value); dps.psx.com.pk POST /announcements still 403 (WAF).
+- AGL (12 Dec, on request): prediction Avoid (tenth 1: beat 36-38%), losses widening 3 quarters, no cash dividend in
+  19 years, liabilities 80% of assets; report 11 pages sent (annual report: 0 items passed the checks).

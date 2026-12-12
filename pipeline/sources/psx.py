@@ -68,13 +68,23 @@ def equity(soup) -> dict:
     return out
 
 
+_PAGES = "PSX company pages"
+
+
 def company(symbol: str) -> dict | None:
+    # Fri 11 Dec 2026 13:00-15:00 PKT dps.psx.com.pk dropped every connection; each pass retried ~15 pages
+    # (61 failures each, slow passes). Six failures in a row pause the pages for 10 minutes (one success resets).
+    from ..common import BREAKER
+    if BREAKER.paused(_PAGES):
+        return None
     try:
         r = http().get(f"{BASE}/company/{symbol}", timeout=25)
         r.raise_for_status()
     except Exception as e:  # noqa: BLE001
         log.warning("PSX page %s failed: %s", symbol, e)
+        BREAKER.bad(_PAGES, fails=6, pause=600)
         return None
+    BREAKER.ok(_PAGES)
     soup = BeautifulSoup(r.content, "lxml")
     out: dict = {"symbol": symbol, "filings": [], "annual_eps": {}, "quarterly_eps": {}}
     out.update({k: v for k, v in equity(soup).items() if k != "mcap_000"})

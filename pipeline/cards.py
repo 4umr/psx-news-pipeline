@@ -525,7 +525,7 @@ class Card:
         return y + h + 16
 
     def tiles(self, y, items, title=None, cols=3, tile_h=96) -> int:
-        """items: (label, value, change % or None)."""
+        """items: (label, value, change % or None[, consumer]); consumer=True shows a price rise in red (fuel, food)."""
         if not items:
             return y
         rows = (len(items) + cols - 1) // cols
@@ -535,14 +535,16 @@ class Card:
         if title:
             self.label(self.L + 30, y + 38, title, 14)
         tw = (1000 - 44 - 12 * (cols - 1)) / cols
-        for i, (lab, val, chg) in enumerate(items):
+        for i, it in enumerate(items):
+            lab, val, chg = it[:3]
+            inv = len(it) > 3 and it[3]
             r, c = divmod(i, cols)
             x, yy = self.L + 22 + c * (tw + 12), y + top + r * (tile_h + 12)
             self.rect(x, yy, tw, tile_h, self.t["tile"], radius=14, edge=self.t["edge"], lw=0.8, alpha=1.0, z=2)
             self.text(x + 18, yy + 28, clean(lab), 11.5, self.t["muted"])
             self.text(x + 18, yy + 66, val, 20 if cols <= 3 else 17, CREAM, bold=True)
             if chg is not None:
-                self.text(x + tw - 14, yy + 66, f"{_tri(chg)} {chg:+.1f}%", 12, _col(chg), bold=True, ha="right")
+                self.text(x + tw - 14, yy + 66, f"{_tri(chg)} {chg:+.1f}%", 12, _col(-chg if inv else chg), bold=True, ha="right")
         return y + h + 16
 
     def bars(self, y, title, labels, values, fmt="{:+.0f}", signed=True, h=None, x0=250) -> int:
