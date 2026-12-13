@@ -888,6 +888,102 @@ def _next_session(now: datetime) -> datetime:
     return d
 
 
+# Calendar facts for the timing note (research/patterns/seasonal_calendar.out, KSE-100 2007-2026, both halves)
+TIMING_MONDAY = ("Next session is a Monday: the weakest day of the week for the KSE-100 since 2007 (average -0.15%, "
+                 "up on 47% of Mondays, both halves). No need to rush a planned buy at the open.")
+TIMING_TURN = ("Next session is in the turn of the month (last trading day and the first 3): the KSE-100's best "
+               "stretch since 2007 (average +0.23% a day, up 61%, both halves). A planned sell can wait for it.")
+
+
+def _sessions_since(day: str, target: datetime) -> int:
+    """Weekdays from `day` (exclusive) to `target` (inclusive): session count of an open call."""
+    try:
+        d = datetime.strptime(day, "%Y-%m-%d")
+    except (TypeError, ValueError):
+        return 0
+    n = 0
+    t = target.replace(tzinfo=None)
+    while d.date() < t.date():
+        d += timedelta(days=1)
+        if d.weekday() < 5:
+            n += 1
+    return n
+
+
+def night_extras(target: datetime, rep_: dict | None = None) -> list[str]:
+    """Extra sections for the 22:00 levels message (plan 14 Dec 2026): the tested calls that are open, the
+    tested warnings, and a timing note. Reads the evening scan's files (the Lab job restores them read only);
+    a missing file just leaves its line out."""
+    from .moneysys import month_end_session
+
+    def _j(path):
+        try:
+            return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        except (OSError, ValueError):
+            return {}
+    sw, pr, c20 = (_j(ROOT / "state" / "swing.json"), _j(ROOT / "state" / "predict.json"),
+                   _j(ROOT / "state" / "core20.json"))
+    buys, warns = [], []
+    if c20.get("filter"):
+        f = c20["filter"]
+        state_ = "invested" if c20.get("in") else "in T-bills"
+        buys.append(f"Core 20: {state_} (KSE-100 month-end {f.get('close', 0):,.0f} vs its 10-month average "
+                    f"{f.get('avg', 0):,.0f}); next check on the last session of the month")
+    for e in sorted(sw.get("conviction") or [], key=lambda x: x.get("date", ""), reverse=True):
+        if e.get("grade") == "A" and e.get("status") == "open":
+            n = _sessions_since(e.get("date"), target)
+            note = "; market-trend exit given" if e.get("mx") else ""
+            buys.append(f"Conviction A {e['sym']} (called {e['date']}): day {n} of 60{note}")
+    res = [e for e in sw.get("log") or [] if e.get("status") == "open" and e.get("sig") in
+           ("results_momentum", "results_reaction", "earn_accel") and e.get("chart") != "weak"]
+    res.sort(key=lambda x: x.get("date", ""), reverse=True)
+    names = {"results_momentum": "good results + up 3%", "results_reaction": "up 5% on results",
+             "earn_accel": "profit growth speeding up"}
+    for e in res[:6]:
+        buys.append(f"{e['sym']}: {names[e['sig']]} ({e['date']}), day {_sessions_since(e['date'], target)} of "
+                    f"{e.get('h', 60)}")
+    if len(res) > 6:
+        buys.append(f"... and {len(res) - 6} more open results ideas")
+    for it in (rep_ or {}).get("items") or []:
+        if it.get("side") == "sell":
+            warns.append(f"{it['sym']}: sell setup ({it.get('label') or 'sell side'}); sell-zone alerts lagged the "
+                         "KSE-100 by about 15% over 5 sessions live (78% right)")
+    cut = (target - timedelta(days=16)).strftime("%Y-%m-%d")
+    locks = sorted({e["sym"] for e in sw.get("log") or [] if e.get("sig") == "lower_lock" and e.get("date", "") >= cut})
+    if locks:
+        warns.append(f"Closed at the lower limit in the last 2 weeks: {', '.join(locks[:10])} (lagged similar "
+                     "stocks over the next 2 weeks in 72% of live cases: do not buy the drop)")
+    smart = sorted({e["sym"] for e in sw.get("smart") or [] if e.get("date", "") >= cut})
+    if smart:
+        warns.append(f"Rally on rising futures positions: {', '.join(smart[:8])} (tested -1.3% over 3 months, "
+                     "a weak warning)")
+    lists = pr.get("lists") or []
+    if lists and not lists[-1].get("paused"):
+        L = lists[-1]
+        warns.append(f"Avoid 20 ({L['date'][:7]}): {', '.join(L['avoid'])} (the model's bottom group beat the market "
+                     "only 36% of the time over 3 months in tests)")
+    timing = []
+    if target.weekday() == 0:
+        timing.append(TIMING_MONDAY)
+    d = target.date()
+    first3 = 0
+    k = d.replace(day=1)
+    while k <= d:
+        if k.weekday() < 5:
+            first3 += 1
+        k += timedelta(days=1)
+    if month_end_session(d) or first3 <= 3:
+        timing.append(TIMING_TURN)
+    out = []
+    if buys:
+        out += ["<b>Tested calls open</b> (hold to the end of the period; no target exit)"] + [esc(x) for x in buys]
+    if warns:
+        out += ["", "<b>Warnings (tested)</b>"] + [esc(x) for x in warns]
+    if timing:
+        out += ["", "<b>Timing</b>"] + [esc(x) for x in timing]
+    return out
+
+
 def morning(cfg: dict, dry: bool = False, force: bool = False, night: bool = False) -> None:
     """Pre-open levels for every stock researched + what is new since the close: PSX filings, headlines, board
     meetings and ex-dates. No AI call, nothing is re-valued: the evening report stays the analysis.
@@ -982,8 +1078,15 @@ def morning(cfg: dict, dry: bool = False, force: bool = False, night: bool = Fal
               (f"buy {it['zone'][0]:,.2f} to {it['zone'][1]:,.2f}, fails below {it['risk']:,.2f}"
                + (f", target {it['r1']:,.2f}" if it.get("r1") else "") if it.get("zone") and it.get("risk") else "no levels"))
         rows.append(f"<b>{it['sym']}</b> {it.get('label') or ''} (closed {it['close']:,.2f}): {lv}")
+    extra = []
+    if night:
+        try:
+            extra = night_extras(target, rep_)
+        except Exception:  # noqa: BLE001
+            log.exception("night: extra sections failed")
     text = (head + "\n" + "\n".join(rows) + "\n\n<b>New since the close</b>\n"
             + ("\n".join(news_lines) if news_lines else "No new PSX filing, headline, board meeting or ex-date for these stocks.")
+            + ("\n\n" + "\n".join(extra) if extra else "")
             + "\n\n<i>Levels are from chart support and resistance (not tested); the setup comes from tested signals. "
               "Not investment advice.</i>")
     card = preopen_card(cfg, rep_, tday)

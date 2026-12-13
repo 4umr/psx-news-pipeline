@@ -921,14 +921,19 @@ def trade_tests() -> list[str]:
        p and abs(p["risk"] - (p["mid"] / p["stop"] - 1)) < 1e-9 and abs(p["mid"] - (p["lo"] + p["hi"]) / 2) < 0.01)
     ok("plan: READY needs Target 1 >= 1.5x the risk", p and (p["status"] != "READY" or p["rew1"] >= 1.5 * p["risk"]))
     ok("plan: too little history gives no plan", tradecard.plan(px[:100]) is None)
-    bars = lambda rows: pd.DataFrame([{"sym": "X", "date": pd.Timestamp(f"2026-01-{i + 2:02d}"), "o": o, "h": h, "l": l,  # noqa: E731
+    bars = lambda rows: pd.DataFrame([{"sym": "X", "date": pd.Timestamp("2026-01-02") + pd.Timedelta(days=i), "o": o, "h": h, "l": l,  # noqa: E731
                                        "c": c} for i, (o, h, l, c) in enumerate(rows)])
     card = lambda: {"sym": "X", "date": "2026-01-01", "status": "waiting", "lo": 98.0, "hi": 100.0, "stop": 95.0,  # noqa: E731
                     "t1": 110.0, "t2": None}
     a = card()
     tradecard.follow([a], bars([(102, 103, 101, 102), (101, 101, 99, 100), (100, 109.5, 99, 105)]))
-    ok("follow: filled at the top of the range, target 1 band 108.90: +8.30% after 0.6% costs",
-       a["status"] == "closed" and a["entry"] == 100.0 and a["how"] == "target 1" and abs(a["result"] - 0.083) < 1e-9)
+    ok("follow: target 1 reached is noted, the card stays open (hold to 60 sessions)",
+       a["status"] == "open" and a["entry"] == 100.0 and a.get("t1_hit") == "2026-01-04")
+    tradecard.follow([a], bars([(102, 103, 101, 102), (101, 101, 99, 100), (100, 109.5, 99, 105)]
+                               + [(105, 106, 104, 105)] * 56 + [(107, 108, 106, 108)] * 2))
+    ok("follow: closed at the 60th session's close: 108 / 100 - 0.6% costs = +7.40%",
+       a["status"] == "closed" and a["how"] == "time limit" and abs(a["result"] - 0.074) < 1e-9
+       and a["end"] == f"{pd.Timestamp('2026-01-02') + pd.Timedelta(days=60):%Y-%m-%d}")
     b = card()
     tradecard.follow([b], bars([(99.5, 100, 99, 99.5), (97, 97, 93.5, 94)]))
     ok("follow: close under the stop = stopped at that close (-6.13% after costs)",
