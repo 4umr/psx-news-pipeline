@@ -652,6 +652,8 @@ def _scan_picks(sc: dict, st: dict, sessions: list[str], skip: list[str], n: int
     recent = set(sessions[-6:-1])
     queues = []
     for key in ("breakouts", "backed", "volume", "warnings"):
+        if key in (sc.get("hidden") or []):
+            continue  # logged and scored, not researched or shown (lab.underdog.scan_hide)
         q = [x for x in sorted(sc.get(key) or [], key=lambda x: x["kind"] != "breakout_backed")
              if x["sym"] not in skip and not ((done.get(x["sym"]) or {}).get("date") in recent
                                                and (done.get(x["sym"]) or {}).get("kind") == x["kind"])]
@@ -1263,7 +1265,10 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                     notes.append(f"<b>{w['sym']}</b> (underdog): {'; '.join(why)}")
             if (friday or force) and not only:
                 out_cards.append(("radar", radar_card(cfg, r), "Underdog radar · weekly"))
-            if not only and (conf.get("distress") or {}).get("enabled", True):
+            dconf = conf.get("distress") or {}
+            if (not only and dconf.get("enabled", True)
+                    and (force or dconf.get("every", "day") != "month" or st.get("distress_month") != session[:7])):
+                st["distress_month"] = session[:7]
                 try:  # distressed asset-heavy watch: a few names a day, every figure checked (distress.py)
                     from . import distress
                     from .underdogcard import distress_card
@@ -1308,7 +1313,7 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                         if not d:
                             rlines.append(f"{sym}: data could not be collected")
                             continue
-                        c = _call_retry(d, cfg)
+                        c = _call_retry(d, cfg) if ud_conf.get("scan_ai", True) else None
                         # paused, or switched off (live record 30% right, 11 Dec 2026): logged, not shown, no vote
                         shown = None if (g_sc or not ud_conf.get("scan_ai_show", True)) else c
                         d["kicker"], d["fv_rank"] = "Research Lab · daily scan", None

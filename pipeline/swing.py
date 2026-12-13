@@ -604,9 +604,10 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
         if off:
             text += "\n\n<b>Rules switched off</b>\n" + "\n".join(esc(x) for x in off)
         s.send_admin(text)
-    try:  # live paper test of the model portfolios that tested best (modelpf.py)
+    try:  # live paper test of the model portfolios that tested best (modelpf.py); frozen 14 Dec 2026 for Core 20
         from . import modelpf
-        modelpf.run(df, sess, s, force)
+        if (cfg.get("model_pf") or {}).get("enabled", True):
+            modelpf.run(df, sess, s, force)
     except Exception as e:  # noqa: BLE001
         log.exception("swing: model portfolios failed")
         notes.append(f"Model portfolio update failed today ({type(e).__name__}).")

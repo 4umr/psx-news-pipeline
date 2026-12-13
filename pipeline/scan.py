@@ -87,7 +87,7 @@ def build(cfg: dict, session: str, radar: dict, st: dict, idx: dict) -> dict:
     from . import earnings
     from .underdog import UD_ADTV
     out = {"session": session, "breakouts": [], "backed": [], "volume": [], "warnings": [], "following": [],
-           "notes": []}
+           "notes": [], "hidden": list(((cfg.get("lab") or {}).get("underdog") or {}).get("scan_hide") or [])}
     rows = {r["sym"]: r for r in radar.get("rows", [])}
     # 1) results breakouts: the radar's verified triggers + good results up 3% without the book condition
     t = _today(session, UD_ADTV)
@@ -180,8 +180,9 @@ def text(sc: dict) -> str:
     names = {"breakouts": "Results breakouts", "backed": "Asset-backed and improving", "volume": "Volume with good results",
              "warnings": "Warnings: volume after weak results"}
     any_ = False
+    hidden = set(sc.get("hidden") or [])
     for k, title in names.items():
-        if sc[k]:
+        if sc[k] and k not in hidden:
             any_ = True
             L.append(f"\n<b>{title}</b>")
             for x in sc[k]:
