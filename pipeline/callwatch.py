@@ -114,7 +114,8 @@ def events(c: dict, price: float, prev_close: float | None, today: str) -> list[
             else:
                 out.append(("stop", f"is below the stop {_f(stop)}. The stop counts on the CLOSE: if it closes below, exit"))
         if t1 and price >= t1 * 0.99 and c["status"] == "open":
-            out.append(("target1", f"reached target 1 ({_f(t1)}): book profit or tighten the stop"
+            out.append(("target1", f"reached target 1 ({_f(t1)}): the plan holds up to 60 sessions (selling at a "
+                                   "target halved the gain in tests); keep the stop as it is"
                                    + (f"; target 2 is {_f(t2)}" if t2 else "")))
         if t2 and price >= t2 * 0.99 and c["status"] == "open":
             out.append(("target2", f"reached target 2 ({_f(t2)})"))

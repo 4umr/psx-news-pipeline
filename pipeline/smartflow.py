@@ -189,6 +189,9 @@ def check(now, state, cfg: dict) -> str | None:
     state.set_flag(key)
     record(state, day, rows)
     _backfill(state, now)
+    days = (cfg.get("smart_flow") or {}).get("send_days")
+    if days is not None and now.weekday() not in days:
+        return None  # recorded, not sent: following these groups did not work on PSX (docs/smart-money.md)
     return build(day, state.data["smart_flow"], sector_rows(rows))
 
 

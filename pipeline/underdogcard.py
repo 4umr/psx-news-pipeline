@@ -211,9 +211,10 @@ def _scan(c: Card, sc: dict) -> int:
     sections = (("breakouts", "Results breakouts"), ("backed", "Asset-backed and improving"),
                 ("volume", "Volume with good results"), ("warnings", "Warnings: volume after weak results"))
     shown = False
+    hidden = set(sc.get("hidden") or [])
     for key, title in sections:
         items = sc.get(key) or []
-        if not items:
+        if not items or key in hidden:
             continue
         shown = True
         y = c.entries(y, title, [(x["sym"], f"Rs {x['price']:,.2f}" + (f"  ({x['move']:+.1f}% today)" if x.get("move") is not None else ""),
@@ -231,9 +232,9 @@ def _scan(c: Card, sc: dict) -> int:
                    rows, [30, 200, 330, 640, 820, 970], ["left", "left", "left", "right", "right", "right"], row_h=40, max_rows=10)
     if sc.get("record"):
         y = c.highlights(y, [sc["record"]], title="The scan's own record", max_lines=4)
-    y = c.highlights(y, [TESTED["breakout"].replace("tested", "Results breakouts, tested"),
-                         TESTED["backed"].replace("tested", "Asset-backed and improving, tested"),
-                         TESTED["warning"].replace("tested", "Warnings, tested"),
+    y = c.highlights(y, [TESTED["breakout"].replace("tested", "Results breakouts, tested")]
+                     + ([] if "backed" in hidden else [TESTED["backed"].replace("tested", "Asset-backed and improving, tested")])
+                     + [TESTED["warning"].replace("tested", "Warnings, tested"),
                          "A volume burst on its own lagged similar stocks (-1.3% over 3 months, 0 of 19 years), so it is "
                          "only shown together with results."] + [n for n in sc.get("notes", [])],
                      title="How to read this", max_lines=10)

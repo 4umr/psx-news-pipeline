@@ -163,6 +163,71 @@ def decision_text(st: dict, d: pd.Timestamp, prev_list: list[str], start: bool =
     return "\n".join(lines)
 
 
+TREND_TESTED = ("Tested on the KSE-100, 2008-2026 (T-bills when out): 16.7% a year vs 14.0% holding, worst fall "
+                "-30% vs -64% (2008: -8% vs -58%). From 2010, with no crash, it earned a little less (17.4% vs 18.6%). "
+                "Insurance against crashes, not a way to beat the market.")
+TREND_CAPTION = ("In choppy years the rule can sell near a low and buy back higher; it pays in big falls only and "
+                 "must be followed every month.")
+
+
+def trend_spec(kse: pd.Series, d: pd.Timestamp) -> tuple[dict, str] | None:
+    """Public month-end card (plan 14 Dec 2026): where the KSE-100 closed the month against its 10-month
+    average, the last 6 month ends, and the tested meaning of the rule. Market facts only: no stock list."""
+    from .moneysys import month_closes, trend
+    mc = month_closes(kse, d)
+    t = trend(mc)
+    if not t:
+        return None
+    rows = []
+    for i in range(max(10, len(mc) - 5), len(mc) + 1):
+        w = mc.iloc[:i]
+        tt = trend(w)
+        if not tt:
+            continue
+        rows.append((f"{w.index[-1].strftime('%b %Y')}", f"{tt['close']:,.0f} vs {tt['avg']:,.0f}",
+                     ("above" if tt["in"] else "below") + f" {tt['gap'] * 100:+.1f}%", 1 if tt["in"] else -1))
+    up = t["in"]
+    title = f"KSE-100 {'above' if up else 'below'} its 10-month average at the {d:%B} close"
+    spec = {"theme": "markets", "kicker": "Market trend · month end",
+            "title": title,
+            "stats": [("Month-end close", f"{t['close']:,.0f}", None, f"{d:%d %b %Y}"),
+                      ("10-month average", f"{t['avg']:,.0f}", None, "of month-end closes"),
+                      ("Gap", f"{t['gap'] * 100:+.1f}%", 1 if up else -1, "above" if up else "below")],
+            "rows_title": "Last month ends (close vs 10-month average)",
+            "rows": rows[::-1],
+            "why": ("Trend is up: the rule stays in shares. " if up else
+                    "Trend is down: the rule holds T-bills until a month-end close is back above it. ") + TREND_TESTED,
+            "source": "PSX / scstrade index history (price index); our own back-test, 29 switches in 19 years"}
+    cap = (f"<b>KSE-100 trend check, {d:%B %Y}</b>\n"
+           f"Month-end close {t['close']:,.0f} vs 10-month average {t['avg']:,.0f} ({t['gap'] * 100:+.1f}%): "
+           + ("the trend is up." if up else "the trend is down.") + "\n" + TREND_TESTED + " " + TREND_CAPTION
+           + "\nFor information only, not investment advice.")
+    return spec, cap
+
+
+def trend_post(cfg: dict, st: dict, kse: pd.Series, d: pd.Timestamp, sender) -> bool:
+    """Once a month after the month-end decision: the trend card on the main channel (config core20.public_trend)."""
+    if not ((cfg or {}).get("core20") or {}).get("public_trend", True):
+        return False
+    key = f"{d:%Y-%m}"
+    if st.get("trend_posted") == key:
+        return False
+    made = trend_spec(kse, d)
+    if not made:
+        return False
+    from .cards import alert_card
+    from .common import now_pkt
+    from .style import to_whatsapp
+    spec, cap = made
+    png = alert_card(cfg, spec, now_pkt())
+    ok = sender.send_photo(png, cap, name="trend")
+    if ok and getattr(sender, "admin", None) and (cfg.get("brand") or {}).get("whatsapp_copy", "important") != "off":
+        sender.send_admin_plain("WhatsApp-ready copy (long-press, copy, paste):\n\n" + to_whatsapp(cap, cfg))
+    if ok:
+        st["trend_posted"] = key
+    return ok
+
+
 def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = False, kse: pd.Series | None = None,
         rf_annual: float | None = None, list_fn=None, holiday=None) -> dict:
     cc = (cfg or {}).get("core20") or {}
@@ -229,6 +294,11 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
         st["done"] = f"{d:%Y-%m-%d}"
         if "decision" in ev:
             send(decision_text(st, d, prev_list))
+            if month_end_session(d.date(), holiday):
+                try:
+                    trend_post(cfg, st, kse, d, sender)
+                except Exception:  # noqa: BLE001
+                    log.exception("core20: public trend card failed")
         elif force and d == sess:
             send(decision_text(st, d, prev_list) if st.get("pending") else
                  "<b>Core 20 portfolio</b>\n" + esc(record_line(st)))

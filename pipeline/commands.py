@@ -37,6 +37,7 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "repeats the last one\n"
         "<b>/plan</b>: an investment plan for your goal, time and risk (send /plan to get the questions)\n"
         "<b>/levels</b>: last night's Research Lab levels with live prices\n"
+        "<b>/mytrades</b>: the calls you marked 'Took it' or 'Skipped' (buttons under trade and Conviction cards)\n"
         "<b>/holdings</b>: news check on your saved portfolio now (negative news, board meetings, ex-dates)\n"
         "<b>/status</b>: is everything running, today's numbers\n"
         "<b>/help</b>: this list")
@@ -67,12 +68,13 @@ def wait(seconds: float) -> bool:
     adm = "" if os.environ.get("PIPELINE_REHEARSAL") else _admin()  # a rehearsal must never read the owner's messages
     while _OFFSET["next"] is not None and adm and end - time.time() >= 2:
         ups = _api("getUpdates", offset=_OFFSET["next"], timeout=int(end - time.time()), limit=10,
-                   allowed_updates=["message"])
+                   allowed_updates=["message", "callback_query"])
         if ups is None:
             break  # Telegram not reachable: plain sleep
         if not ups:
             return False  # nothing came in the whole time
-        if any(str(((u.get("message") or {}).get("chat") or {}).get("id")) == adm for u in ups):
+        if any(str(((u.get("message") or (u.get("callback_query") or {}).get("message") or {}).get("chat") or {})
+                   .get("id")) == adm for u in ups):
             return True
         _OFFSET["next"] = ups[-1]["update_id"] + 1  # someone else: ignore while waiting (the next pass discards it)
     left = end - time.time()
@@ -86,7 +88,7 @@ def handle(state, sender, cfg: dict, now: datetime) -> int:
     adm = _admin()
     if sender.dry or not adm or not (cfg.get("commands") or {}).get("enabled", True) or os.environ.get("PIPELINE_REHEARSAL"):
         return 0  # a rehearsal (test chat) must not take the owner's commands away from the live loop
-    params = {"timeout": 0, "allowed_updates": ["message"]}
+    params = {"timeout": 0, "allowed_updates": ["message", "callback_query"]}
     if state.data.get("tg_offset"):
         params["offset"] = state.data["tg_offset"]
     ups = _api("getUpdates", **params)
@@ -95,6 +97,9 @@ def handle(state, sender, cfg: dict, now: datetime) -> int:
     n = 0
     for u in ups:
         state.data["tg_offset"] = u["update_id"] + 1
+        if u.get("callback_query"):
+            n += _button(u["callback_query"], state, adm, now)
+            continue
         m = u.get("message") or {}
         if str((m.get("chat") or {}).get("id")) != adm:
             continue
@@ -126,6 +131,47 @@ def handle(state, sender, cfg: dict, now: datetime) -> int:
             n += 1
     _OFFSET["next"] = state.data.get("tg_offset") or 0
     return n
+
+
+# ---------------------------------------------------------------- trade log buttons (took it / skipped)
+LOG_KINDS = {"tc": "trade card", "cv": "Conviction A"}
+
+
+def log_buttons(kind: str, sym: str, sess) -> list[tuple[str, str]]:
+    """The two buttons under a private call card; the data is short (Telegram allows 64 bytes)."""
+    d = f"{sess:%Y%m%d}" if hasattr(sess, "strftime") else str(sess).replace("-", "")[:8]
+    return [("Took it", f"tl|t|{kind}|{sym}|{d}"), ("Skipped", f"tl|s|{kind}|{sym}|{d}")]
+
+
+def _button(cq: dict, state, adm: str, now: datetime) -> int:
+    """A tap on 'Took it' / 'Skipped': logged privately (state trade_log, sealed), answered with a short toast."""
+    chat = str(((cq.get("message") or {}).get("chat") or {}).get("id"))
+    parts = (cq.get("data") or "").split("|")
+    if chat != adm or len(parts) != 5 or parts[0] != "tl":
+        return 0
+    _, ans, kind, sym, d = parts
+    day = f"{d[:4]}-{d[4:6]}-{d[6:8]}"
+    rows = [r for r in state.data.get("trade_log") or [] if not (r["sym"] == sym and r["kind"] == kind and r["date"] == day)]
+    rows.append({"sym": sym, "kind": kind, "date": day, "took": ans == "t", "ts": int(time.time())})
+    state.data["trade_log"] = rows[-500:]
+    _api("answerCallbackQuery", callback_query_id=cq.get("id"),
+         text=f"Saved: {'took' if ans == 't' else 'skipped'} {sym} ({LOG_KINDS.get(kind, kind)} of {day})")
+    log.info("owner command: trade log button")
+    return 1
+
+
+def trade_log_text(state) -> str:
+    rows = state.data.get("trade_log") or []
+    if not rows:
+        return ("No calls marked yet. Tap 'Took it' or 'Skipped' under a trade card or Conviction card, and the "
+                "record will compare the calls you took with the ones you skipped.")
+    took = [r for r in rows if r["took"]]
+    out = [f"<b>Your call log</b>: {len(took)} taken, {len(rows) - len(took)} skipped"]
+    for r in sorted(rows, key=lambda r: r["date"], reverse=True)[:20]:
+        out.append(esc(f"{r['date']} {r['sym']} ({LOG_KINDS.get(r['kind'], r['kind'])}): "
+                       f"{'took it' if r['took'] else 'skipped'}"))
+    out.append("<i>Private. Results of each call are in the track record (lab --record).</i>")
+    return "\n".join(out)
 
 
 def _document(doc: dict) -> str | None:
@@ -203,6 +249,8 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         return status(state, now)
     if cmd in ("levels", "level", "zones"):
         return levels(now)
+    if cmd in ("mytrades", "tradelog", "taken", "log"):
+        return trade_log_text(state)
     if cmd in ("trade", "t", "tc", "setup", "call"):
         return _trade(arg, state, cfg, now)
     if cmd in ("holdings", "mynews", "hw"):

@@ -85,6 +85,7 @@ def fresh_events(it: dict, price: float) -> list[tuple[str, str]]:
 def check(now, state, cfg: dict, view: list[dict]) -> str | None:
     """One pass: returns the alert message (or None). Weekdays 09:32-16:35, only on days the market trades."""
     conf = cfg.get("level_alerts") or {}
+    off = set(conf.get("events_off") or [])
     if not conf.get("enabled", True) or now.weekday() > 4 or not in_window(now, "09:32", "16:35"):
         return None
     moving = sum(1 for r in view or [] if r.get("CurrentPrice") and r.get("LDCP") and abs(r["CurrentPrice"] - r["LDCP"]) >= 0.006)
@@ -108,6 +109,8 @@ def check(now, state, cfg: dict, view: list[dict]) -> str | None:
         if not p:
             continue
         for ev, txt in fresh_events(it, p):
+            if ev in off:
+                continue  # switched off in config (level_alerts.events_off)
             key = f"{rep['session']}:{it['sym']}:{ev}"
             if key in done:
                 continue

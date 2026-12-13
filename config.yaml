@@ -174,6 +174,7 @@ lab:
     n: 30
   distress:                 # distressed asset-heavy watch (pipeline/distress.py): a few names a day, every figure checked
     enabled: true
+    every: month            # first Lab run of each month (the tested group lost 6.3% a year: information, not a call)
     per_day: 5              # new entrants first, then the longest not shown
     min_adtv: 1000000       # Rs a day (radar's 12-month average volume x price)
   underdog:                 # asset-backed small and mid caps (pipeline/underdog.py), daily radar + watch cards
@@ -182,6 +183,8 @@ lab:
     max_list: 10
     daily_scan: true        # daily stock scan card every trading day
     research_max: 6         # full research card (AI view, technicals, fair value, buy/sell levels) per scan stock
+    scan_ai: false          # no AI calls on scan stocks at all (29% right live, 14 Dec 2026): saves the AI quota
+    scan_hide: [backed]     # asset-backed section: still logged and scored, not shown (38% right live, 14 Dec 2026)
     scan_ai_show: false     # AI view on scan cards: logged and scored, not shown or voting (live 30% right, 11 Dec 2026)
   news_terms:
     FFC: '"Fauji Fertilizer" OR FFC'
@@ -201,6 +204,7 @@ fair_value:
 # buy zone reached, fails-below line broken, targets reached; sell zone / support for warnings.
 level_alerts:
   enabled: true
+  events_off: [in_zone]     # buy-zone alerts on their own: 47% right live, chart levels alone no edge (14 Dec 2026)
 
 # News watch on the owner's saved portfolio (holdwatch.py): morning summary + fresh negative news at once (bot chat)
 hold_watch:
@@ -236,12 +240,20 @@ trade_cards:        # tradecard.py: signal-channel style cards (buy range, closi
   max_per_day: 3
   chat: admin       # admin = the bot chat (private); channel = the main channel
 
+model_pf:           # modelpf.py Core growth / Core defensive paper portfolios: frozen 14 Dec 2026 (Core 20 replaces them)
+  enabled: false
 money_system:       # moneysys.py (docs/money-system.md): Core growth base + results slots + 10-month trend filter
-  enabled: true     # paper Rs 1m followed every session; month-end check, quarterly rebuild list, slot messages
+  enabled: false    # frozen 14 Dec 2026: Core 20 + Buffett 10 replace it (record kept)
   chat: admin       # admin = the bot chat (private); channel = the main channel
 core20:             # core20.py: model's top 20 (max 3 a sector), month-end rebuild, 10-month KSE-100 trend filter -> T-bills
   enabled: true     # tested 2016-2026 out of sample 26.0%/yr, worst fall -26% (research/system/core_portfolio.out)
   chat: admin
+  public_trend: true  # main channel: KSE-100 month-end close vs its 10-month average, once a month (market facts only)
+longterm:           # longterm.py: Buffett rules (tested Dec 2010-2021 cohorts, 5 years), Buffett 10 each December, holdings check
+  enabled: true
+  n: 10             # companies in the yearly list (4-5 rules + cheaper half, max 2 a sector, 3 financials)
+  budget_s: 300     # seconds per Lab run for fetching missing / week-old statements (Fridays and list day only)
+  holdings_watch: true  # Fridays: saved /portfolio holdings with 2+ tested warning signs, private
 smart_money:                # trap watch (pipeline/smartmoney.py, docs/smart-money.md): after the close in swing.yml
   enabled: true
   chat: admin               # admin = your bot chat; channel = main channel
@@ -250,6 +262,7 @@ smart_money:                # trap watch (pipeline/smartmoney.py, docs/smart-mon
 
 smart_flow:         # smartflow.py: daily private note of who bought and who left (funds, banks, insurers, foreigners)
   enabled: true     # after the FIPI / LIPI data is out (about 17:00-19:00 PKT); bot chat only
+  send_days: [4]    # recorded every trading day, sent on Fridays only (following these groups did not work on PSX)
 
 conviction:         # conviction.py: results calls only when all four tested checks pass (+14.6% vs similar, 2010-2026)
   enabled: true     # evening, inside the swing scan; every A and B call is logged and followed for 60 sessions
@@ -659,6 +672,8 @@ topics:
 editor:
   trusted_sources: '(business ?recorder|brecorder|\bdawn\b|tribune|\bthe news\b|thenews|propakistani|\bgeo (news|tv)\b|^geo$|\bary\b|arab news|reuters|bloomberg|profit by pakistan|pakistan today|mettis|samaa|\bthe nation\b|dunya|\baaj\b|associated press of pakistan|^app$|\bap news\b|\bafp\b|financial times|tradingview|wall street journal|\bwsj\b|cnbc|nikkei|al jazeera|\bbbc\b|trade chronicle|friday times|state bank|\bsbp\b|\bpbs\b|\bpsx\b|secp|ministry of|finance division|\bpid\b)'
   min_materiality: 4        # AI score 1-5: 4 = moves a sector or a big company, 5 = the whole market
+  mat3_per_day: 3           # confirmed 3-of-5 stories on the topics below pass too, at most this many a day
+  mat3_topics: [monetary_policy, imf, govt_securities, inflation, reserves_external, sovereign_rating, rupee_shock, rupee, energy_sector, bilateral_finance, budget_tax, external_trade]
   max_per_topic_day: 3      # main-channel news posts per topic per day (score-10 news is exempt)
   topic_gap_hours: 3        # without AI: no second post on a topic within this many hours
   burst_hours: 2            # with AI: a second post on a topic within 2 hours needs materiality 5

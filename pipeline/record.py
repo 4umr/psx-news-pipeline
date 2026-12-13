@@ -87,6 +87,19 @@ def verdict(xs: list[float], n_ind: int | None = None, right_if_negative: bool =
     return f"{rng}: no proof yet" + (f" (a +3% edge needs about {need} independent calls, this has {n_eff})" if need else "")
 
 
+def per_stock(rows: list[dict], h: int) -> tuple[float, int] | None:
+    """Average with each stock counted once: its calls' results averaged first, then the stocks averaged.
+    One stock flagged six days running (LEUL in November) no longer moves the whole average six times."""
+    by: dict[str, list[float]] = {}
+    for r in rows:
+        v = r.get(f"r{h}")
+        if v is not None:
+            by.setdefault(r.get("sym") or r.get("symbol") or f"#{id(r)}", []).append(v)
+    if len(by) < 3:
+        return None
+    return mean(mean(v) for v in by.values()), len(by)
+
+
 def _right(view: str | None, rel: float) -> bool | None:
     if view == "Outperform":
         return rel > 0
@@ -130,6 +143,9 @@ def _ai_section(title: str, rows: list[dict], base: bool = True) -> list[str]:
         outs = [r[f"r{h}"] for r in sc if r.get("view") == "Outperform"]
         if len(outs) >= 3:
             out.append(f"    Outperform calls vs KSE-100: {verdict(outs, independent([r for r in sc if r.get('view') == 'Outperform'], h))}")
+            ps = per_stock([r for r in sc if r.get("view") == "Outperform"], h)
+            if ps:
+                out.append(f"    one per stock: {ps[0]:+.1f}% across {ps[1]} stocks")
         pr = [(r["prob"], r[f"r{h}"]) for r in sc if r.get("prob") is not None]
         if len(pr) >= 30:  # the AI's probability ranked: top third vs bottom third
             pr.sort()
@@ -161,7 +177,10 @@ def _scan_section(rows: list[dict]) -> list[str]:
             xs = [r[f"r{h}"] for r in sub if r.get(f"r{h}") is not None]
             if xs:
                 right = sum((x < 0) if k == "warning" else (x > 0) for x in xs) / len(xs) * 100
-                bits.append(f"{h}s: {len(xs)} scored, avg {mean(xs):+.1f}%, median {median(xs):+.1f}%, right {right:.0f}%"
+                ps = per_stock(sub, h)
+                bits.append(f"{h}s: {len(xs)} scored, avg {mean(xs):+.1f}%"
+                            + (f" (one per stock {ps[0]:+.1f}%, {ps[1]} stocks)" if ps else "")
+                            + f", median {median(xs):+.1f}%, right {right:.0f}%"
                             + (f", {verdict(xs, independent([r for r in sub if r.get(f'r{h}') is not None], h), k == 'warning')}"
                                if h == 5 and len(xs) >= 10 else ""))
         out.append(f"  {nm}: {len(sub)} flags; " + ("; ".join(bits) if bits else "none scored yet"))
@@ -205,6 +224,112 @@ def _model_section(st: dict) -> list[str]:
     return (["<b>Model portfolios</b> (paper)"] + out) if out else []
 
 
+def _call_alerts(idx: dict) -> str:
+    """Live call alerts (news pipeline state 'call_log', read only): each alert's stock vs the KSE-100 from the
+    alert price to the close 5 sessions later. Buy-range / buy-day / target alerts are right when the stock beat the
+    index; void / stop alerts when it lagged."""
+    from .state import State
+    lg = (State().data.get("call_log") or [])[-300:]
+    if not lg:
+        return "Live call alerts: none sent yet."
+    if not idx:
+        return f"Live call alerts: {len(lg)} sent; the KSE-100 history was not available to score them."
+    from .lab import _history
+    days = sorted(idx)
+    hist: dict[str, dict] = {}
+    res: dict[str, list[float]] = {}
+    for e in lg:
+        later = [d for d in days if d > e["d"]]
+        if len(later) < 5 or e["d"] not in idx:
+            continue
+        if e["sym"] not in hist:
+            hist[e["sym"]] = {r[0]: r[2] for r in _history(e["sym"], 120)}
+        px = hist[e["sym"]].get(later[4])
+        if not px or not e.get("px"):
+            continue
+        rel = (px / e["px"] - 1) * 100 - (idx[later[4]] / (e.get("kse") or idx[e["d"]]) - 1) * 100
+        res.setdefault(f"{e['kind']} {e['ev']}", []).append(rel)
+    if not res:
+        return f"Live call alerts: {len(lg)} sent; the first are scored 5 sessions after they fire."
+    parts = []
+    for k, xs in sorted(res.items()):
+        bad = k.endswith(("void", "stop"))
+        good = sum((x < 0) if bad else (x > 0) for x in xs)
+        parts.append(f"{k} {len(xs)}, {mean(xs):+.1f}% vs KSE-100, {good / len(xs) * 100:.0f}% right")
+    return "Live call alerts (5 sessions): " + "; ".join(parts) + "."
+
+
+def _more_sections(sw: dict) -> list[str]:
+    """Prediction cards, monthly lists, the Money System and smart-money alerts: every family we send is scored."""
+    out: list[str] = []
+    try:
+        from . import predict
+        rows = (predict._read(predict.LOG_FILE) or {}).get("rows") or []
+        if rows:
+            out += ["", "<b>Prediction cards</b> (/predict): " + esc(predict.record_line(rows))]
+        lists = (predict._read(predict.LIST_FILE) or {}).get("lists") or []
+        if lists:
+            done = [L for L in lists if L.get("top_x21") is not None and L.get("avoid_x21") is not None]
+            if done:
+                t = mean(L["top_x21"] for L in done) * 100
+                a = mean(L["avoid_x21"] for L in done) * 100
+                out += ["", f"<b>Monthly Top 20 / Avoid 20</b>: {len(done)} lists scored at 1 month: Top {t:+.1f}% vs "
+                            f"Avoid {a:+.1f}% against other liquid stocks (spread {t - a:+.1f}%)"]
+            else:
+                out += ["", f"<b>Monthly Top 20 / Avoid 20</b>: {len(lists)} list(s) logged, first scored 21 sessions later"]
+    except Exception:  # noqa: BLE001
+        log.exception("record: predictions failed")
+    try:
+        from . import moneysys
+        ms = moneysys.load()
+        if ms.get("hist"):
+            out += ["", "<b>Money System</b> (paper, frozen 14 Dec 2026): " + esc(moneysys.record_line(ms))]
+    except Exception:  # noqa: BLE001
+        log.exception("record: money system failed")
+    if sw.get("smart"):
+        try:
+            from .smartmoney import record as sm_record
+            out += ["", "<b>Smart-money trap alerts</b>: " + esc(sm_record(sw["smart"]))]
+        except Exception:  # noqa: BLE001
+            log.exception("record: smart money failed")
+    try:
+        from .lab import _index
+        out += ["", _call_alerts(_index())]
+    except Exception as e:  # noqa: BLE001
+        out += ["", f"Live call alerts: could not be scored ({type(e).__name__})."]
+    try:
+        out += ["", _taken(sw)]
+    except Exception:  # noqa: BLE001
+        log.exception("record: trade log failed")
+    try:
+        from . import longterm
+        ln = longterm.record_line()
+        if ln:
+            out += ["", "<b>Buffett 10</b>: " + esc(ln)]
+    except Exception:  # noqa: BLE001
+        log.exception("record: Buffett 10 failed")
+    return out
+
+
+def _taken(sw: dict) -> str:
+    """The calls the owner marked 'Took it' vs 'Skipped' (news state trade_log, sealed), with each call's closed
+    result: trade cards after costs, Conviction A vs similar stocks."""
+    from .state import State
+    lg = State().data.get("trade_log") or []
+    if not lg:
+        return "Your call log: nothing marked yet (buttons under trade and Conviction cards)."
+    res = {("tc", c["sym"], c["date"]): c.get("result") for c in sw.get("trade_cards") or [] if c.get("status") == "closed"}
+    res.update({("cv", e["sym"], e["date"]): e.get("edge") for e in sw.get("conviction") or []
+                if e.get("status") == "closed" and e.get("edge") is not None})
+    parts = []
+    for took in (True, False):
+        rows = [r for r in lg if r["took"] == took]
+        xs = [res[(r["kind"], r["sym"], r["date"])] for r in rows if res.get((r["kind"], r["sym"], r["date"])) is not None]
+        parts.append(f"{'taken' if took else 'skipped'} {len(rows)}"
+                     + (f" ({len(xs)} closed, average {mean(xs) * 100:+.1f}%)" if xs else ""))
+    return "<b>Your call log</b>: " + esc("; ".join(parts)) + "."
+
+
 def report() -> str:
     lab = _read(LAB)
     now = now_pkt()
@@ -238,6 +363,7 @@ def report() -> str:
         if sw.get("conviction"):  # Conviction Stack (conviction.py, from 7 Dec 2026)
             from .conviction import record as cv_record
             lines += ["", "<b>Conviction Stack</b>: " + cv_record(sw["conviction"])]
+    lines += _more_sections(sw or {})
     mp = _model_section(_read(MODEL))
     if mp:
         lines += [""] + mp

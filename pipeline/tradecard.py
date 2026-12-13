@@ -36,11 +36,12 @@ import pandas as pd
 
 from .common import esc, log
 
-RECORD = ("Calls of this kind, tested on PSX 2010-2026 (7,970 calls): target reached 41% of the time, stop 53%; "
-          "on average no better than holding the market. A plan with a risk limit, not a forecast. "
-          "Information only, not investment advice.")
+RECORD = ("Signal-channel calls (chart levels, sell at the target), tested on PSX 2010-2026 (7,970 calls): target "
+          "41%, stop 53%, no better than holding the market. On results-backed buys, selling at a target cut the "
+          "average from +3.2% to +1.2% vs similar stocks, so this card holds up to 60 sessions and exits early only "
+          "on a close below the stop. A plan with a risk limit, not a forecast. Information only, not investment advice.")
 VALID = 5      # sessions the buy range stays valid
-MAX_HOLD = 40  # sessions a filled card is followed
+MAX_HOLD = 60  # sessions a filled card is held (tested: hold 60, a closing stop is harmless, targets halve the edge)
 COST = 0.006   # round trip, mid-cap level (backtest.DEFAULT_COST)
 
 
@@ -183,7 +184,8 @@ def spec(sym: str, name: str, p: dict, when: datetime, results: dict | None = No
               + f" (moves about {p['atr']:.1f}% a day)", "", None),
              ("Allocation", f"{lo_a}-{hi_a}% of the portfolio (a stop hit then costs about "
               f"{hi_a * p['risk']:.1f}%)", "", None),
-             ("Type", "Swing, 2 to 6 weeks", "", None)]
+             ("Hold", f"Up to {MAX_HOLD} sessions (about 3 months); exit early only on a close below the stop. "
+              "Targets are levels to watch, not exits (tested: selling at a target halved the gain)", "", None)]
     rr = f"From {_f(p['mid'])} (mid-range): risk {p['risk'] * 100:.1f}%"
     if p["rew1"] is not None:
         rr += f", Target 1 {p['rew1'] * 100:+.1f}%"
@@ -202,7 +204,8 @@ def spec(sym: str, name: str, p: dict, when: datetime, results: dict | None = No
             "title": f"{name} ({sym}): {head}",
             "stats": [("Buy range", f"{_f(p['lo'])} - {_f(p['hi'])}", None, f"limit orders, valid {VALID} sessions"),
                       ("Stop loss", _f(p["stop"]), -1, "closing basis"),
-                      ("Target 1", _target(p["t1"]), 1, ("Target 2: " + _target(p["t2"])) if p["t2"] else "")],
+                      ("Target 1", _target(p["t1"]), 1, ("watch level; Target 2: " + _target(p["t2"])) if p["t2"]
+                       else "a level to watch, not the exit")],
             "rows_title": "Trade plan", "rows": rows, "why_title": "How the levels were found", "why": why,
             "extra_title": "How this kind of call has done", "extra": [RECORD],
             "source": source or ("PSX prices (scstrade), own calculation"
@@ -216,9 +219,9 @@ def caption(sym: str, name: str, p: dict, news: dict | None = None) -> str:
              f"Buy: {_f(p['lo'])} - {_f(p['hi'])}",
              f"Stop loss: {_f(p['stop'])} (closing basis)"]
     if p["t1"]:
-        lines.append(f"TP1: {_target(p['t1'])}" + (f" | TP2: {_target(p['t2'])}" if p["t2"] else ""))
+        lines.append(f"TP1: {_target(p['t1'])}" + (f" | TP2: {_target(p['t2'])}" if p["t2"] else "") + " (levels to watch)")
     lo_a, hi_a = p["alloc"]
-    lines.append(f"Risk: {p['level']} | Allocation: {lo_a}-{hi_a}% | Swing (2-6 weeks)")
+    lines.append(f"Risk: {p['level']} | Allocation: {lo_a}-{hi_a}% | Hold up to {MAX_HOLD} sessions, exit on a close below the stop")
     if p["status"] != "READY":
         lines.append(f"Wait: {esc(p['why'])}")
     if news and news.get("negative"):
@@ -394,13 +397,12 @@ def follow(cards_: list[dict], df: pd.DataFrame) -> list[str]:
                     continue
             held = k - c["k0"] + 1
             px_out, how = None, None
-            if c.get("t1") and r.o >= c["t1"] * 0.99 and held > 1:
-                px_out, how = r.o, "target 1"
-            elif r.c < c["stop"]:
+            if c.get("t1") and not c.get("t1_hit") and r.h >= c["t1"] * 0.99:
+                c["t1_hit"] = f"{r.date:%Y-%m-%d}"  # noted, not an exit (tested: target exits halve the edge)
+                out.append(f"{c['sym']}: reached target 1 {_f(c['t1'])} ({r.date:%d %b}); the plan holds to {MAX_HOLD} sessions")
+            if r.c < c["stop"]:
                 px_out, how = r.c, "stopped"
-            elif c.get("t1") and r.h >= c["t1"] * 0.99:
-                px_out, how = c["t1"] * 0.99, "target 1"
-            elif held >= MAX_HOLD:
+            elif held >= c.get("hold", MAX_HOLD):
                 px_out, how = r.c, "time limit"
             if how:
                 res = px_out / c["entry"] - 1 - COST
@@ -415,12 +417,15 @@ def record(cards_: list[dict]) -> str:
     n_all = len([c for c in cards_ if c["status"] != "ended"])
     if not done:
         return f"Trade cards so far: {n_all}, none closed yet."
-    tg = sum(c["how"] == "target 1" for c in done)
+    tg = sum(c["how"] == "target 1" for c in done)  # cards closed at a target before 14 Dec 2026 (old plan)
     sl = sum(c["how"] == "stopped" for c in done)
+    tm = sum(c["how"] == "time limit" for c in done)
+    hit = sum(1 for c in cards_ if c.get("t1_hit"))
     miss = sum(c["status"] == "missed" for c in cards_)
     avg = sum(c["result"] for c in done) / len(done)
-    return (f"Trade cards so far: {n_all}; closed {len(done)}: target {tg}, stopped {sl}, time limit "
-            f"{len(done) - tg - sl}; never filled {miss}. Average closed result {avg * 100:+.1f}% after costs.")
+    return (f"Trade cards so far: {n_all}; closed {len(done)}: held to the end {tm}, stopped {sl}"
+            + (f", sold at a target (old plan) {tg}" if tg else "") + f"; reached target 1 on the way {hit}; "
+            f"never filled {miss}. Average closed result {avg * 100:+.1f}% after costs.")
 
 
 def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, min_adtv: float,
@@ -485,7 +490,11 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, min_
                                          source=f"PSX closing prices {sess:%d %b %Y}, own calculation",
                                          news=news), when)
         cap = caption(sym, name, p, news)
-        (sender.send_photo if to_channel else sender.send_admin_photo)(png, cap, name=f"trade_{sym}")
+        if to_channel:
+            sender.send_photo(png, cap, name=f"trade_{sym}")
+        else:
+            from .commands import log_buttons
+            sender.send_admin_photo(png, cap, name=f"trade_{sym}", buttons=log_buttons("tc", sym, sess))
         book.append({"sym": sym, "date": f"{sess:%Y-%m-%d}", "status": "waiting", "lo": p["lo"], "hi": p["hi"],
                      "stop": p["stop"], "t1": p["t1"], "t2": p["t2"], "close": p["price"],
                      "results": bool(res and res["cls"] in ("big_up", "turnaround"))})

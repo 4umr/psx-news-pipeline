@@ -90,7 +90,14 @@ def pick_quarter(snap_v: float | None, ann_v: float | None) -> float | None:
         return ann_v
     if ann_v is None:
         return snap_v
+    if sign_flip(snap_v, ann_v):
+        return ann_v  # a split or bonus never turns a profit into a loss: the snapshot is wrong (BAHL 3Q26, 14 Dec 2026)
     return ann_v if abs(ann_v - snap_v) <= max(0.02, 0.15 * abs(snap_v)) else snap_v
+
+
+def sign_flip(a: float, b: float) -> bool:
+    """One figure a profit and the other a loss, both clearly away from zero."""
+    return a * b < 0 and min(abs(a), abs(b)) >= 0.05
 
 
 def oneoff(quarters: list[tuple[str, float]], allq: dict[str, float] | None = None) -> dict | None:
@@ -144,6 +151,10 @@ def trailing(sym: str, snap: dict) -> dict:
         if k not in ann or k not in snap_q:
             continue
         a, b = snap_q[k], ann[k]
+        if sign_flip(a, b):
+            out["notes"].append(f"{k} EPS {a:.2f} on the snapshot vs {b:.2f} announced: a split cannot flip the sign, "
+                                "so the company's announced figure is used")
+            continue
         if abs(a - b) > max(0.02, abs(b) * 0.02):
             gap = abs(a - b) / max(abs(b), 0.01) * 100
             msg = f"{k} EPS {a:.2f} on the snapshot vs {b:.2f} announced ({gap:.0f}% apart)"

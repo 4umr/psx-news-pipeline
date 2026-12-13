@@ -66,6 +66,7 @@ from statistics import median
 
 FINANCIAL = ("BANK", "INSURANCE", "MODARABA", "INV. BANKS", "LEASING")
 G_CAP = 0.08            # long-run growth
+G_PRICE = 0.05  # profit growth from prices alone for a full-payout company with pricing power (info line)
 G_HIGH_MIN = 0.12       # a growth stage only when growth is clearly above the long run (1.5x)
 G_HIGH_CAP = 0.25
 STAGE_YEARS = 5
@@ -214,6 +215,11 @@ def compute(snap: dict, cost: float, ttm: float | None = None, bv_hist: dict | N
         out["g_zero_why"] = (None if g > 0 or roe <= cost else
                              "payout unknown" if pr is None else
                              f"pays out {pr:.0f}% of its profit" if pr >= 99 else None)
+        if out["g_zero_why"] and pr is not None and pr >= 99 and roe > 2 * cost:
+            # pricing power (PAKT): profit can rise with prices without keeping any of it. Info only, NOT tested and
+            # never a vote: all profit paid out, growing at G_PRICE (about half of Pakistan's long-run inflation)
+            out["price_linked"] = ttm * (1 + G_PRICE) / (cost - G_PRICE)
+            out["g_price"] = G_PRICE
         # growth stage for real growers: the growth the company can fund (ROE x retention) AND has shown (EPS
         # growth over 5 years), if both are clearly above the long-run rate; it fades to g over 5 years
         hst = history(ann, bv_hist)
@@ -314,7 +320,10 @@ def lines(fv: dict) -> list[str]:
     if fv.get("fair") and fv.get("g_zero_why") and fv.get("g") == 0:
         L.append(f"Growth is set to zero because the company {fv['g_zero_why']} (this model grows a company only from "
                  "profit it keeps), so both values are no-growth figures, too low if its profit keeps rising with prices "
-                 "or volumes")
+                 "or volumes"
+                 + (f". If all profit is paid out and it rises {fv['g_price'] * 100:.0f}% a year with prices (about half "
+                    f"of inflation), the value is Rs {fv['price_linked']:,.2f} (information, not tested)"
+                    if fv.get("price_linked") else ""))
     oo = fv.get("oneoff")
     if oo and fv.get("ttm_reported") is not None:
         q = f"FY{oo['key'][2:4]} Q{oo['key'][-1]}"
