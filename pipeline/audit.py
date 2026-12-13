@@ -81,6 +81,13 @@ def lines(state, cfg: dict, now: datetime) -> list[str]:
         bad = problems(state, cfg, now)
     except Exception as e:  # noqa: BLE001  the report must still go out
         return [f"Self-audit could not run ({type(e).__name__})."]
+    try:
+        from . import lease
+        bl = lease.backup_line()
+        if bl and ("SILENT" in bl or "never" in bl):
+            bad.append(bl)
+    except Exception:  # noqa: BLE001
+        pass
     if not bad:
         return ["Self-audit: every expected output happened today and agrees with the market."]
     return ["<b>Self-audit found:</b>"] + [f"- {b}" for b in bad]

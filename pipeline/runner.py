@@ -553,6 +553,36 @@ def _watchdog_report(dry_run: bool) -> None:
                             + esc("; ".join(when)) + ". Monitoring continued in the same job; nothing for you to do.")
 
 
+_BACKUP = {"t": 0.0}
+
+
+def _backup_watch(dry_run: bool) -> None:
+    """Primary host, once an hour: is the standby (Oracle) still checking in? Silent for 3+ hours -> one note to
+    the owner a day (flag backup_silent:<day>). Never checked in -> nothing (server not set up or old code)."""
+    if dry_run or time.time() - _BACKUP["t"] < 3600:
+        return
+    _BACKUP["t"] = time.time()
+    from . import lease
+    if not lease.is_primary():
+        return
+    seen = lease.standby_seen()
+    if not seen or seen.get("missing"):
+        return
+    hours = (time.time() - float(seen.get("t") or 0)) / 3600
+    if hours < 3:
+        return
+    st = State()
+    flag = f"backup_silent:{now_pkt():%Y-%m-%d}"
+    if st.flag(flag):
+        return
+    st.set_flag(flag)
+    st.save()
+    from .telegram import Sender
+    Sender().send_admin(f"<b>Backup server silent</b>\nThe Oracle server last checked in {hours:.1f} hours ago. "
+                        "GitHub is still running everything, but if GitHub stops now nothing takes over. "
+                        "Check that the server is on (Oracle console) and its service is running.")
+
+
 _NAMES = {"github": "GitHub", "oracle": "the Oracle server"}
 
 
@@ -628,6 +658,7 @@ def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bo
                         log.info("standby: %s is running the loop; checking every 2 minutes", _NAMES.get(lease.primary()))
                     mode = "standby"
                     end = min(time.time() + 120, stop_at)
+                    lease.standby_ping()  # proof of life for the primary's daily report and /status
                     while time.time() < end:
                         heartbeat()
                         time.sleep(min(20, max(0.5, end - time.time())))
@@ -637,6 +668,7 @@ def run_loop(cfg: dict, dry_run: bool = False, minutes: int | None = None) -> bo
                 mode = "run"
             elif not standby_role:
                 lease.renew()
+                _backup_watch(dry_run)
             fast = fast_window(cfg)
             heartbeat()  # the workflow's watchdog restarts the loop when this file stops changing (a frozen pass)
             run_once(cfg, dry_run, light=fast and n % full_every != 0)

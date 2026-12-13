@@ -199,3 +199,66 @@ def wait_for_standby(max_wait: int = 720) -> None:
 
 
 server_wait_for_github = wait_for_standby  # old name
+
+
+# ---------------------------------------------------------------- standby check-in (proof the backup is alive)
+_PING = {"t": 0.0}
+PING_EVERY = 1800  # the standby writes standby.json every 30 minutes
+
+
+def standby_ping(force: bool = False) -> bool:
+    """Standby host only: write {"host", "t"} to standby.json on the lease branch, so the primary (and the owner)
+    can see the backup is alive while it does nothing else. Never the primary; at most every 30 minutes."""
+    if is_primary() or (not force and time.time() - _PING["t"] < PING_EVERY):
+        return False
+    a = _api()
+    if not a:
+        return False
+    token, repo = a
+    url = f"https://api.github.com/repos/{repo}/contents/standby.json"
+    body = {"message": "standby", "branch": BRANCH,
+            "content": base64.b64encode(json.dumps({"host": host(), "t": int(time.time())}).encode()).decode()}
+    try:
+        cur = http().get(url, params={"ref": BRANCH}, headers=_headers(token), timeout=(5, 10))
+        if cur.status_code == 200:
+            body["sha"] = cur.json()["sha"]
+        r = http().put(url, json=body, headers=_headers(token), timeout=(5, 15))
+        ok = r.status_code in (200, 201)
+        _PING["t"] = time.time()  # also after a failure: try again in 30 minutes, not every pass
+        if not ok:
+            log.warning("standby check-in not written: HTTP %s", r.status_code)
+        return ok
+    except Exception as e:  # noqa: BLE001
+        _PING["t"] = time.time()
+        log.warning("standby check-in not written: %s", str(e)[:120])
+        return False
+
+
+def standby_seen() -> dict | None:
+    """The standby's last check-in {"host", "t"} (None: never checked in, no token, or GitHub not reachable)."""
+    a = _api()
+    if not a:
+        return None
+    token, repo = a
+    try:
+        r = http().get(f"https://api.github.com/repos/{repo}/contents/standby.json", params={"ref": BRANCH},
+                       headers=_headers(token), timeout=(5, 10))
+        if r.status_code != 200:
+            return {"missing": True} if r.status_code == 404 else None
+        return json.loads(base64.b64decode(r.json()["content"]))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def backup_line(now_ts: float | None = None) -> str | None:
+    """One plain line about the backup server for the owner, or None when there is nothing to say / no data."""
+    seen = standby_seen()
+    if seen is None:
+        return None
+    if seen.get("missing"):
+        return "Backup server (Oracle): has never checked in. Either it is off, or it has not loaded the new code yet."
+    age = ((now_ts or time.time()) - float(seen.get("t") or 0)) / 3600
+    name = {"oracle": "Oracle"}.get(seen.get("host"), seen.get("host") or "?")
+    if age <= 1.5:
+        return f"Backup server ({name}): alive, standing by (checked in {int(age * 60)} min ago)."
+    return f"Backup server ({name}): SILENT for {age:.1f} hours. If GitHub stops, nothing takes over."
