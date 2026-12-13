@@ -364,6 +364,12 @@ def status(state, now: datetime) -> str:
              "Components: " + ("OK" if not comp else "failing: " + esc(", ".join(comp)))]
     if ed := editor.day_summary(state, start):
         lines.append(ed)
+    try:
+        from . import lease
+        if bl := lease.backup_line():
+            lines.append(esc(bl))
+    except Exception:  # noqa: BLE001  status must still answer
+        pass
     return "\n".join(lines)
 
 

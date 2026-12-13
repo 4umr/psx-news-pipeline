@@ -772,6 +772,28 @@ def session_tests() -> list[str]:
     return bad
 
 
+def backup_tests() -> list[str]:
+    """The backup-server status line from the standby's check-in (no network: standby_seen mocked)."""
+    from unittest import mock
+    from . import lease
+    bad = []
+    with mock.patch.object(lease, "standby_seen", return_value={"host": "oracle", "t": 1000}):
+        if "alive" not in (lease.backup_line(now_ts=1000 + 600) or ""):
+            bad.append("check-in 10 min ago reads alive")
+        if "SILENT for 4.0" not in (lease.backup_line(now_ts=1000 + 4 * 3600) or ""):
+            bad.append("check-in 4 h ago reads silent")
+    with mock.patch.object(lease, "standby_seen", return_value={"missing": True}):
+        if "never checked in" not in (lease.backup_line() or ""):
+            bad.append("no check-in file says never")
+    with mock.patch.object(lease, "standby_seen", return_value=None):
+        if lease.backup_line() is not None:
+            bad.append("unreadable says nothing")
+    with mock.patch.object(lease, "is_primary", return_value=True):
+        if lease.standby_ping(force=True):
+            bad.append("the primary never writes a standby check-in")
+    return bad
+
+
 def guard_tests() -> list[str]:
     """Phase 1 reliability guards: a failing source is paused, a slow one never holds up a pass."""
     import time
@@ -2192,7 +2214,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:
