@@ -1,7 +1,4 @@
-Monday 7 December: what to watch and what to do if the market falls
-
-KSE-100 closed Friday at 173,789 (-2.2% on the week). Trend switch: a 31 December close below 170,243 = move to T-bills; above it = stay invested.
-
-This week: T-bill auction Tue, US Fed Wed night, IMF Board Thu ($1.21bn), SBP rate decision next Mon 14 Dec.
-
-Information only, not investment advice.
+Long-term PSX model portfolio (10 stocks)
+POL 13, APL 12, BAFL 11, INDU 11, GHGL 10, HUBC 10, HMB 9, ATLH 8, TGL 8, PAKT 8
+P/E about 6.5, dividend about 9%, worst-year ROE about 20%.
+For information only, not investment advice.
