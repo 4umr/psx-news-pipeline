@@ -1610,3 +1610,42 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   after the quarter's results: little prediction value); dps.psx.com.pk POST /announcements still 403 (WAF).
 - AGL (12 Dec, on request): prediction Avoid (tenth 1: beat 36-38%), losses widening 3 quarters, no cash dividend in
   19 years, liabilities 80% of assets; report 11 pages sent (annual report: 0 items passed the checks).
+
+## System plan applied (14 Dec 2026) - Umer: "apply it, all approved, make sure we make money"
+- Plan doc: claude.ai/artifact/7JXfXdV4aFPUhVbQMYHvwR. Live record 14 Dec (lab --record): sell zone -14.8% (78% right),
+  lower circuit -5.4% (72%), volume + good results +4.3%; buy-zone alerts +0.3% (47%), asset-backed flag -0.7% (38%),
+  scan AI 29%, 8 old trade cards all stopped (-6.0%).
+- SWITCHED OFF (still logged where it was): level alert `in_zone` (`level_alerts.events_off`), scan section
+  'backed' (`lab.underdog.scan_hide`) and scan AI calls (`scan_ai: false`), distress card monthly (`distress.every`),
+  smart-money note Fridays (`smart_flow.send_days [4]`, recorded daily), model portfolios (`model_pf.enabled`) and
+  Money System (`money_system.enabled`) frozen: Core 20 + the Buffett 10 replace them.
+- RECORD (`record.py`): one-per-stock averages (`per_stock`: LEUL was in 6 calls), prediction cards, monthly lists,
+  smart money, call alerts (`_call_alerts`), Money System, Buffett 10, taken vs skipped (`_taken`).
+- NEWS (`editor.after_ai`): a confirmed story from a trusted source at materiality 3 on a market-moving topic
+  (`editor.mat3_topics`) posts, max `mat3_per_day` 3; counted only when it really posts (state `mat3_count`).
+- 10 PM LEVELS (`lab.night_extras`): Core 20 state, open Conviction A / results ideas (day x of 60), warnings (sell
+  setups, lower-limit closes in 2 weeks, futures rallies, Avoid 20), timing note (research/patterns/
+  seasonal_calendar.out: Monday -0.15% avg, up 47%; turn of the month +0.23%, up 61%; both halves).
+- TREND CARD (`core20.trend_spec / trend_post`, main channel once a month after the month-end decision, flag
+  `trend_posted`, config `core20.public_trend`): KSE-100 month-end close vs 10-month average, last 6 month ends.
+  Rule recomputed on the index 2008-2026 (price, T-bills when out): 16.7% vs 14.0% a year, worst fall -30% vs -64%,
+  2008 -8% vs -58%; from 2010 17.4% vs 18.6% (insurance, not an edge); 29 switches.
+- TRADE CARDS (`tradecard.py`): hold up to `MAX_HOLD` 60 sessions, exit early only on a close below the stop;
+  targets are watch levels (`t1_hit` noted; old 'target 1' closes stay in the record). Tested reason: selling at a
+  target cut results-backed gains from +3.2% to +1.2%. Buttons 'Took it / Skipped' under private trade and
+  Conviction cards (`commands.log_buttons`, callback_query in `handle`/`wait`, state `trade_log` PRIVATE, /mytrades).
+- LONG TERM (`longterm.py`): Buffett rules (ROE 5-yr >= 15% + worst >= 12%; debt <= 0.5x; no loss + profit up 3/5;
+  OCF >= 0.8x PAT; cover >= 5x; banks exempt from the last three), price = owner-earnings yield (banks earnings
+  yield). Figures equal the study's (FFC 3/5, POL 5/5, PAKT 5/5, LCI 3/5, AGL 1/5). On the prediction card
+  ('Quality' row + AI facts) and the /report front page. Buffett 10: first Lab run from 15 Dec each year = 4-5 rules
+  + cheaper half (median of liquid stocks, refreshed Fridays) + quality first, max 2 a sector / 3 financials
+  (14 Dec preview: PAKT MEBL POL ATLH CHCC HMB BWCL TGL GHGL FATIMA), private card + text, record vs KSE-100
+  (state/lab/buffett.json, Lab cache). Fridays: saved /portfolio holdings with 2+ tested warning signs (fails 3+
+  rules, model tenth 1-2, weak last result, stage 4), logs masked. Statements: distress.statements cache.
+- SAME-MONTH LIST (`predict.season_text`, with the monthly Top 20 / Avoid 20): steady names of the top fifth + those
+  that lagged in that month 4 of 5 years (tested best vs worst fifth +1.3% a month, t 3.4).
+- VALUATION: `checks.sign_flip` - a snapshot quarter with the opposite sign of the announcement is wrong (BAHL 3Q26
+  -5.97 vs 7.61; TTM 12.33 -> 25.91, check now passes). `fairvalue.price_linked` (info, not tested, never a vote):
+  payout >= 99% and ROE > 2x COE -> EPS x 1.05 / (COE - 5%) (PAKT 1,136 vs no-growth 779).
+- Self-test `longterm_tests` (prefix longterm:). Not built: SBP auction reader, broker EPS database, KSE Alert via
+  Oracle (results season, January); Google service-account secret still needs Umer.

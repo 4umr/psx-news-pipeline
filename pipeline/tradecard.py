@@ -490,7 +490,11 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, min_
                                          source=f"PSX closing prices {sess:%d %b %Y}, own calculation",
                                          news=news), when)
         cap = caption(sym, name, p, news)
-        (sender.send_photo if to_channel else sender.send_admin_photo)(png, cap, name=f"trade_{sym}")
+        if to_channel:
+            sender.send_photo(png, cap, name=f"trade_{sym}")
+        else:
+            from .commands import log_buttons
+            sender.send_admin_photo(png, cap, name=f"trade_{sym}", buttons=log_buttons("tc", sym, sess))
         book.append({"sym": sym, "date": f"{sess:%Y-%m-%d}", "status": "waiting", "lo": p["lo"], "hi": p["hi"],
                      "stop": p["stop"], "t1": p["t1"], "t2": p["t2"], "close": p["price"],
                      "results": bool(res and res["cls"] in ("big_up", "turnaround"))})

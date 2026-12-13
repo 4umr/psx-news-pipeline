@@ -305,6 +305,7 @@ def after_ai(it: NewsItem, ai: dict | None, status: str, state, cfg: dict) -> st
         state.set_flag(key)
         return ""
     mat, need = ai.get("materiality", 3), int(ed.get("min_materiality", 4))
+    boost = None
     if mat == need - 1 and it.topic in set(ed.get("mat3_topics") or []) and ai.get("confirmed", True):
         # a confirmed, market-moving story from a trusted source one point under the bar (14 Dec 2026: the industrial
         # power-tariff cut, the rupee Eurobond and ADB loans were held at 3 of 5): at most mat3_per_day a day
@@ -312,8 +313,7 @@ def after_ai(it: NewsItem, ai: dict | None, status: str, state, cfg: dict) -> st
         day = f"{datetime.fromtimestamp(_clock()):%Y-%m-%d}"
         cnt = state.data.get("mat3_count") or {}
         if cnt.get(day, 0) < int(ed.get("mat3_per_day", 3)):
-            state.data["mat3_count"] = {day: cnt.get(day, 0) + 1}  # today only: older days drop out
-            mat = need
+            boost, mat = (day, cnt.get(day, 0) + 1), need
     if mat < need:
         return f"AI: materiality {mat} of 5 (needs {need})"
     if not ai.get("confirmed", True) and mat < 5:
@@ -322,6 +322,8 @@ def after_ai(it: NewsItem, ai: dict | None, status: str, state, cfg: dict) -> st
     if mat < 5 and not topic_gap_ok(state, it.topic, burst):
         # 11 Nov: the same petrol cut went out twice in 10 minutes; the AI's same-event check missed it
         return f"the channel covered this topic in the last {burst:g} hours (needs materiality 5)"
+    if boost:  # counted only when the story is really posted
+        state.data["mat3_count"] = {boost[0]: boost[1]}  # today only: older days drop out
     return ""
 
 

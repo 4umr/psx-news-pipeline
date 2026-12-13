@@ -794,6 +794,82 @@ def backup_tests() -> list[str]:
     return bad
 
 
+def longterm_tests() -> list[str]:
+    """Plan of 14 Dec 2026: Buffett rules by hand, the yearly list, holdings flags, the night message, the trend card,
+    a sign-flip quarter, the full-payout value line and the trade-log buttons (no network)."""
+    import json as _json
+    import tempfile
+    from datetime import datetime
+    from pathlib import Path
+    from unittest import mock
+
+    import pandas as pd
+
+    from . import checks, commands, core20, fairvalue, lab, longterm
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    f = {"years": ["2025", "2024", "2023", "2022", "2021", "2020"], "PAT": [120, 110, 100, 90, 80, 70],
+         "Shareholder Equity": [600, 550, 500, 450, 400, 360], "Number of Shares": [100] * 6,
+         "Operating Cash Flow": [150] * 6, "Captial Expenditure": [-30] * 6, "EBIT": [200] * 6,
+         "Financial Charges": [20] * 6, "Interest Bearing Long Term Liability": [100] * 6,
+         "Interest Bearing Short Term Liability": [50] * 6, "Annual Dividend per Share": [0.6] * 6}
+    x = longterm.features(f, 10.0)
+    ok("rules: ROE 20% every year, worst 20%", x and abs(x["roe5"] - 0.2) < 1e-9 and abs(x["roe5min"] - 0.2) < 1e-9)
+    ok("rules: debt 150 / 600 = 0.25x, cover 200 / 20 = 10x, cash 150 / 120 = 1.25x",
+       x and abs(x["de"] - 0.25) < 1e-9 and abs(x["cover"] - 10) < 1e-9 and abs(x["ocf_pat"] - 1.25) < 1e-9)
+    ok("rules: owner-earnings yield (150 - 30) / 1,000 = 12%, dividend 6%, all 5 rules",
+       x and abs(x["oey"] - 0.12) < 1e-9 and abs(x["dy"] - 0.06) < 1e-9 and x["checks"] == 5)
+    f2 = dict(f, PAT=[120, -10, 100, 90, 80, 70])
+    ok("rules: a loss year fails 'steady profits'", not longterm.features(f2, 10.0)["rules"]["steady"])
+    ok("rules: a bank skips the debt / cash / cover rules",
+       longterm.features(dict(f, **{"Interest Bearing Long Term Liability": [9000] * 6}), 10.0, fin=True)["checks"] == 5)
+    rows = [{"sym": f"S{i}", "checks": 5 if i < 8 else 3, "val": 0.02 * i, "dy": 0.05, "roe5min": 0.2, "fin": False,
+             "sector": "CEMENT" if i in (5, 6, 7) else f"X{i}"} for i in range(12)]
+    pk = [r_["sym"] for r_ in longterm.pick(rows, n=10)]
+    ok("list: only the cheaper half with 4-5 rules", set(pk) <= {"S5", "S6", "S7"} and "S4" not in pk)
+    ok("list: at most 2 per sector", len(pk) == 2)
+    ok("holdings: 2 tested signs counted",
+       len(longterm.holdings_flags("X", {"checks": 2}, {"decile": 1}, None, None)) == 2)
+    ok("holdings: one sign alone", len(longterm.holdings_flags("X", {"checks": 5}, {"decile": 5}, "to_loss", None)) == 1)
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "state").mkdir()
+        (root / "state" / "swing.json").write_text(_json.dumps({
+            "conviction": [{"sym": "GHNI", "date": "2026-12-01", "grade": "A", "status": "open"}],
+            "log": [{"sig": "lower_lock", "sym": "LEUL", "date": "2026-12-10", "status": "open"}]}))
+        (root / "state" / "predict.json").write_text(_json.dumps({"lists": [{"date": "2026-12-01", "avoid": ["AGL"]}]}))
+        with mock.patch.object(lab, "ROOT", root):
+            txt = "\n".join(lab.night_extras(datetime(2026, 12, 14), {"items": [{"sym": "UBL", "side": "sell"}]}))
+    ok("night: Conviction A day 9 of 60", "GHNI (called 2026-12-01): day 9 of 60" in txt)
+    ok("night: warnings (sell setup, lower limit, Avoid 20)", "UBL: sell setup" in txt and "LEUL" in txt and "AGL" in txt)
+    ok("night: Monday timing note", "Monday" in txt)
+    idx = pd.date_range("2026-01-30", periods=12, freq="ME")
+    made = core20.trend_spec(pd.Series(range(100, 112), index=idx, dtype=float), idx[-1])
+    ok("trend card: 111 vs 10-month average 106.5 = +4.2%, up",
+       made and made[0]["stats"][2][1] == "+4.2%" and "trend is up" in made[1])
+    ok("quarter: a sign flip uses the announced figure", checks.pick_quarter(-5.97, 7.61) == 7.61)
+    ok("quarter: a split gap keeps the snapshot", checks.pick_quarter(14.63, 73.17) == 14.63)
+    fv = fairvalue.compute({"values": {"price": 1500.0, "bv": 200.0, "pr": 128.0}, "eps_annual": {}}, 0.1785, ttm=139.0)
+    ok("full payout + ROE 70%: price-linked value 139 x 1.05 / 12.85% = 1,135.80",
+       abs((fv.get("price_linked") or 0) - 139 * 1.05 / 0.1285) < 0.01)
+
+    class _St:
+        data: dict = {}
+    st_ = _St()
+    st_.data = {}
+    b = commands.log_buttons("tc", "FFC", datetime(2026, 12, 14))
+    with mock.patch.object(commands, "_api", return_value=True):
+        n = commands._button({"id": "1", "data": b[0][1], "message": {"chat": {"id": 42}}}, st_, "42", datetime.now())
+        n2 = commands._button({"id": "2", "data": b[1][1], "message": {"chat": {"id": 42}}}, st_, "42", datetime.now())
+        n3 = commands._button({"id": "3", "data": b[0][1], "message": {"chat": {"id": 7}}}, st_, "42", datetime.now())
+    ok("buttons: a tap is logged, the second replaces the first, others ignored",
+       n == 1 and n2 == 1 and n3 == 0 and len(st_.data["trade_log"]) == 1 and st_.data["trade_log"][0]["took"] is False)
+    return bad
+
+
 def guard_tests() -> list[str]:
     """Phase 1 reliability guards: a failing source is paused, a slow one never holds up a pass."""
     import time
@@ -1451,7 +1527,7 @@ def conviction_tests() -> list[str]:
         def __init__(self):
             self.photos, self.admin = [], []
 
-        def send_admin_photo(self, png, cap, name=""):
+        def send_admin_photo(self, png, cap, name="", buttons=None):
             self.photos.append(cap)
 
         def send_photo(self, png, cap, name=""):
@@ -2219,7 +2295,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

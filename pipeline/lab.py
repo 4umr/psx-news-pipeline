@@ -1381,6 +1381,20 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                         notes.append(distress.text(dr))
                 except Exception:  # noqa: BLE001
                     log.exception("distressed asset watch failed")
+            if not only:
+                try:  # long term: the December Buffett 10 (once a year) and the Friday check of saved holdings
+                    from . import longterm
+                    made = longterm.yearly(cfg, r, session, force=os.environ.get("LAB_BUFFETT") == "1")
+                    if made:
+                        card_, text_ = made
+                        if card_:
+                            out_cards.append(("buffett10", card_, f"Buffett 10 · {session[:4]}"))
+                        notes.append(text_)
+                    hc = longterm.holdings_check(cfg, session, force=force)
+                    if hc:
+                        notes.append(hc)
+                except Exception:  # noqa: BLE001
+                    log.exception("long-term checks failed")
             if not only and ud_conf.get("daily_scan", True):
                 from . import scan
                 from .underdogcard import scan_card

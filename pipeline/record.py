@@ -297,7 +297,37 @@ def _more_sections(sw: dict) -> list[str]:
         out += ["", _call_alerts(_index())]
     except Exception as e:  # noqa: BLE001
         out += ["", f"Live call alerts: could not be scored ({type(e).__name__})."]
+    try:
+        out += ["", _taken(sw)]
+    except Exception:  # noqa: BLE001
+        log.exception("record: trade log failed")
+    try:
+        from . import longterm
+        ln = longterm.record_line()
+        if ln:
+            out += ["", "<b>Buffett 10</b>: " + esc(ln)]
+    except Exception:  # noqa: BLE001
+        log.exception("record: Buffett 10 failed")
     return out
+
+
+def _taken(sw: dict) -> str:
+    """The calls the owner marked 'Took it' vs 'Skipped' (news state trade_log, sealed), with each call's closed
+    result: trade cards after costs, Conviction A vs similar stocks."""
+    from .state import State
+    lg = State().data.get("trade_log") or []
+    if not lg:
+        return "Your call log: nothing marked yet (buttons under trade and Conviction cards)."
+    res = {("tc", c["sym"], c["date"]): c.get("result") for c in sw.get("trade_cards") or [] if c.get("status") == "closed"}
+    res.update({("cv", e["sym"], e["date"]): e.get("edge") for e in sw.get("conviction") or []
+                if e.get("status") == "closed" and e.get("edge") is not None})
+    parts = []
+    for took in (True, False):
+        rows = [r for r in lg if r["took"] == took]
+        xs = [res[(r["kind"], r["sym"], r["date"])] for r in rows if res.get((r["kind"], r["sym"], r["date"])) is not None]
+        parts.append(f"{'taken' if took else 'skipped'} {len(rows)}"
+                     + (f" ({len(xs)} closed, average {mean(xs) * 100:+.1f}%)" if xs else ""))
+    return "<b>Your call log</b>: " + esc("; ".join(parts)) + "."
 
 
 def report() -> str:

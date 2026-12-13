@@ -132,15 +132,16 @@ class Sender:
             log.warning("Telegram stopPoll failed: %s", e)
             return None
 
-    def send_admin_photo(self, png: bytes, caption: str = "", name: str = "card") -> bool:
-        """Image card to the owner's admin chat only (private research, never the channel)."""
+    def send_admin_photo(self, png: bytes, caption: str = "", name: str = "card", buttons: list | None = None) -> bool:
+        """Image card to the owner's admin chat only (private research, never the channel). buttons: one row of
+        (label, callback data <= 64 bytes) shown under the card (trade log: took it / skipped)."""
         caption = tidy(caption)
         if self.dry:
             return self.send_photo(png, f"[ADMIN ONLY] {caption}", name=name)
         if not self.admin:
             log.warning("ADMIN image '%s' not sent: TELEGRAM_ADMIN_CHAT_ID is not set", name)
             return False
-        return self._photo(self.admin, png, caption, name)
+        return self._photo(self.admin, png, caption, name, buttons)
 
     @staticmethod
     def fits_caption(text: str) -> bool:
@@ -252,12 +253,17 @@ class Sender:
                 time.sleep(2 * (attempt + 1))
         return False
 
-    def _photo(self, chat: str, png: bytes, caption: str, name: str) -> bool:
+    def _photo(self, chat: str, png: bytes, caption: str, name: str, buttons: list | None = None) -> bool:
         url = f"https://api.telegram.org/bot{self.token}/sendPhoto"
+        extra = {}
+        if buttons:
+            import json as _json
+            extra["reply_markup"] = _json.dumps({"inline_keyboard": [[{"text": t, "callback_data": d[:64]}
+                                                                      for t, d in buttons]]})
         for attempt in range(3):
             try:
                 r = http().post(url, data={"chat_id": chat, "caption": caption[:1024], "parse_mode": "HTML",
-                                           **self._quiet()},
+                                           **self._quiet(), **extra},
                                 files={"photo": (f"{name}.png", png, "image/png")}, timeout=40)
                 if r.status_code == 429:
                     time.sleep(min(r.json().get("parameters", {}).get("retry_after", 5), 60))

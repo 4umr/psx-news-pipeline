@@ -255,6 +255,14 @@ def assess(d: dict, pe_hist: list[float] | None = None, today: datetime | None =
         elif up_stay > 30 and up_fade > 30:
             good.append(f"Our value model puts it well above the price ({_rs(fv['fair'])} if returns hold, "
                         f"{_rs(fv['fade'])} if they fade).")
+    bx = d.get("longterm")
+    if bx:
+        if bx["checks"] >= 4:
+            good.append(f"Passes {bx['checks']} of 5 Buffett quality rules (steady returns, low debt, cash profits). "
+                        "Companies like this beat the market over 5 years in 12 of 12 tested starting years.")
+        elif bx["checks"] <= 2:
+            watch.append(f"Passes only {bx['checks']} of 5 Buffett quality rules, so it is not a buy-and-hold kind of "
+                         "company on our long-term test.")
     cases = (ta.get("analog") or {}).get("cases") or {}
     if cases.get("n") and abs(cases.get("avg") or 0) >= 1.5:
         line = (f"In {cases['n']:,} similar past cases, stocks {'beat' if cases['avg'] > 0 else 'lagged'} similar "
@@ -459,6 +467,11 @@ def build_data(sym: str, cfg: dict) -> tuple[dict, list[float]]:
         d["pred"] = predict.predict(cfg, sym, (df, res, sectors, kse_gap), ai=False)
     except Exception:  # noqa: BLE001
         log.exception("report: prediction / sector lens for %s failed", sym)
+    try:  # Buffett quality rules (longterm.py)
+        from . import longterm
+        d["longterm"] = longterm.for_stock(sym, d.get("price"), d.get("sector"))
+    except Exception:  # noqa: BLE001
+        log.exception("report: quality rules for %s failed", sym)
     pe = v[v["sym"] == sym].sort_values("date")["pe"].tail(500).dropna().tolist()
     return d, pe
 

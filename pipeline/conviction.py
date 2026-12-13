@@ -340,8 +340,12 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, forc
     when = datetime.now()
     for c, name, news in sent:
         png = cards.alert_card(cfg, spec(c, name, sess, news), when)
-        (sender.send_photo if to_channel else sender.send_admin_photo)(png, caption(c, name, sess, news),
-                                                                        name=f"conviction_{c['sym']}")
+        if to_channel:
+            sender.send_photo(png, caption(c, name, sess, news), name=f"conviction_{c['sym']}")
+        else:
+            from .commands import log_buttons
+            sender.send_admin_photo(png, caption(c, name, sess, news), name=f"conviction_{c['sym']}",
+                                    buttons=log_buttons("cv", c["sym"], sess))
     lines = []
     if sent:
         lines.append("<b>Conviction Stack</b> · " + f"{sess:%a %d %b}: " + ", ".join(c["sym"] for c, _, _ in sent)

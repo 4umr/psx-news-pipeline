@@ -326,7 +326,7 @@ def card_spec(sym: str, name: str, sector: str, price: float | None, p: dict, ou
         rows.append(((sv.get("name") or "Sector").split(" ")[0] if i == 0 else "", x, "", None))
     for x in lt[:2]:
         rows.append(("Long term", x, "", None))
-    for lab_, x in (extra_rows or [])[:2]:
+    for lab_, x in (extra_rows or [])[:3]:
         rows.append((lab_, x, "", None))
     if ai.get("own_view"):
         rows.append(("AI read", f"{ai['own_view'].capitalize()} vs the KSE-100 over 3 months, confidence {ai['own_conf']}/5"
@@ -436,6 +436,18 @@ def predict(cfg: dict, sym: str, data=None, news_fn=None, ai_call=None, today: d
     facts = facts_text(sym, name, sector, price, p, outlook, rs, warns, sv, news, lt)
     use_ai = ai and (cfg.get("predict") or {}).get("ai", True)
     extra_rows: list = []
+    try:  # Buffett quality rules (longterm.py, tested 2010-2021 cohorts held 5 years): a long-term view, no vote
+        from . import longterm
+        bx = longterm.for_stock(sym, price, sector)
+        if bx:
+            mv = longterm.median_val()
+            extra_rows.append(("Quality", f"{bx['checks']}/5 Buffett rules ({longterm.verdict(bx, mv).lower()}); "
+                               + (f"{'earnings' if bx['fin'] else 'owner-earnings'} yield {bx['val'] * 100:.1f}%"
+                                  if bx.get("val") is not None else "")
+                               + " (5-year view, not part of the 3-month odds)"))
+            facts += "\n\nLONG-TERM QUALITY\n" + "\n".join(longterm.lines(bx, mv))
+    except Exception:  # noqa: BLE001
+        log.exception("prediction: quality rules for %s failed", sym)
     if use_ai:
         try:  # the Research Lab's full file on the stock (fundamentals, fair value, chart, flows, brokers, news ...)
             from . import lab, ta as ta_mod
@@ -650,3 +662,36 @@ def monthly(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, s, force: bool = Fa
            + "\n" + esc("For information only, not investment advice."))
     s.send_admin(txt)
     log.info("monthly prediction list %s sent (%d top, %d avoid)", month, len(top), len(avoid))
+    try:
+        st_txt = season_text(uni, raw, sess)
+        if st_txt:
+            s.send_admin(st_txt)
+    except Exception:  # noqa: BLE001
+        log.exception("monthly seasonal list failed")
+
+
+SEASON_TESTED = ("Tested 2016-2026 on the most traded stocks (each stock's own past 5-10 years of this month, past "
+                 "only): the best fifth beat the worst fifth by 1.3% a month (t 3.4, 59% of months, both halves); "
+                 "stocks that lagged in this month almost every year lagged again (-1.2% a month vs other stocks).")
+
+
+def season_text(uni: pd.DataFrame, raw: pd.DataFrame, sess: pd.Timestamp, n: int = 15) -> str | None:
+    """The month's same-month list: the most traded stocks with the best and the worst record in this calendar
+    month (seasonality table in predict_model.json; >= 5 years of history). Info for timing, one input of the model."""
+    r = raw.reindex(uni.index)
+    r = r[(r["seas_n"] >= 5) & r["seas"].notna()]
+    if len(r) < 40:
+        return None
+    mo = MONTHS[int(r["season_month"].iloc[0]) - 1]
+    best = r[r["seas"] >= r["seas"].quantile(0.8)]  # the tested top fifth, kept to the steady ones (6 in 10 years+)
+    best = best[best["seas_pos"] >= best["seas_n"] * 0.6].sort_values("seas", ascending=False).head(n)
+    worst = r[r["seas_pos"] <= r["seas_n"] * 0.2].sort_values("seas").head(n)
+    fmt = lambda t: ", ".join(f"{x} ({t.loc[x, 'seas']:+.1f}%, {int(t.loc[x, 'seas_pos'])}/{int(t.loc[x, 'seas_n'])})"  # noqa: E731
+                              for x in t.index)
+    out = [f"<b>Same-month record for {mo}</b> (the 150 most traded stocks)",
+           esc(f"Best in {mo}, steady ones of the top fifth (average vs the market, years beaten / years): {fmt(best)}")]
+    if len(worst):
+        out.append(esc(f"Lagged in {mo} in at least 4 of every 5 years: {fmt(worst)}"))
+    out += [esc(SEASON_TESTED), esc("A timing input, not a reason on its own: the prediction model already counts it. "
+                                    "For information only, not investment advice.")]
+    return "\n".join(out)

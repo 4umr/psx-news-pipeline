@@ -248,6 +248,12 @@ money_system:       # moneysys.py (docs/money-system.md): Core growth base + res
 core20:             # core20.py: model's top 20 (max 3 a sector), month-end rebuild, 10-month KSE-100 trend filter -> T-bills
   enabled: true     # tested 2016-2026 out of sample 26.0%/yr, worst fall -26% (research/system/core_portfolio.out)
   chat: admin
+  public_trend: true  # main channel: KSE-100 month-end close vs its 10-month average, once a month (market facts only)
+longterm:           # longterm.py: Buffett rules (tested Dec 2010-2021 cohorts, 5 years), Buffett 10 each December, holdings check
+  enabled: true
+  n: 10             # companies in the yearly list (4-5 rules + cheaper half, max 2 a sector, 3 financials)
+  budget_s: 300     # seconds per Lab run for fetching missing / week-old statements (Fridays and list day only)
+  holdings_watch: true  # Fridays: saved /portfolio holdings with 2+ tested warning signs, private
 smart_money:                # trap watch (pipeline/smartmoney.py, docs/smart-money.md): after the close in swing.yml
   enabled: true
   chat: admin               # admin = your bot chat; channel = main channel
