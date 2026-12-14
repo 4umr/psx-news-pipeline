@@ -144,21 +144,22 @@ weight), total return, 0.25% a side. Survivors only (every stock in the file is 
   (126), **+10.40% (252, beat 57%; 2011-18 +2.1 / 2019-26 +14.3)**. Yield 15%+ payers +12.35%; yield < 6% -1.36%;
   non-payers -0.24%. v2 minus the rest: 21 sessions +0.82 (t 2.28), 63 +2.40 (t 2.18), 252 +8.66 (t 1.70, 71% of months).
 - SWING TRADES from the first day a member qualifies (442 entries, 94 stocks, 28.5 a year), excess after costs:
-  5 sessions **-0.87% (t -3.66, 2 of 16 years)**, 10 -0.77%, 21 -0.08%, 63 +0.14%, 126 +1.36% (median 0), **252 +5.42%
-  (t 3.06, 12/15 yrs; absolute +33.6%, 72% made money)**. Fresh high-yield stocks keep falling for weeks (the yield
+  5 sessions **-0.79% (t -3.50, 2 of 16 years)**, 10 -0.68%, 21 +0.01%, 63 +0.23%, 126 +1.46% (median 0), **252 +5.49%
+  (t 3.11, 12/15 yrs; absolute +33.6%, 72% made money)**. (Corrected 15 Dec: the yardstick now also buys at the open on
+  the entry day; members open +0.24% above the previous close on average, which had made open entries look worse.) Fresh high-yield stocks keep falling for weeks (the yield
   is high because the price is falling): **this is not a 1-8 week swing trade; it is a 6-12 month hold.**
-- Exits: anchor (12.5x the dividend or 252) +3.61% (median +2.07, t 2.82, ~203 sessions); fixed targets +10/15/20%
-  hit 69/57/48% but earn only +0.5 to +1.0% (they sell the winners early); 15% closing stop +3.55% but median -0.4%
+- Exits: anchor (12.5x the dividend or 252) +3.69% (median +2.26, t 2.89, ~203 sessions); fixed targets +10/15/20%
+  hit 69/57/48% but earn only +0.6 to +1.1% (they sell the winners early); 15% closing stop +3.64% but median -0.5%
   and 33% stopped. Path: worst point in 126 sessions median -8% (1 in 4 -15%), best +19%.
-- Entries: next open +1.36% (126); **close above the 20-day average first** (median wait 10 sessions) +2.45% (t
+- Entries: next open +1.46% (126); **close above the 20-day average first** (median wait 10 sessions) +2.45% (t
   2.28); 5% limit dip fills 46% (+2.81%) but the ones that never dipped did better (+3.53%); two halves ~ all-in.
 - Monthly v2 portfolio inside the KSE-100 (2012-02 to 2026-11): **30.7%/yr, worst fall -33.5%, Sharpe 0.93**, halves
   30.4 / 30.9, vs members equal weight 22.4% (-55.9%) and market-value weight 20.7% (-46.3%); excess vs market-value
   +7.6%/yr (90% +3.3..+13.2, P 100%), beat it 12 of 15 years.
 
 ## Sector filter on the model (study10; sector score at the last COMPLETED month)
-- Trades by the sector's past 6-month excess: ahead of the market 126d **+3.97% (t 2.51)**, 252d **+9.04% (median
-  +4.86, t 3.63)**; behind -1.32% / +3.35% (median -2.86). Both halves same direction (2011-18 +6.9 vs -3.0;
+- Trades by the sector's past 6-month excess: ahead of the market 126d **+4.11% (t 2.59)**, 252d **+9.18% (median
+  +3.90)**; behind -1.34% / +3.29% (median -2.50). Both halves same direction (2011-18 +6.9 vs -3.0;
   2019-26 +10.3 vs +8.5), 9 of 14 years. 3 months similar (8/15 yrs); 12 months flips in 2019-26 (not used).
 - Portfolios (same months): v2 30.7% / -33.5%; buy only in sectors ahead (6m) 31.8% / -28.2% (B minus A +0.7%/yr, P
   66%: not proven better); 3m 33.1% / -28.1%; **buy in sectors ahead AND sell when the holding's sector falls behind:
@@ -172,3 +173,55 @@ weight), total return, 0.25% a side. Survivors only (every stock in the file is 
 1. Use the dividend model as a 6-12 month position, never a 1-8 week trade. 2. Exit at the anchor or after a
 year; no fixed targets. 3. Enter after a close above the 20-day average. 4. Prefer picks whose sector beat the
 market over the last 3-6 months; the cautious mode also exits when the sector falls behind (holds cash).
+
+# Part 4: every model on ONE KSE-100 yardstick, every time frame, combined (study11-12, 15 Dec 2026)
+
+Umer: "run every model on the same KSE-100 test". Before, each model was tested on its own universe (150 most traded,
+mid/small caps, payers) against its own benchmark. Now: KSE-100 point-in-time proxy, total return, 0.25% a side, the
+same months; walk-forward models (refitted each year on earlier years only) from 2015. Scripts study11.py (single
+models, results events, portfolios), study12.py (filters and blends); outputs study11.out / study12.out.
+
+## Which model works at which time frame (top fifth minus the other members, points of excess, overlap-adjusted t)
+| Hold | Best (t >= 3, same sign both halves) | Comment |
+|---|---|---|
+| 1 week | results-day reaction +0.44 (t 3.3), surprise +0.31 | under the ~0.5% round-trip cost: no swing edge |
+| 2 weeks | results-day reaction +0.79 (t 4.3), sector momentum +0.70 | still about the cost |
+| 1 month | above own 200-day +1.24 (t 4.7, 14/16 yrs), all-in-one model +1.25 (t 4.0, 11/12), sector momentum +1.32 (t 3.5), results reaction +1.10, surprise +1.08, strong result +0.98, momentum +0.94, earnings growth +0.91 | the trend / results family |
+| 3 months | earnings growth +3.13 (t 3.4), all-in-one +2.78, results reaction +2.63, above 200-day +2.43, dividend v2 +2.42 | |
+| 6 months | above 200-day +5.08 (t 3.1), all-in-one +4.89, earnings growth +4.91, dividend v2 +4.84, sector +4.35 | |
+| 12 months | dividend v2 +9.37 (t 1.8; 2011-18 +4.8 / 2019-26 +14.0), cheap P/E +7.94 (mostly 2019-26), above 200-day +6.54 | value / income family |
+| AVOID | all-in-one bottom fifth -1.08 a month (t -3.3, 1 of 12 years positive); weak result + down 3% on the day -2.85% over 3 months (1 of 15 years) | the best avoid list |
+No edge in KSE-100 stocks: low volatility (negative), 1-month reversal, F-score, cheap P/B beyond a week, own
+same-month history beyond a month. Results events: buying any KSE-100 stock after its result loses -0.74% in the first
+week (t -9); Conviction-like (strong + up 5% + run-up <= 15% + above 200-day) +8.6% over 3 months (n 68, t 2.5, halves
++8.2 / +8.7) = the Conviction rule also works on big caps; up 5% on the day +4.8% / 3 months, +11.2% / 12 months.
+
+## Portfolios inside the KSE-100 (2015-02 to 2026-11, market-value proxy 16.3%/yr, worst fall -46.3%)
+| Portfolio | /yr | worst fall | Sharpe | excess 90% range |
+|---|---|---|---|---|
+| A dividend model v2 | 23.7% | -33.5% | 0.62 | +0.3..+10.1 |
+| **B dividend v2, only stocks above their 200-day** | 24.0% | **-25.0%** | 0.72 | -2.3..+11.9 |
+| E all-in-one model top 10 | 25.8% | -48.2% | 0.58 | +3.8..+16.5 |
+| H sector momentum top 10 | 24.0% | -49.1% | 0.48 | +4.2..+16.5 |
+| G earnings growth top 10 | 21.2% | -38.9% | 0.46 | -2.0..+12.2 |
+| **BE half B + half all-in-one** | **25.5%** | **-29.7%** | **0.68** | **+3.5..+11.6** |
+| BH half B + half sector momentum | 24.9% | -32.0% | 0.59 | +4.2..+10.9 |
+| BEH thirds | 25.4% | -33.4% | 0.61 | +5.1..+11.8 |
+2012-2026 (without the walk-forward models): A 30.0% / -33.5%; B 30.0% / -25.0% (Sharpe 1.03); BH 34.0% / -32.0%,
+13 of 15 years ahead, excess +11.1%/yr (90% +6.9..+16.9). Income and growth sleeves are uncorrelated (monthly excess
+correlation dividend vs all-in-one 0.05, vs sector -0.11): blending halves the uncertainty of the excess.
+- MARKET TREND RULE (KSE-100 below its 10-month average -> T-bills) inside the KSE-100: cut the dividend model's worst
+  fall only to -26% while costing ~6%/yr (2015+: 23.7% -> 17.1%; it missed the 2020 rebound) and did not cut the
+  growth models' falls (-48 -> -46%). Different from the mid/small-cap Core 20 test, where it halved the falls. For a
+  KSE-100 portfolio the stock's own 200-day filter (B) does the protecting at no cost.
+
+## Decision notes (nothing live; owner decides)
+1. No KSE-100 swing trades under a month: costs eat the edge. 2. A two-engine portfolio: half income (dividend model,
+only stocks above their 200-day), half growth (all-in-one model top 10, or sector momentum top 10), reviewed monthly.
+3. Never hold the all-in-one bottom fifth. 4. Results trades on big caps: the Conviction-like rule, 3 months.
+Limits: survivors only; many variants tried (the blends are simple halves of tested sleeves, nothing fitted); the
+2023-25 rally dominates absolute returns; 2026 so far the growth sleeves are negative (-4% / -13%).
+Picks at the end of Nov 2026: dividend v2 above 200-day APL, BAFL (other v2: BIPL, BOP, HMB, INDU, NBP, POL are below
+it); all-in-one top 10 OGDC, FCEPL, EFERT, PAKT, PNSC, FFC, POL, PPL, GHNI, AICL; bottom fifth includes SYS, TRG, LCI,
+SEARL, SNGP, PKGS, EPCL, SAZEW, PSEL, PTC.
+

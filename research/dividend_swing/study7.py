@@ -10,7 +10,8 @@
    - a 15% closing stop (else anchor / 252)
    - wait for a 5% dip (21 sessions, else no trade), wait for a close above the 20-day average (42 sessions),
      two halves (half at the open, half after a 10% fall within 63 sessions, else at session 63)
-   Each trade vs the equal-weight KSE-100 proxy over the same sessions, 0.25% cost a side.
+   Each trade vs the equal-weight KSE-100 proxy over the same sessions (the yardstick also enters at the open on the
+   entry day: kse.open_bench), 0.25% cost a side.
 3. The monthly v2 portfolio restricted to the KSE-100 proxy vs the proxy (equal and market-value weight) and T-bills.
 4. The same on TODAY's 100 members (look-ahead: today's members are the survivors; shown only to compare).
 Run: python research/dividend_swing/kse.py (once, ~3 min) then python research/dividend_swing/study7.py
@@ -78,6 +79,7 @@ def trades(h: pd.DataFrame, today_only: bool = False) -> pd.DataFrame:
         mem = h["kse_now"].values.astype(bool)
     o, c, adj_c = h["o"].values, h["c"].values, h["adj_c"].values
     tr, u, gap = h["tr"].fillna(0).values, h["uni_ew"].values, h["gap"].values
+    uo = kse.open_bench(h)          # the yardstick also buys at the open on the entry day
     dps12 = h["dps12"].values
     ma20 = pd.Series(adj_c).groupby(sym).transform(lambda x: x.rolling(20, min_periods=15).mean()).values
     n = len(sym)
@@ -101,7 +103,7 @@ def trades(h: pd.DataFrame, today_only: bool = False) -> pd.DataFrame:
             continue
         # daily stock and universe returns from the entry open
         r_s = np.r_[c[e] / o[e] - 1, tr[e + 1:end + 1]]
-        r_u = np.r_[u[e], u[e + 1:end + 1]]
+        r_u = np.r_[uo[e], u[e + 1:end + 1]]
         vs = np.cumprod(1 + r_s)
         vu = np.cumprod(1 + r_u)
         rec = {"sym": s, "date": h["date"].values[i], "y": h["y"].values[i], "sector": h["sector"].values[i],

@@ -1681,9 +1681,17 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   (22.4%) and worst fall (-24%). Today v2: NBP, POL, BAFL, INDU, APL, BOP.
 - PART 3 (study7-10, 14 Dec 2026; docs/dividend-swing.md part 3 + docs/sector-rotation.md): KSE-100 point-in-time
   proxy (`research/dividend_swing/kse.py`, top 100 by market value, Rs 1m+/day). v2 = 6-12 MONTH hold, not a swing
-  trade: fresh entries -0.87% at 5 sessions (t -3.7), +5.4% at 252 (t 3.1); monthly v2 inside the KSE-100 30.7%/yr,
+  trade: fresh entries -0.79% at 5 sessions (t -3.5), +5.5% at 252 (t 3.1); monthly v2 inside the KSE-100 30.7%/yr,
   worst -33.5% vs members 22.4 / 20.7%. Exit at the anchor (fixed +10-20% targets earn ~+1%); enter after a close
   above the 20-day average. Sector momentum (top 3 vs bottom 3 by past 3 months) +1.63 pts next month (t 3.56, 14/16
   yrs) but lasts ~2 months; lead-lag, NCCPL sector flows, dip buying: no edge. v2 in sectors ahead (6m) +9.0% vs
   +3.4%; buy-ahead + sell-when-sector-behind portfolio 31-35%/yr, worst -12..-15% but ~5 stocks, 40% T-bills.
   Rate cycle: first cut -> cement +26.5% (3/3), chemicals -24.5% (0/4); first hike the reverse. Not live.
+- PART 4 (study11-12, 15 Dec 2026; docs/dividend-swing.md part 4): EVERY model on the same KSE-100 proxy yardstick.
+  Open entries are now compared with members bought at the same open (`kse.open_bench`: members open +0.24% above the
+  previous close). Under a month nothing beats the ~0.5% round-trip cost. 1 month: above own 200-day +1.24 (t 4.7),
+  all-in-one walk-forward model +1.25 (t 4.0), sector momentum, results signals; 3-6 months: earnings growth, all-in-one,
+  dividend v2; 12 months: dividend v2. Avoid: all-in-one bottom fifth -1.08/month (1/12 yrs). Portfolios 2015-26 (index
+  16.3%, -46%): dividend v2 above its 200-day 24.0% / -25%; all-in-one top 10 25.8% / -48%; half + half 25.5% / -29.7%,
+  excess 90% +3.5..+11.6; 2012-26 dividend(200d) + sector momentum halves 34.0% / -32%. Income vs growth sleeves
+  uncorrelated (0.05). The KSE-100 trend rule cost ~6%/yr inside the KSE-100 (helped mid/small caps). Not live.
