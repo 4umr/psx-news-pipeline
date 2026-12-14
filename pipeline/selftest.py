@@ -794,6 +794,29 @@ def backup_tests() -> list[str]:
     return bad
 
 
+def night_tests() -> list[str]:
+    """The 22:00 levels go out only on the evening right before a session (Sunday for Monday, never Friday)."""
+    from datetime import datetime
+    from . import lab
+    bad: list[str] = []
+    cases = {datetime(2026, 12, 13, 22): (True, "2026-12-14"),    # Sunday -> Monday
+             datetime(2026, 12, 11, 22): (False, "2026-12-14"),   # Friday: Monday is not tomorrow
+             datetime(2026, 12, 14, 22): (True, "2026-12-15"),    # Monday -> Tuesday
+             datetime(2026, 12, 24, 22): (False, "2026-12-28"),   # Thursday: Friday 25 Dec is a PSX holiday
+             datetime(2026, 12, 27, 22): (True, "2026-12-28")}    # Sunday before that Monday
+    for now, (due, nxt) in cases.items():
+        got = (lab.night_due(now), f"{lab._next_session(now):%Y-%m-%d}")
+        if got != (due, nxt):
+            bad.append(f"{now:%a %d %b}: night due / next session {got}, expected {(due, nxt)}")
+    import yaml
+    from .common import ROOT
+    cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+    days = [d.get("days") for d in cfg.get("start_workflows") or [] if d.get("command") == "lab --night"]
+    if days != [[0, 1, 2, 3, 6]]:
+        bad.append(f"lab --night dispatch days {days}, expected Sunday to Thursday")
+    return bad
+
+
 def longterm_tests() -> list[str]:
     """Plan of 14 Dec 2026: Buffett rules by hand, the yearly list, holdings flags, the night message, the trend card,
     a sign-flip quarter, the full-payout value line and the trade-log buttons (no network)."""
@@ -2321,7 +2344,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:
