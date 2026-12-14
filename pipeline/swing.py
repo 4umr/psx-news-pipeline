@@ -507,6 +507,39 @@ def _monitor(st: dict, notes: list[str]) -> None:
                          "cases, weaker than the backtest. It pauses itself if this continues to 40 cases.")
 
 
+def _positions() -> dict:
+    """The owner's saved positions (/bought), from the news loop's state on the public 'state' branch: they sit in
+    its sealed part, opened with the bot token. {} when unavailable; only used to mark 'you hold it' on cards."""
+    try:
+        import json as _json
+        import os as _os
+
+        from .common import http
+        from .pf import decrypt
+        repo = _os.getenv("GITHUB_REPOSITORY") or "4umr/psx-news-pipeline"
+        r = http().get(f"https://raw.githubusercontent.com/{repo}/state/state.json", timeout=30)
+        blob = r.json().get("_private") if r.status_code == 200 else None
+        return (_json.loads(decrypt(blob)).get("my_pos") or {}) if blob else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def engines_only(cfg: dict, dry: bool = False, force: bool = True) -> None:
+    """Only the two-engine portfolio + the calls file (menu 'swing --engines'): the day's card again, without
+    re-running the rest of the scan (which would repeat its other messages)."""
+    from . import callwatch, engines
+    from .telegram import Sender
+    s = Sender(dry)
+    raw = prices.update_live(now_pkt())
+    if raw.empty or raw.attrs.get("stale"):
+        s.send_admin("<b>Two-engine portfolio</b>\nPrices could not be loaded completely; nothing decided. It retries.")
+        return
+    sess = raw["date"].max()
+    df = prices.adjust(raw)
+    engines.run(cfg, df, sess, s, force, positions=_positions())
+    callwatch.export(_load(), sess)
+
+
 def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     from .telegram import Sender
     sw = cfg.get("swing", {})
@@ -629,7 +662,13 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("swing: smart money watch failed")
         notes.append(f"Trap watch failed today ({type(e).__name__}).")
-    try:  # open trade cards + Conviction calls for the live alerts in the news loop (callwatch.py, encrypted)
+    try:  # two-engine portfolio (engines.py): month-end decisions, every call re-stated daily, paper record
+        from . import engines
+        engines.run(cfg, df, sess, s, force, positions=_positions())
+    except Exception as e:  # noqa: BLE001
+        log.exception("swing: two-engine portfolio failed")
+        notes.append(f"Two-engine portfolio failed today ({type(e).__name__}).")
+    try:  # open trade cards + Conviction calls + two-engine calls for the news loop (callwatch.py, encrypted)
         from . import callwatch
         callwatch.export(st, sess)
     except Exception:  # noqa: BLE001

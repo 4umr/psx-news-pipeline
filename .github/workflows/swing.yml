@@ -22,6 +22,7 @@ on:
           - swing --force
           - swing --weekly
           - swing --weekly --force
+          - swing --engines
           - backtest --send
           - backtest --notify-changes
 
