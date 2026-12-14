@@ -1649,3 +1649,11 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   payout >= 99% and ROE > 2x COE -> EPS x 1.05 / (COE - 5%) (PAKT 1,136 vs no-growth 779).
 - Self-test `longterm_tests` (prefix longterm:). Not built: SBP auction reader, broker EPS database, KSE Alert via
   Oracle (results season, January); Google service-account secret still needs Umer.
+
+## Incident 14 Dec 2026: news loop crashed 09:05-09:33
+- `callwatch.plan` wrote the clock time ('09:05') into `state.data["flags"]`; `State.save` prunes flags by age (now - v)
+  and raised TypeError on every save, so each pass crashed, the watchdog restarted the loop 3 times a job, and the plan
+  was sent again after each restart (3 jobs failed: runs 49200551241, 49210950453, 49211888596). Back to normal after
+  09:30 (outside the plan window). Fix: `state.set_flag`; `State.save` now treats any non-number in seen / flags /
+  titles / headlines as written now (one bad writer can no longer stop the save). Self-test `calls:` runs the REAL
+  State + plan + save (the old fake state hid it). Rule: never write `state.data["flags"]` directly; use set_flag.
