@@ -1,0 +1,265 @@
+share events (bonus / split): 3059 in 367 stocks; other ex-date gaps under 0.97 not used: 4899
+building features ...
+rows 6167  stocks 179  yield changed by the bonus check in 1.6% of rows
+coverage: {'ttm': '84%', 'eps_g': '74%', 'res_yoy': '84%', 'roe5': '98%', 'ocf_pat': '79%', 'fcf_div': '79%', 'de_ib': '76%', 'pb': '98%', 'mom12_1': '100%', 'vol60': '100%'}
+
+=== 1. Baseline (excess total return vs the liquid market, after nothing; next 252 sessions) ===
+
+  all consistent payers by yield
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   yield 15%+                           548     44   +3.8   +15.6    +8.6    62    +13.9    +15.8  11/15 
+   yield 10-15%                         827     59   +2.2    +8.9    +4.8    57     -0.5    +14.6  11/15 
+   yield 6-10%                         1425    105   +1.0    +3.5    -1.4    48     -1.1     +7.4   8/15 
+   yield < 6%                          3367    160   -0.7    -0.9    -6.4    42     -4.5     +2.9   6/14 
+   first minus last group, month by month: +21.1 points a year, t +1.90 (overlap-adjusted, 122 months)
+
+  yield rank inside the month (relative, removes the market's level)
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   top fifth                           1342     73   +2.4   +10.1    +4.2    57     +3.4    +15.6  10/15 
+   middle                              3703    160   +0.3    +2.2    -2.7    47     -5.4     +8.2   6/15 
+   bottom fifth                        1122    106   -1.1    -2.3    -7.5    38     -1.7     -2.8   5/14 
+   first minus last group, month by month: +10.0 points a year, t +1.19 (overlap-adjusted, 163 months)
+
+=== 2. Dividend record (inside yield 10%+) ===
+
+  years paid in a row
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   5+ years                             812     45   +2.4   +10.0    +6.4    60     -4.2    +12.0   8/11 
+   3-4 years                            347     40   +4.2   +14.8    +8.2    59     +5.5    +22.1   9/13 
+   2 years                              216     33   +2.1   +12.4    +4.7    57     +1.7    +22.7  10/15 
+   first minus last group, month by month: -16.7 points a year, t -0.79 (overlap-adjusted, 79 months)
+
+  dividend vs a year ago
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   raised                               950     60   +3.6   +14.2    +8.1    62     +4.1    +18.1  12/15 
+   not raised                           425     42   +1.0    +5.7    +2.9    53     -4.1     +8.9   9/14 
+   first minus last group, month by month: +11.3 points a year, t +1.33 (overlap-adjusted, 138 months)
+
+  3-year dividend growth
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   +30% or more                         737     50   +3.3   +12.9    +8.0    61     +4.3    +15.0   9/13 
+   0 to +30%                            167     22   +1.8    +9.4    +6.8    59     -8.0    +15.4   8/12 
+   lower than 3 years ago               116     24   +0.6    +8.2    +3.1    51     +nan     +9.5   6/9  
+   first minus last group, month by month: +5.9 points a year, t +0.35 (overlap-adjusted, 65 months)
+
+  a cut of 20%+ in the last 3 years
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   no cut                               879     53   +2.7   +13.2    +6.0    60     +0.4    +19.6  11/15 
+   cut                                  496     52   +3.1    +8.8    +7.6    57     +7.2     +9.1  11/14 
+   first minus last group, month by month: -0.9 points a year, t -0.09 (overlap-adjusted, 124 months)
+
+  payments a year
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   3-4 (quarterly)                      644     36   +3.3   +14.9   +13.3    65     +8.6    +16.7  10/14 
+   2                                    562     43   +1.4    +4.9    +2.1    53     -3.6     +8.7   7/15 
+   1                                    169     28   +5.8   +21.4    +3.9    55     +0.4    +29.5   9/15 
+   first minus last group, month by month: +3.3 points a year, t +0.18 (overlap-adjusted, 105 months)
+
+=== 3. Profit (inside yield 10%+) ===
+
+  profit covers the dividend (trailing EPS / dividend)
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   2x+                                  329     36   +5.9   +23.1   +13.6    67     +nan    +23.2   8/9  
+   1.3-2x                               347     33   +3.7   +11.5    +8.1    59     +3.0    +13.3   9/13 
+   1-1.3x                               262     29   -0.1    +6.6    +4.9    59     -4.9    +12.2   9/14 
+   under 1x                             273     32   +3.1   +10.3    +7.2    60     +7.7    +11.1   8/14 
+   first minus last group, month by month: +18.0 points a year, t +1.39 (overlap-adjusted, 73 months)
+
+  trailing EPS vs a year ago
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   up 20%+                              509     45   +4.0   +12.8    +7.4    61     +4.1    +14.0  11/14 
+   -10% to +20%                         301     37   +6.5   +21.8   +13.9    73     +0.2    +28.0  11/15 
+   down 10%+                            290     46   +1.7   +14.2   +13.5    63     +4.0    +15.1   6/12 
+   first minus last group, month by month: +2.1 points a year, t +0.14 (overlap-adjusted, 71 months)
+
+  latest result vs a year earlier
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   up 20%+                              525     46   +4.7   +16.1   +11.9    66     +7.3    +17.7  11/14 
+   flat                                 383     41   +3.8   +13.1    +5.0    59     -4.5    +18.7  10/15 
+   down 20%+                            284     40   +1.0   +11.1   +10.1    60     +4.9    +11.7   7/13 
+   first minus last group, month by month: +2.4 points a year, t +0.17 (overlap-adjusted, 88 months)
+
+  earnings yield (trailing P/E)
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   P/E under 5                          645     51   +4.7   +18.3   +11.9    62     +1.3    +18.9   8/11 
+   P/E 5-8                              411     39   +1.4    +6.3    +5.3    62     +0.8     +9.1   8/15 
+   P/E above 8                          153     27   +2.6    +9.6    +5.4    55     +2.4    +14.2   7/13 
+   first minus last group, month by month: +13.3 points a year, t +0.95 (overlap-adjusted, 60 months)
+
+=== 4. Statements (inside yield 10%+, Karachi Stocks annual figures) ===
+
+  5-year average ROE
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   25%+                                 602     26   +1.2    +5.3    +1.1    51     -4.5     +8.5   5/14 
+   15-25%                               404     39   +5.3   +21.5   +12.6    70    +22.0    +21.3  12/14 
+   under 15%                            362     33   +3.0   +12.1    +6.5    60     -7.2    +20.2   9/15 
+   first minus last group, month by month: -5.8 points a year, t -0.68 (overlap-adjusted, 124 months)
+
+  worst ROE in 5 years
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   12%+                                 792     39   +2.3   +11.9    +6.6    60     -1.6    +15.9   9/14 
+   under 12%                            576     45   +3.6   +11.7    +6.5    58     +6.2    +14.1  12/15 
+   first minus last group, month by month: -2.9 points a year, t -0.45 (overlap-adjusted, 139 months)
+
+  cash from operations vs profit, 3 years (non-banks)
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   0.8x+                                667     35   +1.6    +7.0    -2.7    48     +0.4     +9.0   7/15 
+   under 0.8x                           294     33   +2.7    +8.4    +5.3    59     +3.0    +14.3  12/15 
+   first minus last group, month by month: -1.9 points a year, t -0.20 (overlap-adjusted, 120 months)
+
+  free cash flow vs dividends paid, 3 years (non-banks)
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   1x+                                  147     18   +8.0   +14.8    +8.1    60     +nan    +14.7   8/12 
+   under 1x                             814     44   +0.8    +6.0    -1.0    49     +1.2     +8.8   8/15 
+   first minus last group, month by month: +8.0 points a year, t +0.83 (overlap-adjusted, 73 months)
+
+  borrowings vs equity (non-banks)
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   under 0.3x                           363     30   -0.0    -2.5    -8.2    40     -1.4     -2.8   6/14 
+   0.3-1x                               307     19   +4.1   +17.6   +13.3    61     +7.8    +22.7  10/14 
+   over 1x                              256     14   +2.0    +8.3    +1.8    54     -0.3    +14.5   8/15 
+   first minus last group, month by month: -3.0 points a year, t -0.26 (overlap-adjusted, 95 months)
+
+  price to book
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   under 1                              589     41   +4.6   +18.7   +11.9    66    -10.1    +22.2  10/15 
+   1-2                                  352     33   +0.8    +5.4    +2.8    54     +8.5     +3.9   8/15 
+   over 2                               433     21   +2.2    +7.7    +1.8    53     +1.5    +12.2   9/14 
+   first minus last group, month by month: +2.2 points a year, t +0.26 (overlap-adjusted, 120 months)
+
+=== 5. Price (inside yield 10%+) ===
+
+  12-1 month momentum
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   top third                            459     47   +4.7   +12.9    +5.1    58     +4.6    +15.5  10/14 
+   middle                               458     45   +1.4   +10.1    +5.9    59     -2.6    +15.4   8/15 
+   bottom third                         458     48   +2.3   +11.9    +8.2    60     +3.9    +14.8  10/15 
+   first minus last group, month by month: +5.5 points a year, t +0.38 (overlap-adjusted, 75 months)
+
+  total-return price vs its 200-day average
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   above                                929     54   +3.3   +12.3    +6.8    60     +0.3    +16.4   9/15 
+   below                                446     47   +1.9   +10.2    +5.5    56     +4.6    +12.4  10/15 
+   first minus last group, month by month: +0.3 points a year, t +0.03 (overlap-adjusted, 102 months)
+
+  fall from the 52-week high
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   within 10%                           734     51   +3.6   +12.6    +8.0    61     -1.0    +17.4   9/15 
+   10-25% down                          401     46   +2.6   +10.9    +7.0    61     +4.9    +13.5   9/15 
+   25%+ down                            240     42   +0.8    +9.7    -4.0    47     +5.0    +11.1   8/13 
+   first minus last group, month by month: +1.2 points a year, t +0.07 (overlap-adjusted, 71 months)
+
+  last month
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   up 5%+                               401     55   +4.0   +11.8    +8.0    61     +3.8    +13.7  10/14 
+   -5% to +5%                           680     48   +2.3   +11.0    +6.0    58     -0.6    +16.2   9/15 
+   down 5%+                             294     52   +2.4   +13.0    +5.6    58     +6.3    +15.3  11/15 
+   first minus last group, month by month: +1.8 points a year, t +0.09 (overlap-adjusted, 59 months)
+
+  60-day volatility
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   low third                            458     31   +2.8   +12.8    +9.1    63     +0.3    +20.3   9/15 
+   middle                               458     48   +3.3   +11.2   +10.0    61     +3.0    +14.7  10/15 
+   high third                           459     57   +2.5   +11.0    +2.0    52     +3.1    +12.1  12/15 
+   first minus last group, month by month: -1.8 points a year, t -0.14 (overlap-adjusted, 89 months)
+
+  value traded a day
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   Rs 100m+                             331     23   +4.1   +18.2   +12.6    62     +2.1    +22.5   8/14 
+   Rs 30-100m                           530     48   +2.8   +11.7    +8.0    61     +3.2    +14.6  11/15 
+   Rs 10-30m                            514     59   +2.1    +7.5    +2.7    55     +0.4    +10.7  10/15 
+   first minus last group, month by month: +12.0 points a year, t +1.12 (overlap-adjusted, 110 months)
+
+=== 6. Market and rates (inside yield 10%+) ===
+
+  SBP cycle at the time (last move within 12 months)
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   cutting                              563     46   +0.7    +8.3    +2.1    53     -3.6    +15.9   6/11 
+   hold                                  53     12  +10.2   +30.5   +22.9    83    +18.9    +45.5   2/2  
+   hiking                               759     59   +4.0   +12.8    +8.6    62     +7.8    +13.6   7/10 
+
+  yield minus the policy rate
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   +3 points or more                    673     48   +1.6   +12.9    +5.5    59     +1.6    +20.1   9/15 
+   -3 to +3                             479     46   +5.5   +13.0    +9.8    60     +2.3    +15.9  10/13 
+   below -3                             223     37   +1.1    +5.7    +4.2    56     +nan     +5.7   3/5  
+   first minus last group, month by month: -4.1 points a year, t -0.38 (overlap-adjusted, 33 months)
+
+  KSE-100 vs its 10-month average
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   above (up-trend)                     882     57   +1.9    +9.7    +4.9    58     +1.5    +13.3   8/14 
+   below                                493     46   +4.7   +15.1   +10.0    62     +2.6    +18.2   7/10 
+
+  market median payer yield
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   market yield 8%+ (cheap market)      522     48   +4.2   +14.9   +11.6    64     +4.2    +15.3   7/7  
+   6-8%                                 244     45   +1.4    +5.4    -1.9    49     -4.3    +10.5   7/11 
+   under 6% (dear market)               609     51   +2.2   +11.2    +5.3    58     +3.7    +17.5   7/12 
+
+  HINDSIGHT (not usable): policy rate 12 months later
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   cut 2+ points                        443     54   +0.7    +5.4    +1.1    51     +3.7     +5.7   6/8  
+   within 2 points                      545     50   +2.1    +7.4    +0.2    50     -2.4    +17.1   7/10 
+   raised 2+ points                     387     40   +6.3   +23.6   +20.9    78    +16.2    +24.8   6/7  
+
+=== 7. Type (inside yield 10%+) ===
+
+  owner
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   state-owned                           95      5   +8.4   +24.8    +0.8    52     -7.3    +43.2   5/10 
+   multinational subsidiary              11  (too few)
+   other private                       1269     56   +2.4   +10.8    +6.7    59     +2.4    +13.7  11/15 
+   first minus last group, month by month: +7.3 points a year, t +0.31 (overlap-adjusted, 65 months)
+
+  banks vs the rest
+   group                               rows stocks    63d    252d  median  beat  2011-18  2019-26  years+
+   banks                                410     14   +4.9   +22.1   +16.9    78     +2.6    +24.6  10/13 
+   not banks                            965     49   +1.9    +7.4    +1.0    51     +1.6    +10.1   9/15 
+   first minus last group, month by month: +4.1 points a year, t +0.43 (overlap-adjusted, 109 months)
+
+   by sector (yield 10%+, sectors with 40+ rows):
+   AUTOMOBILE ASSEMBLER               rows   53 stocks   4  252d   +8.5%  median   +7.1%  2011-18  +17.6% 2019-26   -4.0%
+   CHEMICAL                           rows   91 stocks   4  252d  -23.4%  median  -31.8%  2011-18  -14.2% 2019-26  -24.0%
+   COMMERCIAL BANKS                   rows  410 stocks  14  252d  +22.1%  median  +16.9%  2011-18   +2.6% 2019-26  +24.6%
+   FERTILIZER                         rows  190 stocks   3  252d  +17.1%  median  +14.5%  2011-18   +7.0% 2019-26  +22.6%
+   OIL & GAS EXPLORATION COMPANIES    rows  105 stocks   3  252d  +12.6%  median   +6.9%  2011-18  +57.1% 2019-26   +7.2%
+   POWER GENERATION & DISTRIBUTION    rows  322 stocks  10  252d   +4.3%  median   +2.0%  2011-18   -1.4% 2019-26   +8.6%
+
+=== 8. Does the price come back to the anchor? (yield 8% = 12.5x the dividend, dividend held constant, within 12 months) ===
+   yield 15%+                 rows  525  reached    7%  (median rise needed  137%)  median months to reach  7.8  fell 10%+ first  18%  worst fall in the year: median   -7%, 1 in 4  -16%
+   yield 12-15%               rows  361  reached   22%  (median rise needed   63%)  median months to reach  7.0  fell 10%+ first  11%  worst fall in the year: median   -5%, 1 in 4  -13%
+   yield 10-12%               rows  386  reached   33%  (median rise needed   37%)  median months to reach  4.3  fell 10%+ first  13%  worst fall in the year: median   -9%, 1 in 4  -19%
+   yield 8-10% (already near) rows  507  reached   76%  (median rise needed   11%)  median months to reach  1.6  fell 10%+ first  20%  worst fall in the year: median  -10%, 1 in 4  -20%
+   baseline: share of all payer rows whose total return rose 25%+ within the year end: 42%
+   yield 10%+: reached the anchor, by quality
+     profit covers 1.3x+ and EPS not down 10%+      rows  504 reached  27%  252d excess +17.7%
+     profit cover under 1x or EPS down 10%+         rows  371 reached  19%  252d excess +11.1%
+
+=== 9. Dividend announcements: raise / cut / omission / resumption vs the same period last year ===
+  excess vs the liquid market. react = announcement day + next day; drift from the close of the day after
+   raised 10%+      react n   416  avg  +0.40%  median  +0.22%  pos   53%  t +1.91
+                    20d   n   416  avg  +0.91%  median  +0.58%  pos   52%  t +2.19
+                    60d   n   416  avg  +1.79%  median  -0.26%  pos   49%  t +2.26
+   same             react n   237  avg  -0.62%  median  -0.37%  pos   44%  t -2.76
+                    20d   n   237  avg  +0.40%  median  -0.45%  pos   46%  t +0.76
+                    60d   n   237  avg  +1.29%  median  +0.63%  pos   51%  t +1.47
+   cut 10%+         react n   194  avg  -1.55%  median  -1.35%  pos   34%  t -5.15
+                    20d   n   194  avg  -0.09%  median  -0.64%  pos   45%  t -0.16
+                    60d   n   194  avg  -0.64%  median  -2.31%  pos   43%  t -0.62
+   omitted          react n   138  avg  -2.76%  median  -2.98%  pos   27%  t -6.34
+                    20d   n   138  avg  +1.30%  median  -0.62%  pos   47%  t +1.57
+                    60d   n   138  avg  +4.46%  median  -0.30%  pos   48%  t +2.00
+   resumed / first  react n   187  avg  +0.67%  median  +0.65%  pos   58%  t +1.86
+                    20d   n   187  avg  +1.71%  median  +0.44%  pos   51%  t +2.42
+                    60d   n   187  avg  +3.20%  median  +0.40%  pos   52%  t +2.32
+  dividend decision inside the same profit change (60 sessions after):
+   profit up 20%+    | raised 10%+  +2.7% (n 245) | same  +2.7% (n 78) | cut 10%+  -0.8% (n 38) | omitted  +1.1% (n 30)
+   profit flat       | raised 10%+  -0.5% (n 140) | same  +0.9% (n 115) | cut 10%+  -0.6% (n 74) | omitted  +3.5% (n 41)
+   profit down 20%+  | raised 10%+  +4.7% (n 31) | same  -0.2% (n 44) | cut 10%+  -0.6% (n 82) | omitted  +6.5% (n 67)
+   2011-2018: raised 60d +1.2%  cut 60d -2.7%  omitted 60d -4.8%
+   2019-2026: raised 60d +2.2%  cut 60d +0.5%  omitted 60d +6.3%
+
+=== 10. Dividend-month premium: months a stock is expected to pay (paid in the same month last year) ===
+   expected-dividend months minus other months: +0.41% a month, t +0.91, 115 months, positive 51%
+   2011-2018: +0.32% a month (n 91)
+   2019-2026: +0.72% a month (n 24)
