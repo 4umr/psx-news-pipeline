@@ -1674,3 +1674,8 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   20.0% / -42.2%; 2012-18 it LAGGED the liquid market (21.3 vs 24.5), 2019-26 33.3 vs 15.3. At the high WITH a raise:
   +8.2% (do not sell). 15%+ yields cut 44% of the time. Trailing dividends are bonus-adjusted (BAFL).
 - Not built live yet (owner decides): monthly Dividend Value list, 10x anchor line on cards.
+- PART 2 (study4-6): vs the 30 most traded WITH dividends the rule is +3.3%/yr (P 85%, 2012-18 -1.1, 2019-26 +7.1) but
+  half the risk (worst -32.6 vs -57.0, Sharpe 0.80 vs 0.44, 12-month losses 7% vs 29%). Money = ~1/4 dividends, rest
+  P/E re-rating. Traps: finite-life power plants (KAPCO) and peak-cycle chemicals (EPCL): only when the dividend was
+  raised (V13 28.3%). A 20-factor walk-forward score did NOT beat the one-line rule (t 0.6). Trend filter cuts return
+  (22.4%) and worst fall (-24%). Today v2: NBP, POL, BAFL, INDU, APL, BOP.

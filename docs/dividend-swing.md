@@ -64,3 +64,65 @@ Dividend cuts: yields of 15%+ were cut by 20%+ within a year in 44% of cases (st
 Yield >= 10%: NBP 19.9% (profit covers 0.92x), POL 15.0%, BAFL 13.2%, KAPCO 11.1% (not raised), INDU 10.9%, APL 10.6%,
 BOP 10.3%. Just below: UBL 9.8%, HUBC 9.5%, MCB 9.3%, BAHL 9.2%, AHCL 8.9%, NCL 8.8%, FFC 8.7%, HBL 8.3%.
 None at the 52-week high. Teacher's anchors: MCB 10x = 360 vs 386 (7% above), UBL 320 vs 327.7 (at the anchor).
+
+# Part 2: what else decides the result (study4-6, 14 Dec 2026)
+
+Scripts: `study4.py` (20+ point-in-time factors on every month-end row, the anchor test, dividend announcements, dividend
+month), `study5.py` (the rule and 11 variants as money, walk-forward multi-factor score, bootstrap, where the money came
+from, capacity), `study6.py` (trap types, dividend-cut exits). Bonus / split detection was tightened (announced bonus or a
+split ratio only): yields changed in 1.6% of rows. EPS for profit cover is now the proper trailing 12 months (the first
+cover test summed only two quarters).
+
+## The fair yardstick changes the picture
+| 2012-02 .. 2026-11 | CAGR | Volatility | Worst fall | Sharpe | 12-month periods lost | 2012-18 | 2019-26 |
+|---|---|---|---|---|---|---|---|
+| 10x rule (V0) | 27.7% | 20.0% | -32.6% | 0.80 | 7% | 21.6% | 33.3% |
+| 30 most traded stocks, WITH dividends | 21.3% | 28.6% | -57.0% | 0.44 | 29% | 21.0% | 21.5% |
+| KSE-100, price only | 20.0% | 20.3% | -42.2% | 0.48 | 27% | 17.9% | 21.8% |
+| T-bills | 11.3% | 1.3% | 0 | | 0% | 8.4% | 13.9% |
+
+Excess over the 30 most traded stocks with dividends: +3.3%/yr, 90% range -3.0 .. +13.1, P(>0) 85% (block bootstrap).
+2012-18 -1.1%/yr (no edge), 2019-26 +7.1%/yr. Beat them in 8 of 15 years: behind in strong bull years (2012, 2013, 2016,
+2020, 2024), well ahead in bad ones (2017 -6.8 vs -20.0, 2018 +7.7 vs -11.1, 2021 +21.4 vs -14.9, 2022 +4.1 vs -20.1).
+=> SURE: about half the risk of the big stocks for the same or better return. NOT proven: a higher return than the big
+stocks in every regime.
+
+Where the money came from (60 holding spells): about a quarter dividends (10.7-12.5%/yr), most from the P/E rising after
+buying cheap (+49%/yr of spells entered 2012-18, +32% 2019-26); profit growth -9% / +7.5%. The rule is buy cheap, get paid
+to wait, sell on the re-rating.
+
+## Factors inside yield 10%+ (next 12 months vs the market; most overlap-adjusted t under 2: the sample is 63 stocks)
+- Dividend raised vs a year ago +14.2% vs +5.7% (both halves); a cut in the last 3 years: no difference.
+- Banks +22.1% vs +7.4%; banks worked in cutting AND hiking cycles (+23 / +21), other high-yield stocks only while SBP was
+  hiking (+10.1 vs +0.4 cutting). HINDSIGHT: rates up 2+ points in the next year +23.6%, cut 2+ points +5.4%.
+- Trap types: finite-life power plants (KAPCO 137 months at 10%+ yield, -3.2%/yr vs the market; ALTN, KOHE, PKGP negative;
+  HUBC +12, NPL +26) and cyclical chemicals at peak dividends (EPCL, DOL, NOVENTRA, ARPL: -23%, both halves).
+- KSE-100 below its 10-month average: +15.1% vs +9.7% above. Market-wide cheapness (median payer yield 8%+) +14.9%.
+- Profit cover 2x+ +23% (2019-26 only); under 1x NOT a trap (+10%); P/E under 5 +18% (2019-26 only).
+- Statements (ROE, cash conversion, free cash flow cover, debt, P/B): no reliable separation (ROE 15-25% best but 25%+
+  worst; low debt worst): not used. Momentum, 200-day trend, distance from high, volatility: no difference.
+- Bigger names (Rs 100m+/day) +18% vs Rs 10-30m +7.5%.
+- Anchor: yield 8% (12.5x) reached within 12 months by 33% of 10-12% yielders (median 4.3 months), 22% of 12-15%, 7% of
+  15%+ (they earn through dividends, not a return to 12.5x). Worst fall inside the year: median -7 to -10%, 1 in 4
+  -16 to -20% (=> buy in two halves).
+- Announcements: raise 10%+ +1.8% over 60 sessions (t 2.3, median -0.3%); cut -1.6% on the day, then nothing; omission
+  -2.8% on the day then +4.5% (2019-26 only); resumption +3.2%. Dividend-month premium +0.4%/month, t 0.9: none.
+
+## Variants as money (study5/6, excess vs the 30 most traded with dividends)
+V1 raised-only 27.4% (-31%); V3 yield 12%+ 26.2%; V4 15%+ 24.6% (worst -26.5%); V5 relative top fifth 25.9% (-43.7%);
+V6 Rs 30m+ 23.9%; V7 sell only at 6% 26.8%; V8 banks <= 40% 26.9%; V9 + KSE-100 trend filter 22.4% (worst -24.3%);
+V13 power / chemicals only when the dividend was raised 28.3% (-31.8%, 12-month losses 5%, both halves slightly better);
+V14 sell on a 20% dividend cut 27.7%; walk-forward score of all 20 factors: top minus bottom fifth +4.3 pts, t 0.6;
+inside 10%+ it ranked WORSE than chance (-4.5). => more formulas did not beat the one-line yield rule.
+Capacity: Rs 4m portfolio builds every position in under a day at 10% of value traded, Rs 40m in ~3 days, Rs 400m ~32.
+
+## Final rule (v2)
+Consistent payers (paid in each of the last two years), Rs 10m+/day, trailing 12-month cash dividend (bonus adjusted).
+Buy at yield >= 10%. Power plants and chemicals only when the dividend was raised vs a year earlier. Equal weight, max 20%
+a stock, idle money in T-bills. Sell at the 52-week high only when the dividend was not raised, or at yield <= 8%.
+Buy in two halves (half now, half 10% lower or after 3 months: risk control, not tested for return).
+Today: NBP 19.9%, POL 15.0%, BAFL 13.2%, INDU 10.9%, APL 10.6%, BOP 10.3% (KAPCO 11.1% excluded: power, not raised).
+
+## Still missing
+Delisted companies (survivorship: failed high yielders are not in the data), declared-but-not-paid dividends (earlier
+signal), dividend tax changes (bank super tax), a third regime. Next: a live paper portfolio scored for 12 months.
