@@ -881,11 +881,19 @@ def _report_item(d: dict, c: dict | None, it: dict | None) -> dict:
 
 
 def _next_session(now: datetime) -> datetime:
-    """The next weekday after today (PSX trades Monday to Friday)."""
+    """The next trading day after today: Monday to Friday, skipping PSX's fixed holidays (marketcal)."""
+    from .marketcal import holiday
     d = now + timedelta(days=1)
-    while d.weekday() >= 5:
+    while d.weekday() >= 5 or holiday(d.date()):
         d += timedelta(days=1)
     return d
+
+
+def night_due(now: datetime) -> bool:
+    """The 22:00 levels message goes out only on the evening right before a session (Umer, 14 Dec 2026: Monday's
+    levels came on Friday night and were missed). Sunday night covers Monday; Friday night and a night before a
+    holiday send nothing (the evening before the next session does)."""
+    return _next_session(now).date() == (now + timedelta(days=1)).date()
 
 
 # Calendar facts for the timing note (research/patterns/seasonal_calendar.out, KSE-100 2007-2026, both halves)
@@ -1021,6 +1029,9 @@ def morning(cfg: dict, dry: bool = False, force: bool = False, night: bool = Fal
         return
     if st.get(sent_key) == today and not force:
         log.info("%s: already sent today", "night" if night else "morning")
+        return
+    if night and not force and not night_due(now_pkt()):
+        log.info("night: the next session is %s; its levels go out the evening before it", f"{target:%a %d %b}")
         return
     meetings = {(b.get("company_code") or "").strip(): b for b in scs.board_meetings()
                 if b.get("date") and f"{b['date']:%Y-%m-%d}" == tday}

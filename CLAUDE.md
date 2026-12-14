@@ -1657,3 +1657,8 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   09:30 (outside the plan window). Fix: `state.set_flag`; `State.save` now treats any non-number in seen / flags /
   titles / headlines as written now (one bad writer can no longer stop the save). Self-test `calls:` runs the REAL
   State + plan + save (the old fake state hid it). Rule: never write `state.data["flags"]` directly; use set_flag.
+- Same day: Umer got no levels on Monday morning. Not a fault (Friday 22:04 had sent Monday's levels) but easy to miss:
+  `lab --night` is now dispatched Sunday-Thursday 22:00 and sends only when the next session is TOMORROW
+  (`lab.night_due`; `_next_session` skips PSX's fixed holidays), so Sunday night carries Monday's levels with the
+  weekend's filings and news, and a night before a holiday stays quiet. Self-test `night:`. `/levels` in the bot chat
+  gives the latest levels with live prices at any time.
