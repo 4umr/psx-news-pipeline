@@ -126,3 +126,49 @@ Today: NBP 19.9%, POL 15.0%, BAFL 13.2%, INDU 10.9%, APL 10.6%, BOP 10.3% (KAPCO
 ## Still missing
 Delisted companies (survivorship: failed high yielders are not in the data), declared-but-not-paid dividends (earlier
 signal), dividend tax changes (bank super tax), a third regime. Next: a live paper portfolio scored for 12 months.
+
+# Part 3: the model on the KSE-100, swing time frames, rallies and sectors (study7-10, 14 Dec 2026)
+
+Umer: "test our model on all KSE-100 companies, different swing trades and time frames; what usually happens when a
+stock goes up; sector rotation; dependable notes, everything tested". Scripts `research/dividend_swing/kse.py`
+(shared builder, cache data/kse_cache.pkl, not committed), study7 (KSE-100 test), study8 (rallies), study9 (sectors),
+study10 (sector filter on the model). Rally and sector notes in full: `docs/sector-rotation.md`.
+
+## The KSE-100 yardstick (point in time, no look-ahead)
+Each month-end the 100 largest companies by market value that trade Rs 1m+ a day; membership counts for the next
+month (matches 82 of today's 100; avg 92.8 members a month). Excess = vs the equal-weight members (or market-value
+weight), total return, 0.25% a side. Survivors only (every stock in the file is listed today): flatters everything.
+
+## Time frame decides it (study7)
+- Month-end panel, every member, excess vs the members: v2 +0.16% (5 sessions), +0.87% (21), +2.88% (63), +5.13%
+  (126), **+10.40% (252, beat 57%; 2011-18 +2.1 / 2019-26 +14.3)**. Yield 15%+ payers +12.35%; yield < 6% -1.36%;
+  non-payers -0.24%. v2 minus the rest: 21 sessions +0.82 (t 2.28), 63 +2.40 (t 2.18), 252 +8.66 (t 1.70, 71% of months).
+- SWING TRADES from the first day a member qualifies (442 entries, 94 stocks, 28.5 a year), excess after costs:
+  5 sessions **-0.87% (t -3.66, 2 of 16 years)**, 10 -0.77%, 21 -0.08%, 63 +0.14%, 126 +1.36% (median 0), **252 +5.42%
+  (t 3.06, 12/15 yrs; absolute +33.6%, 72% made money)**. Fresh high-yield stocks keep falling for weeks (the yield
+  is high because the price is falling): **this is not a 1-8 week swing trade; it is a 6-12 month hold.**
+- Exits: anchor (12.5x the dividend or 252) +3.61% (median +2.07, t 2.82, ~203 sessions); fixed targets +10/15/20%
+  hit 69/57/48% but earn only +0.5 to +1.0% (they sell the winners early); 15% closing stop +3.55% but median -0.4%
+  and 33% stopped. Path: worst point in 126 sessions median -8% (1 in 4 -15%), best +19%.
+- Entries: next open +1.36% (126); **close above the 20-day average first** (median wait 10 sessions) +2.45% (t
+  2.28); 5% limit dip fills 46% (+2.81%) but the ones that never dipped did better (+3.53%); two halves ~ all-in.
+- Monthly v2 portfolio inside the KSE-100 (2012-02 to 2026-11): **30.7%/yr, worst fall -33.5%, Sharpe 0.93**, halves
+  30.4 / 30.9, vs members equal weight 22.4% (-55.9%) and market-value weight 20.7% (-46.3%); excess vs market-value
+  +7.6%/yr (90% +3.3..+13.2, P 100%), beat it 12 of 15 years.
+
+## Sector filter on the model (study10; sector score at the last COMPLETED month)
+- Trades by the sector's past 6-month excess: ahead of the market 126d **+3.97% (t 2.51)**, 252d **+9.04% (median
+  +4.86, t 3.63)**; behind -1.32% / +3.35% (median -2.86). Both halves same direction (2011-18 +6.9 vs -3.0;
+  2019-26 +10.3 vs +8.5), 9 of 14 years. 3 months similar (8/15 yrs); 12 months flips in 2019-26 (not used).
+- Portfolios (same months): v2 30.7% / -33.5%; buy only in sectors ahead (6m) 31.8% / -28.2% (B minus A +0.7%/yr, P
+  66%: not proven better); 3m 33.1% / -28.1%; **buy in sectors ahead AND sell when the holding's sector falls behind:
+  6m 30.8%/yr, worst -14.8%, Sharpe 1.16; 3m 34.7%, worst -12.3%, Sharpe 1.27**. Neighbouring lines (-5% / 0 / +5%)
+  all cut the worst fall (-10% to -29%); selling on the sector alone without the buy filter did NOT (-31 to -33%).
+  The catch: it holds ~5 stocks and ~60% in stocks on average (40% of the time under half; the rest earns T-bills).
+  It is a more selective, more cautious version, not a free lunch; variants were chosen after looking (many tries).
+- Sector momentum alone (top 3 sectors by 3 months, members, 10% cap): 32.2%/yr but vol 32%, worst -47%, 2026 -18%.
+
+## Decision notes (not live; owner decides)
+1. Use the dividend model as a 6-12 month position, never a 1-8 week trade. 2. Exit at the anchor or after a
+year; no fixed targets. 3. Enter after a close above the 20-day average. 4. Prefer picks whose sector beat the
+market over the last 3-6 months; the cautious mode also exits when the sector falls behind (holds cash).

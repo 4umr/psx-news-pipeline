@@ -1679,3 +1679,11 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   P/E re-rating. Traps: finite-life power plants (KAPCO) and peak-cycle chemicals (EPCL): only when the dividend was
   raised (V13 28.3%). A 20-factor walk-forward score did NOT beat the one-line rule (t 0.6). Trend filter cuts return
   (22.4%) and worst fall (-24%). Today v2: NBP, POL, BAFL, INDU, APL, BOP.
+- PART 3 (study7-10, 14 Dec 2026; docs/dividend-swing.md part 3 + docs/sector-rotation.md): KSE-100 point-in-time
+  proxy (`research/dividend_swing/kse.py`, top 100 by market value, Rs 1m+/day). v2 = 6-12 MONTH hold, not a swing
+  trade: fresh entries -0.87% at 5 sessions (t -3.7), +5.4% at 252 (t 3.1); monthly v2 inside the KSE-100 30.7%/yr,
+  worst -33.5% vs members 22.4 / 20.7%. Exit at the anchor (fixed +10-20% targets earn ~+1%); enter after a close
+  above the 20-day average. Sector momentum (top 3 vs bottom 3 by past 3 months) +1.63 pts next month (t 3.56, 14/16
+  yrs) but lasts ~2 months; lead-lag, NCCPL sector flows, dip buying: no edge. v2 in sectors ahead (6m) +9.0% vs
+  +3.4%; buy-ahead + sell-when-sector-behind portfolio 31-35%/yr, worst -12..-15% but ~5 stocks, 40% T-bills.
+  Rate cycle: first cut -> cement +26.5% (3/3), chemicals -24.5% (0/4); first hike the reverse. Not live.

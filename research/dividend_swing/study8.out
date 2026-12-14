@@ -1,0 +1,70 @@
+=== A. Big rises of KSE-100 proxy members: up 30%+ (with dividends) from a 6-month low within 126 sessions ===
+   rises: 2944 in 202 stocks (190 a year)
+   gain low to peak: median 71%, 1 in 4 above 113%, 1 in 10 above 170%
+   sessions low to peak: median 123, 1 in 4 over 162; sessions to the first +30%: median 98
+   deepest dip on the way up (from the high so far): median -17%, 1 in 4 deeper than -23%; rises with a 10%+ dip inside: 79%
+   how they ended: {'fell 15%': 2563, 'time': 381}
+   rises by sector (sectors with 15+): CEMENT 343, COMMERCIAL BANKS 294, TECHNOLOGY & COMMU 199, INV. BANKS / INV.  177, AUTOMOBILE ASSEMBL 171, FOOD & PERSONAL CA 163, REFINERY 162, OIL & GAS MARKETIN 157, PHARMACEUTICALS 147, ENGINEERING 134, POWER GENERATION & 124, TEXTILE COMPOSITE 122, CHEMICAL 121, OIL & GAS EXPLORAT 83, AUTOMOBILE PARTS & 65, INSURANCE 65, TRANSPORT 60, CABLE & ELECTRICAL 58, FERTILIZER 57, PAPER, BOARD & PAC 54, GLASS & CERAMICS 48, MISCELLANEOUS 30, PROPERTY 28, LEATHER & TANNERIE 27, TEXTILE SPINNING 20
+   rises by year: {'2011': 52, '2012': 157, '2013': 332, '2014': 205, '2015': 136, '2016': 218, '2017': 140, '2018': 128, '2019': 263, '2020': 271, '2021': 98, '2022': 83, '2023': 312, '2024': 281, '2025': 178, '2026': 90}
+
+   conditions on the LOW day vs ordinary member days (hindsight: the low is only known later)
+   condition on the low day                 rise lows  all days   lift   2011-18 lift  2019-26 lift
+   dividend model v2 qualifies                    11%       10%   1.10         1.00         1.14
+   steady payer, yield 6%+                        21%       24%   0.88         0.80         0.94
+   not a steady payer                             59%       50%   1.20         1.18         1.22
+   25%+ below the 52-week high                    60%       28%   2.16         2.22         2.13
+   within 10% of the 52-week high                 13%       38%   0.34         0.38         0.29
+   down 20%+ over 6 months                        33%       12%   2.74         2.82         2.68
+   last result: profit up 20%+                    31%       34%   0.89         0.94         0.87
+   last result: profit down 20%+                  25%       19%   1.30         1.04         1.40
+   result out in the last 20 days                 22%       18%   1.25         1.07         1.36
+   trailing P/E under 6                           28%       21%   1.31         1.53         1.24
+   loss-making (no P/E)                           10%        6%   1.63         1.79         1.59
+   value traded 20d > 1.5x the usual              17%       25%   0.68         0.68         0.68
+   SBP cutting (cut in last 12 months)            54%       49%   1.09         0.98         1.23
+   SBP hiking                                     42%       45%   0.94         1.06         0.88
+   KSE-100 below its 10-month average             39%       33%   1.19         1.17         1.19
+   bank                                           10%       14%   0.72         0.72         0.72
+   cement                                         12%       10%   1.14         1.19         1.09
+   E&P                                             3%        4%   0.68         0.63         0.72
+   power                                           4%        6%   0.74         0.56         0.99
+   fertilizer                                      2%        4%   0.52         0.34         0.70
+   tech                                            7%        5%   1.32         1.28         1.34
+   autos                                           6%        5%   1.07         1.17         0.99
+
+=== B. Point in time: after a stock is already up (forward excess vs the equal-weight proxy) ===
+   first day up 20% from the 6-month low (1343 cases)
+      21 sessions n  1339  avg  +0.53%  median  -1.89%  beat  42%  t +1.33  years+ 9/16  2011-18 +1.3%  2019-26 -0.4%
+      63 sessions n  1336  avg  +1.08%  median  -2.82%  beat  44%  t +1.71  years+ 10/16  2011-18 +2.9%  2019-26 -1.1%
+     126 sessions n  1323  avg  +0.93%  median  -4.87%  beat  43%  t +1.08  years+ 9/16  2011-18 +3.1%  2019-26 -1.6%
+   first new 52-week high in 3 months (1278 cases)
+      21 sessions n  1272  avg  +2.32%  median  -0.19%  beat  49%  t +5.50  years+ 14/16  2011-18 +2.2%  2019-26 +2.5%
+      63 sessions n  1268  avg  +2.28%  median  -0.57%  beat  49%  t +3.86  years+ 13/16  2011-18 +2.6%  2019-26 +1.9%
+     126 sessions n  1251  avg  +3.09%  median  -1.77%  beat  48%  t +3.56  years+ 11/16  2011-18 +3.6%  2019-26 +2.5%
+   first day 25%+ below the 52-week high (1080 cases)
+      21 sessions n  1076  avg  -0.33%  median  -1.10%  beat  45%  t -0.89  years+ 4/16  2011-18 +0.2%  2019-26 -0.8%
+      63 sessions n  1057  avg  -0.45%  median  -3.09%  beat  43%  t -0.72  years+ 4/16  2011-18 -0.1%  2019-26 -0.8%
+     126 sessions n  1047  avg  -0.59%  median  -5.48%  beat  40%  t -0.63  years+ 6/16  2011-18 +1.3%  2019-26 -2.3%
+   after the first +20% from the low: went on another 10%+ within 126 sessions 72%, 20%+ 55%; fell back to within 5% of the low 32%
+   the same +20% days split by what is true then (126-session excess):
+     steady payer yield 8%+           n   181  avg  +4.81%  median  +3.92%  beat  56%  t +2.52
+     not a payer                      n   741  avg  -0.37%  median  -6.77%  beat  40%  t -0.32
+     last result profit up 20%+       n   383  avg  +1.73%  median  -5.03%  beat  42%  t +1.02
+     last result profit down 20%+     n   273  avg  -2.73%  median  -7.71%  beat  40%  t -1.65
+     KSE-100 above its 10-month avg   n   905  avg  +0.78%  median  -5.38%  beat  43%  t +0.71
+     KSE-100 below                    n   418  avg  +1.27%  median  -3.60%  beat  44%  t +0.96
+     volume 1.5x usual                n   633  avg  +1.06%  median  -6.75%  beat  43%  t +0.74
+     volume normal                    n   644  avg  +0.95%  median  -4.02%  beat  43%  t +0.93
+
+=== C. What came before a dividend stock reached its anchor (12.5x the dividend) ===
+   in the 90 days before the anchor was reached (hits) or before the trade ended (no hit):
+     a result came out                  hits   74%   no hit   88%
+     a result with profit up 20%+       hits   27%   no hit   24%
+     a dividend raised 10%+             hits   21%   no hit   21%
+     SBP cut rates                      hits   30%   no hit   16%
+     SBP raised rates                   hits   20%   no hit   46%
+     KSE-100 (proxy) up 10%+            hits   94%   no hit   82%
+     (hits 140, no hit 302)
+
+=== D. Month a big rise started (low day) vs an even spread ===
+   01:174 (0.71x)  02:137 (0.56x)  03:439 (1.79x)  04:179 (0.73x)  05:260 (1.06x)  06:278 (1.13x)  07:117 (0.48x)  08:348 (1.42x)  09:277 (1.13x)  10:361 (1.47x)  11:167 (0.68x)  12:207 (0.84x)

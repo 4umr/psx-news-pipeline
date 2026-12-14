@@ -1,0 +1,75 @@
+=== 1. KSE-100 proxy, month-end panel: forward excess total return vs the equal-weight proxy ===
+member-months 17923, stocks 253, months 186
+   group                     rows       5d      10d      21d      63d     126d     252d   beat252  2011-18  2019-26
+   v2 buy (the model)        1782   +0.16%   +0.19%   +0.87%   +2.88%   +5.13%  +10.40%      57%    +2.1%   +14.3%
+   payer, yield 15%+          726   +0.21%   +0.42%   +0.99%   +3.67%   +6.76%  +12.35%      59%    +8.3%   +13.2%
+   payer, yield 10-15%       1263   +0.03%   -0.11%   +0.50%   +1.26%   +1.96%   +5.08%      51%    -1.3%    +9.6%
+   payer, yield 6-10%        2297   -0.04%   +0.02%   +0.17%   +0.83%   +1.05%   +2.21%      45%    +1.9%    +2.6%
+   payer, yield < 6%         4776   -0.11%   -0.15%   -0.24%   -0.46%   -1.01%   -1.36%      41%    -1.5%    -1.1%
+   not a steady payer        8861   +0.07%   +0.11%   +0.01%   -0.23%   -0.31%   -0.24%      37%    +1.0%    -1.6%
+   v2 minus every other member, month by month (t overlap-adjusted):
+       5 sessions:  +0.18 points, t +1.08, positive months  51% (186 months)
+      10 sessions:  +0.13 points, t +0.56, positive months  51% (185 months)
+      21 sessions:  +0.82 points, t +2.28, positive months  60% (185 months)
+      63 sessions:  +2.40 points, t +2.18, positive months  64% (183 months)
+     126 sessions:  +4.23 points, t +1.72, positive months  65% (180 months)
+     252 sessions:  +8.66 points, t +1.70, positive months  71% (174 months)
+
+=== 2. Swing trades from the first day a KSE-100 member qualifies ===
+
+  KSE-100 proxy: 442 fresh entries, 94 stocks, 28.5 a year
+   hold a fixed time (excess vs the KSE-100 proxy, after costs | absolute total return):
+       5 sessions  n  442  avg  -0.87%  median  -1.18%  beat  38%  t -3.66  years+ 2/16  | absolute avg   -0.7%, made money  41%
+      10 sessions  n  442  avg  -0.77%  median  -1.34%  beat  39%  t -2.38  years+ 4/16  | absolute avg   -0.2%, made money  46%
+      21 sessions  n  441  avg  -0.08%  median  -0.84%  beat  44%  t -0.17  years+ 6/16  | absolute avg   +1.5%, made money  55%
+      63 sessions  n  437  avg  +0.14%  median  -1.18%  beat  47%  t +0.21  years+ 10/16  | absolute avg   +6.8%, made money  62%
+     126 sessions  n  432  avg  +1.36%  median  +0.02%  beat  50%  t +1.36  years+ 10/16  | absolute avg  +14.0%, made money  67%
+     252 sessions  n  412  avg  +5.42%  median  +0.46%  beat  50%  t +3.06  years+ 12/15  | absolute avg  +33.6%, made money  72%
+   exit styles:
+     sell at 12.5x the dividend or after 252 n  442  avg  +3.61%  median  +2.07%  beat  54%  t +2.82  years+ 11/16  avg   203 sessions
+     +10% target or after 126               n  442  avg  +0.48%  median  +2.00%  beat  57%  t +0.77  years+ 8/16  avg    67 sessions
+     +15% target or after 126               n  442  avg  +0.69%  median  +2.94%  beat  57%  t +0.96  years+ 8/16  avg    81 sessions
+     +20% target or after 126               n  442  avg  +1.02%  median  +2.61%  beat  56%  t +1.31  years+ 8/16  avg    91 sessions
+     15% closing stop, else anchor / 252    n  442  avg  +3.55%  median  -0.40%  beat  49%  t +3.15  years+ 10/16  avg   150 sessions
+     anchor reached within 252 sessions: 32%;  +10% 69%, +15% 57%, +20% 48% within 126;  15% stop hit 33%
+     worst point in the first 126 sessions: median -8%, 1 in 4 -15%; best point: median +19%
+   entry styles (all held 126 sessions after entry):
+     enter at the next open (h126)            n  432  avg  +1.36%  median  +0.02%  beat  50%  t +1.36  years+ 10/16
+     wait for a 5% dip (filled 46%)      n  202  avg  +2.81%  median  +1.70%  beat  55%  t +1.64  years+ 10/16
+       the ones that never dipped, held 126   n  233  avg  +3.53%  median  +2.54%  beat  55%  t +2.66  years+ 10/16
+     wait for a close above the 20-day avg   n  435  avg  +2.45%  median  +1.50%  beat  53%  t +2.28  years+ 10/16  (median wait 10 sessions)
+     two halves (2nd half 10% lower or day 63), 252 vs all-in 252: n  437  avg  +5.23%  median  +0.28%  beat  50%  t +3.32  years+ 13/16 | n  437  avg  +5.37%  median  +0.81%  beat  51%  t +3.20  years+ 13/16
+   entries 2011-2018: 21d n  167  avg  +0.18%  median  -0.72%  beat  44%  t +0.25 | 126d n  167  avg  +0.69%  median  -0.09%  beat  50%  t +0.46 | 252d n  167  avg  +1.42%  median  -2.06%  beat  46%  t +0.65
+   entries 2019-2026: 21d n  274  avg  -0.23%  median  -0.96%  beat  44%  t -0.39 | 126d n  265  avg  +1.78%  median  +0.14%  beat  50%  t +1.34 | 252d n  245  avg  +8.14%  median  +1.92%  beat  53%  t +3.18
+   banks vs the rest (126 sessions): banks n  101  avg  +3.16%  median  +3.27%  beat  56%  t +1.61 | others n  331  avg  +0.81%  median  -0.65%  beat  48%  t +0.70
+
+   entries by year: {'2011': 6, '2012': 16, '2013': 27, '2014': 10, '2015': 24, '2016': 19, '2017': 29, '2018': 36, '2019': 44, '2020': 27, '2021': 24, '2022': 45, '2023': 51, '2024': 27, '2025': 28, '2026': 29}
+   most frequent: {'INDU': 20, 'FFC': 20, 'HUBC': 13, 'KAPCO': 12, 'ABL': 12, 'DCR': 12, 'NPL': 12, 'UBL': 12, 'ENGROH': 10, 'MCB': 9, 'SCBPL': 9, 'BAHL': 9}
+
+=== 3. The monthly v2 portfolio inside the KSE-100 proxy ===
+                                                        CAGR    vol   worst Sharpe 12m<0   12-18   19-26 yrs>ew 
+KSE-100 proxy, equal weight, total return              22.4%   25.6%   -55.9%   0.50    31%    27.0%   18.6%   0/15
+KSE-100 proxy, market-value weight, total return       20.7%   21.7%   -46.3%   0.49    27%    18.3%   22.9%   7/15
+v2 inside the KSE-100 proxy                            30.7%   19.5%   -33.5%   0.93    10%    30.4%   30.9%  12/15
+v2 inside the KSE-100 proxy, banks <= 50%              29.7%   19.1%   -33.5%   0.91    10%    30.4%   29.1%  12/15
+   excess over the proxy (equal weight): +5.3%/yr, 90% range +0.2 .. +13.4, P(>0) 95%
+   excess over the proxy (market-value weight): +7.6%/yr, 90% range +3.3 .. +13.2, P(>0) 100%
+   calendar years (v2 | proxy equal | proxy market-value):
+     2012:   42.2% |   75.2% |   41.0%
+     2013:   68.7% |   55.4% |   43.1%
+     2014:   57.1% |   55.0% |   27.7%
+     2015:   20.9% |   12.8% |    3.7%
+     2016:   35.3% |   51.9% |   49.5%
+     2017:   -4.7% |  -20.7% |  -13.0%
+     2018:    6.5% |   -8.7% |   -8.1%
+     2019:   13.8% |    1.0% |    6.5%
+     2020:    4.9% |   32.7% |    4.3%
+     2021:   11.7% |   -3.9% |    6.6%
+     2022:    1.9% |  -18.0% |   -9.6%
+     2023:   66.6% |   58.1% |   54.9%
+     2024:   89.4% |   70.6% |  107.3%
+     2025:   79.1% |   40.6% |   45.9%
+     2026:   10.2% |   -3.8% |    2.1%
+
+=== 4. Today's 100 members (survivors: look-ahead, comparison only) ===
+   332 entries: 21d n  331  avg  +0.33%  median  -0.84%  beat  46%  t +0.66 | 126d n  323  avg  +1.01%  median  -0.09%  beat  50%  t +0.98 | 252d n  304  avg  +4.46%  median  +0.53%  beat  51%  t +2.57 | anchor n  332  avg  +3.98%  median  +2.29%  beat  55%  t +2.86

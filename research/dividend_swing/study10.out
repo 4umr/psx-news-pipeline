@@ -1,0 +1,83 @@
+=== 1. v2 fresh entries (study7) by their sector's past excess (last completed month) ===
+  sector score over 3 months:
+   sector ahead of the market   63d n  182  avg  +0.61%  median  +1.04%  beat  52%  t +0.65 | 126d n  181  avg  +1.89%  median  +2.06%  beat  54%  t +1.27 | 252d n  167  avg  +9.89%  median  +4.81%  beat  56%  t +3.17
+   sector behind                63d n  192  avg  -1.31%  median  -2.39%  beat  40%  t -1.33 | 126d n  188  avg  +0.56%  median  -0.93%  beat  47%  t +0.37 | 252d n  183  avg  +2.79%  median  -2.06%  beat  47%  t +1.18
+   no sector score              63d n   63  avg  +3.22%  median  +1.69%  beat  57%  t +1.39 | 126d n   63  avg  +2.20%  median  -0.56%  beat  48%  t +0.78 | 252d n   62  avg  +1.11%  median  -4.64%  beat  44%  t +0.26
+     2011-2018: ahead 252d  +8.1% (n 54) | behind  -2.5% (n 91)
+     2019-2026: ahead 252d +10.7% (n 131) | behind  +8.0% (n 103)
+     years where 'ahead' beat 'behind' at 252d: 8/15
+  sector score over 6 months:
+   sector ahead of the market   63d n  197  avg  +0.72%  median  +0.95%  beat  51%  t +0.75 | 126d n  194  avg  +3.97%  median  +3.20%  beat  55%  t +2.51 | 252d n  181  avg  +9.04%  median  +4.86%  beat  57%  t +3.63
+   sector behind                63d n  173  avg  -1.59%  median  -2.50%  beat  39%  t -1.61 | 126d n  171  avg  -1.32%  median  -1.34%  beat  47%  t -0.97 | 252d n  165  avg  +3.35%  median  -2.86%  beat  46%  t +1.09
+   no sector score              63d n   67  avg  +2.93%  median  +1.55%  beat  55%  t +1.34 | 126d n   67  avg  +0.63%  median  -2.28%  beat  45%  t +0.23 | 252d n   66  avg  +0.64%  median  -5.66%  beat  42%  t +0.16
+     2011-2018: ahead 252d  +6.9% (n 67) | behind  -3.0% (n 74)
+     2019-2026: ahead 252d +10.3% (n 131) | behind  +8.5% (n 103)
+     years where 'ahead' beat 'behind' at 252d: 9/14
+  sector score over 12 months:
+   sector ahead of the market   63d n  185  avg  +0.18%  median  -0.80%  beat  49%  t +0.18 | 126d n  180  avg  +3.09%  median  +2.59%  beat  54%  t +1.79 | 252d n  170  avg  +7.91%  median  +2.73%  beat  56%  t +2.99
+   sector behind                63d n  180  avg  -0.95%  median  -2.39%  beat  42%  t -1.00 | 126d n  180  avg  -0.08%  median  -0.53%  beat  48%  t -0.06 | 252d n  171  avg  +4.77%  median  -1.61%  beat  48%  t +1.61
+   no sector score              63d n   72  avg  +2.76%  median  +1.36%  beat  54%  t +1.36 | 126d n   72  avg  +0.61%  median  -2.63%  beat  44%  t +0.23 | 252d n   71  avg  +0.99%  median  -5.71%  beat  42%  t +0.26
+     2011-2018: ahead 252d  +9.5% (n 49) | behind  -3.0% (n 87)
+     2019-2026: ahead 252d  +7.3% (n 140) | behind +12.8% (n 94)
+     years where 'ahead' beat 'behind' at 252d: 7/13
+
+=== 2. Monthly portfolios inside the KSE-100 proxy ===
+                                                        CAGR    vol   worst Sharpe 12m<0   12-18   19-26 yrs>cw 
+KSE-100 proxy, equal weight, total return              22.4%   25.6%   -55.9%   0.50    31%    27.0%   18.6%   8/15
+KSE-100 proxy, market-value weight, total return       20.7%   21.7%   -46.3%   0.49    27%    18.3%   22.9%   0/15
+A v2 (as in study7)                                    30.7%   19.5%   -33.5%   0.93    10%    30.4%   30.9%  12/15
+B v2, buy only if the sector beat the market over 6 months   31.8%   18.5%   -28.2%   1.02     8%    31.8%   31.8%  11/15
+C v2, buy only if the sector beat it over 3 months     33.1%   19.1%   -28.1%   1.05    10%    34.9%   31.6%  12/15
+D v2 + sector 6m filter, also sell when the sector turns   30.8%   15.1%   -14.8%   1.16     2%    26.5%   34.7%  12/15
+E sector momentum alone: top 3 sectors by 3 months     32.2%   32.4%   -47.2%   0.70    20%    37.9%   27.4%  11/15
+   bootstrap of the yearly excess over the market-value proxy (12-month blocks):
+   A v2 (as in study7)                                         +7.6%/yr  90%  +3.3..+13.2  P(>0) 100%  2012-18  +9.5 2019-26  +5.9
+   B v2, buy only if the sector beat the market over 6 months  +8.3%/yr  90%  +3.3..+14.2  P(>0)  99%  2012-18 +10.5 2019-26  +6.3
+   C v2, buy only if the sector beat it over 3 months          +9.4%/yr  90%  +4.6..+15.4  P(>0) 100%  2012-18 +12.8 2019-26  +6.4
+   D v2 + sector 6m filter, also sell when the sector turns    +6.9%/yr  90%  +1.3..+13.6  P(>0)  98%  2012-18  +5.6 2019-26  +8.0
+   E sector momentum alone: top 3 sectors by 3 months         +11.9%/yr  90%  +6.0..+18.5  P(>0) 100%  2012-18 +18.4 2019-26  +6.2
+   B minus A: +0.7%/yr, 90% -2.1..+3.2, P(>0) 66%
+
+=== 3. Is D's smaller worst fall robust? (neighbouring settings; chosen after seeing D, so judge the pattern) ===
+buy + sell on the sector 3m score, line +0%            34.7%   16.2%   -12.3%   1.27     2%    30.2%   38.7%  12/15
+   sell only (buy as v2), 3m, line +0%                 34.1%   19.3%   -30.9%   1.08     8%    32.3%   35.7%  13/15
+buy + sell on the sector 3m score, line -5%            32.8%   17.4%   -29.0%   1.11    10%    34.8%   31.0%  11/15
+   sell only (buy as v2), 3m, line -5%                 33.1%   19.3%   -33.5%   1.04     8%    32.4%   33.7%  12/15
+buy + sell on the sector 3m score, line +5%            25.0%   12.8%   -11.8%   0.98     1%    17.5%   31.9%   7/15
+   sell only (buy as v2), 3m, line +5%                 31.9%   19.6%   -31.4%   0.98     8%    28.2%   35.2%  11/15
+buy + sell on the sector 6m score, line +0%            30.8%   15.1%   -14.8%   1.16     2%    26.5%   34.7%  12/15
+   sell only (buy as v2), 6m, line +0%                 32.6%   19.4%   -32.1%   1.01     8%    31.3%   33.7%  12/15
+buy + sell on the sector 6m score, line -5%            31.3%   17.4%   -25.2%   1.05     6%    27.8%   34.5%  12/15
+   sell only (buy as v2), 6m, line -5%                 32.3%   19.3%   -31.9%   1.00     8%    31.0%   33.4%  12/15
+buy + sell on the sector 6m score, line +5%            27.2%   14.6%   -10.2%   1.00     2%    19.7%   34.2%  11/15
+   sell only (buy as v2), 6m, line +5%                 31.5%   19.4%   -31.4%   0.97     9%    27.9%   34.7%  11/15
+
+=== 4. Cash and size: how much of the money is in stocks, and how many names ===
+   A v2                                 in stocks avg  98% (median 100%, under half   1% of months), names avg 12.1
+      2017 fall      in stocks  97%  return   -4.7%
+      2021-22 slide  in stocks 100%  return   +9.1%
+      2026           in stocks 100%  return  +10.2%
+   buy + sell on the sector 3m score    in stocks avg  61% (median  60%, under half  41% of months), names avg  5.3
+      2017 fall      in stocks  40%  return  +14.7%
+      2021-22 slide  in stocks  94%  return  +14.3%
+      2026           in stocks  60%  return  +25.9%
+   buy + sell on the sector 6m score    in stocks avg  58% (median  60%, under half  46% of months), names avg  5.3
+      2017 fall      in stocks  35%  return   +7.6%
+      2021-22 slide  in stocks  94%  return  +24.6%
+      2026           in stocks  64%  return  +11.0%
+   calendar years (A | B | E | proxy market-value):
+     2012:   42.2% |   41.1% |   74.4% |   41.0%
+     2013:   68.7% |   74.5% |   87.2% |   43.1%
+     2014:   57.1% |   48.0% |   71.3% |   27.7%
+     2015:   20.9% |   13.1% |   16.5% |    3.7%
+     2016:   35.3% |   47.2% |   46.2% |   49.5%
+     2017:   -4.7% |   -1.3% |   -6.4% |  -13.0%
+     2018:    6.5% |   12.8% |    3.4% |   -8.1%
+     2019:   13.8% |   18.1% |   15.8% |    6.5%
+     2020:    4.9% |   -4.0% |   24.1% |    4.3%
+     2021:   11.7% |   18.0% |    7.1% |    6.6%
+     2022:    1.9% |    3.7% |    2.6% |   -9.6%
+     2023:   66.6% |   68.5% |   51.2% |   54.9%
+     2024:   89.4% |   93.0% |  151.4% |  107.3%
+     2025:   79.1% |   78.5% |   38.5% |   45.9%
+     2026:   10.2% |   10.8% |  -18.0% |    2.1%
