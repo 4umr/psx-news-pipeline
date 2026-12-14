@@ -2276,6 +2276,32 @@ def callwatch_tests() -> list[str]:
     try:
         if json.loads(pf.decrypt(pf.encrypt(json.dumps(d)))) != d:
             bad.append("encryption round trip")
+        # 14 Dec 2026: the 09:05 plan wrote '09:05' into flags and every State.save after it crashed (the loop restarted
+        # and re-sent the plan). The real State, the real plan, then a save: the plan once, the save works.
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        from .state import State
+        with tempfile.TemporaryDirectory() as tmp:
+            S = State(Path(tmp) / "state.json")
+            cfg = {"call_alerts": {"enabled": True, "plan_at": "09:05"}}
+            mon = datetime(2026, 12, 14, 9, 6)
+            with mock.patch.object(callwatch, "load", lambda force=False: d):
+                first = callwatch.plan(mon, S, cfg)
+                S.save()
+                again = callwatch.plan(datetime(2026, 12, 14, 9, 7), State(Path(tmp) / "state.json"), cfg)
+            if not first or "Today's plan" not in first:
+                bad.append(f"plan not made: {first!r}")
+            if again:
+                bad.append("plan made twice after a save")
+            if not all(isinstance(v, int) for v in S.data["flags"].values()):
+                bad.append(f"non-number flag {S.data['flags']}")
+            S.data["flags"]["bad"] = "09:05"        # a wrong value from any writer must not stop the save
+            S.data["seen"]["bad"] = None
+            try:
+                S.save()
+            except Exception as e:  # noqa: BLE001
+                bad.append(f"save crashed on a wrong flag value: {e}")
     finally:
         if old is None:
             os.environ.pop("TELEGRAM_BOT_TOKEN", None)

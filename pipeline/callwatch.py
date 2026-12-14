@@ -203,13 +203,12 @@ def plan(now, state, cfg: dict) -> str | None:
     if holiday(now.date()):
         return None
     flag = f"callplan:{now:%Y-%m-%d}"
-    flags = state.data.setdefault("flags", {})
-    if flags.get(flag):
+    if state.flag(flag):
         return None
     d = load(force=True)
     if d is None:
         return None
-    flags[flag] = f"{now:%H:%M}"
+    state.set_flag(flag)   # flags hold a time stamp (number): State.save prunes them by age
     calls = d.get("calls") or []
     buys = [c for c in calls if c["kind"] == "conviction" and _sessions_since(c["date"], now) == 1]
     wait = [c for c in calls if c["kind"] == "trade" and c["status"] == "waiting" and c["date"] < f"{now:%Y-%m-%d}"]

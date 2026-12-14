@@ -105,10 +105,13 @@ class State:
     def save(self) -> None:
         now = time.time()
         d = self.data
-        d["seen"] = {k: v for k, v in d["seen"].items() if now - v < SEEN_TTL}
-        d["titles"] = [t for t in d["titles"] if now - t[1] < TITLE_TTL][-4000:]
-        d["flags"] = {k: v for k, v in d["flags"].items() if now - v < SEEN_TTL}
-        d["headlines"] = [h for h in d["headlines"] if now - h["ts"] < 36 * 3600][-400:]
+        # one wrong value (14 Dec 2026: a clock time '09:05' written into flags) must never stop the save: a value
+        # that is not a time stamp counts as written now and expires with the rest
+        ts = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) else now  # noqa: E731
+        d["seen"] = {k: ts(v) for k, v in d["seen"].items() if now - ts(v) < SEEN_TTL}
+        d["titles"] = [t for t in d["titles"] if isinstance(t, (list, tuple)) and len(t) > 1 and now - ts(t[1]) < TITLE_TTL][-4000:]
+        d["flags"] = {k: ts(v) for k, v in d["flags"].items() if now - ts(v) < SEEN_TTL}
+        d["headlines"] = [h for h in d["headlines"] if isinstance(h, dict) and now - ts(h.get("ts")) < 36 * 3600][-400:]
         closes = d["kse_closes"]
         d["kse_closes"] = dict(sorted(closes.items())[-30:])
         d["_saved"] = int(now)  # the workflow keeps whichever copy (cache or backup branch) is newer
