@@ -1662,3 +1662,15 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   (`lab.night_due`; `_next_session` skips PSX's fixed holidays), so Sunday night carries Monday's levels with the
   weekend's filings and news, and a night before a holiday stays quiet. Self-test `night:`. `/levels` in the bot chat
   gives the latest levels with live prices at any time.
+
+## Dividend swing study (14 Dec 2026) - `docs/dividend-swing.md`, `research/dividend_swing/`
+- Umer's teacher: sell before the ex-date, buy back the "bigger than dividend" dip, value anchor = 10x the annual dividend,
+  sell at last year's peak when the dividend was not raised. Tested 2011-2026 (1,027 liquid cash-dividend events).
+- FALSE: ex-date close falls 0.89x the dividend (only the intraday low 1.45x); peak-to-trough 4.4 dividends vs 3.8 in a
+  no-dividend window; pre-dividend run-up only in hindsight; every sell-before / buy-back variant loses on average (limit
+  buy-back wins 80% but -0.67%); bank dip swings no edge.
+- TRUE: 10x anchor. Consistent payers at yield 15%+ +16.0% vs market next 12 months (11/15 yrs), 12-15% +11.3%, 10-12%
+  +6.9%. Portfolio (yield >= 10%, sell at the high without a raise or at yield 8%) 27.6%/yr, worst -32.6% vs KSE-100 price
+  20.0% / -42.2%; 2012-18 it LAGGED the liquid market (21.3 vs 24.5), 2019-26 33.3 vs 15.3. At the high WITH a raise:
+  +8.2% (do not sell). 15%+ yields cut 44% of the time. Trailing dividends are bonus-adjusted (BAFL).
+- Not built live yet (owner decides): monthly Dividend Value list, 10x anchor line on cards.

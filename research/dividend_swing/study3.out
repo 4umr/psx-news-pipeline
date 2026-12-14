@@ -1,0 +1,24 @@
+Liquid market, equal weight (total return)   CAGR   19.5%  vol  27.6%  worst fall  -59.8%  Rs 1m -> Rs   14.1m
+   2012 2018 24.5
+   2019 2026 15.3
+sell last cum day, back in at ex+20 (cash earns T-bill), vs hold to ex+40: all n  1040  avg  -1.31%  median  +0.43%  pos   52%  t -3.43
+sell last cum day, back in at ex+20 (cash earns T-bill), vs hold to ex+40: banks n   228  avg  -0.23%  median  +1.00%  pos   55%  t -0.36
+sell last cum day, back in at ex+20 (cash earns T-bill), vs hold to ex+40: banks <2019 n    77  avg  +1.34%  median  +1.70%  pos   57%  t +1.66
+sell last cum day, back in at ex+20 (cash earns T-bill), vs hold to ex+40: banks 2019+ n   151  avg  -1.03%  median  +0.69%  pos   54%  t -1.17
+panel month 2026-12-07
+  sym       date       c      dps12        y  at_high  raised    cover                 sector
+  NBP 2026-12-07  175.60  35.000000 0.199317    False    True 0.915429       COMMERCIAL BANKS
+  POL 2026-12-07  667.90 100.000000 0.149723    False    True 1.221800 OIL & GAS EXPLORATION 
+ BAFL 2026-12-07   56.93   7.500479 0.131749    False    True 1.878547       COMMERCIAL BANKS
+KAPCO 2026-12-07   27.02   3.000000 0.111029    False   False 1.140000 POWER GENERATION & DIS
+ INDU 2026-12-07 1835.00 200.000000 0.108992    False    True 1.664850   AUTOMOBILE ASSEMBLER
+  APL 2026-12-07  565.20  60.000000 0.106157    False    True 2.650667 OIL & GAS MARKETING CO
+  BOP 2026-12-07   30.18   3.100000 0.102717    False    True 1.825806       COMMERCIAL BANKS
+  UBL 2026-12-07  327.70  32.000000 0.097650    False    True 1.805625       COMMERCIAL BANKS
+ HUBC 2026-12-07  211.50  20.000000 0.094563    False   False 1.957500 POWER GENERATION & DIS
+  MCB 2026-12-07  386.10  36.000000 0.093240    False   False 1.277778       COMMERCIAL BANKS
+ BAHL 2026-12-07  163.70  15.000000 0.091631    False   False 1.727333       COMMERCIAL BANKS
+ AHCL 2026-12-07   14.12   1.250000 0.088527    False    True 2.680000             FERTILIZER
+  NCL 2026-12-07   45.52   4.000000 0.087873    False    True 2.777500      TEXTILE COMPOSITE
+  FFC 2026-12-07  575.90  50.000000 0.086821    False   False 1.278200             FERTILIZER
+  HBL 2026-12-07  290.40  24.000000 0.082645    False    True 1.896667       COMMERCIAL BANKS

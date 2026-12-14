@@ -1,0 +1,98 @@
+cash-dividend ex-dates found: 4397  stocks 354  2010-01-19 .. 2026-11-19
+liquid events with a dividend of 1%+ of the price and clean windows: 1027  stocks 149
+
+=== 1. Ex-date: how far the price falls, in dividends (1.0x = exactly the dividend) ===
+fall_open   n  1027  avg  0.70x  median  0.74x  >1x   14%  >1.5x    3%
+fall_close  n  1027  avg  0.89x  median  0.94x  >1x   44%  >1.5x   16%
+fall_low    n  1027  avg  1.45x  median  1.25x  >1x   74%  >1.5x   31%
+ex-day excess return vs the market (positive = fell LESS than the dividend): n  1027  avg  +0.15%  median  +0.09%  pos   52%  t +2.49
+  dividend 1-3% of price: fall_close n   524  avg  0.83x  median  0.88x  >1x   44%  >1.5x   24% | ex-day excess n   524  avg  +0.29%  median  +0.17%  pos   55%  t +3.76
+  dividend 3-5% of price: fall_close n   258  avg  0.91x  median  0.90x  >1x   40%  >1.5x   11% | ex-day excess n   258  avg  +0.18%  median  +0.16%  pos   53%  t +1.70
+  dividend 5-100% of price: fall_close n   245  avg  1.00x  median  1.00x  >1x   50%  >1.5x    4% | ex-day excess n   245  avg  -0.19%  median  -0.30%  pos   44%  t -1.29
+
+=== 2. Around the dividend: excess return vs liquid market ===
+20 sessions before the announcement      n  1027  avg  +2.20%  median  +0.59%  pos   53%  t +7.26
+announcement day to last cum day         n  1027  avg  +1.61%  median  +0.89%  pos   55%  t +5.22
+10 sessions before the ex-date           n  1027  avg  +1.86%  median  +0.94%  pos   57%  t +7.96
+ex-day + next 4                          n  1027  avg  -0.34%  median  -0.64%  pos   43%  t -2.41
+21 sessions after (ex+1..ex+20)          n  1027  avg  -0.08%  median  -1.64%  pos   42%  t -0.25
+ex+1..ex+40                              n  1027  avg  +0.04%  median  -1.45%  pos   44%  t +0.09
+
+=== 3. The teacher's picture: peak before vs trough after, in dividends ===
+dividend window (peak 10 before, trough 20 after): n  1027  avg  4.41x  median  3.01x  >1x   94%  >1.5x   81%
+placebo, same windows 60 sessions earlier      : n  1027  avg  3.80x  median  2.06x  >1x   71%  >1.5x   59%
+
+=== 4. Sell before the ex-date and buy back vs hold and collect the dividend (after costs, dividend taxed 15%) ===
+sell cum close, buy back ex-day close                          end ex+20: n  1027  avg  -0.07%  median  -0.11%  pos   48%  t -0.94
+sell cum close, buy back ex-day close                          end ex+40: n  1027  avg  +0.05%  median  -0.06%  pos   49%  t +0.67
+sell cum close, buy back ex+5 close                            end ex+20: n  1027  avg  +0.20%  median  +0.44%  pos   54%  t +1.08
+sell cum close, buy back ex+5 close                            end ex+40: n  1027  avg  +0.32%  median  +0.51%  pos   54%  t +1.60
+sell cum close, limit buy at 1.5x dividend lower, else ex+20   end ex+20: n  1027  avg  -0.67%  median  +0.91%  pos   80%  t -2.98
+sell cum close, limit buy at 1.5x dividend lower, else ex+20   end ex+40: n  1027  avg  -0.60%  median  +0.99%  pos   79%  t -2.50
+sell announcement close, buy back ex-day close                 end ex+20: n  1027  avg  -1.82%  median  -0.64%  pos   45%  t -5.27
+sell announcement close, buy back ex-day close                 end ex+40: n  1027  avg  -1.96%  median  -0.65%  pos   45%  t -5.40
+limit at 1.5x dividend below filled in 20 sessions: 77%
+
+  by period (v1 and v2, end ex+20):
+  2011-2017: v1 n   366  avg  -0.25%  median  -0.26%  pos   45%  t -2.24 | v2 n   366  avg  -0.59%  median  +0.83%  pos   80%  t -1.84
+  2018-2022: v1 n   271  avg  -0.10%  median  -0.31%  pos   44%  t -0.68 | v2 n   271  avg  -0.41%  median  +1.06%  pos   79%  t -0.99
+  2023-2026: v1 n   382  avg  +0.14%  median  +0.15%  pos   53%  t +1.05 | v2 n   382  avg  -0.97%  median  +0.90%  pos   80%  t -2.26
+
+  commercial banks only (his stocks):
+   fall_close n   236  avg  0.86x  median  0.94x  >1x   44%  >1.5x   14%
+   ann_to_cum n   236  avg  +1.24%  median  +0.74%  pos   55%  t +2.62
+   post20     n   236  avg  -1.49%  median  -2.42%  pos   35%  t -2.76
+   v1_20      n   236  avg  -0.07%  median  -0.32%  pos   45%  t -0.49
+   v2_20      n   236  avg  +0.13%  median  +0.81%  pos   83%  t +0.37
+   v4_20      n   236  avg  -0.28%  median  -0.54%  pos   45%  t -0.51
+
+  only when the stock ran up 5%+ vs the market in the 10 sessions before the ex-date (his 'peak'):
+   post20     n   257  avg  -0.96%  median  -2.37%  pos   37%  t -1.30
+   v1_20      n   257  avg  +0.40%  median  +0.35%  pos   59%  t +2.31
+   v2_20      n   257  avg  -0.65%  median  +1.08%  pos   80%  t -1.24
+
+=== 5. 10x dividend rule: yield buckets of consistent payers (paid in each of the last 2 years), forward excess total return ===
+month-end rows 6167  stocks 179
+bucket  months  stocks  63d avg  63d beat  126d avg  126d beat  252d avg  252d beat  252d 2011-18  252d 2019-26 years +
+   <4%    2355     138    -0.98        42     -1.22         42     -1.74         41         -3.42          0.16    7/14
+  4-6%    1024     112     0.14        45     -0.03         43      0.92         44         -7.41          8.70    6/14
+  6-8%     834      94     1.12        50      1.97         50      3.93         47          0.40          7.47    7/15
+ 8-10%     592      75     0.90        47      1.09         49      2.91         50         -3.34          7.22    9/15
+10-12%     440      54     1.77        52      3.13         50      6.85         55          0.50         11.11    9/15
+12-15%     380      51     2.45        51      4.49         54     11.33         60         -2.01         18.73   10/15
+  15%+     533      44     3.72        56      8.05         59     16.01         62         13.92         16.26   11/15
+
+  yield minus the SBP policy rate (points):
+bucket  months  stocks  63d avg  63d beat  126d avg  126d beat  252d avg  252d beat  252d 2011-18  252d 2019-26 years +
+  < -8    1354     125    -0.27        43      0.07         45      0.58         45         -4.55          1.20    8/11
+-8..-5    1271     132    -0.08        46     -0.47         45      1.91         46         -0.21          3.34   10/15
+-5..-3    1043     114     0.27        47      0.42         44      1.18         44         -4.16          8.18    7/14
+-3..-1     851      95     1.27        50      2.27         48      2.18         48         -6.55         15.28    8/15
+-1..+1     544      64     1.35        48      1.10         46      1.36         45         -3.78         10.68    8/15
++1..+3     395      50     1.42        51      2.13         52      6.21         52          0.83         17.18   11/15
+  > +3     682      53     1.34        48      5.17         52     12.24         58          0.72         21.35    9/15
+
+  yield vs the stock's own 3-year median yield:
+  bucket  months  stocks  63d avg  63d beat  126d avg  126d beat  252d avg  252d beat  252d 2011-18  252d 2019-26 years +
+    <0.7    1023      75     0.57        47      1.28         50      5.20         53         -0.14          7.13    6/13
+0.7-0.85     569      73     1.49        54      1.68         51      2.77         49         -4.08          9.20    9/14
+0.85-1.0     634      73     0.41        48      0.91         48      1.42         44         -5.66          9.03    6/14
+ 1.0-1.2     701      78     0.90        49      2.02         48      3.29         49         -3.79          8.27    8/14
+ 1.2-1.5     711      78     0.26        45      1.15         47      1.37         47         -7.54          6.80    6/14
+    1.5+     917      78     0.49        48      1.16         47      4.12         46        -11.84         12.32    8/13
+
+  'sell at last year's peak with no dividend increase' (within 2% of the 52-week high):
+   at high, dividend NOT raised     126d n   186  avg  -1.08%  median  -3.00%  pos   42%  t -0.64 | 252d n   180  avg  -0.66%  median  -6.29%  pos   42%  t -0.27
+   at high, dividend raised         126d n   427  avg  +5.75%  median  +1.95%  pos   54%  t +4.68 | 252d n   413  avg  +8.17%  median  +3.01%  pos   54%  t +4.81
+   not at high                      126d n  5090  avg  +0.85%  median  -1.94%  pos   46%  t +2.56 | 252d n  4700  avg  +2.78%  median  -2.39%  pos   47%  t +5.33
+
+=== 6. Full rule as trades (monthly decisions, costs included, vs liquid market over the hold) ===
+buy at yield >= 10%                        n   154  avg +16.61%  median  +9.02%  pos   65%  t +4.37  avg hold 9.1 months, 55 stocks
+   entries 2011-2018: n    50  avg  +2.92%  median  +1.52%  pos   52%  t +0.69
+   entries 2019-2026: n   104  avg +23.19%  median +11.71%  pos   71%  t +4.51
+buy at yield >= 12%                        n   109  avg +23.18%  median +12.91%  pos   72%  t +4.56  avg hold 10.2 months, 50 stocks
+   entries 2011-2018: n    35  avg  +8.09%  median  +6.59%  pos   57%  t +1.37
+   entries 2019-2026: n    74  avg +30.31%  median +14.83%  pos   78%  t +4.45
+buy at yield 20%+ above own 3-yr median    n   184  avg  +6.88%  median  +0.78%  pos   52%  t +2.48  avg hold 8.9 months, 73 stocks
+   entries 2011-2018: n    74  avg  +0.62%  median  -4.94%  pos   45%  t +0.13
+   entries 2019-2026: n   110  avg +11.10%  median  +3.37%  pos   56%  t +3.27
