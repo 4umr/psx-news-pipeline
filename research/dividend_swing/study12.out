@@ -1,0 +1,107 @@
+
+=== Portfolios inside the KSE-100 proxy, 2015-02 to 2026-11 (all models live) ===
+                                                        CAGR    vol   worst Sharpe 12m<0   12-18   19-26 yrs>cw 
+proxy market-value weight                              16.3%   22.5%   -46.3%   0.30    32%     3.9%   22.9%   0/12
+A dividend model v2                                    23.7%   20.3%   -33.5%   0.62    13%    11.1%   30.5%   9/12
+B v2, only above own 200-day                           24.0%   17.0%   -25.0%   0.72     8%    14.1%   29.3%   9/12
+C v2, not in all-in-one bottom fifth                   24.0%   19.9%   -29.5%   0.64    12%    11.4%   30.7%   9/12
+D v2, all-in-one top half                              25.2%   18.3%   -24.4%   0.73    12%    11.5%   32.5%   9/12
+E all-in-one top 10                                    25.8%   27.6%   -48.2%   0.58    25%    17.4%   30.2%   8/12
+F all-in-one top 10 above 200-day                      26.1%   27.9%   -48.0%   0.59    25%    19.8%   29.4%   8/12
+G earnings growth top 10                               21.2%   25.4%   -38.9%   0.46    35%    19.2%   22.2%   8/12
+H sector momentum top 10                               24.0%   34.3%   -49.1%   0.48    27%    13.3%   29.7%   9/12
+AE 1/2 v2 + 1/2 all-in-one                             25.2%   22.6%   -34.2%   0.64    22%    14.7%   30.8%  10/12
+AG 1/2 v2 + 1/2 earnings growth                        22.8%   21.7%   -32.0%   0.56    21%    15.3%   26.7%   9/12
+AH 1/2 v2 + 1/2 sector momentum                        24.6%   25.7%   -36.5%   0.57    20%    12.6%   31.0%  10/12
+CE 1/2 C + 1/2 all-in-one                              25.3%   22.5%   -33.0%   0.64    17%    14.8%   30.9%  10/12
+BE 1/2 B + 1/2 all-in-one                              25.5%   20.8%   -29.7%   0.68    13%    16.3%   30.3%   9/12
+BH 1/2 B + 1/2 sector momentum                         24.9%   24.1%   -32.0%   0.59    15%    14.3%   30.5%  10/12
+BG 1/2 B + 1/2 earnings growth                         23.1%   19.8%   -28.3%   0.61    16%    17.0%   26.2%   8/12
+AEH 1/3 v2 + all-in-one + sector                       25.2%   25.7%   -39.0%   0.59    21%    14.4%   30.9%  10/12
+BEH 1/3 B + all-in-one + sector                        25.4%   24.6%   -33.4%   0.61    19%    15.5%   30.6%  10/12
+A dividend model v2 + trend rule                       17.1%   15.6%   -25.9%   0.40    25%     3.2%   24.7%   6/12
+B v2, only above own 200-day + trend rule              18.3%   14.8%   -26.1%   0.48    16%     6.8%   24.4%   7/12
+BE 1/2 B + 1/2 all-in-one + trend rule                 19.5%   18.0%   -29.7%   0.48    24%     9.0%   25.0%   6/12
+   bootstrap of the excess over the market-value proxy (12-month blocks):
+   A dividend model v2                       +5.8%/yr  90%  +0.3..+10.1  P(>0)  96%
+   B v2, only above own 200-day              +5.4%/yr  90%  -2.3..+11.9  P(>0)  87%
+   C v2, not in all-in-one bottom fifth      +5.9%/yr  90%  -0.0..+10.6  P(>0)  95%
+   D v2, all-in-one top half                 +6.6%/yr  90%  -0.0..+12.8  P(>0)  95%
+   E all-in-one top 10                       +9.2%/yr  90%  +3.8..+16.5  P(>0) 100%
+   F all-in-one top 10 above 200-day         +9.6%/yr  90%  +4.1..+17.2  P(>0) 100%
+   G earnings growth top 10                  +4.9%/yr  90%  -2.0..+12.2  P(>0)  89%
+   H sector momentum top 10                  +9.6%/yr  90%  +4.2..+16.5  P(>0) 100%
+   AE 1/2 v2 + 1/2 all-in-one                +7.5%/yr  90%  +4.3..+11.1  P(>0) 100%
+   AG 1/2 v2 + 1/2 earnings growth           +5.3%/yr  90%  +2.3.. +8.2  P(>0) 100%
+   AH 1/2 v2 + 1/2 sector momentum           +7.7%/yr  90%  +4.7..+10.6  P(>0) 100%
+   CE 1/2 C + 1/2 all-in-one                 +7.6%/yr  90%  +4.2..+11.3  P(>0) 100%
+   BE 1/2 B + 1/2 all-in-one                 +7.3%/yr  90%  +3.5..+11.6  P(>0) 100%
+   BH 1/2 B + 1/2 sector momentum            +7.5%/yr  90%  +4.2..+10.9  P(>0) 100%
+   BG 1/2 B + 1/2 earnings growth            +5.2%/yr  90%  +1.4.. +9.0  P(>0)  99%
+   AEH 1/3 v2 + all-in-one + sector          +8.2%/yr  90%  +5.2..+11.8  P(>0) 100%
+   BEH 1/3 B + all-in-one + sector           +8.1%/yr  90%  +5.1..+11.8  P(>0) 100%
+   A dividend model v2 + trend rule          -0.6%/yr  90%  -9.5.. +8.9  P(>0)  52%
+   B v2, only above own 200-day + trend rule  +0.3%/yr  90%  -9.5..+10.0  P(>0)  56%
+   BE 1/2 B + 1/2 all-in-one + trend rule    +1.8%/yr  90%  -6.5..+10.7  P(>0)  70%
+
+=== Portfolios inside the KSE-100 proxy, 2012-02 to 2026-11 ===
+                                                        CAGR    vol   worst Sharpe 12m<0   12-18   19-26 yrs>cw 
+proxy market-value weight                              20.7%   21.7%   -46.3%   0.49    27%    18.3%   22.9%   0/15
+A dividend model v2                                    30.0%   19.5%   -33.5%   0.90    10%    29.3%   30.5%  12/15
+B v2, only above own 200-day                           30.0%   16.7%   -25.0%   1.03     6%    30.9%   29.3%  11/15
+C v2, not in all-in-one bottom fifth                   30.2%   19.2%   -29.5%   0.92    10%    29.6%   30.7%  12/15
+G earnings growth top 10                               30.8%   25.3%   -38.9%   0.77    27%    41.4%   22.2%  11/15
+H sector momentum top 10                               36.0%   35.2%   -49.1%   0.75    22%    43.5%   29.7%  12/15
+AG 1/2 v2 + 1/2 earnings growth                        30.8%   21.2%   -32.0%   0.88    16%    35.6%   26.7%  12/15
+AH 1/2 v2 + 1/2 sector momentum                        33.8%   25.6%   -36.5%   0.86    16%    37.2%   31.0%  13/15
+BH 1/2 B + 1/2 sector momentum                         34.0%   24.4%   -32.0%   0.89    11%    38.1%   30.5%  13/15
+BG 1/2 B + 1/2 earnings growth                         30.9%   19.6%   -28.3%   0.94    13%    36.5%   26.2%  11/15
+A dividend model v2 + trend rule                       24.4%   15.8%   -25.9%   0.79    20%    24.0%   24.7%   9/15
+B v2, only above own 200-day + trend rule              25.2%   15.2%   -26.1%   0.86    13%    26.1%   24.4%   9/15
+   bootstrap of the excess over the market-value proxy (12-month blocks):
+   A dividend model v2                       +7.0%/yr  90%  +2.7..+12.4  P(>0) 100%
+   B v2, only above own 200-day              +6.6%/yr  90%  +1.3..+13.9  P(>0)  97%
+   C v2, not in all-in-one bottom fifth      +7.1%/yr  90%  +2.5..+12.8  P(>0)  99%
+   G earnings growth top 10                  +9.0%/yr  90%  +2.2..+14.7  P(>0)  98%
+   H sector momentum top 10                 +15.7%/yr  90%  +8.1..+23.6  P(>0) 100%
+   AG 1/2 v2 + 1/2 earnings growth           +8.0%/yr  90%  +4.6..+11.8  P(>0) 100%
+   AH 1/2 v2 + 1/2 sector momentum          +11.4%/yr  90%  +7.1..+16.7  P(>0) 100%
+   BH 1/2 B + 1/2 sector momentum           +11.1%/yr  90%  +6.9..+16.9  P(>0) 100%
+   BG 1/2 B + 1/2 earnings growth            +7.8%/yr  90%  +4.1..+12.4  P(>0) 100%
+   A dividend model v2 + trend rule          +1.9%/yr  90%  -5.1..+10.3  P(>0)  72%
+   B v2, only above own 200-day + trend rule  +2.5%/yr  90%  -4.7..+11.7  P(>0)  78%
+
+   correlation of monthly excess (2015-02 on):
+                        A dividend model v2  E all-in-one top 10  G earnings growth top   H sector momentum top 
+A dividend model v2                    1.00                 0.05                    0.07                   -0.11
+E all-in-one top 10                    0.05                 1.00                    0.50                    0.59
+G earnings growth top                  0.07                 0.50                    1.00                    0.23
+H sector momentum top                 -0.11                 0.59                    0.23                    1.00
+
+   names held on average: {'A dividend model v2': 12.4, 'B v2, only above own 200-day': 8.4, 'C v2, not in all-in-one bottom': 11.9, 'D v2, all-in-one top half': 8.7, 'E all-in-one top 10': 10.0, 'F all-in-one top 10 above 200-': 9.7, 'G earnings growth top 10': 12.0, 'H sector momentum top 10': 12.5}
+
+   calendar years:
+     year A dividend model | B v2, only above | E all-in-one top | H sector momentu | BE 1/2 B + 1/2 a | BH 1/2 B + 1/2 s | market-value
+     2012            42.2% |            34.7% |             nan% |           100.6% |             nan% |            66.1% |        41.0%
+     2013            63.2% |            70.5% |             nan% |            69.5% |             nan% |            72.5% |        43.1%
+     2014            57.3% |            62.3% |             nan% |           101.4% |             nan% |            82.0% |        27.7%
+     2015            19.1% |            19.0% |             6.9% |            14.1% |            11.5% |            17.3% |         3.7%
+     2016            35.3% |            24.9% |            76.8% |            52.6% |            49.3% |            38.7% |        49.5%
+     2017            -5.4% |             5.2% |           -11.0% |            -0.9% |            -2.5% |             2.9% |       -13.0%
+     2018             6.5% |            10.4% |            11.6% |             2.9% |            11.2% |             6.9% |        -8.1%
+     2019            13.8% |            21.6% |             3.7% |            10.8% |            12.9% |            17.4% |         6.5%
+     2020             4.9% |            -4.4% |            27.4% |            16.1% |            11.3% |             7.1% |         4.3%
+     2021            11.5% |            14.3% |            -4.9% |             1.4% |             4.8% |             8.5% |         6.6%
+     2022             1.9% |             1.0% |             4.7% |             5.0% |             2.9% |             3.1% |        -9.6%
+     2023            66.7% |            71.3% |            72.6% |            50.9% |            72.0% |            61.0% |        54.9%
+     2024            87.1% |            80.3% |            98.0% |           160.4% |            89.4% |           118.5% |       107.3%
+     2025            75.9% |            75.8% |            87.4% |            67.8% |            82.2% |            72.8% |        45.9%
+     2026            10.7% |             4.9% |            -4.3% |           -13.2% |             0.8% |            -3.9% |         2.1%
+
+   picks at the last month-end in the data (2026-11):
+     dividend v2: ['APL', 'BAFL', 'BIPL', 'BOP', 'HMB', 'INDU', 'NBP', 'POL']
+     v2 not in the all-in-one bottom fifth: ['APL', 'BAFL', 'BIPL', 'BOP', 'HMB', 'INDU', 'NBP', 'POL']
+     v2 above own 200-day: ['APL', 'BAFL']
+     sector momentum top 10: ['FFC', 'FATIMA', 'EFERT', 'AHCL', 'AGL', 'ENGROH', 'PSX', 'DLL', 'IMS', 'PIAHCLA'] | top sectors: ['Fertilizer', 'Inv cos', 'Cement']
+     all-in-one top 10: ['OGDC', 'FCEPL', 'EFERT', 'PAKT', 'PNSC', 'FFC', 'POL', 'PPL', 'GHNI', 'AICL']
+     all-in-one bottom fifth (avoid): ['AGP', 'BML', 'EPCL', 'FFL', 'FLYNG', 'HINOON', 'IGIHL', 'KTML', 'LCI', 'PABC', 'PAEL', 'PIAHCLA', 'PKGS', 'PSEL', 'PTC', 'SAZEW', 'SEARL', 'SNGP', 'SYS', 'TRG']

@@ -116,3 +116,14 @@ if __name__ == "__main__":
     h = d["h"]
     print("rows", len(h), "members per month", d["mem"].groupby("m").size().describe().round(1).to_dict())
     print("today's KSE-100 in the last proxy month:", len(set(d["mem"][d["mem"]["m"] == d["mem"]["m"].max()]["sym"]) & set(KSE100_NOW)))
+
+
+def open_bench(h: pd.DataFrame) -> np.ndarray:
+    """Equal-weight members' OPEN-to-close return of each day, aligned to h's rows: the fair day-one yardstick for an
+    entry at the open. Members open +0.24% above the previous close on average and then fall -0.15% to the close
+    (2011-2026), so a close-to-close yardstick makes every open entry look ~0.24% worse on its first day."""
+    m = h["member"] & (h["o"] > 0) & (h["c"] > 0) & (h["gap"] >= 0.997)
+    x = (h.loc[m, "c"] / h.loc[m, "o"] - 1).clip(-0.2, 0.2)
+    oc = x.groupby(h.loc[m, "date"]).mean()
+    return h["date"].map(oc).fillna(h["uni_ew"]).values
+

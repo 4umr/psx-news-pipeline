@@ -1,24 +1,24 @@
 === 1. v2 fresh entries (study7) by their sector's past excess (last completed month) ===
   sector score over 3 months:
-   sector ahead of the market   63d n  182  avg  +0.61%  median  +1.04%  beat  52%  t +0.65 | 126d n  181  avg  +1.89%  median  +2.06%  beat  54%  t +1.27 | 252d n  167  avg  +9.89%  median  +4.81%  beat  56%  t +3.17
-   sector behind                63d n  192  avg  -1.31%  median  -2.39%  beat  40%  t -1.33 | 126d n  188  avg  +0.56%  median  -0.93%  beat  47%  t +0.37 | 252d n  183  avg  +2.79%  median  -2.06%  beat  47%  t +1.18
-   no sector score              63d n   63  avg  +3.22%  median  +1.69%  beat  57%  t +1.39 | 126d n   63  avg  +2.20%  median  -0.56%  beat  48%  t +0.78 | 252d n   62  avg  +1.11%  median  -4.64%  beat  44%  t +0.26
-     2011-2018: ahead 252d  +8.1% (n 54) | behind  -2.5% (n 91)
-     2019-2026: ahead 252d +10.7% (n 131) | behind  +8.0% (n 103)
+   sector ahead of the market   63d n  182  avg  +0.66%  median  +0.90%  beat  52%  t +0.70 | 126d n  181  avg  +1.98%  median  +2.04%  beat  54%  t +1.32 | 252d n  167  avg  +9.93%  median  +4.80%  beat  57%  t +3.18
+   sector behind                63d n  192  avg  -1.25%  median  -2.42%  beat  39%  t -1.28 | 126d n  188  avg  +0.62%  median  -0.83%  beat  46%  t +0.41 | 252d n  183  avg  +2.85%  median  -1.74%  beat  46%  t +1.20
+   no sector score              63d n   63  avg  +3.48%  median  +1.79%  beat  57%  t +1.50 | 126d n   63  avg  +2.46%  median  -0.32%  beat  48%  t +0.87 | 252d n   62  avg  +1.34%  median  -4.03%  beat  44%  t +0.32
+     2011-2018: ahead 252d  +8.4% (n 54) | behind  -2.4% (n 91)
+     2019-2026: ahead 252d +10.7% (n 131) | behind  +8.1% (n 103)
      years where 'ahead' beat 'behind' at 252d: 8/15
   sector score over 6 months:
-   sector ahead of the market   63d n  197  avg  +0.72%  median  +0.95%  beat  51%  t +0.75 | 126d n  194  avg  +3.97%  median  +3.20%  beat  55%  t +2.51 | 252d n  181  avg  +9.04%  median  +4.86%  beat  57%  t +3.63
-   sector behind                63d n  173  avg  -1.59%  median  -2.50%  beat  39%  t -1.61 | 126d n  171  avg  -1.32%  median  -1.34%  beat  47%  t -0.97 | 252d n  165  avg  +3.35%  median  -2.86%  beat  46%  t +1.09
-   no sector score              63d n   67  avg  +2.93%  median  +1.55%  beat  55%  t +1.34 | 126d n   67  avg  +0.63%  median  -2.28%  beat  45%  t +0.23 | 252d n   66  avg  +0.64%  median  -5.66%  beat  42%  t +0.16
-     2011-2018: ahead 252d  +6.9% (n 67) | behind  -3.0% (n 74)
-     2019-2026: ahead 252d +10.3% (n 131) | behind  +8.5% (n 103)
+   sector ahead of the market   63d n  197  avg  +0.83%  median  +1.10%  beat  51%  t +0.88 | 126d n  194  avg  +4.11%  median  +2.10%  beat  54%  t +2.59 | 252d n  181  avg  +9.18%  median  +3.90%  beat  58%  t +3.68
+   sector behind                63d n  173  avg  -1.62%  median  -2.51%  beat  39%  t -1.63 | 126d n  171  avg  -1.34%  median  -0.98%  beat  47%  t -0.97 | 252d n  165  avg  +3.29%  median  -2.50%  beat  45%  t +1.07
+   no sector score              63d n   67  avg  +3.21%  median  +1.79%  beat  55%  t +1.46 | 126d n   67  avg  +0.90%  median  -2.32%  beat  45%  t +0.32 | 252d n   66  avg  +0.88%  median  -5.36%  beat  42%  t +0.22
+     2011-2018: ahead 252d  +7.1% (n 67) | behind  -3.0% (n 74)
+     2019-2026: ahead 252d +10.4% (n 131) | behind  +8.4% (n 103)
      years where 'ahead' beat 'behind' at 252d: 9/14
   sector score over 12 months:
-   sector ahead of the market   63d n  185  avg  +0.18%  median  -0.80%  beat  49%  t +0.18 | 126d n  180  avg  +3.09%  median  +2.59%  beat  54%  t +1.79 | 252d n  170  avg  +7.91%  median  +2.73%  beat  56%  t +2.99
-   sector behind                63d n  180  avg  -0.95%  median  -2.39%  beat  42%  t -1.00 | 126d n  180  avg  -0.08%  median  -0.53%  beat  48%  t -0.06 | 252d n  171  avg  +4.77%  median  -1.61%  beat  48%  t +1.61
-   no sector score              63d n   72  avg  +2.76%  median  +1.36%  beat  54%  t +1.36 | 126d n   72  avg  +0.61%  median  -2.63%  beat  44%  t +0.23 | 252d n   71  avg  +0.99%  median  -5.71%  beat  42%  t +0.26
-     2011-2018: ahead 252d  +9.5% (n 49) | behind  -3.0% (n 87)
-     2019-2026: ahead 252d  +7.3% (n 140) | behind +12.8% (n 94)
+   sector ahead of the market   63d n  185  avg  +0.29%  median  -0.51%  beat  49%  t +0.28 | 126d n  180  avg  +3.24%  median  +2.10%  beat  54%  t +1.86 | 252d n  170  avg  +8.06%  median  +3.01%  beat  57%  t +3.04
+   sector behind                63d n  180  avg  -0.96%  median  -2.45%  beat  42%  t -1.03 | 126d n  180  avg  -0.09%  median  -0.36%  beat  48%  t -0.07 | 252d n  171  avg  +4.70%  median  -1.49%  beat  48%  t +1.60
+   no sector score              63d n   72  avg  +3.04%  median  +1.37%  beat  54%  t +1.49 | 126d n   72  avg  +0.88%  median  -2.53%  beat  44%  t +0.34 | 252d n   71  avg  +1.23%  median  -5.93%  beat  41%  t +0.32
+     2011-2018: ahead 252d  +9.8% (n 49) | behind  -2.9% (n 87)
+     2019-2026: ahead 252d  +7.4% (n 140) | behind +12.6% (n 94)
      years where 'ahead' beat 'behind' at 252d: 7/13
 
 === 2. Monthly portfolios inside the KSE-100 proxy ===
