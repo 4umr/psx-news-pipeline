@@ -258,8 +258,9 @@ class Sender:
         extra = {}
         if buttons:
             import json as _json
+            rows = buttons if isinstance(buttons[0], list) else [buttons]   # one row, or a list of rows
             extra["reply_markup"] = _json.dumps({"inline_keyboard": [[{"text": t, "callback_data": d[:64]}
-                                                                      for t, d in buttons]]})
+                                                                      for t, d in row] for row in rows if row]})
         for attempt in range(3):
             try:
                 r = http().post(url, data={"chat_id": chat, "caption": caption[:1024], "parse_mode": "HTML",

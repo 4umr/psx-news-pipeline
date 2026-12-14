@@ -7,6 +7,7 @@ used from the phone without opening GitHub:
   /report SYS                        full research report (10+ pages + PDF) with a short plain-words summary
   /portfolio + holdings, or a CSV / Excel file from the broker: full portfolio review, 8 pages (lab.yml)
   /levels                            last night's Research Lab levels with live prices
+  /bought FFC 100 @ 560, /sold FFC @ 610, /positions   your positions; sell reminders from the two-engine calls
   /status                           is everything running? today's numbers
   /help                              this list
 
@@ -37,6 +38,8 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "repeats the last one\n"
         "<b>/plan</b>: an investment plan for your goal, time and risk (send /plan to get the questions)\n"
         "<b>/levels</b>: last night's Research Lab levels with live prices\n"
+        "<b>/bought FFC 100 @ 560</b>: save a purchase (quantity and price optional); the bot reminds you when the "
+        "two-engine model sells it. <b>/sold FFC @ 610</b> closes it, <b>/positions</b> lists them\n"
         "<b>/mytrades</b>: the calls you marked 'Took it' or 'Skipped' (buttons under trade and Conviction cards)\n"
         "<b>/holdings</b>: news check on your saved portfolio now (negative news, board meetings, ex-dates)\n"
         "<b>/status</b>: is everything running, today's numbers\n"
@@ -147,6 +150,18 @@ def _button(cq: dict, state, adm: str, now: datetime) -> int:
     """A tap on 'Took it' / 'Skipped': logged privately (state trade_log, sealed), answered with a short toast."""
     chat = str(((cq.get("message") or {}).get("chat") or {}).get("id"))
     parts = (cq.get("data") or "").split("|")
+    if chat == adm and len(parts) == 4 and parts[0] == "ep":   # two-engine card: 'Bought X' / 'Sold X'
+        from . import positions
+        _, ans, sym, _d = parts
+        if ans == "b":
+            positions.bought(state, sym, None, None, now, src="button")
+            msg = f"Saved: you hold {sym}. You get a reminder when the model sells it."
+        else:
+            positions.sold(state, sym, None, now)
+            msg = f"Saved: sold {sym}. Send /sold {sym} @ price next time to keep your result."
+        _api("answerCallbackQuery", callback_query_id=cq.get("id"), text=msg)
+        log.info("owner command: position button")
+        return 1
     if chat != adm or len(parts) != 5 or parts[0] != "tl":
         return 0
     _, ans, kind, sym, d = parts
@@ -251,6 +266,16 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         return levels(now)
     if cmd in ("mytrades", "tradelog", "taken", "log"):
         return trade_log_text(state)
+    if cmd in ("bought", "buy", "sold", "sell", "positions", "position", "pos", "mypos"):
+        from . import positions
+        if cmd in ("positions", "position", "pos", "mypos"):
+            return positions.text(state, now)
+        sym, qty, px = positions.parse(arg)
+        if not sym:
+            return ("Send it like this: /bought FFC 100 @ 560 (quantity and price optional), or /sold FFC @ 610.")
+        if cmd in ("bought", "buy"):
+            return positions.bought(state, sym, qty, px, now)
+        return positions.sold(state, sym, px if px is not None else qty, now)
     if cmd in ("trade", "t", "tc", "setup", "call"):
         return _trade(arg, state, cfg, now)
     if cmd in ("holdings", "mynews", "hw"):

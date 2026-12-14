@@ -10,7 +10,8 @@ from .common import ROOT
 STATE_PATH = ROOT / "state" / "state.json"
 SEEN_TTL = 7 * 86400        # remember sent items for 7 days
 TITLE_TTL = 48 * 3600       # fuzzy-dedupe titles over 48h
-PRIVATE = ("level_log", "level_alerts", "price_checks", "tg_dispatch", "tg_offset", "trade_req", "tg_trade", "hold_watch", "call_alerts", "call_log", "trade_log")
+PRIVATE = ("level_log", "level_alerts", "price_checks", "tg_dispatch", "tg_offset", "trade_req", "tg_trade", "hold_watch", "call_alerts", "call_log", "trade_log",
+           "my_pos", "my_pos_closed", "pos_alerts")
 
 
 class State:

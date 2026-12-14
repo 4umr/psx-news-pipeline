@@ -1695,3 +1695,33 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   16.3%, -46%): dividend v2 above its 200-day 24.0% / -25%; all-in-one top 10 25.8% / -48%; half + half 25.5% / -29.7%,
   excess 90% +3.5..+11.6; 2012-26 dividend(200d) + sector momentum halves 34.0% / -32%. Income vs growth sleeves
   uncorrelated (0.05). The KSE-100 trend rule cost ~6%/yr inside the KSE-100 (helped mid/small caps). Not live.
+
+## Two-engine portfolio (built 15 Dec 2026) - `engines.py`, `positions.py`, `docs/two-engine.md` (guide + justification)
+- Umer: "a proper card for the 2-engine portfolio, daily calls, tracked; same call again acknowledging the earlier one
+  and its performance; selling date; when I say I bought it, remind me when to sell". Private, bot chat.
+- Rules (study13, KSE-100, 2015-26: 25.5%/yr, worst -27.4%, extra +7.3%/yr 90% +3.6..+11.3, P 100%; KSE-100 16.3% /
+  -46.3%; Rs 10 lac -> 1.48 crore): half INCOME = v2 dividend payers (paid both years, yield >= 10%, power/chemical
+  only when raised) above their 200-day average, sold at a month-end close at yield <= 8% (anchor dps12 / 0.08) or a
+  dividend stop or leaving the KSE-100, max 20% of the engine, rest T-bills; half GROWTH = live prediction model's 8
+  inputs ranked AMONG KSE-100 members (predict.table raw -> pct ranks -> model weights), top 10 bought, kept while
+  top 20. Decisions on month-end sessions (moneysys.month_end_session) after the close, traded at the next open; first
+  run decides at once. Back to 50/50 at each trade; 0.25% a side.
+- Live dividends (`div_table`): ex-dates = prices.adjust `exf` < 0.997, dps = prev close x (1 - exf), matched to a
+  cash dividend announced 75 days before (no bonus in it) and a face value (FACES 4%); other gaps snap to an announced
+  bonus (120 days) or a split ratio and scale earlier dividends; dps12 / prev over 365 / 730 days; 200-day average
+  of bonus-adjusted closes. Members from psx.index_table('KSE100') (last good list kept 45 days).
+- Calls (state/engines.json, swing cache + encrypted swing-data): buy -> open (entry open, KSE-100 open) -> sell ->
+  closed (exit open); returns from today's adjusted ao/ac (dividends counted). A repeated call says how the last one
+  ended. Card (custom grid): Act at the open (BUY/SELL, engine(s), share of the whole portfolio, why), income table
+  (sells at Rs anchor and distance), growth table (rank now), watch (near anchor, out of top 20, qualifiers, v2 below
+  the 200-day, Avoid = bottom fifth), how it works, paper record. 'Bought X' / 'Sold X' buttons (callback ep|b|SYM|d).
+- Positions (news loop): /bought SYM [qty] [@ px], /sold SYM [@ px], /positions; state my_pos / my_pos_closed /
+  pos_alerts (PRIVATE, sealed). callwatch.build exports engine calls (+ engine_next) to the encrypted calls file;
+  callwatch.plan 09:05 adds engine BUY/SELL at the open + '(you hold it)' + still-to-sell; positions.reminders each
+  pass: SELL call for a held stock -> once at once; model already sold -> 'you still hold it' from 11:00 that day and
+  each morning after. swing._positions() reads my_pos from the state branch's sealed part for '*' marks on the card.
+- Hooked in swing.scan before callwatch.export; menu `swing --engines` = only this card + calls file (no repeat of
+  the other scan messages). record.py line. Self-test `engines_tests` (dividends with a bonus in between 12 / 8,
+  chemical without a raise refused, income / growth decisions, weights, cost, call life cycle +50% vs +3%, repeated
+  call text, month ends, parser, reminders once / 11:00 / after selling, card draws). LESSON: earnings.load_all with
+  a few symbols overwrites data/results.csv.gz (fetch_all writes the cache): always pass the full list.

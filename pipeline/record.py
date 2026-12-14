@@ -374,6 +374,13 @@ def report() -> str:
             lines += ["", "<b>Core 20 portfolio</b>: " + esc(core20.record_line(c20))]
     except Exception:  # noqa: BLE001
         log.exception("record: core 20 failed")
+    try:  # two-engine portfolio (engines.py, from 15 Dec 2026)
+        from . import engines
+        es = engines.load()
+        if es:
+            lines += ["", "<b>Two-engine portfolio</b>: " + esc(engines.record_line(es))]
+    except Exception:  # noqa: BLE001
+        log.exception("record: two engines failed")
     lines += ["", "<i>Calls from 12 Nov 2026 onward. A few weeks of overlapping daily calls is a small sample: judge "
                   "after about 3 months. 'Right' = Outperform beat the KSE-100, Underperform lagged it, Neutral within "
                   "2%; warnings are right when the stock lagged.</i>"]

@@ -44,7 +44,15 @@ def build(st: dict, sess: str) -> dict:
         if e.get("status") == "open" and e.get("grade", "A") == "A":
             calls.append({"kind": "conviction", "sym": e["sym"], "date": e["date"], "close": e.get("close"),
                           "label": e.get("label")})
-    return {"session": sess, "made": int(time.time()), "calls": calls}
+    nxt = None
+    try:  # two-engine portfolio: open and pending calls, closed ones of the last 30 days (sell reminders)
+        from . import engines
+        est = engines.load()
+        calls += engines.export_calls(est)
+        nxt = engines.next_decision(est)
+    except Exception:  # noqa: BLE001
+        log.exception("call watch: two-engine calls not added")
+    return {"session": sess, "made": int(time.time()), "calls": calls, "engine_next": nxt}
 
 
 def export(st: dict, sess) -> int:
@@ -158,7 +166,7 @@ def check(now, state, cfg: dict, view: list[dict]) -> str | None:
     calls = (d or {}).get("calls") or []
     today = f"{now:%Y-%m-%d}"
     # conviction: only on the first session after the call; trade cards: while waiting / open
-    calls = [c for c in calls if c["kind"] == "trade" or _sessions_since(c["date"], now) == 1]
+    calls = [c for c in calls if c["kind"] == "trade" or (c["kind"] == "conviction" and _sessions_since(c["date"], now) == 1)]
     if not calls:
         return None
     from .levelwatch import live_prices
@@ -213,7 +221,9 @@ def plan(now, state, cfg: dict) -> str | None:
     buys = [c for c in calls if c["kind"] == "conviction" and _sessions_since(c["date"], now) == 1]
     wait = [c for c in calls if c["kind"] == "trade" and c["status"] == "waiting" and c["date"] < f"{now:%Y-%m-%d}"]
     held = [c for c in calls if c["kind"] == "trade" and c["status"] == "open"]
-    if not (buys or wait or held):
+    from . import positions
+    eng = positions.plan_lines(state, d, now)
+    if not (buys or wait or held or eng):
         return None
     L = [f"<b>Today's plan · {now:%a %d %b}</b>"]
     if buys:
@@ -228,5 +238,7 @@ def plan(now, state, cfg: dict) -> str | None:
         L += ["", "<b>Open trades</b>"] + [
             f"{esc(c['sym'])}: in at {_f(c['entry']) if c.get('entry') else 'the range'}, stop {_f(c['stop'])} on the close"
             + (f", target 1 {_f(c['t1'])}" if c.get("t1") else "") for c in held]
-    L += ["", "<i>You get a message when a price reaches a range, a stop or a target. Not investment advice.</i>"]
+    L += eng
+    L += ["", "<i>You get a message when a price reaches a range, a stop or a target, and when the model sells a "
+          "stock you hold (/bought SYM). Not investment advice.</i>"]
     return "\n".join(L)

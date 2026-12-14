@@ -2291,7 +2291,10 @@ def callwatch_tests() -> list[str]:
         bad.append("sessions since (Friday call -> Monday buy day)")
     st = {"trade_cards": [t, {**t, "sym": "OLD", "status": "closed"}],
           "conviction": [{**cv, "status": "open", "grade": "A"}, {**cv, "sym": "BBB", "status": "open", "grade": "B"}]}
-    d = callwatch.build(st, "2026-12-10")
+    from unittest import mock as _mock
+    from . import engines as _eng
+    with _mock.patch.object(_eng, "load", lambda: {}):   # the runner's own two-engine state must not leak in
+        d = callwatch.build(st, "2026-12-10")
     if sorted(c["sym"] for c in d["calls"]) != ["ABC", "XYZ"]:
         bad.append(f"export picks {[c['sym'] for c in d['calls']]}")
     old = os.environ.get("TELEGRAM_BOT_TOKEN")
@@ -2333,6 +2336,143 @@ def callwatch_tests() -> list[str]:
     return bad
 
 
+def engines_tests() -> list[str]:
+    """Two-engine portfolio (engines.py) and positions / sell reminders (positions.py)."""
+    import numpy as np
+    import pandas as pd
+    from datetime import datetime
+    from unittest import mock
+    from . import engines, positions
+    bad: list[str] = []
+    # --- dividends from the reference price, a 25% bonus in between scales the older dividend
+    days = pd.bdate_range("2024-09-02", "2026-12-11")
+    n = len(days)
+    end = days[-1]
+
+    def stock(sym, d_new, d_old):
+        c = np.linspace(80, 100, n)
+        exf = np.ones(n)
+        i_new = days.searchsorted(end - pd.Timedelta(days=200))
+        i_bon = days.searchsorted(end - pd.Timedelta(days=300))
+        i_old = days.searchsorted(end - pd.Timedelta(days=500))
+        exf[i_new] = 1 - d_new / c[i_new - 1]
+        exf[i_bon] = 0.8
+        exf[i_old] = 1 - d_old / c[i_old - 1]
+        res = [{"sym": sym, "date": days[i_new - 30], "div": d_new * 10, "bonus": np.nan},
+               {"sym": sym, "date": days[i_bon - 40], "div": np.nan, "bonus": 25.0},
+               {"sym": sym, "date": days[i_old - 30], "div": d_old * 10, "bonus": np.nan}]
+        return pd.DataFrame({"date": days, "sym": sym, "c": c, "exf": exf}), res
+    a, ra = stock("AAA", 12.0, 10.0)
+    b, rb = stock("BBB", 12.0, 15.0)      # chemical, dividend not raised (15 x 0.8 = 12)
+    df = pd.concat([a, b], ignore_index=True)
+    res = pd.DataFrame(ra + rb)
+    t = engines.div_table(df, res, end, {"AAA": "CEMENT", "BBB": "CHEMICAL"})
+    x = t.loc["AAA"]
+    if abs(x["dps12"] - 12) > 1e-6 or abs(x["prev"] - 8) > 1e-6:
+        bad.append(f"dividends 12 / 8 (older one x 0.8 for the bonus): got {x['dps12']} / {x['prev']}")
+    if not (x["cons"] and x["raised"] and x["v2"] and x["above200"]) or abs(x["y"] - 0.12) > 1e-6 or abs(x["anchor"] - 150) > 1e-6:
+        bad.append(f"AAA flags {dict(x)}")
+    if t.loc["BBB", "v2"] or t.loc["BBB", "raised"]:
+        bad.append("a chemical company without a raise passed the income buy rule")
+    # --- income rules
+    inc = pd.DataFrame({"y": [0.12, 0.13, 0.075, 0.12, 0.09], "cons": [True, True, True, False, True],
+                        "v2": [True, True, False, False, False], "above200": [True, False, True, True, True],
+                        "anchor": [150, 150, 90, 0, 120], "dps12": [12, 13, 7.5, 12, 9], "m200": [90] * 5,
+                        "raised": [True] * 5}, index=["NEW", "BELOW", "H1", "H2", "H3"])
+    mem = ["NEW", "BELOW", "H1", "H2", "H3"]
+    lst, sells, buys = engines.decide_income(inc, mem, ["H1", "H2", "H3", "GONE"])
+    if lst != ["H3", "NEW"] or set(sells) != {"H1", "H2", "GONE"} or list(buys) != ["NEW"]:
+        bad.append(f"income decision {lst} {sells} {buys}")
+    if "12.5x" not in sells["H1"] or "dividend stopped" not in sells["H2"] or "left" not in sells["GONE"]:
+        bad.append(f"income sell reasons {sells}")
+    # --- growth rules: top 10 bought, kept while in the top 20
+    g = pd.DataFrame({"rank": range(1, 31), "score": np.linspace(1, 0, 30), "decile": [10] * 30},
+                     index=[f"S{i}" for i in range(1, 31)])
+    g.attrs["n"] = 30
+    lst, sells, buys = engines.decide_growth(g, ["S5", "S15", "S25"])
+    if "S15" not in lst or "S25" in lst or set(sells) != {"S25"} or len(buys) != 9 or len(lst) != 11:
+        bad.append(f"growth decision {lst} {sells} {sorted(buys)}")
+    if engines.weights(["a", "b", "c"]) != {"a": 0.2, "b": 0.2, "c": 0.2} or abs(engines.weights(list("abcdefghij"))["a"] - 0.1) > 1e-9:
+        bad.append("weights (max 20% a stock)")
+    # --- paper book: cost 0.25% a side on what is traded
+    book = {"units": {}, "cash": 1.0, "last_px": {}}
+    turn = engines._trade(book, {"A": 10.0, "B": 20.0}, {"A": 0.5, "B": 0.5})
+    if abs(turn - 1.0) > 1e-9 or abs(engines._nav(book, {"A": 10.0, "B": 20.0}) - 0.9975) > 1e-9:
+        bad.append(f"paper trade turnover {turn} nav {engines._nav(book, {'A': 10.0, 'B': 20.0})}")
+    # --- call life cycle: decided -> bought at the next open -> sell call -> closed at the open after
+    st = {"books": {"inc": {"units": {}, "cash": 0.5, "last_px": {}}, "gro": {"units": {}, "cash": 0.5, "last_px": {}}},
+          "calls": []}
+    engines._apply_decision(st, pd.Timestamp("2026-11-30"), {"AAA": 100.0}, ["AAA"], {}, {"AAA": "yield 12%"}, [], {}, {}, {})
+    engines._execute(st, pd.Timestamp("2026-12-01"), {"AAA": 101.0}, {"AAA": 101.0}, 170000.0)
+    c = st["calls"][0]
+    if c["status"] != "open" or c["entry_o"] != 101.0 or c["entry_d"] != "2026-12-01" or st.get("pending"):
+        bad.append(f"entry at the next open {c}")
+    engines._apply_decision(st, pd.Timestamp("2026-12-31"), {"AAA": 152.0}, [], {"AAA": "yield 7.9%"}, {}, [], {}, {}, {})
+    if c["status"] != "sell" or engines.held(st, "inc") != ["AAA"]:
+        bad.append(f"sell call {c['status']} held {engines.held(st, 'inc')}")
+    engines._execute(st, pd.Timestamp("2027-01-01"), {"AAA": 150.0}, {"AAA": 150.0}, 175100.0)
+    px = {"ac": {"AAA": pd.Series({pd.Timestamp("2027-01-01"): 150.0})},
+          "ao": {"AAA": pd.Series({pd.Timestamp("2026-12-01"): 100.0, pd.Timestamp("2027-01-01"): 150.0})}}
+    r, k = engines.call_return(c, px, pd.Series(dtype=float), pd.Series(dtype=float), pd.Timestamp("2027-01-01"))
+    if c["status"] != "closed" or abs(r - 0.5) > 1e-9 or abs(k - 0.03) > 1e-9:
+        bad.append(f"closed call return {r} vs KSE-100 {k} (+50% / +3%)")
+    c["ret"], c["kret"] = r, k
+    engines._apply_decision(st, pd.Timestamp("2027-01-29"), {"AAA": 120.0}, ["AAA"], {}, {"AAA": "yield 11%"}, [], {}, {}, {})
+    v = engines.view(st, pd.Timestamp("2027-01-29"), pd.DataFrame(), g, mem, holiday=lambda d: False)
+    lines = [engines._act_line(a) for a in v["acts"]]
+    if not lines or "Called before" not in lines[0] or "+50.0%" not in lines[0]:
+        bad.append(f"a repeated call does not say how the last one went: {lines}")
+    # --- month ends (no holidays): 14 Dec -> 31 Dec; 30 Nov is one itself
+    if engines.next_month_end(pd.Timestamp("2026-12-14"), lambda d: False) != pd.Timestamp("2026-12-31") or \
+            engines.next_month_end(pd.Timestamp("2026-11-30"), lambda d: False) != pd.Timestamp("2026-11-30"):
+        bad.append("next month-end session")
+    # --- positions and sell reminders
+    for txt, want in (("FFC 100 @ 560", ("FFC", 100.0, 560.0)), ("ffc @560", ("FFC", None, 560.0)), ("FFC", ("FFC", None, None)),
+                      ("FFC 1,000 @ Rs 560.5", ("FFC", 1000.0, 560.5)), ("100 FFC", (None, None, None))):
+        if positions.parse(txt) != want:
+            bad.append(f"parse {txt!r} -> {positions.parse(txt)}")
+
+    class S:
+        data: dict = {}
+    S.data = {}
+    sell = {"kind": "engine", "eng": "inc", "sym": "AAA", "status": "sell", "call_d": "2026-11-30", "entry_d": "2026-12-01",
+            "exit_call_d": "2026-12-31", "why_out": "yield 7.9%"}
+    data = {"calls": [sell]}
+    cfg = {"two_engine": {"reminders": True}}
+    with mock.patch("pipeline.callwatch.load", lambda force=False: data):
+        positions.bought(S, "AAA", 100, 101.0, datetime(2026, 12, 2, 10, 0))
+        m1 = positions.reminders(datetime(2026, 12, 31, 17, 50), S, cfg)
+        m2 = positions.reminders(datetime(2026, 12, 31, 18, 0), S, cfg)
+        pl = positions.plan_lines(S, data, datetime(2027, 1, 1, 9, 5))
+        data["calls"] = [{**sell, "status": "closed", "exit_d": "2027-01-01", "exit_o": 150.0}]
+        m3 = positions.reminders(datetime(2027, 1, 1, 10, 0), S, cfg)
+        m4 = positions.reminders(datetime(2027, 1, 1, 11, 5), S, cfg)
+        m5 = positions.reminders(datetime(2027, 1, 1, 12, 0), S, cfg)
+        out = positions.sold(S, "AAA", 151.5, datetime(2027, 1, 1, 12, 30))
+        m6 = positions.reminders(datetime(2027, 1, 4, 9, 0), S, cfg)
+    if not m1 or "SELL at the next open" not in m1 or m2:
+        bad.append(f"sell reminder once: {m1!r} / {m2!r}")
+    if not any("SELL AAA" in x and "you hold it" in x for x in pl):
+        bad.append(f"09:05 plan misses the sell of a held stock: {pl}")
+    if m3 or not m4 or "still hold" not in m4 or m5:
+        bad.append(f"'still hold' after the model sold: {m3!r} / {m4!r} / {m5!r}")
+    if "+50.0%" not in out or m6 or S.data["my_pos"]:
+        bad.append(f"sold: {out!r} / reminder after selling {m6!r}")
+    # --- the card draws
+    try:
+        st2 = {"start": "2026-12-14", "hist": [["2026-12-14", 1, 170000, 1, .5, .5], ["2026-12-15", 1.01, 171000, 1.0005, .5, .51]],
+               "calls": [{**c, "status": "open", "ret_now": 0.05, "kret_now": 0.01, "now": 105.0, "eng": "gro", "sym": "S1"}]}
+        v2 = {"next": pd.Timestamp("2026-12-16"), "me": pd.Timestamp("2026-12-31"), "acts": [], "inc": [],
+              "gro": [{"c": st2["calls"][0], "rank": 1}], "cand_inc": ["X"], "v2_below": [], "cand_gro": [], "avoid": ["Y"],
+              "n": 95, "decision_today": False}
+        png = engines.card({"brand": {"style": "v2"}}, st2, v2, pd.Timestamp("2026-12-15"))
+        if len(png) < 20000:
+            bad.append("card too small")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"card failed: {type(e).__name__}: {e}")
+    return bad
+
+
 def run(with_live: bool = True) -> list[str]:
     import logging
 
@@ -2344,7 +2484,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

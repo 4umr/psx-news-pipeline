@@ -1,0 +1,37 @@
+=== The exact live design, 2015-02 to 2026-11 (KSE-100 proxy) ===
+                                                        CAGR    vol   worst Sharpe 12m<0   12-18   19-26 yrs>cw 
+KSE-100 proxy (market value, total return)             16.3%   22.5%   -46.3%   0.30    32%     3.9%   22.9%   0/12
+T-bills                                                11.4%    1.5%     0.0%   0.00     0%     6.6%   13.9%   7/12
+income engine (dividend v2 above 200-day)              24.0%   17.0%   -25.0%   0.72     8%    14.1%   29.3%   9/12
+growth engine (prediction top 10, keep 20)             26.0%   26.9%   -43.1%   0.60    32%    17.3%   30.5%  10/12
+TWO ENGINES, half and half                             25.5%   20.5%   -27.4%   0.69    18%    16.2%   30.4%   8/12
+income engine 2012-02 on                               30.0%   16.7%   -25.0%   1.03     6%    30.9%   29.3%  11/15
+   income engine    excess over the KSE-100  +5.4%/yr  90%  -2.3..+11.9  P(>0)  87%
+   growth engine    excess over the KSE-100  +9.2%/yr  90%  +3.9..+16.2  P(>0) 100%
+   two engines      excess over the KSE-100  +7.3%/yr  90%  +3.6..+11.3  P(>0) 100%
+   worst fall -27.4% from 2020-01 to 2020-03, back to the old high in 2020-11; worst 12 months -20.2%
+   KSE-100 proxy: worst fall -46.3% from 2017-05 to 2019-08, back to the old high in 2023-11; worst 12 months -34.8%
+   Rs 1,000,000 from Feb 2015 to Nov 2026 (before tax): two engines Rs 14,762,846; KSE-100 Rs 5,948,277; T-bills Rs 3,592,354
+   calendar years (two engines | income | growth | KSE-100 | T-bills):
+     2015:   +7.8% |  +19.0% |   -0.3% |   -2.9% |  +7.6%
+     2016:  +49.5% |  +24.9% |  +77.3% |  +49.5% |  +6.0%
+     2017:   -1.2% |   +5.2% |   -8.3% |  -13.0% |  +5.9%
+     2018:  +13.2% |  +10.4% |  +15.3% |   -8.1% |  +7.3%
+     2019:   +7.9% |  +21.6% |   -4.9% |   +6.5% | +12.6%
+     2020:  +14.1% |   -4.4% |  +34.1% |   +4.3% |  +9.5%
+     2021:   +4.1% |  +14.3% |   -6.4% |   +6.6% |  +7.4%
+     2022:   -2.6% |   +1.0% |   -6.3% |   -9.6% | +13.7%
+     2023:  +79.0% |  +71.3% |  +86.4% |  +54.9% | +22.3%
+     2024:  +96.3% |  +80.3% | +113.1% | +107.3% | +22.1%
+     2025:  +80.5% |  +75.8% |  +84.4% |  +45.9% | +12.1%
+     2026:   +3.5% |   +4.9% |   +0.6% |   +2.1% | +10.7%
+   income engine money in stocks: average 85% (median 100%), names avg 8.4; months with no income stock 1%
+
+=== Every call as a trade (bought the open after the call, sold the open after the exit decision) ===
+   income engine 2012-2026: 140 closed calls (9.3 a year), held median 4 months (1 in 4 over 13); made money 71%, beat the KSE-100 53%; average +55.7% (median +12.4%), vs KSE-100 +7.6% (median +2.0%); best +805%, worst -40%; lost 20%+: 3%
+      calls 2011-2018: 50, made money 76%, avg +50.2%, vs KSE-100 +10.5%
+      calls 2019-2026: 90, made money 68%, avg +58.7%, vs KSE-100 +6.0%
+   growth engine 2015-2026: 662 closed calls (55.2 a year), held median 2 months (1 in 4 over 3); made money 54%, beat the KSE-100 45%; average +7.8% (median +1.1%), vs KSE-100 +2.4% (median -0.9%); best +711%, worst -54%; lost 20%+: 6%
+      calls 2011-2018: 237, made money 51%, avg +4.9%, vs KSE-100 +3.1%
+      calls 2019-2026: 425, made money 56%, avg +9.5%, vs KSE-100 +2.0%
+   income calls by how they ended: still open 5 | held 12+ months 40 | of 145
