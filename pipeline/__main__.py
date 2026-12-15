@@ -93,6 +93,8 @@ def main() -> None:
     rp = sub.add_parser("report", help="full research report on one stock with a plain-words front page (bot chat)")
     rp.add_argument("--symbol", required=True)
     rp.add_argument("--dry-run", action="store_true", help="write to out/report instead of sending")
+    rl = sub.add_parser("reel", help="'PSX in 60 Seconds' vertical video from today's close (bot chat)")
+    rl.add_argument("--dry-run", action="store_true", help="write out/reel.mp4 only")
     bt = sub.add_parser("backtest", help="test the swing rules on PSX history since 2018")
     bt.add_argument("--refresh", action="store_true", help="download the full history again")
     bt.add_argument("--send", action="store_true", help="send the report cards to the admin chat")
@@ -135,6 +137,11 @@ def main() -> None:
             f = Path(args.file)
             text = holdings.from_file(f.name, f.read_bytes())
         sys.exit(0 if portfolio(load_config(), text, args.dry_run) else 1)
+    if args.cmd == "reel":
+        from . import reel
+        from .state import State
+        reel.run(load_config(), send=not args.dry_run, state=State(), dry=args.dry_run)
+        return
     if args.cmd == "predict":
         from . import analysis, predict
         from .state import State
