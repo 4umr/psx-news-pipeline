@@ -1725,3 +1725,9 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   chemical without a raise refused, income / growth decisions, weights, cost, call life cycle +50% vs +3%, repeated
   call text, month ends, parser, reminders once / 11:00 / after selling, card draws). LESSON: earnings.load_all with
   a few symbols overwrites data/results.csv.gz (fetch_all writes the cache): always pass the full list.
+- IMPROVEMENT TEST (study14, 15 Dec 2026; data rebuilt in a fresh container: history_2010 482 stocks, results 22,401,
+  meta shares from psx.index_table('ALLSHR'); baseline reproduced 30.0% income / 25.6% two engines): yield-weighted
+  Income (weights(names, ys): by yield, same total as equal weights, max 20%) +0.4%/yr, both halves, worst -21% vs -25%
+  -> APPLIED (pending carries inc_y). Sector-ahead buy filter -1.0..-1.8%/yr (the 200-day check already covers it);
+  sector sell halves the worst fall (-12.5%) but -1.4..-2.1%/yr, ~4 names, 50% cash -> not applied. Teacher's ex-date
+  dip as the entry: -0.7..-3.8% a call vs the open -> rejected. Table in docs/two-engine.md.

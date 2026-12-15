@@ -2394,6 +2394,10 @@ def engines_tests() -> list[str]:
         bad.append(f"growth decision {lst} {sells} {sorted(buys)}")
     if engines.weights(["a", "b", "c"]) != {"a": 0.2, "b": 0.2, "c": 0.2} or abs(engines.weights(list("abcdefghij"))["a"] - 0.1) > 1e-9:
         bad.append("weights (max 20% a stock)")
+    yw = engines.weights(["a", "b"], {"a": 0.15, "b": 0.10})          # 2 names: 40% invested, split 60 / 40 by yield
+    yw6 = engines.weights(list("abcdef"), {"a": 0.30, "b": 0.10, "c": 0.10, "d": 0.10, "e": 0.10, "f": None})
+    if abs(yw["a"] - 0.2) > 1e-9 or abs(yw["b"] - 0.16) > 1e-9 or abs(yw6["a"] - 0.2) > 1e-9 or abs(yw6["f"] - 0.08 / 0.78) > 1e-9:
+        bad.append(f"yield weights {yw} {yw6}")
     # --- paper book: cost 0.25% a side on what is traded
     book = {"units": {}, "cash": 1.0, "last_px": {}}
     turn = engines._trade(book, {"A": 10.0, "B": 20.0}, {"A": 0.5, "B": 0.5})
