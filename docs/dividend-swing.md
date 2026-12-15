@@ -248,3 +248,14 @@ rally the check kept money idle); over 2012-26 the 200-day check raised return a
 "Recovering a 10 lac loss in 3 months": KSE-100 median 3-month return 3.8% (2008-26), top tenth of windows +19.7%;
 after a 35% fall the next 3 months +8.9% median, +20% or more only 26% of the time. Fast recoveries happen in the
 rebound after a crash, or with bigger capital / margin, not from the swing itself.
+
+## Part 6: the teacher's dividend CYCLE (study18, 15 Dec 2026)
+Buy after the ex-date drop, sell when the price is back at the pre-dividend close, hold if stuck. 862 cash ex-dates of
+liquid KSE-100 payers 2012-26 (split-adjusted). TRUE: the ex-date close falls 1.00x the dividend (median); the price got
+back to the pre-dividend close 96% of the time (banks 98%), median 8 sessions (banks 9), before the next ex-date 87%;
+trades: avg +2.9% (banks +3.7%), worst tenth +0.2% = why it "never loses". BUT holding the same stock over the same
+days earned more (+3.7%, banks +4.7%), the 4% that never got back lost ~30% (held 500 sessions), and capital rotated
+through cycles (study18b, 2-8 slots, policy rate when idle) compounded only 8-19%/yr vs 22.8% for the KSE-100 members
+held with dividends and 32% for the Income engine (study17). Best variant: banks, buy 5 sessions after the ex-date,
+19.4%/yr (money idle half the time: ~16 bank ex-dates a year). => useful as ENTRY timing and a "value it returns to"
+line, not as the money-maker.

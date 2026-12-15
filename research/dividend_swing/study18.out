@@ -1,0 +1,35 @@
+Ex-dates of liquid KSE-100 payers 2012-2026: 862 (drop at the ex-date close = 1.00x the dividend, median)
+
+=== ALL payers ===
+  buy at the ex-date close               n  862 | back to the pre-dividend price   96% (before the next ex-date  87%), median    8 sessions | avg trade  +2.9% (median  +2.6%), worst tenth  +0.2% | same stock held  +3.7%, KSE-100 members  +4.2% | per year in the trade  13.9% vs held  17.9%
+      stuck 500 sessions: 36 trades, avg -29.6%
+  buy at a 1.45x-dividend dip (limit)    n  366 | back to the pre-dividend price   96% (before the next ex-date  90%), median    5 sessions | avg trade  +2.3% (median  +2.6%), worst tenth  +0.9% | same stock held  +2.6%, KSE-100 members  +3.2% | per year in the trade  13.7% vs held  15.7%
+      stuck 500 sessions: 13 trades, avg -41.6%
+  buy 5 sessions after the ex-date       n  753 | back to the pre-dividend price   95% (before the next ex-date  83%), median   12 sessions | avg trade  +4.6% (median  +4.2%), worst tenth  +0.2% | same stock held  +5.7%, KSE-100 members  +5.9% | per year in the trade  17.7% vs held  21.6%
+      stuck 500 sessions: 40 trades, avg -27.6%
+
+=== BANKS ===
+  buy at the ex-date close               n  240 | back to the pre-dividend price   98% (before the next ex-date  88%), median    9 sessions | avg trade  +3.7% (median  +2.5%), worst tenth  +0.2% | same stock held  +4.7%, KSE-100 members  +3.7% | per year in the trade  20.1% vs held  25.3%
+      stuck 500 sessions: 4 trades, avg -35.2%
+  buy at a 1.45x-dividend dip (limit)    n  100 | back to the pre-dividend price   99% (before the next ex-date  88%), median    7 sessions | avg trade  +4.1% (median  +2.9%), worst tenth  +1.6% | same stock held  +4.6%, KSE-100 members  +3.2% | per year in the trade  24.6% vs held  27.4%
+      stuck 500 sessions: 1 trades, avg -47.4%
+  buy 5 sessions after the ex-date       n  214 | back to the pre-dividend price   98% (before the next ex-date  83%), median   12 sessions | avg trade  +6.1% (median  +5.0%), worst tenth  +0.4% | same stock held  +7.2%, KSE-100 members  +5.5% | per year in the trade  27.5% vs held  32.6%
+      stuck 500 sessions: 4 trades, avg -35.1%
+
+=== yield 10%+ ===
+  buy at the ex-date close               n  376 | back to the pre-dividend price   94% (before the next ex-date  81%), median   16 sessions | avg trade  +4.9% (median  +4.1%), worst tenth  +0.9% | same stock held  +6.0%, KSE-100 members  +6.7% | per year in the trade  17.3% vs held  21.5%
+      stuck 500 sessions: 21 trades, avg -23.2%
+  buy at a 1.45x-dividend dip (limit)    n   97 | back to the pre-dividend price   96% (before the next ex-date  84%), median   16 sessions | avg trade  +4.9% (median  +4.6%), worst tenth  +1.6% | same stock held  +5.8%, KSE-100 members  +6.7% | per year in the trade  19.4% vs held  22.5%
+      stuck 500 sessions: 4 trades, avg -23.5%
+  buy 5 sessions after the ex-date       n  346 | back to the pre-dividend price   94% (before the next ex-date  79%), median   17 sessions | avg trade  +6.6% (median  +5.8%), worst tenth  +0.3% | same stock held  +8.0%, KSE-100 members  +8.0% | per year in the trade  21.4% vs held  26.1%
+      stuck 500 sessions: 21 trades, avg -20.4%
+
+Banks, buy at the ex-date close, by year: 2012 +2.3%/+1.5%, 2013 +1.2%/+3.1%, 2014 +0.8%/+0.6%, 2015 +5.7%/+7.3%, 2016 +2.0%/+2.5%, 2017 -0.3%/+0.1%, 2018 -2.6%/-2.4%, 2019 +1.4%/+2.2%, 2020 +8.8%/+10.3%, 2021 +1.0%/+0.7%, 2022 +10.1%/+15.1%, 2023 +5.4%/+5.6%, 2024 +5.4%/+6.5%, 2025 +3.4%/+4.1%, 2026 +3.0%/+3.9%
+  BAFL  n 19 back 100%  median    9 sessions  avg  +5.2%  held same days  +5.6%
+  BOP   n  4 back  75%  median    4 sessions  avg  -5.9%  held same days  -5.5%
+  UBL   n 49 back 100%  median   12 sessions  avg  +4.2%  held same days  +5.2%
+  MCB   n 43 back  98%  median    7 sessions  avg  +2.9%  held same days  +3.3%
+  HBL   n 37 back  97%  median    3 sessions  avg  +0.9%  held same days  +1.6%
+  NBP   n  3 back  67%  median  204 sessions  avg  -0.3%  held same days  +0.7%
+  BAHL  n 19 back 100%  median   17 sessions  avg  +6.8%  held same days  +9.4%
+  MEBL  n 18 back 100%  median    6 sessions  avg  +2.0%  held same days  +3.1%
