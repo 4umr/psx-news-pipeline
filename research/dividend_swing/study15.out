@@ -1,0 +1,32 @@
+=== Rs 500,000, 1 Dec 2023 open to 15 Dec 2026 close (decision at the 30 Nov 2023 close) ===
+   A ideal (fractions, 0.25%, no tax)           Rs    1,757,454  (+251.5%,  51.2%/yr)  worst fall  -21.8%  after selling all + tax Rs    1,757,454
+   B REALISTIC (whole shares, 0.25%, taxes)     Rs    1,541,046  (+208.2%,  44.8%/yr)  worst fall  -22.1%  after selling all + tax Rs    1,525,256
+   C costs 0.5% a side                          Rs    1,466,496  (+193.3%,  42.5%/yr)  worst fall  -22.4%  after selling all + tax Rs    1,455,403
+   D costs 1% a side (bad fills)                Rs    1,332,813  (+166.6%,  38.1%/yr)  worst fall  -23.0%  after selling all + tax Rs    1,330,437
+   E trades one session late                    Rs    1,503,288  (+200.7%,  43.7%/yr)  worst fall  -22.0%  after selling all + tax Rs    1,489,779
+   F only 100-share blocks                      Rs    1,167,480  (+133.5%,  32.2%/yr)  worst fall  -17.2%  after selling all + tax Rs    1,161,069
+   G non-filer taxes (30% div, 30% CGT)         Rs    1,341,503  (+168.3%,  38.4%/yr)  worst fall  -26.9%  after selling all + tax Rs    1,310,429
+   I trim/top-up only if off by 2% of money     Rs    1,497,974  (+199.6%,  43.5%/yr)  worst fall  -22.1%  after selling all + tax Rs    1,480,774
+   J trim/top-up only if off by 5% of money     Rs    1,508,035  (+201.6%,  43.8%/yr)  worst fall  -22.0%  after selling all + tax Rs    1,480,240
+   H capital Rs 100,000                         Rs      307,245  (+207.2%,  44.7%/yr)  worst fall  -22.0%  after selling all + tax Rs      304,300
+   H capital Rs 2,000,000                       Rs    6,174,487  (+208.7%,  44.9%/yr)  worst fall  -22.2%  after selling all + tax Rs    6,110,715
+   KSE-100 index (price only)                   Rs    1,379,154  (+175.8%)  worst fall  -22.6%
+   KSE-100 proxy with dividends, no costs       Rs    1,595,480  (+219.1%)  worst fall  -22.3%
+   T-bills (policy rate, before tax)            Rs      768,557  ( +53.7%)
+
+=== Realistic run, details ===
+   I trim/top-up only if off by 2% of money: trades 495, costs Rs 49,086, capital gains tax Rs 113,044
+   J trim/top-up only if off by 5% of money: trades 408, costs Rs 43,420, capital gains tax Rs 105,850
+   trades 1124; costs Rs 58,393; dividend tax Rs 40,269; capital gains tax paid Rs 123,601; dividends received after tax Rs 228,193
+   realised gains by year: 2024 Rs 203,609, 2025 Rs 620,396, 2026 Rs 126,815
+   cash at the end Rs 17,017; holdings 16
+   2024: portfolio  +86.3%  | KSE-100 index  +84.3%
+   2025: portfolio  +67.4%  | KSE-100 index  +51.2%
+   2026: portfolio   -4.2%  | KSE-100 index   -2.2%
+   month ends (Rs): 23-12 516k, 24-01 514k, 24-02 552k, 24-03 573k, 24-04 629k, 24-05 672k, 24-06 701k, 24-07 723k, 24-08 733k, 24-09 734k, 24-10 794k, 24-11 894k, 24-12 960k, 25-01 937k, 25-02 931k, 25-03 967k, 25-04 923k, 25-05 1,018k, 25-06 1,099k, 25-07 1,235k, 25-08 1,343k, 25-09 1,549k, 25-10 1,533k, 25-11 1,546k, 25-12 1,608k, 26-01 1,587k, 26-02 1,492k, 26-03 1,288k, 26-04 1,417k, 26-05 1,473k, 26-06 1,509k, 26-07 1,519k, 26-08 1,632k, 26-09 1,573k, 26-10 1,520k, 26-11 1,571k, 26-12 1,541k
+
+=== Other start dates (realistic, Rs 500,000, to 15 Dec 2026) ===
+   start 2024-06-03                             Rs    1,162,821  (+132.6%,  39.6%/yr)  worst fall  -22.1%  after selling all + tax Rs    1,151,142   | KSE-100 +125.2%
+   start 2024-12-02                             Rs      892,119  ( +78.4%,  32.9%/yr)  worst fall  -22.1%  after selling all + tax Rs      884,253   | KSE-100  +64.8%
+   start 2025-06-02                             Rs      769,969  ( +54.0%,  32.5%/yr)  worst fall  -22.1%  after selling all + tax Rs      763,591   | KSE-100  +43.1%
+   start 2025-12-01                             Rs      526,810  (  +5.4%,   5.2%/yr)  worst fall  -22.1%  after selling all + tax Rs      526,810   | KSE-100   +1.3%

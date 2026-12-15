@@ -194,3 +194,30 @@ Each change tested against the live Income engine, KSE-100 proxy, 2012-02 to 202
 | Teacher's ex-date dip as the ENTRY (limit 0.8-1.45x the dividend below, on the ex-date) | | | -0.7 to -3.8% a call vs buying at the open | Rejected: waiting costs more than the dip saves |
 
 Two engines with the yield weights: 25.8% a year, worst fall -25.5% (live design on the same data 25.6%, -27.5%).
+
+## Real-money test: Rs 5 lac, 1 Dec 2023 to 15 Dec 2026 (study15)
+
+Same monthly decisions as the live system, bought at the next open in WHOLE shares, 0.25% a side, 15% tax on
+dividends, 15% capital gains tax on each year's net realised gain (`research/dividend_swing/study15.py`, `.out`).
+
+| Run | Rs 5 lac became | A year | Worst fall |
+|---|---|---|---|
+| Ideal (fractions, no tax) | 17.57 lac | 51.2% | -21.8% |
+| **Realistic** | **15.41 lac** (15.25 lac after selling everything and paying tax) | **44.8%** | **-22.1%** |
+| Costs 0.5% a side / 1% a side | 14.66 / 13.33 lac | 42.5 / 38.1% | -22 / -23% |
+| Trades one session late | 15.03 lac | 43.7% | -22.0% |
+| Broker allows only 100-share blocks | 11.67 lac | 32.2% | -17.2% |
+| Non-filer (30% / 30% tax) | 13.42 lac | 38.4% | -26.9% |
+| Trim / top-up only when off by 5% (408 trades, not 1,124) | 15.08 lac | 43.8% | -22.0% |
+| KSE-100 index, price only | 13.79 lac | | -22.6% |
+| KSE-100 with dividends, no costs or tax | 15.95 lac | | -22.3% |
+| T-bills, before tax | 7.69 lac | | |
+
+Years: 2024 +86.3% (index +84.3%), 2025 +67.4% (+51.2%), 2026 to 15 Dec -4.2% (-2.2%). Later starts (Jun 2024, Dec 2024,
+Jun 2025, Dec 2025) beat the KSE-100 index by +7, +14, +11 and +4 points. Costs Rs 58k, dividend tax Rs 40k, capital
+gains tax Rs 124k over the 3 years. 1,124 trades (about 31 a month, mostly small top-ups at each 50 / 50 re-balance).
+
+Blind spots to keep testing: these 3 years were a large-cap boom (hard for any stock picker; the ideal edge over the
+index with dividends was eaten by costs and tax); stocks that left the market are missing; the proxy is not the exact
+KSE-100 list; the live prediction weights were fitted on data including these years (this test uses walk-forward
+scores); dividends are counted on the ex-date, paid weeks later; big orders at the open can move small stocks.

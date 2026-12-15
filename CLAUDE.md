@@ -1731,3 +1731,8 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   -> APPLIED (pending carries inc_y). Sector-ahead buy filter -1.0..-1.8%/yr (the 200-day check already covers it);
   sector sell halves the worst fall (-12.5%) but -1.4..-2.1%/yr, ~4 names, 50% cash -> not applied. Teacher's ex-date
   dip as the entry: -0.7..-3.8% a call vs the open -> rejected. Table in docs/two-engine.md.
+- REAL-MONEY TEST (study15, 15 Dec 2026): Rs 5 lac 1 Dec 2023 - 15 Dec 2026, whole shares, 0.25%, 15% WHT, 15% CGT:
+  15.41 lac (44.8%/yr, worst -22%) vs KSE-100 price 13.79 lac, KSE-100 + dividends (no cost / tax) 15.95 lac; ideal 17.57.
+  1,124 trades (Rs 58k costs, Rs 124k CGT); a 5% trim band cuts trades to 408 for ~-1%/yr (not applied). 100-share
+  blocks 11.67 lac (small capital hurts if a broker forces round lots). Table + blind spots in docs/two-engine.md.
+
