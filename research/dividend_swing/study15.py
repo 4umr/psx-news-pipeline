@@ -41,7 +41,7 @@ def decisions(p: pd.DataFrame, mr: pd.DataFrame) -> dict[str, tuple[dict, dict]]
 
 
 def simulate(h: pd.DataFrame, dec: dict, start_m: str, cap: float = 500_000, side: float = 0.0025, frac: bool = False,
-             lot: int = 1, wht: float = 0.15, cgt: float = 0.15, delay: int = 0, end: str = END_DAY, band: float = 0.0) -> dict:
+             lot: int = 1, wht: float = 0.15, cgt: float = 0.15, delay: int = 0, end: str = END_DAY, band: float = 0.0, swing_k: float | None = None) -> dict:
     """start_m = the month whose month-end close makes the first decision (trade at the next open)."""
     months = sorted(m for m in dec if m >= start_m)
     days = sorted(h.loc[(h["date"] > start_m + "-31") & (h["date"] <= end), "date"].unique())
@@ -51,6 +51,11 @@ def simulate(h: pd.DataFrame, dec: dict, start_m: str, cap: float = 500_000, sid
     C = x.pivot(index="date", columns="sym", values="c").reindex(days)
     F = x.pivot(index="date", columns="sym", values="F").reindex(days)
     D = x.pivot(index="date", columns="sym", values="div").reindex(days).fillna(0.0)
+    L = x.pivot(index="date", columns="sym", values="l").reindex(days)
+    nxt_day = {a: b for a, b in zip(days[:-1], days[1:])}
+    prv_day = {b: a for a, b in zip(days[:-1], days[1:])}
+    parked: dict[str, float] = {}           # swing: rupees from a sale the day before the ex-date
+    swings = []
     # trade day for each decision month: the first session of the next month (+ delay sessions)
     trade_on = {}
     for m in months:
@@ -73,13 +78,34 @@ def simulate(h: pd.DataFrame, dec: dict, start_m: str, cap: float = 500_000, sid
                 taxes["cgt"] += g * cgt
             prev_year = d[:4]
         cash *= (1 + study5.rf_month(d[:7])) ** (1 / 21)
-        for s, u in list(units.items()):    # cash dividends (ex-date), tax withheld
+        for s, u in list(units.items()):    # cash dividends (ex-date), tax withheld; before the swing buy-back (bought on the ex-date = no dividend)
             dv = D.at[d, s] if s in D.columns else 0.0
             if dv > 0 and u > 0:
                 gross = u * dv
                 cash += gross * (1 - wht)
                 taxes["div"] += gross * wht
                 divs_net += gross * (1 - wht)
+        for s, val in list(parked.items()):  # swing: buy back on the ex-date dip (limit k x dividend below)
+            parked.pop(s)
+            if pd.isna(C.at[d, s]):
+                cash += val
+                continue
+            f = F.at[d, s]
+            pd_ = prv_day.get(d)
+            lim = C.at[pd_, s] * F.at[pd_, s] - swing_k * D.at[d, s]
+            o_u, l_u, c_u = O.at[d, s] * f, L.at[d, s] * f, C.at[d, s] * f
+            fill = o_u if o_u <= lim else (lim if l_u <= lim else c_u)
+            raw_px = fill / f
+            raw = math.floor(val / (1 + side) / raw_px / lot) * lot if not frac else val / (1 + side) / raw_px
+            du = raw / f
+            spent = du * fill * (1 + side)
+            cash += val - spent
+            taxes["costs"] += du * fill * side
+            cost_basis[s] = cost_basis.get(s, 0.0) + spent
+            units[s] = units.get(s, 0.0) + du
+            trades += 1
+            swings.append({"sym": s, "d": d, "sold": val, "back_px": fill, "lim_hit": fill <= lim + 1e-9,
+                           "close_px": c_u, "prev_px": C.at[pd_, s] * F.at[pd_, s], "div": D.at[d, s]})
         if d in trade_on:
             inc_w, gro_w = dec[trade_on[d]]
             target = {}
@@ -142,7 +168,18 @@ def simulate(h: pd.DataFrame, dec: dict, start_m: str, cap: float = 500_000, sid
                     units[s] = units.get(s, 0.0) + du
                     trades += 1
             units = {s: u for s, u in units.items() if u > 1e-9}
-        mv = 0.0
+        nd = nxt_day.get(d)
+        if swing_k is not None and nd:      # swing: sell at today's close when tomorrow is an ex-date
+            for s in [s for s, u in units.items() if u > 0 and s in D.columns and D.at[nd, s] > 0 and pd.notna(C.at[d, s])]:
+                u = units.pop(s)
+                pu = C.at[d, s] * F.at[d, s]
+                val = u * pu
+                avg = cost_basis.pop(s, 0.0)
+                realised[d[:4]] = realised.get(d[:4], 0.0) + val * (1 - side) - avg
+                taxes["costs"] += val * side
+                parked[s] = val * (1 - side)
+                trades += 1
+        mv = sum(parked.values())
         for s, u in units.items():
             c = C.at[d, s] if pd.notna(C.at[d, s]) else C.loc[:d, s].dropna().iloc[-1]
             f = F.at[d, s] if pd.notna(F.at[d, s]) else F.loc[:d, s].dropna().iloc[-1]
@@ -154,7 +191,7 @@ def simulate(h: pd.DataFrame, dec: dict, start_m: str, cap: float = 500_000, sid
     open_gain = (last - nv["cash"].iloc[-1]) - sum(cost_basis.values())
     yr = realised.get(prev_year, 0.0)
     exit_tax = max(0.0, (yr + open_gain)) * cgt if cgt else 0.0
-    return {"nav": nv, "end": last, "after_exit_tax": last - exit_tax, "taxes": taxes, "divs": divs_net,
+    return {"swings": swings, "nav": nv, "end": last, "after_exit_tax": last - exit_tax, "taxes": taxes, "divs": divs_net,
             "trades": trades, "realised": realised, "units": units, "cash": nv["cash"].iloc[-1]}
 
 

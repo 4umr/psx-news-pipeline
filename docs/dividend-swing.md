@@ -225,3 +225,26 @@ Picks at the end of Nov 2026: dividend v2 above 200-day APL, BAFL (other v2: BIP
 it); all-in-one top 10 OGDC, FCEPL, EFERT, PAKT, PNSC, FFC, POL, PPL, GHNI, AICL; bottom fifth includes SYS, TRG, LCI,
 SEARL, SNGP, PKGS, EPCL, SAZEW, PSEL, PTC.
 
+
+## Part 5: the teacher's method as real money (study16, 15 Dec 2026)
+Rs 500,000, 1 Dec 2023 to 15 Dec 2026, all money in one strategy, whole shares, 0.25% a side, 15% dividend tax, 15% CGT.
+Teacher's rules = steady payer at yield >= 10% (10x dividend), sell at last year's peak without a raise, at yield 8% or a
+dividend stop; swing = sell at the close before the ex-date, buy back on the ex-date (limit k x dividend below, else close).
+(First run credited the dividend to shares bought back ON the ex-date: a bug that made the swing look +31% better; fixed.)
+
+| Variant | After all tax | A year | Worst fall | Trades |
+|---|---|---|---|---|
+| Teacher's rules, hold through the dividend (no swing) | **15.47 lac** | 45.0% | -16.7% | 648 |
+| Teacher's rules + swing, buy back 1.45x dip | 15.23 lac | 44.3% | -16.9% | 912 |
+| Teacher's rules + swing, 1.0x dip | 14.90 lac | 43.2% | -16.7% | 912 |
+| Our Income engine (200-day, yield weights) | 14.19 lac | 41.0% | -14.5% | 571 |
+| Our Income engine + swing | 13.68 lac | 39.3% | -14.5% | 814 |
+| Two engines (live, 5% band) | 14.80 lac | 42.9% | -22.0% | 408 |
+| KSE-100 price | 13.79 lac | | | |
+
+The swing again costs money (more trades, the dip fills 36% of the time at 1.45x, buy-back averages 1.0x the dividend:
+no gain vs keeping it). The teacher's BUY/SELL rules beat our Income engine in 2024-26 (no 200-day check: in a strong
+rally the check kept money idle); over 2012-26 the 200-day check raised return and cut the worst fall (part 3/4).
+"Recovering a 10 lac loss in 3 months": KSE-100 median 3-month return 3.8% (2008-26), top tenth of windows +19.7%;
+after a 35% fall the next 3 months +8.9% median, +20% or more only 26% of the time. Fast recoveries happen in the
+rebound after a crash, or with bigger capital / margin, not from the swing itself.
