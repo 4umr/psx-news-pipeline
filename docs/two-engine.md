@@ -14,7 +14,7 @@ Trades happen at the **next session's open**. On every other day there is nothin
 | What it holds | KSE-100 dividend payers bought when they are cheap against their dividend | The 10 KSE-100 stocks our prediction model ranks highest |
 | Buy | Paid a cash dividend in each of the last 2 years; trailing 12-month yield **10% or more** on today's price (power plants and chemicals only when the dividend was raised); price **above its 200-day average** | Model rank 1-10 among KSE-100 members (8 inputs: latest result surprise and reaction, strong-result flag, 12-1 month momentum, 1-month reversal, 60-day volatility, distance from the 52-week high, the stock's own record in the coming month) |
 | Sell | At a month-end close when the yield is **8% or less** (the price reached 12.5x the dividend: the "anchor" on the card), or the dividend stops, or it leaves the KSE-100 | At a month end when it is **no longer in the top 20** |
-| Size | At most 20% of the engine per stock; whatever is not in shares sits in **T-bills** (or a money-market fund) | Equal; 10% of the engine each (5% when more than 10 are kept) |
+| Size | By dividend yield (a higher yield gets a bigger share), at most 20% of the engine per stock; whatever is not in shares sits in **T-bills** (or a money-market fund) | Equal; 10% of the engine each (5% when more than 10 are kept) |
 | Typical hold | 4 months (1 in 4 calls held over 13 months) | 2 months (1 in 4 over 3 months) |
 
 A stock can be in both engines (APL on 15 Dec 2026). The card then shows one line with its total share, for
@@ -179,3 +179,18 @@ Worst fall: -27.4% (Jan-Mar 2020, COVID), back at the old high by Nov 2020. The 
   ones, not refitted every year.
 - 12 years and two strong runs (2016, 2023-25) are the whole sample. The paper record needs years before it proves
   anything on its own.
+
+## Improvements tested (study14, 15 Dec 2026)
+
+Each change tested against the live Income engine, KSE-100 proxy, 2012-02 to 2026-11, after costs
+(`research/dividend_swing/study14.py`, `.out`):
+
+| Change | Income engine a year | Worst fall | vs live engine | Verdict |
+|---|---|---|---|---|
+| Live engine (equal weights) | 30.0% | -25.0% | | |
+| **Weight by dividend yield** | **30.6%** | **-21.0%** | +0.4%/yr, both halves better, 9 of 15 years, P 75% | **Applied** |
+| Buy only in sectors ahead (3 / 6 months) | 29.0 / 28.1% | -19.5 / -12.6% | -1.0 / -1.8%/yr | Not applied: less return (the 200-day check already does this job) |
+| + sell when the sector falls behind | 28.9 / 28.0% | -12.9 / -12.5% | -1.4 / -2.1%/yr (2012-18 -4.7 / -6.2) | Not applied: halves the worst fall but holds ~4 stocks and ~50% cash |
+| Teacher's ex-date dip as the ENTRY (limit 0.8-1.45x the dividend below, on the ex-date) | | | -0.7 to -3.8% a call vs buying at the open | Rejected: waiting costs more than the dip saves |
+
+Two engines with the yield weights: 25.8% a year, worst fall -25.5% (live design on the same data 25.6%, -27.5%).

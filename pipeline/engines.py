@@ -12,7 +12,8 @@ INCOME engine (dividend model v2 + trend):
         200-day average
   sell  at a month-end close: yield 8% or less (price at or above 12.5x the dividend = the 'anchor'), or the
         dividend stopped (nothing in one of the two years), or it left the KSE-100
-  size  at most 20% of the engine per stock; the rest earns T-bill interest
+  size  by dividend yield (higher yield, bigger share; study14), at most 20% of the engine per stock; the rest earns
+        T-bill interest
 GROWTH engine (the live prediction model, its 8 inputs ranked among KSE-100 members):
   buy   the 10 highest scores
   sell  at a month end when it is no longer in the top 20
@@ -190,8 +191,18 @@ def growth_table(df: pd.DataFrame, res: pd.DataFrame, sess, mem: list[str]) -> p
 
 
 # ---------------------------------------------------------------- decisions
-def weights(names: list[str]) -> dict[str, float]:
-    return {s: min(CAP, 1 / len(names)) for s in names} if names else {}
+def weights(names: list[str], ys: dict | None = None) -> dict[str, float]:
+    """Equal weights, max 20% a stock. With `ys` (Income engine, study14): by dividend yield instead, investing the
+    same total as equal weights would (n x 20% below 5 names, else all) and still max 20% a stock; a yield missing or
+    under 8% counts as 8%. Tested 2012-2026: +0.4%/yr over equal weights, better in both halves, worst fall -21% vs -25%."""
+    if not names:
+        return {}
+    if not ys:
+        return {s: min(CAP, 1 / len(names)) for s in names}
+    y = {s: max(float(ys.get(s) or 0.0), Y_SELL) for s in names}
+    base = min(1.0, len(names) * CAP)
+    tot = sum(y.values())
+    return {s: min(CAP, base * v / tot) for s, v in y.items()}
 
 
 def decide_income(inc: pd.DataFrame, mem: list[str], held: list[str]) -> tuple[list[str], dict, dict]:
@@ -283,7 +294,8 @@ def history_of(st: dict, sym: str) -> list[dict]:
     return [c for c in st.get("calls") or [] if c["sym"] == sym and c["status"] == "closed"]
 
 
-def _apply_decision(st: dict, d: pd.Timestamp, close: dict, inc_t, inc_s, inc_b, gro_t, gro_s, gro_b, why: dict) -> None:
+def _apply_decision(st: dict, d: pd.Timestamp, close: dict, inc_t, inc_s, inc_b, gro_t, gro_s, gro_b, why: dict,
+                    inc_y: dict | None = None) -> None:
     ds = f"{d:%Y-%m-%d}"
     calls = st.setdefault("calls", [])
     for eng, sells, buys in (("inc", inc_s, inc_b), ("gro", gro_s, gro_b)):
@@ -296,7 +308,7 @@ def _apply_decision(st: dict, d: pd.Timestamp, close: dict, inc_t, inc_s, inc_b,
         for s, w in buys.items():
             calls.append({"id": _cid(eng, s, ds), "eng": eng, "sym": s, "call_d": ds, "call_c": close.get(s),
                           "status": "buy", "why_in": w, **(why.get((eng, s)) or {})})
-    st["pending"] = {"date": ds, "inc": inc_t, "gro": gro_t}
+    st["pending"] = {"date": ds, "inc": inc_t, "gro": gro_t, "inc_y": dict(inc_y or {})}
     st["last_dec"] = ds
 
 
@@ -311,7 +323,7 @@ def _execute(st: dict, d: pd.Timestamp, ao: dict, o: dict, kse_open: float | Non
     tot = sum(navs.values())
     for k in books:                      # back to 50 / 50 (moving cash between the halves costs nothing)
         books[k]["cash"] = books[k].get("cash", 0.0) + tot / 2 - navs[k]
-    turn = _trade(books["inc"], ao, weights(p["inc"])) + _trade(books["gro"], ao, weights(p["gro"]))
+    turn = _trade(books["inc"], ao, weights(p["inc"], p.get("inc_y"))) + _trade(books["gro"], ao, weights(p["gro"]))
     for c in st.get("calls") or []:
         if c["status"] == "buy":
             if ao.get(c["sym"]):
@@ -454,7 +466,8 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
         why = {("inc", s): {"y": round(float(inc_tab.at[s, "y"]), 4), "anchor": round(float(inc_tab.at[s, "anchor"]), 2),
                             "dps12": float(inc_tab.at[s, "dps12"])} for s in inc_b}
         why |= {("gro", s): {"rank": int(gro_tab.at[s, "rank"]), "of": int(gro_tab.attrs.get("n", len(gro_tab)))} for s in gro_b}
-        _apply_decision(st, d, close, inc_t, inc_s, inc_b, gro_t, gro_s, gro_b, why)
+        inc_y = {s: round(float(inc_tab.at[s, "y"]), 4) for s in inc_t if s in inc_tab.index and pd.notna(inc_tab.at[s, "y"])}
+        _apply_decision(st, d, close, inc_t, inc_s, inc_b, gro_t, gro_s, gro_b, why, inc_y)
 
     started = False
     if not st or not st.get("books"):
@@ -535,7 +548,7 @@ def view(st: dict, sess: pd.Timestamp, inc_tab: pd.DataFrame, gro_tab: pd.DataFr
     p = st.get("pending") or {}
     size: dict[str, float] = {}
     for eng in ("inc", "gro"):
-        for sym, w in weights(p.get(eng) or []).items():
+        for sym, w in weights(p.get(eng) or [], p.get("inc_y") if eng == "inc" else None).items():
             size[sym] = size.get(sym, 0.0) + 0.5 * w
     acts, by = [], {}
     for c in st.get("calls") or []:
@@ -687,7 +700,7 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
     rules = ([f"After the open: {v['invested'] * 100:.0f}% in shares, {100 - v['invested'] * 100:.0f}% in T-bills "
               "(or a money-market fund)."] if v.get("invested") is not None else []) + [
              f"Next decision: close of {v['me']:%a %d %b}; trades at the next open.",
-             "Income: buy yield 10%+, paid 2 years, above the 200-day; sell at yield 8% (the anchor) or a dividend stop.",
+             "Income: buy yield 10%+, paid 2 years, above the 200-day, higher yield = bigger share; sell at yield 8% (the anchor) or a dividend stop.",
              f"Growth: model top {TOP_N} of the KSE-100; sell when out of the top {KEEP_N}. Max 20% a stock.",
              TESTED]
     H = 175 + 260 + 206 + (110 + 44 * len(acts) if acts else 120) + (110 + 42 * len(inc) if inc else 0) \
@@ -709,7 +722,7 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
     p = st.get("pending") or {}
     n_inc = len(p["inc"]) if p else len([c for c in open_calls(st, "inc") if c["status"] == "open"])
     n_gro = len(p["gro"]) if p else len([c for c in open_calls(st, "gro") if c["status"] == "open"])
-    sh = sum(weights(["x"] * n_inc).values()) if n_inc else 0.0
+    sh = (sum(weights(p["inc"], p.get("inc_y")).values()) if p else sum(weights(["x"] * n_inc).values())) if n_inc else 0.0
     tiles = [("Since start", _pct(r.get("nav")) if r.get("n", 0) >= 2 else "new", r.get("nav"),
               f"KSE-100 {_pct(r.get('kse'))}" if r.get("n", 0) >= 2 else f"from {pd.Timestamp(st['start']):%d %b}"),
              ("Income engine", f"{n_inc} stock{'s' if n_inc != 1 else ''}", None,
