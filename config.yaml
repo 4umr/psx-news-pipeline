@@ -736,6 +736,7 @@ two_engine:            # two-engine portfolio (engines.py, docs/two-engine.md): 
   enabled: true        # (prediction model top 10 of the KSE-100); month-end decisions, traded at the next open; daily card
   chat: admin          # admin = bot chat (private); channel = main channel (then add the model-portfolio wording)
   reminders: true      # sell reminders for positions saved with /bought or the 'Bought' button
+  trim_band: 0.05      # top-up / trim a held stock only when 5% of the whole portfolio off its size (study15)
 call_alerts:
   enabled: true
   plan_at: "09:05"

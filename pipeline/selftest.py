@@ -2398,6 +2398,14 @@ def engines_tests() -> list[str]:
     yw6 = engines.weights(list("abcdef"), {"a": 0.30, "b": 0.10, "c": 0.10, "d": 0.10, "e": 0.10, "f": None})
     if abs(yw["a"] - 0.2) > 1e-9 or abs(yw["b"] - 0.16) > 1e-9 or abs(yw6["a"] - 0.2) > 1e-9 or abs(yw6["f"] - 0.08 / 0.78) > 1e-9:
         bad.append(f"yield weights {yw} {yw6}")
+    # --- trim band: a held stock 2% of the whole portfolio off its target is left alone, 6% off is traded
+    bk = {"units": {"A": 0.5, "B": 0.5}, "cash": 0.0, "last_px": {}}
+    engines._trade(bk, {"A": 1.0, "B": 1.0}, {"A": 0.54, "B": 0.46}, band=0.05)
+    left = abs(bk["units"].get("A", 0) - 0.5) < 1e-9
+    bk2 = {"units": {"A": 0.5, "B": 0.5}, "cash": 0.0, "last_px": {}}
+    engines._trade(bk2, {"A": 1.0, "B": 1.0}, {"A": 0.62, "B": 0.38}, band=0.05)
+    if not left or abs(bk2["units"].get("A", 0) - 0.62 * (1 - engines.COST * 0.24)) > 1e-9:
+        bad.append(f"trim band {bk} {bk2}")
     # --- paper book: cost 0.25% a side on what is traded
     book = {"units": {}, "cash": 1.0, "last_px": {}}
     turn = engines._trade(book, {"A": 10.0, "B": 20.0}, {"A": 0.5, "B": 0.5})

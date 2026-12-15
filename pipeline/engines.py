@@ -38,6 +38,7 @@ from .common import ROOT, esc, log
 PATH = ROOT / "state" / "engines.json"
 COST = 0.0025            # a side, as tested
 CAP = 0.20
+TRIM_BAND = 0.05   # top-ups / trims only when a holding is 5% of the whole portfolio off its target (config two_engine.trim_band)
 Y_BUY, Y_SELL = 0.10, 0.08
 TRAP = {"POWER GENERATION & DISTRIBUTION", "CHEMICAL"}
 FACES = (1, 2, 2.5, 3, 5, 10, 25, 50, 100)
@@ -258,10 +259,16 @@ def _nav(book: dict, px: dict) -> float:
     return v + book.get("cash", 0.0)
 
 
-def _trade(book: dict, px: dict, w: dict[str, float]) -> float:
+def _trade(book: dict, px: dict, w: dict[str, float], band: float | None = None) -> float:
+    """Trade one half (engine) to its target weights. `band` (share of the WHOLE portfolio, default TRIM_BAND): a stock
+    already held is only trimmed / topped up when it is that far off its target (study15: 1,124 -> 408 trades in 3 years
+    for about -1%/yr); new buys and full sells always trade. Each half is half the portfolio, so the band is doubled."""
+    band = TRIM_BAND if band is None else band
     nav = _nav(book, px)
     old = {s: u * (px.get(s) or book["last_px"].get(s, 0)) / nav for s, u in (book.get("units") or {}).items()} if nav else {}
     w = {s: v for s, v in w.items() if px.get(s) and px[s] == px[s]}
+    if band:
+        w = {s: (old[s] if old.get(s, 0) > 0 and abs(v - old[s]) < 2 * band else v) for s, v in w.items()}
     traded = sum(abs(w.get(s, 0) - old.get(s, 0)) for s in set(w) | set(old))
     nav2 = nav * (1 - COST * traded)
     book["units"] = {s: nav2 * v / px[s] for s, v in w.items()}
@@ -433,6 +440,8 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
     ec = (cfg or {}).get("two_engine") or {}
     if not ec.get("enabled", True):
         return {}
+    global TRIM_BAND
+    TRIM_BAND = float(ec.get("trim_band", TRIM_BAND))
     from . import earnings
     from .moneysys import month_end_session
     st = load()
@@ -702,6 +711,7 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
              f"Next decision: close of {v['me']:%a %d %b}; trades at the next open.",
              "Income: buy yield 10%+, paid 2 years, above the 200-day, higher yield = bigger share; sell at yield 8% (the anchor) or a dividend stop.",
              f"Growth: model top {TOP_N} of the KSE-100; sell when out of the top {KEEP_N}. Max 20% a stock.",
+             f"Already hold it? At a month end, top up or trim only if it is {TRIM_BAND * 100:.0f}% of your money away from its size.",
              TESTED]
     H = 175 + 260 + 206 + (110 + 44 * len(acts) if acts else 120) + (110 + 42 * len(inc) if inc else 0) \
         + (110 + 42 * len(gro) if gro else 0) + 100 + 40 * (len(watch) + len(rules)) * 2 + 260

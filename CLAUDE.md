@@ -1735,4 +1735,6 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   15.41 lac (44.8%/yr, worst -22%) vs KSE-100 price 13.79 lac, KSE-100 + dividends (no cost / tax) 15.95 lac; ideal 17.57.
   1,124 trades (Rs 58k costs, Rs 124k CGT); a 5% trim band cuts trades to 408 for ~-1%/yr (not applied). 100-share
   blocks 11.67 lac (small capital hurts if a broker forces round lots). Table + blind spots in docs/two-engine.md.
+- TRIM BAND APPLIED (15 Dec 2026, Umer): `engines.TRIM_BAND` / config two_engine.trim_band 0.05: `_trade` leaves a held
+  stock alone when its target is < 5% of the whole portfolio (10% of its half) away; card line tells the owner the same.
 
