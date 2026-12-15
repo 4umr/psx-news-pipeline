@@ -225,3 +225,19 @@ scores); dividends are counted on the ex-date, paid weeks later; big orders at t
 **Applied 15 Dec 2026:** the 5% trim band (`two_engine.trim_band` 0.05). A stock you already hold is topped up or trimmed
 at a month end only when it is 5% of the whole portfolio away from its size on the card; new buys and full sells
 always happen. About 11 trades a month instead of 31, for about -1% a year in the test (within noise).
+
+## Against mutual funds and ETFs (15 Dec 2026, `research/dividend_swing/vs_funds.py`)
+
+Fund returns from Karachi Stocks' fund table (MUFAP-style, NAV on 11 Dec 2026, after fund fees, before the investor's tax):
+52 equity funds, index funds and stock ETFs (pension VPS funds left out). The system over the same windows with whole
+shares, 0.25% a side, the 5% trim band, before the investor's tax (starts 1-2 Dec, the funds' windows start ~11 Dec).
+
+| Window | System | Equity funds median | System beat | Best fund |
+|---|---|---|---|---|
+| 1 year | +7.2% | 0.0% (several funds show 0) | 48 of 52 | HBL Investment Fund B +16.2% |
+| 2 years | +77.0% | +33.2% | 50 of 52 | NBP Financial Sector +90.0% |
+| 3 years | +240.7% | +114.5% | 51 of 52 | Alfalah GHP Dedicated Equity +373.1% |
+
+ETFs, 3 years: UBL Enterprise +206.9%, NIT Gateway +183.1%, NBP Growth +165.8%, JS Momentum +150.0%, Meezan KSE index
+fund +115.1%. After all the investor's taxes the system made +196.7% over 3 years (fund figures are before them).
+Limits: today's fund list only (closed funds missing), backtest vs real funds' live record, 10-day window offset.
