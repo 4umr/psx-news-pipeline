@@ -6,12 +6,14 @@ made on the LAST session of a month, after the close, and traded at the NEXT ses
 Between month ends the calls are re-stated every evening with how each has done since it was made, what would
 sell it and when that is checked.
 
-INCOME engine (dividend model v2 + trend):
+INCOME engine (the teacher's dividend rules, study17, 15 Dec 2026):
   buy   KSE-100 member, cash dividend paid in each of the last two years, trailing 12-month dividend yield 10%+
-        on today's price (power plants / chemicals only when the dividend was raised) AND the price above its
-        200-day average
-  sell  at a month-end close: yield 8% or less (price at or above 12.5x the dividend = the 'anchor'), or the
-        dividend stopped (nothing in one of the two years), or it left the KSE-100
+        on today's price = 10x the dividend (power plants / chemicals only when the dividend was raised)
+  sell  at a month-end close: at last year's peak (within 2% of the 250-session high) when the dividend was NOT
+        raised, or yield 8% or less (price at or above 12.5x the dividend = the 'anchor'), or the dividend stopped
+        (nothing in one of the two years), or it left the KSE-100
+        Tested 2012-26 with yield weights: 32.2%/yr vs 30.6% for the old 200-day rule (2012-18 +0.6, 2019-26 +2.7),
+        worst fall -28% vs -21%. The teacher's ex-date swing is NOT used (it lost money, study16).
   size  by dividend yield (higher yield, bigger share; study14), at most 20% of the engine per stock; the rest earns
         T-bill interest
 GROWTH engine (the live prediction model, its 8 inputs ranked among KSE-100 members):
@@ -46,7 +48,7 @@ BONUS_PCT = (5, 7.5, 10, 12.5, 15, 17.5, 20, 25, 30, 33.33, 35, 40, 50, 60, 75, 
 SPLITS = (2, 2.5, 3, 4, 5, 10)
 TOP_N, KEEP_N = 10, 20
 ENG = {"inc": "Income", "gro": "Growth"}
-TESTED = ("Tested Feb 2015 - Nov 2026 inside the KSE-100, after 0.25% cost a side: 25.5% a year, worst fall -27% "
+TESTED = ("Two engines tested Feb 2015 - Nov 2026 inside the KSE-100, after 0.25% cost a side: 25.5% a year, worst fall -27% "
           "(KSE-100 16.3%, worst -46%; T-bills 11.4%); ahead of the index in 8 of 12 years.")
 CALLS_TESTED = {"inc": "income calls 2012-26: 71% made money, median hold 4 months (1 in 4 held over 13)",
                 "gro": "growth calls 2015-26: 54% made money, median hold 2 months; the gain comes from the winners"}
@@ -160,6 +162,7 @@ def div_table(df: pd.DataFrame, res: pd.DataFrame, asof=None, sectors: dict | No
         d12 = sum(v * F[i] for t, v, i in divs if asof - pd.Timedelta(days=365) < t <= asof)
         d24 = sum(v * F[i] for t, v, i in divs if asof - pd.Timedelta(days=730) < t <= asof - pd.Timedelta(days=365))
         m200 = float(np.mean(adj[-200:])) if len(adj) >= 150 else float("nan")
+        hi250 = float(np.max(adj[-250:])) if len(adj) >= 200 else float("nan")
         covered = (asof - pd.Timestamp(dates[0])).days >= 700
         sec = sectors.get(s, "")
         y = d12 / c[-1] if c[-1] > 0 else 0.0
@@ -169,6 +172,7 @@ def div_table(df: pd.DataFrame, res: pd.DataFrame, asof=None, sectors: dict | No
                     "cons": cons, "raised": raised, "covered": covered, "sector": sec,
                     "v2": bool(cons and y >= Y_BUY and (sec not in TRAP or raised)),
                     "m200": m200, "above200": bool(m200 == m200 and adj[-1] > m200),
+                    "hi250": hi250, "at_peak": bool(hi250 == hi250 and adj[-1] >= 0.98 * hi250),
                     "anchor": d12 / Y_SELL if d12 > 0 else float("nan"),
                     "last_div": (f"{divs[-1][0]:%Y-%m-%d}", round(divs[-1][1] * F[divs[-1][2]], 2)) if divs else None})
     return pd.DataFrame(out).set_index("sym") if out else pd.DataFrame()
@@ -220,13 +224,18 @@ def decide_income(inc: pd.DataFrame, mem: list[str], held: list[str]) -> tuple[l
         elif inc.at[s, "y"] <= Y_SELL:
             sells[s] = (f"yield {inc.at[s, 'y'] * 100:.1f}%: the price reached 12.5x the dividend "
                         f"(anchor Rs {inc.at[s, 'anchor']:,.0f})")
+        elif bool(inc.at[s, "at_peak"]) and not bool(inc.at[s, "raised"]):
+            sells[s] = "at last year's peak and the dividend was not raised"
+    ok = inc[inc.index.isin(memset) & inc["v2"]]
+    for s in list(sells):          # as tested: a stock still qualifying the same month is bought back = kept
+        if s in ok.index and s in inc.index and inc.at[s, "cons"] and inc.at[s, "y"] > Y_SELL:
+            sells.pop(s)
     keep = [s for s in held if s not in sells]
-    ok = inc[inc.index.isin(memset) & inc["v2"] & inc["above200"]]
     for s in ok.index:
         if s not in keep:
             x = ok.loc[s]
-            buys[s] = (f"yield {x['y'] * 100:.1f}% (Rs {x['dps12']:,.2f} a share in 12 months), paid both years"
-                       + (", raised" if x["raised"] else "") + f"; above its 200-day average (Rs {x['m200']:,.1f})")
+            buys[s] = (f"yield {x['y'] * 100:.1f}% (Rs {x['dps12']:,.2f} a share in 12 months) = "
+                       f"{1 / x['y']:.1f}x the dividend, paid both years" + (", raised" if x["raised"] else ""))
     return sorted(set(keep) | set(buys)), sells, buys
 
 
@@ -586,6 +595,7 @@ def view(st: dict, sess: pd.Timestamp, inc_tab: pd.DataFrame, gro_tab: pd.DataFr
                 row["rule"] = (f"Rs {_rs(x['anchor'])} ({x['anchor'] / x['close'] - 1:+.0%})" if x["cons"] else "dividend stopped")
                 row["y"] = x["y"]
                 row["near"] = bool(x["cons"] and x["close"] >= 0.95 * x["anchor"])
+                row["peak"] = bool(x.get("at_peak") and not x.get("raised"))
             inc_rows.append(row)
         else:
             x = gro_tab.loc[s] if s in gro_tab.index else None
@@ -593,10 +603,8 @@ def view(st: dict, sess: pd.Timestamp, inc_tab: pd.DataFrame, gro_tab: pd.DataFr
             row["out"] = row["rank"] is None or row["rank"] > KEEP_N
             gro_rows.append(row)
     held_now = {c["sym"] for c in open_calls(st)}
-    cand_inc = [s for s in inc_tab.index if s in set(mem) and inc_tab.at[s, "v2"] and inc_tab.at[s, "above200"]
-                and s not in held_now]
-    v2_below = [s for s in inc_tab.index if s in set(mem) and inc_tab.at[s, "v2"] and not inc_tab.at[s, "above200"]
-                and s not in held_now]
+    cand_inc = [s for s in inc_tab.index if s in set(mem) and inc_tab.at[s, "v2"] and s not in held_now]
+    v2_below = []                  # the 200-day check is no longer part of the income rule (study17)
     cand_gro = [s for s in gro_tab.index[gro_tab["rank"] <= TOP_N] if s not in held_now] if not gro_tab.empty else []
     avoid = list(gro_tab[gro_tab["decile"] <= 2].sort_values("score").index[:10]) if not gro_tab.empty else []
     if p:
@@ -662,6 +670,9 @@ def text(st: dict, v: dict, sess: pd.Timestamp, started: bool = False) -> str:
     near = [r["c"]["sym"] for r in v["inc"] if r.get("near") and r["c"]["status"] == "open"]
     if near:
         watch.append(f"Close to their sell price (within 5%): {', '.join(near)}; the rule decides at the month-end close.")
+    peak = [r["c"]["sym"] for r in v["inc"] if r.get("peak") and r["c"]["status"] == "open"]
+    if peak:
+        watch.append(f"At last year's peak without a dividend raise: {', '.join(peak)}; sold at the month end if still there.")
     out = [r["c"]["sym"] for r in v["gro"] if r.get("out") and r["c"]["status"] == "open"]
     if out:
         watch.append(f"Out of the growth top {KEEP_N} today: {', '.join(out)}; sold at the month end if still out.")
@@ -697,6 +708,9 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
     near = [x["c"]["sym"] for x in v["inc"] if x.get("near") and x["c"]["status"] == "open"]
     if near:
         watch.append(f"Near the sell price: {', '.join(near)} (decided at the month-end close).")
+    peak = [r["c"]["sym"] for r in v["inc"] if r.get("peak") and r["c"]["status"] == "open"]
+    if peak:
+        watch.append(f"At last year's peak without a dividend raise: {', '.join(peak)}; sold at the month end if still there.")
     out = [x["c"]["sym"] for x in v["gro"] if x.get("out") and x["c"]["status"] == "open"]
     if out:
         watch.append(f"Out of the growth top {KEEP_N}: {', '.join(out)} (sold at the month end if still out).")
@@ -709,7 +723,7 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
     rules = ([f"After the open: {v['invested'] * 100:.0f}% in shares, {100 - v['invested'] * 100:.0f}% in T-bills "
               "(or a money-market fund)."] if v.get("invested") is not None else []) + [
              f"Next decision: close of {v['me']:%a %d %b}; trades at the next open.",
-             "Income: buy yield 10%+, paid 2 years, above the 200-day, higher yield = bigger share; sell at yield 8% (the anchor) or a dividend stop.",
+             "Income (teacher's rules): buy at 10x the dividend (yield 10%+, paid 2 years), higher yield = bigger share; sell at last year's peak if the dividend was not raised, at yield 8% (the anchor) or a dividend stop.",
              f"Growth: model top {TOP_N} of the KSE-100; sell when out of the top {KEEP_N}. Max 20% a stock.",
              f"Already hold it? At a month end, top up or trim only if it is {TRIM_BAND * 100:.0f}% of your money away from its size.",
              TESTED]
@@ -752,7 +766,7 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
             cc = a["c"]
             if a["act"] == "BUY":
                 w = (cc.get("why_in") or "")
-                w = (f"yield {cc['y'] * 100:.1f}%, above 200-day" if cc["eng"] == "inc" and cc.get("y") else
+                w = (f"yield {cc['y'] * 100:.1f}% ({1 / cc['y']:.1f}x div)" if cc["eng"] == "inc" and cc.get("y") else
                      f"rank #{cc.get('rank')} of {cc.get('of')}" if cc.get("rank") else w[:40])
                 if a.get("before"):
                     w += f"; before {_pct(a['before'].get('ret'), 0)}"

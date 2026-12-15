@@ -1738,3 +1738,8 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 - TRIM BAND APPLIED (15 Dec 2026, Umer): `engines.TRIM_BAND` / config two_engine.trim_band 0.05: `_trade` leaves a held
   stock alone when its target is < 5% of the whole portfolio (10% of its half) away; card line tells the owner the same.
 
+- TEACHER'S RULES LIVE (15 Dec 2026, Umer; study16-17): Income engine buy = v2 (10x dividend, trap rule) WITHOUT the
+  200-day check; sell = last year's peak (adj close >= 0.98 x 250-session high, `div_table` at_peak / hi250) and no
+  raise, or yield 8%, or dividend stop; a stock still qualifying the same month is kept (as the study's sell-then-buy).
+  2012-26 32.2%/yr worst -28% vs 30.6% / -21% (old). Ex-date swing tested as real money (study16, fixed bug: shares
+  bought back ON the ex-date got the dividend): rules + swing 15.2 lac vs 15.5 lac without, Rs 5 lac 2023-26.
