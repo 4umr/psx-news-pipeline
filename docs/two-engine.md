@@ -241,3 +241,11 @@ shares, 0.25% a side, the 5% trim band, before the investor's tax (starts 1-2 De
 ETFs, 3 years: UBL Enterprise +206.9%, NIT Gateway +183.1%, NBP Growth +165.8%, JS Momentum +150.0%, Meezan KSE index
 fund +115.1%. After all the investor's taxes the system made +196.7% over 3 years (fund figures are before them).
 Limits: today's fund list only (closed funds missing), backtest vs real funds' live record, 10-day window offset.
+
+## Income engine switched to the teacher's rules (study17, 15 Dec 2026, owner's decision)
+Buy at 10x the dividend (yield 10%+, paid both years, power / chemicals only after a raise), sell at last year's peak
+(within 2% of the 250-session high) when the dividend was not raised, at yield 8% or a dividend stop; the 200-day
+check is dropped; yield weights kept; the ex-date swing is NOT used (study16: it loses money).
+2012-26 Income engine alone: teacher + trap + yield weights 32.2%/yr, worst -28.3%, 12-month losses 7% of the time;
+old rule (200-day) 30.6%, worst -21.0%, 4%. Extra +1.7%/yr (90% range -2.4..+4.7, P 71%), 2012-18 +0.6, 2019-26 +2.7.
+Trade-off accepted: more return, deeper Income falls (the Growth half is uncorrelated, 0.05).

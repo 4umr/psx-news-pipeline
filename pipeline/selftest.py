@@ -2378,11 +2378,21 @@ def engines_tests() -> list[str]:
     inc = pd.DataFrame({"y": [0.12, 0.13, 0.075, 0.12, 0.09], "cons": [True, True, True, False, True],
                         "v2": [True, True, False, False, False], "above200": [True, False, True, True, True],
                         "anchor": [150, 150, 90, 0, 120], "dps12": [12, 13, 7.5, 12, 9], "m200": [90] * 5,
-                        "raised": [True] * 5}, index=["NEW", "BELOW", "H1", "H2", "H3"])
+                        "raised": [True] * 5, "at_peak": [False] * 5}, index=["NEW", "BELOW", "H1", "H2", "H3"])
     mem = ["NEW", "BELOW", "H1", "H2", "H3"]
     lst, sells, buys = engines.decide_income(inc, mem, ["H1", "H2", "H3", "GONE"])
-    if lst != ["H3", "NEW"] or set(sells) != {"H1", "H2", "GONE"} or list(buys) != ["NEW"]:
+    if lst != ["BELOW", "H3", "NEW"] or set(sells) != {"H1", "H2", "GONE"} or sorted(buys) != ["BELOW", "NEW"]:
         bad.append(f"income decision {lst} {sells} {buys}")
+    # teacher's peak rule: at last year's peak without a raise = sold; with a raise = kept; still 10x = kept
+    pk = inc.copy()
+    pk.loc["H3", ["at_peak", "raised"]] = [True, False]
+    _, s2, _ = engines.decide_income(pk, mem, ["H3"])
+    pk.loc["H3", "raised"] = True
+    _, s3, _ = engines.decide_income(pk, mem, ["H3"])
+    pk.loc["NEW", ["at_peak", "raised"]] = [True, False]
+    _, s4, _ = engines.decide_income(pk, mem, ["NEW"])
+    if "peak" not in s2.get("H3", "") or s3 or s4:
+        bad.append(f"income peak rule {s2} {s3} {s4}")
     if "12.5x" not in sells["H1"] or "dividend stopped" not in sells["H2"] or "left" not in sells["GONE"]:
         bad.append(f"income sell reasons {sells}")
     # --- growth rules: top 10 bought, kept while in the top 20
