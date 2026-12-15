@@ -221,3 +221,7 @@ Blind spots to keep testing: these 3 years were a large-cap boom (hard for any s
 index with dividends was eaten by costs and tax); stocks that left the market are missing; the proxy is not the exact
 KSE-100 list; the live prediction weights were fitted on data including these years (this test uses walk-forward
 scores); dividends are counted on the ex-date, paid weeks later; big orders at the open can move small stocks.
+
+**Applied 15 Dec 2026:** the 5% trim band (`two_engine.trim_band` 0.05). A stock you already hold is topped up or trimmed
+at a month end only when it is 5% of the whole portfolio away from its size on the card; new buys and full sells
+always happen. About 11 trades a month instead of 31, for about -1% a year in the test (within noise).
