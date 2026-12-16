@@ -732,6 +732,10 @@ predict:
 
 # Live alerts for our open trade cards + Conviction calls (callwatch.py; bot chat): 'Today's plan' at plan_at,
 # then buy range / stop / target / buy-day messages during the session.
+dividend_cycle:            # teacher's cycle cards (cycle.py, study18): buy after the ex-date drop, sell back at the pre-dividend price
+  enabled: true
+  min_adtv: 10000000
+  max_cards: 6
 two_engine:            # two-engine portfolio (engines.py, docs/two-engine.md): income (dividend v2 + 200-day) + growth
   enabled: true        # (prediction model top 10 of the KSE-100); month-end decisions, traded at the next open; daily card
   chat: admin          # admin = bot chat (private); channel = main channel (then add the model-portfolio wording)

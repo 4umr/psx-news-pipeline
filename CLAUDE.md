@@ -1743,3 +1743,16 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   raise, or yield 8%, or dividend stop; a stock still qualifying the same month is kept (as the study's sell-then-buy).
   2012-26 32.2%/yr worst -28% vs 30.6% / -21% (old). Ex-date swing tested as real money (study16, fixed bug: shares
   bought back ON the ex-date got the dividend): rules + swing 15.2 lac vs 15.5 lac without, Rs 5 lac 2023-26.
+
+## Dividend cycle cards (built 16 Dec 2026) - `cycle.py`, private, bot chat (Umer: "swing trade cards by my teacher")
+- Teacher's cycle: buy after a cash ex-date drop, sell when the price is back at the close before the ex-date, hold
+  for the next dividend if stuck. study18 (862 KSE-100 ex-dates 2012-26): back 96% (banks 98%), median 8-9 sessions,
+  +2.9% a trade; holding earned a little more; 4% stuck lost ~30%; rotated capital only 8-19%/yr (Income engine 32%).
+- Live in swing.scan after the two engines: `engines.div_table` now carries `cyc` per stock (`_cycle_stats`: 5-year
+  ex-dates, back rate, median sessions, gap between ex-dates, last ex-date dps / pre-ex close, split-adjusted, not
+  dividend-adjusted); `engines.LAST` shares the table. Call = KSE-100 member, paid both years, Rs 10m/day, ex-date
+  0-7 sessions ago, price 1%+ under the pre-ex close, own record >= 3 events and >= 80% back. Entry next open
+  (opened at/above target = 'missed'), exit first high >= target, 60 sessions = stuck (hold for next dividend).
+  Swing state `cycle`; card + caption to the admin chat on new calls / closes / Fridays. Held stock ex-date within
+  10 days -> line "sell before and buy back lost money in the test". Config `dividend_cycle`. Self-test `cycle_tests`.
+  Replay 1 Sep - 15 Dec 2026: 40 calls, 31 closed (29 made money, avg +2.2%, median 2 sessions), 9 open, 3 stuck.

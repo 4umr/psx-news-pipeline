@@ -668,6 +668,12 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("swing: two-engine portfolio failed")
         notes.append(f"Two-engine portfolio failed today ({type(e).__name__}).")
+    try:  # teacher's dividend cycle cards (cycle.py): buy after the ex-date drop, sell back at the pre-dividend price
+        from . import cycle
+        cycle.scan(cfg, df, sess, s, st, force)
+    except Exception as e:  # noqa: BLE001
+        log.exception("swing: dividend cycle failed")
+        notes.append(f"Dividend cycle cards failed today ({type(e).__name__}).")
     try:  # open trade cards + Conviction calls + two-engine calls for the news loop (callwatch.py, encrypted)
         from . import callwatch
         callwatch.export(st, sess)
