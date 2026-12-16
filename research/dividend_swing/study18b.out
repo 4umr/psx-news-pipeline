@@ -1,0 +1,16 @@
+all payers, buy at ex-date close     slots 2:   9.5%/yr  trades  116  money in trades  78% of the time
+all payers, buy at ex-date close     slots 4:   7.7%/yr  trades  218  money in trades  77% of the time
+all payers, buy at ex-date close     slots 8:  12.3%/yr  trades  430  money in trades  69% of the time
+all payers, buy 5 sessions after     slots 2:  15.0%/yr  trades   97  money in trades  81% of the time
+all payers, buy 5 sessions after     slots 4:  10.1%/yr  trades  175  money in trades  79% of the time
+all payers, buy 5 sessions after     slots 8:  13.4%/yr  trades  346  money in trades  72% of the time
+banks, buy at ex-date close          slots 2:  14.7%/yr  trades   88  money in trades  56% of the time
+banks, buy at ex-date close          slots 4:  14.9%/yr  trades  158  money in trades  48% of the time
+banks, buy at ex-date close          slots 8:  14.6%/yr  trades  222  money in trades  34% of the time
+banks, buy 5 sessions after          slots 2:  18.5%/yr  trades   73  money in trades  53% of the time
+banks, buy 5 sessions after          slots 4:  19.4%/yr  trades  132  money in trades  47% of the time
+banks, buy 5 sessions after          slots 8:  17.5%/yr  trades  195  money in trades  36% of the time
+yield 10%+, buy 5 sessions after     slots 2:  16.8%/yr  trades   74  money in trades  73% of the time
+yield 10%+, buy 5 sessions after     slots 4:  16.8%/yr  trades  139  money in trades  70% of the time
+yield 10%+, buy 5 sessions after     slots 8:  16.9%/yr  trades  248  money in trades  57% of the time
+KSE-100 members equal weight with dividends 2012-26: 22.8%/yr

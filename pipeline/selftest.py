@@ -2336,6 +2336,41 @@ def callwatch_tests() -> list[str]:
     return bad
 
 
+def cycle_tests() -> list[str]:
+    """Teacher's dividend cycle (cycle.py): candidate rule, entry at the next open, target hit, stuck, missed."""
+    import pandas as pd
+    from . import cycle
+    bad = []
+    cy = lambda since, back=0.95, n=10: {"n": n, "back": back, "med": 8.0, "gap": 60.0, "since": since,  # noqa: E731
+                                         "last": {"d": "2026-11-02", "dps": 9.0, "pre": 100.0, "days": None}}
+    inc = pd.DataFrame({"close": [97.0, 97.0, 99.5, 97.0, 97.0], "cons": [True, True, True, True, False], "y": [0.1] * 5,
+                        "cyc": [cy(1), cy(9), cy(1), cy(1, 0.5), cy(1)]}, index=["OK", "OLD", "SMALL", "WEAK", "NODIV"])
+    cs = {c["sym"]: c for c in cycle.candidates(inc, list(inc.index))}
+    if set(cs) != {"OK", "SMALL", "WEAK"} and set(cs) != {"OK", "WEAK"}:
+        bad.append(f"candidates {sorted(cs)}")
+    if not cs.get("OK", {}).get("ok") or cs.get("WEAK", {}).get("ok") or "SMALL" in cs and cs["SMALL"]["gap"] >= 0.01:
+        bad.append(f"candidate flags {cs}")
+    d = pd.to_datetime(["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"])
+    df = pd.DataFrame({"sym": "OK", "date": d, "o": [97.0, 97.5, 98.0, 99.0], "h": [98.0, 98.5, 99.0, 100.5],
+                       "c": [97.0, 98.0, 98.5, 100.2]})
+    st = {"cycle": [{"sym": "OK", "ex": "2026-11-02", "date": "2026-11-02", "target": 100.0, "status": "waiting"}]}
+    cycle.follow(st, df, pd.Timestamp("2026-11-05"))
+    c = st["cycle"][0]
+    if c["status"] != "closed" or abs(c["entry"] - 97.5) > 1e-9 or abs(c["ret"] - (100 * 0.9975 / (97.5 * 1.0025) - 1)) > 1e-9:
+        bad.append(f"follow {c}")
+    st = {"cycle": [{"sym": "OK", "ex": "2026-11-02", "date": "2026-11-02", "target": 97.2, "status": "waiting"}]}
+    cycle.follow(st, df, pd.Timestamp("2026-11-05"))
+    if st["cycle"][0]["status"] != "missed":
+        bad.append(f"missed {st['cycle'][0]}")
+    old, cycle.STUCK = cycle.STUCK, 2
+    st = {"cycle": [{"sym": "OK", "ex": "2026-11-02", "date": "2026-11-02", "target": 120.0, "status": "waiting"}]}
+    notes = cycle.follow(st, df, pd.Timestamp("2026-11-05"))
+    cycle.STUCK = old
+    if not st["cycle"][0].get("stuck") or not notes or "next dividend" not in notes[0]:
+        bad.append(f"stuck {st['cycle'][0]} {notes}")
+    return bad
+
+
 def engines_tests() -> list[str]:
     """Two-engine portfolio (engines.py) and positions / sell reminders (positions.py)."""
     import numpy as np
@@ -2506,7 +2541,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

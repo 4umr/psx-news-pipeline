@@ -229,6 +229,31 @@ class Sender:
             ok &= self._doc(chat, data, filename, caption)
         return ok
 
+    def send_video(self, data: bytes, filename: str = "reel.mp4", caption: str = "", admin_only: bool = True) -> bool:
+        """A vertical MP4 (the 'PSX in 60 Seconds' reel); the bot chat by default."""
+        caption = tidy(caption)
+        if self.dry:
+            out = ROOT / "out"
+            out.mkdir(exist_ok=True)
+            (out / filename).write_bytes(data)
+            log.info("[dry run] video %s saved to out/", filename)
+            return True
+        chats = ([self.admin] if self.admin else []) if admin_only else self.chats
+        ok = bool(chats)
+        url = f"https://api.telegram.org/bot{self.token}/sendVideo"
+        for chat in chats:
+            try:
+                r = http().post(url, data={"chat_id": chat, "caption": caption[:1024], "parse_mode": "HTML",
+                                           "supports_streaming": "true", "width": 1080, "height": 1920, **self._quiet()},
+                                files={"video": (filename, data, "video/mp4")}, timeout=120)
+                if not r.ok:
+                    log.error("Telegram video error %s: %s", r.status_code, r.text[:200])
+                ok &= r.ok
+            except Exception as e:  # noqa: BLE001
+                log.error("Telegram video failed: %s", e)
+                ok = False
+        return ok
+
     def _quiet(self) -> dict:
         return {"disable_notification": "true"} if self.quiet else {}
 

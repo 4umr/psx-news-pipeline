@@ -48,6 +48,7 @@ BONUS_PCT = (5, 7.5, 10, 12.5, 15, 17.5, 20, 25, 30, 33.33, 35, 40, 50, 60, 75, 
 SPLITS = (2, 2.5, 3, 4, 5, 10)
 TOP_N, KEEP_N = 10, 20
 ENG = {"inc": "Income", "gro": "Growth"}
+LAST: dict = {}
 TESTED = ("Two engines tested Feb 2015 - Nov 2026 inside the KSE-100, after 0.25% cost a side: 25.5% a year, worst fall -27% "
           "(KSE-100 16.3%, worst -46%; T-bills 11.4%); ahead of the index in 8 of 12 years.")
 CALLS_TESTED = {"inc": "income calls 2012-26: 71% made money, median hold 4 months (1 in 4 held over 13)",
@@ -169,6 +170,7 @@ def div_table(df: pd.DataFrame, res: pd.DataFrame, asof=None, sectors: dict | No
         cons = bool(d12 > 0 and d24 > 0 and covered)
         raised = bool(d12 > 1.02 * d24)
         out.append({"sym": s, "close": float(c[-1]), "dps12": round(d12, 4), "prev": round(d24, 4), "y": y,
+                    "cyc": _cycle_stats(g, c, F, divs, asof),
                     "cons": cons, "raised": raised, "covered": covered, "sector": sec,
                     "v2": bool(cons and y >= Y_BUY and (sec not in TRAP or raised)),
                     "m200": m200, "above200": bool(m200 == m200 and adj[-1] > m200),
@@ -176,6 +178,33 @@ def div_table(df: pd.DataFrame, res: pd.DataFrame, asof=None, sectors: dict | No
                     "anchor": d12 / Y_SELL if d12 > 0 else float("nan"),
                     "last_div": (f"{divs[-1][0]:%Y-%m-%d}", round(divs[-1][1] * F[divs[-1][2]], 2)) if divs else None})
     return pd.DataFrame(out).set_index("sym") if out else pd.DataFrame()
+
+
+def _cycle_stats(g: pd.DataFrame, c: np.ndarray, F: np.ndarray, divs: list, asof) -> dict | None:
+    """The teacher's dividend cycle for one stock (study18): after each cash ex-date, did the price (split / bonus
+    adjusted, NOT dividend adjusted) climb back to the close before the ex-date, and how many sessions it took."""
+    if not divs:
+        return None
+    hh = g["h"].to_numpy(float) if "h" in g else c
+    hh = np.where(np.isfinite(hh) & (hh > 0), hh, c) * F
+    n_ = len(c)
+    ev = []
+    for t, v, i in divs:
+        if i < 1 or asof - t > pd.Timedelta(days=1830):
+            continue
+        pre, dps = float(c[i - 1] * F[i - 1]), float(v * F[i])
+        days = next((int(k - i) for k in range(i + 1, min(n_, i + 250)) if hh[k] >= pre), None)
+        ev.append({"d": f"{t:%Y-%m-%d}", "dps": round(dps, 4), "pre": round(pre, 4), "i": int(i), "days": days})
+    if not ev:
+        return None
+    done = [e for e in ev if e["days"] is not None or n_ - 1 - e["i"] >= 249]
+    back = [e for e in done if e["days"] is not None]
+    gaps = [b["i"] - a["i"] for a, b in zip(ev, ev[1:])]
+    last = ev[-1]
+    return {"n": len(done), "back": (len(back) / len(done)) if done else None,
+            "med": float(np.median([e["days"] for e in back])) if back else None,
+            "gap": float(np.median(gaps)) if gaps else None, "last": {k: last[k] for k in ("d", "dps", "pre", "days")},
+            "since": int(n_ - 1 - last["i"]), "hi_since": float(np.max(hh[last["i"]:])) if last["i"] < n_ else None}
 
 
 def growth_table(df: pd.DataFrame, res: pd.DataFrame, sess, mem: list[str]) -> pd.DataFrame:
@@ -466,6 +495,7 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
         sectors = _sectors()
     kc, ko = kse if kse is not None else kse_series()
     inc_tab = div_table(df, res, sess, sectors)
+    LAST.update(inc=inc_tab, mem=mem, sess=sess)   # reused by cycle.py (teacher's dividend cycle cards)
     try:
         gro_tab = growth_table(df, res, sess, mem)
     except Exception:  # noqa: BLE001
