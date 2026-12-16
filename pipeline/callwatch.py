@@ -52,7 +52,13 @@ def build(st: dict, sess: str) -> dict:
         nxt = engines.next_decision(est)
     except Exception:  # noqa: BLE001
         log.exception("call watch: two-engine calls not added")
-    return {"session": sess, "made": int(time.time()), "calls": calls, "engine_next": nxt}
+    lv = {}
+    try:  # price levels per stock for the owner's positions (positions.levels_check): dividend, peak, 200-day
+        from . import positions
+        lv = positions.levels_export(sess)
+    except Exception:  # noqa: BLE001
+        log.exception("call watch: position levels not added")
+    return {"session": sess, "made": int(time.time()), "calls": calls, "engine_next": nxt, "levels": lv}
 
 
 def export(st: dict, sess) -> int:

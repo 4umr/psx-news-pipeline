@@ -1756,3 +1756,14 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   Swing state `cycle`; card + caption to the admin chat on new calls / closes / Fridays. Held stock ex-date within
   10 days -> line "sell before and buy back lost money in the test". Config `dividend_cycle`. Self-test `cycle_tests`.
   Replay 1 Sep - 15 Dec 2026: 40 calls, 31 closed (29 made money, avg +2.2%, median 2 sessions), 9 open, 3 stuck.
+
+## Position levels (built 16 Dec 2026) - `positions.levels_check`, private, bot chat
+- Umer: "make a system which tracks this too" (when to sell FFC / BAFL, new highs). The evening swing job exports
+  per stock (callwatch file `levels`, from engines.LAST div table): close, dps12 / prev, raised, anchor (12.5x),
+  250-session closing high, 200-day average, price before the last dividend, month-end close under the 200-day.
+- News loop, every pass, for each /bought stock (any stock, not only model calls), once each: back at the pre-dividend
+  price (crossing only), 12.5x reached = SELL 1/3, last year's peak = SELL 1/3 when the dividend was not raised (raise
+  = hold, +8.2% tested), new 1-year high = tested odds (678 KSE-100 payers 2011-26: not raised +6.8% / 3 months, 58%
+  up, 72% dipped 5%+ within 6 months; raised +11.4%, 67%), dividend raised = new levels, month-end close under the
+  200-day = SELL the rest. Thirds in shares when the quantity is known. `/sold FFC 10 @ 620` = part sale.
+  /positions and /bought show the plan line. Config `position_levels.enabled`. Self-test in engines_tests.
