@@ -943,6 +943,9 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         msg = S("sell reminders", positions.reminders, now, state, cfg)
         if msg:
             sender.send_admin(msg)
+        msg = S("position levels", positions.levels_check, now, state, cfg, view_now)
+        if msg:
+            sender.send_admin(msg)
         from . import holdwatch
         msg = S("holdings watch", holdwatch.check, now, state, cfg)
         if msg:

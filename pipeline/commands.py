@@ -275,6 +275,8 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
             return ("Send it like this: /bought FFC 100 @ 560 (quantity and price optional), or /sold FFC @ 610.")
         if cmd in ("bought", "buy"):
             return positions.bought(state, sym, qty, px, now)
+        if px is not None and qty:   # '/sold FFC 10 @ 620' = part of the position
+            return positions.sold(state, sym, px, now, qty=qty)
         return positions.sold(state, sym, px if px is not None else qty, now)
     if cmd in ("trade", "t", "tc", "setup", "call"):
         return _trade(arg, state, cfg, now)

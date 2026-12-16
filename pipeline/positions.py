@@ -11,6 +11,18 @@ Reminders, from the encrypted calls file the evening swing job publishes (callwa
   - in the evening, as soon as a SELL call appears for a stock you hold: 'Sell reminder' (once per call)
   - 09:05 'Today's plan' lists the two-engine buys and sells at the open and your positions to sell
   - from 11:00 on the day the model sold it, and every morning after, while you still hold it: 'you still hold X'
+Levels for every stock you hold (Umer, 16 Dec 2026: "make a system which tracks this too"), any stock, not only
+the model's calls. The evening swing job exports per stock (callwatch file, `levels`): last close, dividend of the
+last 12 months and the 12 months before, 12.5x the dividend (yield 8%), last year's peak (250-session closing high),
+200-day average, the price before the last dividend and whether today was a month-end close under the 200-day.
+`levels_check` (news loop) then sends, once each:
+  - back at the price before the last dividend (sir's 'value it comes back to'; crossing only)
+  - 12.5x the dividend reached: sell a third (tested sell point)
+  - last year's peak: sell a third when the dividend was NOT raised (sir's rule); with a raise: hold
+  - new 1-year high: what usually followed (study 16 Dec 2026, 678 KSE-100 dividend payers 2011-2026)
+  - dividend raised: the new levels
+  - month-end close under the 200-day average: sell the last part (trend rule)
+  /sold FFC 10 @ 620 sells part of a position (the rest stays tracked).
 State: my_pos, my_pos_closed, pos_alerts (state.PRIVATE: sealed in the public state branch).
 """
 from __future__ import annotations
@@ -62,23 +74,39 @@ def bought(state, sym: str, qty: float | None, px: float | None, now: datetime, 
             + (f" at Rs {px:,.2f}" if px else " (price: the call's entry open once known; or send /bought "
                f"{esc(sym)} 100 @ price)") + ".\n"
             + (esc(rule) if rule else "Not one of the two-engine calls: no sell reminder from the model for it.")
-            + "\nYou get a message when the model sells it. /positions shows all.")
+            + _lv_line(sym, qty)
+            + "\nYou get a message when the model sells it or it reaches a level. /positions shows all.")
 
 
-def sold(state, sym: str, px: float | None, now: datetime) -> str:
+def _lv_line(sym: str, qty: float | None) -> str:
+    try:
+        from . import callwatch
+        lv = ((callwatch.load() or {}).get("levels") or {}).get(sym)
+        return ("\n" + esc(plan_text(lv, qty))) if lv else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def sold(state, sym: str, px: float | None, now: datetime, qty: float | None = None) -> str:
     pos = state.data.setdefault("my_pos", {})
-    p = pos.pop(sym, None)
+    p = pos.get(sym)
     if not p:
         return f"No open position in {esc(sym)} is saved. /positions shows what is saved."
+    part = bool(qty and p.get("qty") and qty < p["qty"])
+    if part:
+        p["qty"] = p["qty"] - qty
+    else:
+        pos.pop(sym, None)
     ent = p.get("px") or p.get("px_fill")
     ret = (px / ent - 1) if px and ent else None
     rows = state.data.setdefault("my_pos_closed", [])
-    rows.append({"sym": sym, "d_in": p["d"], "px_in": ent, "qty": p.get("qty"), "d_out": f"{now:%Y-%m-%d}", "px_out": px,
-                 "ret": ret, "eng": p.get("eng")})
+    rows.append({"sym": sym, "d_in": p["d"], "px_in": ent, "qty": qty if part else p.get("qty"), "d_out": f"{now:%Y-%m-%d}",
+                 "px_out": px, "ret": ret, "eng": p.get("eng"), "part": part})
     state.data["my_pos_closed"] = rows[-300:]
-    log.info("owner command: position closed")
-    return (f"Saved: sold <b>{esc(sym)}</b>" + (f" at Rs {px:,.2f}" if px else "")
-            + (f", {ret * 100:+.1f}% since Rs {ent:,.2f}" if ret is not None else "") + ". Reminders for it stop.")
+    log.info("owner command: position %s", "reduced" if part else "closed")
+    head = (f"Saved: sold {qty:,.0f} <b>{esc(sym)}</b>" if part else f"Saved: sold <b>{esc(sym)}</b>")
+    return (head + (f" at Rs {px:,.2f}" if px else "") + (f", {ret * 100:+.1f}% since Rs {ent:,.2f}" if ret is not None else "")
+            + (f". {p['qty']:,.0f} shares still tracked." if part else ". Reminders for it stop."))
 
 
 def _rule(c: dict | None) -> str:
@@ -124,6 +152,9 @@ def text(state, now: datetime) -> str:
         line = (f"<b>{esc(s)}</b> since {p['d'][8:]}/{p['d'][5:7]}" + (f", {p['qty']:,.0f} sh" if p.get("qty") else "")
                 + (f", in Rs {ent:,.2f}" if ent else "") + (f", now Rs {now_px:,.2f}{g}" if now_px else "") + ". ")
         line += esc(_rule(c) or "Not a two-engine call.")
+        lv = ((callwatch.load() or {}).get("levels") or {}).get(s)
+        if lv:
+            line += "\n   " + esc(plan_text(lv, p.get("qty")))
         L.append(line)
     if closed:
         done = [r for r in closed if r.get("ret") is not None]
@@ -200,3 +231,150 @@ def plan_lines(state, data: dict | None, now: datetime) -> list[str]:
     if nd == today:
         L += ["", "Today's close is the two-engine month-end decision: the new calls arrive this evening."]
     return L
+
+
+# ---------------------------------------------------------------- price levels for positions you hold
+NEW_HIGH = {  # after a close at a new 1-year high, KSE-100 dividend payers 2011-2026 (678 cases), research 16 Dec 2026
+    False: "dividend not raised: next 3 months +6.8% on average, up in 58% of cases; it dipped 5%+ below the high "
+           "within 6 months 72% of the time and was lower 6 months later 42% of the time",
+    True: "dividend raised: next 3 months +11.4% on average, up in 67% of cases; dipped 5%+ within 6 months 62% of "
+          "the time, lower 6 months later 34%",
+}
+
+
+def _r(x):
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return None
+    return round(x, 2) if x == x and x > 0 else None
+
+
+def levels_export(sess) -> dict:
+    """Evening swing job: per stock levels from the dividend table engines.run just built (engines.LAST)."""
+    from . import engines
+    tab = engines.LAST.get("inc")
+    if tab is None or not len(tab):
+        return {}
+    try:
+        from datetime import date as _date
+
+        from .moneysys import month_end_session
+        sd = _date.fromisoformat(str(sess)[:10])
+        me = month_end_session(sd)
+    except Exception:  # noqa: BLE001
+        me = False
+    out = {}
+    for sym, r in tab.iterrows():
+        cyc = r.get("cyc") if isinstance(r.get("cyc"), dict) else {}
+        last = (cyc or {}).get("last") or {}
+        c, m200 = _r(r.get("close")), _r(r.get("m200"))
+        d12 = float(r.get("dps12") or 0)
+        out[sym] = {"c": c, "d12": round(d12, 3), "prev": round(float(r.get("prev") or 0), 3),
+                    "raised": bool(r.get("raised")), "anchor": _r(r.get("anchor")),
+                    "hi": _r(r.get("hi250")), "m200": m200, "pre": _r(last.get("pre")), "ex": last.get("d"),
+                    "me": bool(me and c and m200 and c < m200), "sess": str(sess)[:10]}
+    return out
+
+
+def plan_text(lv: dict, qty: float | None = None) -> str:
+    """One line: the levels and the plan in thirds."""
+    third = f" (about {qty / 3:,.0f} shares)" if qty and qty >= 3 else ""
+    steps = []
+    if lv.get("anchor"):
+        steps.append((lv["anchor"], f"sell 1/3{third} at Rs {lv['anchor']:,.2f} (12.5x the dividend, yield 8%)"))
+    if lv.get("hi") and lv.get("d12") and not lv.get("raised"):
+        steps.append((lv["hi"] * 0.98, f"sell 1/3 at Rs {lv['hi'] * 0.98:,.2f}-{lv['hi']:,.2f} (last year's peak, "
+                                        "dividend not raised)"))
+    steps.sort()
+    parts = [t for _, t in steps]
+    if lv.get("raised") and lv.get("hi"):
+        parts.append(f"last year's peak Rs {lv['hi']:,.2f} does not count as a sell (dividend raised)")
+    if lv.get("m200"):
+        parts.append((f"keep the rest until a month-end close under the 200-day average (Rs {lv['m200']:,.2f})" if steps
+                      else f"sell on a month-end close under the 200-day average (Rs {lv['m200']:,.2f})"))
+    if lv.get("pre"):
+        parts.insert(0, f"price before the last dividend Rs {lv['pre']:,.2f}")
+    return "Levels: " + "; ".join(parts) + "." if parts else "No levels yet (needs about 150 sessions of prices)."
+
+
+def events(sym: str, p: dict, lv: dict, price: float | None, month: str) -> list[tuple[str, str]]:
+    """Price-level events for one held stock: [(key, text)]. Pure (self-tested)."""
+    out: list[tuple[str, str]] = []
+    if not price or not lv:
+        return out
+    q = p.get("qty")
+    third = f" (about {q / 3:,.0f} shares)" if q and q >= 3 else ""
+    prev = lv.get("c")
+    if lv.get("pre") and lv.get("ex") and prev and prev < lv["pre"] <= price:
+        out.append((f"pre:{lv['ex']}", f"back at its price before the last dividend (Rs {lv['pre']:,.2f}, ex-date "
+                    f"{lv['ex']}): the level it came back to 96% of the time in tests, the exit for a dividend-cycle "
+                    "trade. For a long holding it is not a sell signal on its own."))
+    if lv.get("anchor") and price >= lv["anchor"] * 0.99:
+        out.append((f"anchor:{lv['anchor']:.0f}", f"SELL 1/3{third}: Rs {lv['anchor']:,.2f} = 12.5x the yearly dividend "
+                    f"(Rs {lv['d12']:,.2f}, yield 8%), our tested sell point."))
+    hi = lv.get("hi")
+    if hi and lv.get("d12") and price >= 0.98 * hi:
+        if not lv.get("raised"):
+            out.append((f"peak:{hi:.0f}", f"SELL 1/3{third}: at last year's peak (Rs {hi:,.2f}) and the dividend was "
+                        "not raised (your teacher's rule)."))
+        else:
+            out.append((f"peakr:{hi:.0f}", f"at last year's peak (Rs {hi:,.2f}) but the dividend was raised: hold. In "
+                        "tests, stocks at a peak after a raise went on to gain about 8% more."))
+    if hi and price > hi:
+        m = (f" Keep the last third until a month-end close under the 200-day average (Rs {lv['m200']:,.2f})."
+             if lv.get("m200") else "")
+        out.append((f"high:{month}", f"new 1-year high (above Rs {hi:,.2f}). What usually followed for dividend "
+                    f"payers, {NEW_HIGH[bool(lv.get('raised'))]}. So sell in parts, not all at once.{m}"))
+    return out
+
+
+def levels_check(now: datetime, state, cfg: dict, view: list[dict] | None) -> str | None:
+    """One pass: level alerts for every stock you hold (private, bot chat)."""
+    if not ((cfg.get("position_levels") or {}).get("enabled", True)):
+        return None
+    pos = state.data.get("my_pos") or {}
+    if not pos or not in_window(now, "07:00", "22:00"):
+        return None
+    from . import callwatch
+    lvs = (callwatch.load() or {}).get("levels") or {}
+    if not lvs:
+        return None
+    done = state.data.setdefault("pos_alerts", {})
+    lines = []
+    for s, p in sorted(pos.items()):   # evening data: dividend raised, month-end trend exit
+        lv = lvs.get(s)
+        if not lv:
+            continue
+        d12 = lv.get("d12") or 0
+        if p.get("d12") is None:
+            p["d12"] = d12
+        elif d12 > p["d12"] * 1.02 and d12 > 0:
+            lines.append(f"<b>{esc(s)}</b>: dividend raised, Rs {p['d12']:,.2f} to Rs {d12:,.2f} a year. "
+                         + esc(plan_text(lv, p.get("qty"))))
+            p["d12"] = d12
+        elif d12 < p["d12"]:
+            p["d12"] = d12
+        if lv.get("me") and f"lv:{s}:trend:{lv.get('sess')}" not in done:
+            done[f"lv:{s}:trend:{lv.get('sess')}"] = now.timestamp()
+            lines.append(f"<b>{esc(s)}</b>: SELL the rest at the next open: the month closed under its 200-day average "
+                         f"(Rs {lv['m200']:,.2f}, close Rs {lv['c']:,.2f}). The trend rule that halved the worst falls.")
+    live = now.weekday() < 5 and in_window(now, "09:32", "16:35") and view
+    if live:
+        from . import watchers
+        live = watchers.trading_started(now, view) and watchers.view_session(view, state, now) != "previous"
+    if live:
+        from .levelwatch import live_prices
+        px, _ = live_prices(view, set(pos))
+        for s, p in sorted(pos.items()):
+            for key, txt in events(s, p, lvs.get(s) or {}, px.get(s), f"{now:%Y-%m}"):
+                k = f"lv:{s}:{key}"
+                if k in done:
+                    continue
+                done[k] = now.timestamp()
+                lines.append(f"<b>{esc(s)}</b> Rs {px[s]:,.2f}: {esc(txt)}")
+    if not lines:
+        return None
+    log.info("position levels: %d", len(lines))
+    return ("<b>Your positions: levels</b>\n" + "\n".join(lines)
+            + "\n<i>Send /sold SYM shares @ price when you sell a part. Private. Not investment advice.</i>")

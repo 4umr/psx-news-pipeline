@@ -2515,6 +2515,41 @@ def engines_tests() -> list[str]:
         bad.append(f"'still hold' after the model sold: {m3!r} / {m4!r} / {m5!r}")
     if "+50.0%" not in out or m6 or S.data["my_pos"]:
         bad.append(f"sold: {out!r} / reminder after selling {m6!r}")
+    # --- price levels for held stocks (positions.levels_check), FFC-like numbers of 15 Dec 2026
+    lv = {"c": 578.0, "d12": 50.0, "prev": 49.5, "raised": False, "anchor": 625.0, "hi": 673.16, "m200": 543.46,
+          "pre": 584.24, "ex": "2026-11-06", "me": False, "sess": "2026-12-15"}
+    P = {"qty": 30, "px": 538.0}
+    keys = lambda price, l=lv: [k.split(":")[0] for k, _ in positions.events("FFC", P, l, price, "2026-12")]
+    for price, want in ((580, []), (585, ["pre"]), (620, ["pre", "anchor"]), (660, ["pre", "anchor", "peak"]),
+                        (680, ["pre", "anchor", "peak", "high"])):
+        if keys(price) != want:
+            bad.append(f"levels at {price}: {keys(price)} want {want}")
+    if keys(660, {**lv, "raised": True, "anchor": 700.0}) != ["pre", "peakr"]:
+        bad.append(f"levels with a dividend raise: {keys(660, {**lv, 'raised': True, 'anchor': 700.0})}")
+    if "about 10 shares" not in positions.events("FFC", P, lv, 621, "2026-12")[1][1]:
+        bad.append("levels: third of the shares not named")
+    pt = positions.plan_text(lv, 30)
+    if not (pt.index("625.00") < pt.index("659.70") and "543.46" in pt):
+        bad.append(f"plan text order: {pt}")
+    S.data = {"my_pos": {"FFC": {"d": "2026-12-10", "qty": 30, "px": 538.0}}}
+    data2 = {"calls": [], "levels": {"FFC": lv}}
+    t = datetime(2026, 12, 16, 10, 0)
+    with mock.patch("pipeline.callwatch.load", lambda force=False: data2), \
+         mock.patch("pipeline.levelwatch.live_prices", lambda view, syms: ({"FFC": 621.0}, "test")), \
+         mock.patch("pipeline.watchers.trading_started", lambda now, view: True), \
+         mock.patch("pipeline.watchers.view_session", lambda view, state, now: "today"):
+        l1 = positions.levels_check(t, S, {}, [{"x": 1}])
+        l2 = positions.levels_check(t, S, {}, [{"x": 1}])
+        data2["levels"]["FFC"] = {**lv, "d12": 56.0, "raised": True, "anchor": 700.0, "me": True}
+        l3 = positions.levels_check(datetime(2026, 12, 31, 18, 0), S, {}, None)
+        l4 = positions.levels_check(datetime(2026, 12, 31, 18, 30), S, {}, None)
+        o = positions.sold(S, "FFC", 620.0, t, qty=10)
+    if not l1 or "SELL 1/3" not in l1 or "about 10 shares" not in l1 or l2:
+        bad.append(f"level alert once: {l1!r} / {l2!r}")
+    if not l3 or "dividend raised" not in l3 or "SELL the rest" not in l3 or l4:
+        bad.append(f"raise + month-end trend exit: {l3!r} / {l4!r}")
+    if S.data["my_pos"].get("FFC", {}).get("qty") != 20 or "20 shares still tracked" not in o:
+        bad.append(f"part sale: {o!r} {S.data['my_pos']}")
     # --- the card draws
     try:
         st2 = {"start": "2026-12-14", "hist": [["2026-12-14", 1, 170000, 1, .5, .5], ["2026-12-15", 1.01, 171000, 1.0005, .5, .51]],
