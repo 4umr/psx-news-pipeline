@@ -28,6 +28,8 @@ from .common import esc, http, log
 _OFFSET: dict = {"next": None}   # next update id; also in state 'tg_offset' so a new job does not re-read
 
 HELP = ("<b>Commands</b> (only this chat can use them)\n"
+        "<b>/myportfolio</b> + one stock per line (FFC 140 @ 538 sell 622 666 stop 543): your portfolio and plan; "
+        "/myreport: today's report\n"
         "<b>/trade MLCF</b>: trade card for any stock (buy range, closing stop, targets), within a minute\n"
         "<b>STCL</b> or <b>/analyse STCL,LUCK</b>: Research Lab card for any stock, now (about 3-6 minutes)\n"
         "<b>/report SYS</b>: full research report with a short summary on top (about 6-8 minutes)\n"
@@ -266,6 +268,18 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         return levels(now)
     if cmd in ("mytrades", "tradelog", "taken", "log"):
         return trade_log_text(state)
+    if cmd.split("\n")[0] in ("myportfolio", "myp", "mypf", "setpf", "book"):
+        from . import myportfolio
+        body = re.sub(r"^/?\s*(myportfolio|myp|mypf|setpf|book)(@\w+)?", "", text.strip(), flags=re.I).strip()
+        return myportfolio.set_book(state, body, now) if body else myportfolio.book_text(state)
+    if cmd in ("myreport", "pfreport", "today"):
+        from . import myportfolio
+        from .sources import scs
+        try:
+            view = scs.kse100_view_cached() if hasattr(scs, "kse100_view_cached") else scs.kse100_view()
+        except Exception:  # noqa: BLE001
+            view = []
+        return myportfolio.report(now, state, cfg, view, force=True)
     if cmd in ("bought", "buy", "sold", "sell", "positions", "position", "pos", "mypos"):
         from . import positions
         if cmd in ("positions", "position", "pos", "mypos"):

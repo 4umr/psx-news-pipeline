@@ -2565,6 +2565,62 @@ def engines_tests() -> list[str]:
     return bad
 
 
+
+def myportfolio_tests() -> list[str]:
+    """Your portfolio with your own plan (myportfolio.py): parsing, alerts once, exit on the close, report."""
+    from datetime import datetime
+    from unittest import mock
+
+    from . import myportfolio as mp
+    bad: list[str] = []
+    body = ("FFC 140 @ 538.31 sell 622 666 stop 543 monthly\nBOP 1,700 @ 28.83 sell 31.75 34.5 38.75 add 27.3 25 stop 24.3\n"
+            "MEBL 12 @ 473.57\nnonsense line")
+    rows, prob = mp.parse_book(body)
+    r = {x["sym"]: x for x in rows}
+    if set(r) != {"FFC", "BOP", "MEBL"} or prob != ["nonsense line"]:
+        bad.append(f"parse: {list(r)} / {prob}")
+    elif (r["BOP"]["qty"] != 1700 or r["BOP"]["sells"] != [31.75, 34.5, 38.75] or r["BOP"]["adds"] != [27.3, 25.0]
+          or r["BOP"]["stop"] != 24.3 or r["BOP"]["monthly"] or not r["FFC"]["monthly"] or r["MEBL"]["sells"]):
+        bad.append(f"parse fields: {r}")
+
+    class S:
+        data: dict = {}
+    S.data = {"my_pos": {"OLD": {"d": "2026-12-01", "qty": 5, "px": 10}}}
+    t = datetime(2026, 12, 18, 11, 0)
+    out = mp.set_book(S, body, t)
+    if "OLD" in S.data["my_pos"] or "3 stocks" not in out or "567 sh" not in out:
+        bad.append(f"set_book: {out!r}")
+    bop = S.data["my_pos"]["BOP"]
+    k = lambda price, after=False, me=False, p=bop: [x[0].split(":")[0] for x in mp.events("BOP", p, price, after, me)]
+    for price, after, want in ((29.0, False, []), (31.5, False, ["sell0"]), (27.4, False, ["add0"]),
+                               (24.0, False, ["add0", "add1", "under"]), (24.0, True, ["add0", "add1", "exit"])):
+        if k(price, after) != want:
+            bad.append(f"events BOP {price} after={after}: {k(price, after)} want {want}")
+    ffc = S.data["my_pos"]["FFC"]
+    if [x[0].split(":")[0] for x in mp.events("FFC", ffc, 540, True, False)] != []:
+        bad.append("monthly exit fired on an ordinary close")
+    if [x[0].split(":")[0] for x in mp.events("FFC", ffc, 540, True, True)] != ["exit"]:
+        bad.append("monthly exit missing on the month-end close")
+    view = [{"company_code": "BOP", "CurrentPrice": 31.6, "LDCP": 30.0, "CurrentIndex": 170000, "PreIndex": 169000}]
+    with mock.patch("pipeline.levelwatch.live_prices", lambda v, syms: ({"BOP": 31.6, "FFC": 600.0, "MEBL": 540.0}, "t")), \
+         mock.patch("pipeline.watchers.trading_started", lambda now, v: True), \
+         mock.patch("pipeline.watchers.view_session", lambda v, st, now: "today"), \
+         mock.patch("pipeline.myportfolio._sectors", lambda: {"BOP": "Banks", "FFC": "Fertilizer", "MEBL": "Banks"}), \
+         mock.patch("pipeline.myportfolio._events_soon", lambda syms, now: {"BOP": ["ex-date Mon 21 Dec"]}):
+        a1 = mp.check(t, S, {}, view)
+        a2 = mp.check(t, S, {}, view)
+        rep = mp.report(datetime(2026, 12, 18, 16, 50), S, {}, view)
+        rep2 = mp.report(datetime(2026, 12, 18, 17, 30), S, {}, view)
+    if not a1 or "SELL about 567 shares" not in a1 or a2:
+        bad.append(f"alert once: {a1!r} / {a2!r}")
+    if bop.get("done") != [0]:
+        bad.append(f"sell level not marked done: {bop.get('done')}")
+    if not rep or "Your portfolio" not in rep or "ex-date" not in rep or "next sell 34.50" not in rep or rep2:
+        bad.append(f"report: {rep!r} / second {rep2!r}")
+    if rep and "Too much in one sector" not in rep:
+        bad.append("Friday mix: bank warning missing")
+    return bad
+
 def run(with_live: bool = True) -> list[str]:
     import logging
 
@@ -2576,7 +2632,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:
