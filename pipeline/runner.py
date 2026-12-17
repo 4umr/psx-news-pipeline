@@ -948,6 +948,7 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
             sender.send_admin(msg)
         from . import myportfolio   # your own plan: sell / add / exit levels + the after-close report
         for name, fn in (("my portfolio", lambda: myportfolio.check(now, state, cfg, view_now)),
+                         ("my ex-dates", lambda: myportfolio.ex_check(now, state, cfg, view_now)),
                          ("my report", lambda: myportfolio.report(now, state, cfg, view_now))):
             msg = S(name, fn)
             if msg:

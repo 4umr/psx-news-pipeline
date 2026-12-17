@@ -2619,6 +2619,36 @@ def myportfolio_tests() -> list[str]:
         bad.append(f"report: {rep!r} / second {rep2!r}")
     if rep and "Too much in one sector" not in rep:
         bad.append("Friday mix: bank warning missing")
+    # --- ex-date check: sell first when the price is at a sell level, else hold and take the dividend
+    ex = datetime(2026, 12, 23)
+    p1 = {"qty": 300, "px": 29.0, "sells": [31.75, 34.5], "done": []}
+    a, t1 = mp.ex_advice("BOP", p1, None, 31.80, 1.5, ex)
+    b, t2 = mp.ex_advice("BOP", p1, None, 29.10, 1.5, ex)
+    c, _ = mp.ex_advice("FFC", {"qty": 90, "px": 538}, {"anchor": 625, "hi": 673, "raised": True}, 600, 12.5, ex)
+    d, t4 = mp.ex_advice("FFC", {"qty": 90, "px": 538}, {"anchor": 625, "hi": 673, "raised": False}, 662, 12.5, ex)
+    if a != "sell" or "150 shares" not in t1 or "Rs 1.33" not in t1:
+        bad.append(f"ex advice at level: {a} {t1!r}")
+    if b != "hold" or "9.1% below" not in t2:
+        bad.append(f"ex advice below level: {b} {t2!r}")
+    if c != "hold" or d != "sell" or "30 shares" not in t4:
+        bad.append(f"ex advice system levels: {c} / {d} {t4!r}")
+
+    class S2:
+        data: dict = {}
+    S2.data = {"my_pos": {"BOP": dict(p1), "MEBL": {"qty": 12, "px": 473.57}}}
+    rows = [{"company_code": "BOP", "bm_dividend": "15%(F)", "date": ex},
+            {"company_code": "MEBL", "bm_bonus": "10%", "bm_dividend": "", "date": ex},
+            {"company_code": "HUBC", "bm_dividend": "40%", "date": ex}]
+    lp = lambda v, syms: ({"BOP": 31.8}, "t")
+    with mock.patch("pipeline.levelwatch.live_prices", lp), mock.patch("pipeline.callwatch.load", lambda: {}):
+        e1 = mp.ex_check(datetime(2026, 12, 17, 10, 0), S2, {}, view, rows, {"BOP": 10.0})
+        e2 = mp.ex_check(datetime(2026, 12, 17, 12, 0), S2, {}, view, rows, {"BOP": 10.0})
+        e3 = mp.ex_check(datetime(2026, 12, 22, 10, 0), S2, {}, view, rows, {"BOP": 10.0})
+        e4 = mp.ex_check(datetime(2026, 12, 22, 12, 0), S2, {}, view, rows, {"BOP": 10.0})
+    if not e1 or "SELL before the ex-date" not in e1 or "Rs 1.50" not in e1 or "MEBL" in e1 or "HUBC" in e1 or e2:
+        bad.append(f"ex check once: {e1!r} / {e2!r}")
+    if not e3 or "LAST DAY" not in e3 or e4:
+        bad.append(f"ex check last day: {e3!r} / {e4!r}")
     return bad
 
 def run(with_live: bool = True) -> list[str]:

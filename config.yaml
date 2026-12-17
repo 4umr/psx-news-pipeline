@@ -744,6 +744,7 @@ two_engine:            # two-engine portfolio (engines.py, docs/two-engine.md): 
 my_portfolio:          # myportfolio.py: /myportfolio list with your sell / add / exit levels, alerts + report
   enabled: true
   report_at: "16:45"   # after-close report every trading day (Friday adds the sector mix)
+  ex_check: true          # cash ex-date within 7 days: sell first (price at a sell level) or hold and take the dividend
 position_levels:       # positions.levels_check: alerts at each level for stocks you hold (/bought), sell in thirds
   enabled: true
 call_alerts:

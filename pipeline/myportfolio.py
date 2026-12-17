@@ -19,6 +19,10 @@ Messages (bot chat only, once each):
   every trading day after the close (from 16:45): one report = value, today, gain, each stock vs its next level,
   what to do tomorrow (levels within 2-3%, board meetings, ex-dates); Fridays add the sector mix.
   /myportfolio alone shows the saved list; /myreport sends the report now.
+  ex-date check (17 Dec 2026): a cash dividend going ex within 7 days -> one message: SELL before the ex-date when
+  the price is already at your next sell level (or the system's 12.5x / last-year-peak level, dividend not raised),
+  else HOLD and take the dividend; a SELL gets a last-day reminder the session before. Tested: the ex-date close
+  falls only ~0.89x the dividend, and selling before to buy back the dip lost money on average (docs/dividend-swing.md).
 Stored in state my_pos (state.PRIVATE: sealed in the public state branch); log lines never name the stocks.
 """
 from __future__ import annotations
@@ -274,3 +278,114 @@ def report(now: datetime, state, cfg: dict, view: list[dict] | None, force: bool
     out.append("<i>Private. Your own plan; not investment advice.</i>")
     log.info("my portfolio: daily report sent")
     return "\n".join(out)
+
+
+# ---------------------------------------------------------------- ex-date check (keep the dividend or sell first?)
+EX_DROP = 0.89   # ex-date close fell 0.89x the dividend on average (862 KSE-100 ex-dates 2012-26, dividend study)
+
+
+def _div_pct(v) -> float | None:
+    m = re.search(r"([\d.]+)\s*%", str(v or ""))
+    return float(m.group(1)) if m else None
+
+
+def ex_advice(sym: str, p: dict, lv: dict | None, price: float, div_rs: float, exd: datetime) -> tuple[str, str]:
+    """('sell' | 'hold', text) for one holding with a cash ex-date coming. Pure (self-tested)."""
+    lv = lv or {}
+    left = [x for i, x in enumerate(p.get("sells") or []) if i not in (p.get("done") or [])]
+    level, why = None, ""
+    if left:
+        level, why = min(left), "your next sell level"
+    else:
+        cands = []
+        if lv.get("anchor"):
+            cands.append((lv["anchor"], "12.5x the dividend (yield 8%)"))
+        if lv.get("hi") and not lv.get("raised"):
+            cands.append((lv["hi"] * 0.98, "last year's peak, dividend not raised"))
+        if cands:
+            level, why = min(cands)
+    head = (f"cash dividend Rs {div_rs:,.2f} a share, ex-date {exd:%a %d %b} (own it at the close of the session before "
+            f"to receive it); the price usually falls about Rs {div_rs * EX_DROP:,.2f} that day.")
+    if level and price >= level * 0.99:
+        n = _share(p) if left else max(1, round((p.get("qty") or 0) / 3)) if p.get("qty") else None
+        return "sell", (f"SELL before the ex-date{f' (about {n:,} shares)' if n else ''}: Rs {price:,.2f} is already at "
+                        f"{why} (Rs {level:,.2f}). Selling now banks more than the dividend. " + head)
+    if lv.get("raised"):
+        return "hold", "HOLD and take the dividend: the dividend was raised, so the value keeps rising. " + head
+    gap = f" Rs {price:,.2f} is {level / price - 1:.1%} below {why} (Rs {level:,.2f})." if level else ""
+    return "hold", ("HOLD and take the dividend:" + gap + " Selling before to buy back the dip lost money on average "
+                    "in our tests. " + head)
+
+
+def ex_check(now: datetime, state, cfg: dict, view: list[dict] | None, rows=None, faces=None) -> str | None:
+    """Weekdays 09:00-17:30: holdings with a cash ex-date within 7 days. Once per stock and ex-date; a SELL gets a
+    last-day reminder on the session before the ex-date. rows / faces = stand-ins for tests."""
+    if not (cfg.get("my_portfolio") or {}).get("ex_check", True):
+        return None
+    pos = state.data.get("my_pos") or {}
+    if not pos or now.weekday() > 4 or not in_window(now, "09:00", "17:30"):
+        return None
+    if rows is None:
+        try:
+            from .sources import scs
+            rows = scs.book_closures()
+        except Exception:  # noqa: BLE001
+            log.warning("my portfolio: ex-dates unavailable")
+            return None
+    soon = {}
+    for r in rows:
+        s, d, pct = r.get("company_code"), r.get("date"), _div_pct(r.get("bm_dividend"))
+        if s in pos and d and pct and 0 <= (d.date() - now.date()).days <= 7:
+            soon[s] = (d, pct)
+    if not soon:
+        return None
+    done = state.data.setdefault("pos_alerts", {})
+    lvs = {}
+    try:
+        from . import callwatch
+        lvs = (callwatch.load() or {}).get("levels") or {}
+    except Exception:  # noqa: BLE001
+        pass
+    px = {}
+    if view:
+        try:
+            from .levelwatch import live_prices
+            px, _ = live_prices(view, set(soon))
+        except Exception:  # noqa: BLE001
+            px = {}
+    lines = []
+    for s, (d, pct) in sorted(soon.items()):
+        key = f"mp:{s}:ex:{d:%Y-%m-%d}"
+        last_day = (d.date() - now.date()).days <= (3 if now.weekday() == 4 else 1)
+        if key in done and not (last_day and done.get(key + ":sell") and key + ":last" not in done):
+            continue
+        price = px.get(s) or (lvs.get(s) or {}).get("c") or (pos[s].get("px"))
+        if faces is not None:
+            face = faces.get(s, 10.0)
+        else:
+            face = 10.0
+            try:
+                from .sources import scs_deep
+                face = float(((scs_deep.snapshot(s) or {}).get("values") or {}).get("facevalue") or 10.0)
+            except Exception:  # noqa: BLE001
+                pass
+        div_rs = pct / 100 * face
+        act, txt = ex_advice(s, pos[s], lvs.get(s), float(price), div_rs, d)
+        if key in done:   # last-day reminder for a SELL
+            done[key + ":last"] = now.timestamp()
+            if act != "sell":
+                continue
+            txt = "LAST DAY to sell before the ex-date. " + txt
+        else:
+            done[key] = now.timestamp()
+            if act == "sell":
+                done[key + ":sell"] = now.timestamp()
+                if last_day:
+                    done[key + ":last"] = now.timestamp()
+                    txt = "LAST DAY to sell before the ex-date. " + txt
+        lines.append(f"<b>{esc(s)}</b>: {esc(txt)}")
+    if not lines:
+        return None
+    log.info("my portfolio: %d ex-date notes", len(lines))
+    return "<b>Your portfolio: dividend coming</b>\n" + "\n".join(lines) + \
+        "\n<i>Your own plan. Private. Not investment advice.</i>"
