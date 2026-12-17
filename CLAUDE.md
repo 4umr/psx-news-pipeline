@@ -1767,3 +1767,16 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   up, 72% dipped 5%+ within 6 months; raised +11.4%, 67%), dividend raised = new levels, month-end close under the
   200-day = SELL the rest. Thirds in shares when the quantity is known. `/sold FFC 10 @ 620` = part sale.
   /positions and /bought show the plan line. Config `position_levels.enabled`. Self-test in engines_tests.
+
+## My portfolio (built 17 Dec 2026) - `myportfolio.py`, private, bot chat
+- Umer: "add my portfolio, remember prices, special updates what to do / when to sell / buy / watch, in the background".
+  `/myportfolio` + one stock per line `SYM QTY @ PRICE [sell a b c] [add x y] [stop z [monthly]]` replaces the saved
+  list (state my_pos, PRIVATE/sealed; src 'myportfolio', sells / adds / stop / monthly / done). `/myportfolio` alone
+  = the list; `/myreport` = report now. Holdings are never committed to the repo (public).
+- News loop (runner, after position levels): `check` = sell level reached (shares = qty / number of levels, marked
+  done), buy step reached, trading under the exit line (counts on the close); after 15:40 a close under it = EXIT
+  (monthly stops only on a month-end session). `report` once a trading day from `my_portfolio.report_at` 16:45:
+  value / cost / today vs KSE-100, each stock vs next sell and exit line, What to do (levels within 2-3%, board
+  meetings, ex-dates via holdwatch._events); Fridays the sector mix + warning above 30%. positions.levels_check skips
+  its own SELL-1/3 events for stocks with custom sells; holdwatch uses my_pos when no /portfolio is saved.
+  Config `my_portfolio`. Self-test `myportfolio_tests`.

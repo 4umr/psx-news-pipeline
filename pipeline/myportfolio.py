@@ -1,0 +1,276 @@
+"""Your private portfolio with your own plan (Umer, 17 Dec 2026: "add my portfolio, remember prices and everything,
+special updates: what to do, when to sell, buy, what to watch; runs in the background, tell me on Telegram").
+
+Send it once in the bot chat, one stock per line (replaces the saved list; stocks left out are dropped):
+
+  /myportfolio
+  FFC 140 @ 538.31 sell 622 666 stop 543 monthly
+  BOP 1700 @ 28.83 sell 31.75 34.5 38.75 add 27.3 25 stop 24.3
+  OGDC 109 @ 311.46 sell 313 350
+
+  sell a b c   your sell levels: the shares are split evenly over them (a third each for three levels)
+  add x y      prices where you buy another step (optional)
+  stop z       exit line on a CLOSE below z; 'monthly' = only a month-end close counts (trend rule)
+  Lines without levels are still tracked: the system's own dividend / peak / 200-day levels apply (positions.py).
+
+Messages (bot chat only, once each):
+  in the session: a sell level reached (how many shares), a buy step reached, trading under the exit line
+  (counts on the close); after the close: closed under the exit line = EXIT
+  every trading day after the close (from 16:45): one report = value, today, gain, each stock vs its next level,
+  what to do tomorrow (levels within 2-3%, board meetings, ex-dates); Fridays add the sector mix.
+  /myportfolio alone shows the saved list; /myreport sends the report now.
+Stored in state my_pos (state.PRIVATE: sealed in the public state branch); log lines never name the stocks.
+"""
+from __future__ import annotations
+
+import re
+from datetime import datetime
+
+from .common import esc, in_window, log
+
+CAP_SECTOR = 0.30   # banks were half the book on 17 Dec 2026: warn above this share in one sector
+
+_LINE = re.compile(r"^([A-Z][A-Z0-9]{1,9})\s+([\d,]+(?:\.\d+)?)\s*(?:@|AT)\s*([\d,]+(?:\.\d+)?)(.*)$")
+
+
+def _nums(s: str) -> list[float]:
+    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", s)]
+
+
+def parse_book(body: str) -> tuple[list[dict], list[str]]:
+    """Lines 'SYM QTY @ PRICE [sell a b c] [add x y] [stop z [monthly]]' -> rows, problems."""
+    rows, bad = [], []
+    for raw in (body or "").splitlines():
+        line = re.sub(r"\bRS\.?\s*", "", raw.strip().upper()).replace(" SHARES", "").replace(" SH ", " ")
+        if not line or line.startswith("/"):
+            continue
+        m = _LINE.match(line)
+        if not m:
+            bad.append(raw.strip()[:40])
+            continue
+        sym, qty, px, rest = m.group(1), float(m.group(2).replace(",", "")), float(m.group(3).replace(",", "")), m.group(4)
+        parts = dict.fromkeys(("SELL", "ADD", "STOP"), "")
+        for key, val in re.findall(r"\b(SELL|ADD|STOP)\b([^A-Z]*(?:MONTHLY)?)", rest):
+            parts[key] += " " + val
+        sells = sorted(_nums(parts["SELL"]))
+        adds = sorted(_nums(parts["ADD"]), reverse=True)
+        stop = (_nums(parts["STOP"]) or [None])[0]
+        if qty <= 0 or px <= 0 or any(s <= 0 for s in sells + adds):
+            bad.append(raw.strip()[:40])
+            continue
+        rows.append({"sym": sym, "qty": qty, "px": px, "sells": sells, "adds": adds, "stop": stop,
+                     "monthly": "MONTHLY" in rest})
+    return rows, bad
+
+
+def set_book(state, body: str, now: datetime) -> str:
+    rows, bad = parse_book(body)
+    if not rows:
+        return (HOW + ("\n\nI could not read: " + esc("; ".join(bad[:4])) if bad else ""))
+    pos = state.data.setdefault("my_pos", {})
+    old = dict(pos)
+    pos.clear()
+    for r in rows:
+        prev = old.get(r["sym"]) or {}
+        same = prev.get("qty") == r["qty"] and prev.get("px") == r["px"] and prev.get("sells") == r["sells"]
+        pos[r["sym"]] = {"d": prev.get("d") or f"{now:%Y-%m-%d}", "qty": r["qty"], "px": r["px"], "src": "myportfolio",
+                         "eng": prev.get("eng"), "d12": prev.get("d12"), "sells": r["sells"], "adds": r["adds"],
+                         "stop": r["stop"], "monthly": r["monthly"], "done": prev.get("done", []) if same else []}
+    log.info("owner command: portfolio saved (%d stocks)", len(rows))
+    cost = sum(r["qty"] * r["px"] for r in rows)
+    L = [f"<b>Saved: {len(rows)} stocks, cost Rs {cost:,.0f}</b>"]
+    L += [esc(_plan_line(s, p)) for s, p in sorted(pos.items(), key=lambda kv: -kv[1]["qty"] * kv[1]["px"])]
+    if bad:
+        L.append("Skipped (could not read): " + esc("; ".join(bad[:4])))
+    L.append("I message you when a level is reached, and send a report after every close.")
+    return "\n".join(L)
+
+
+HOW = ("Send your portfolio like this, one stock per line:\n/myportfolio\nFFC 140 @ 538.31 sell 622 666 stop 543 monthly\n"
+       "BOP 1700 @ 28.83 sell 31.75 34.5 38.75 add 27.3 25 stop 24.3\n"
+       "sell = your sell levels (shares split evenly), add = buy-more steps, stop = exit on a close below "
+       "('monthly' = month-end close only). Levels are optional.")
+
+
+def _plan_line(s: str, p: dict) -> str:
+    out = f"{s}: {p['qty']:,.0f} @ {p['px']:,.2f}"
+    left = [x for i, x in enumerate(p.get("sells") or []) if i not in (p.get("done") or [])]
+    if left:
+        out += f"; sell {_share(p)} sh at " + ", ".join(f"{x:,.2f}" for x in left)
+    if p.get("adds"):
+        out += "; add at " + ", ".join(f"{x:,.2f}" for x in p["adds"])
+    if p.get("stop"):
+        out += f"; exit on a {'month-end ' if p.get('monthly') else ''}close below {p['stop']:,.2f}"
+    return out
+
+
+def _share(p: dict) -> int:
+    n = len(p.get("sells") or []) or 1
+    return max(1, round(p["qty"] / n))
+
+
+def book_text(state) -> str:
+    pos = state.data.get("my_pos") or {}
+    if not pos:
+        return HOW
+    return "<b>Your saved portfolio</b>\n" + "\n".join(esc(_plan_line(s, p)) for s, p in sorted(pos.items()))
+
+
+# ---------------------------------------------------------------- live checks
+def events(sym: str, p: dict, price: float, after_close: bool, month_end: bool) -> list[tuple[str, str]]:
+    """Plan events for one stock at this price: [(key, text)]. Pure (self-tested)."""
+    out: list[tuple[str, str]] = []
+    if not price:
+        return out
+    done = p.get("done") or []
+    for i, lv in enumerate(p.get("sells") or []):
+        if i not in done and price >= lv * 0.99:
+            gain = (lv / p["px"] - 1) if p.get("px") else 0
+            out.append((f"sell{i}:{lv:g}", f"SELL about {_share(p):,} shares: your level Rs {lv:,.2f} reached "
+                        f"({gain:+.1%} on your Rs {p['px']:,.2f}). Send /sold {sym} {_share(p)} @ price after selling."))
+    for i, lv in enumerate(p.get("adds") or []):
+        if price <= lv * 1.01:
+            out.append((f"add{i}:{lv:g}", f"buy step reached: your add level Rs {lv:,.2f}. Buy only if the reason still "
+                        "holds (no bad news, dividend not cut), then send /bought with the new total."))
+    st = p.get("stop")
+    if st and price < st:
+        if after_close and (month_end or not p.get("monthly")):
+            out.append((f"exit:{st:g}", f"EXIT: closed at Rs {price:,.2f}, under your exit line Rs {st:,.2f}"
+                        + (" at the month end" if p.get("monthly") else "") + ". Sell at the next open."))
+        elif not after_close and not p.get("monthly"):
+            out.append((f"under:{st:g}", f"trading under your exit line Rs {st:,.2f}. It counts only on the close: "
+                        "watch the last hour."))
+    return out
+
+
+def check(now: datetime, state, cfg: dict, view: list[dict] | None) -> str | None:
+    if not (cfg.get("my_portfolio") or {}).get("enabled", True):
+        return None
+    pos = {s: p for s, p in (state.data.get("my_pos") or {}).items() if p.get("src") == "myportfolio"}
+    if not pos or now.weekday() > 4 or not view:
+        return None
+    from . import watchers
+    session = in_window(now, "09:32", "15:35") and watchers.trading_started(now, view)
+    after = in_window(now, "15:40", "18:30") and watchers.view_session(view, state, now) == "today"
+    if not (session or after):
+        return None
+    from .levelwatch import live_prices
+    from .moneysys import month_end_session
+    px, _ = live_prices(view, set(pos))
+    me = month_end_session(now.date())
+    done = state.data.setdefault("pos_alerts", {})
+    day = f"{now:%Y-%m-%d}"
+    lines = []
+    for s, p in sorted(pos.items()):
+        for key, txt in events(s, p, px.get(s), after, me):
+            k = f"mp:{s}:{key}" + (f":{day}" if key.startswith(("under", "exit")) else "")
+            if k in done:
+                continue
+            done[k] = now.timestamp()
+            if key.startswith("sell"):
+                p.setdefault("done", []).append(int(key[4:].split(":")[0]))
+            lines.append(f"<b>{esc(s)}</b> Rs {px[s]:,.2f}: {esc(txt)}")
+    if not lines:
+        return None
+    log.info("my portfolio: %d alerts", len(lines))
+    return "<b>Your portfolio: action</b>\n" + "\n".join(lines) + "\n<i>Your own plan. Private. Not investment advice.</i>"
+
+
+# ---------------------------------------------------------------- daily report after the close
+def _sectors() -> dict[str, str]:
+    try:
+        from .sources import scs
+        return {r["company_code"]: (r.get("sector_name") or "").title() for r in scs.daily_activity()
+                if r.get("company_code")}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _events_soon(syms: list[str], now: datetime) -> dict[str, list[str]]:
+    try:
+        from .holdwatch import _events
+        return _events(syms, now)
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def report(now: datetime, state, cfg: dict, view: list[dict] | None, force: bool = False) -> str | None:
+    """Once every trading day after the close (and on /myreport)."""
+    mc = cfg.get("my_portfolio") or {}
+    if not mc.get("enabled", True):
+        return None
+    pos = state.data.get("my_pos") or {}
+    if not pos:
+        return HOW if force else None
+    st = state.data.setdefault("my_report", {})
+    day = f"{now:%Y-%m-%d}"
+    if not force:
+        if now.weekday() > 4 or st.get("d") == day or not in_window(now, str(mc.get("report_at", "16:45")), "21:00"):
+            return None
+        from . import watchers
+        if not view or watchers.view_session(view, state, now) != "today":
+            return None   # a holiday or the index view is not today's yet
+    from .levelwatch import live_prices
+    px, _ = live_prices(view or [], set(pos))
+    prev = {r["company_code"]: r.get("LDCP") for r in view or [] if r.get("company_code")}
+    secs = _sectors()
+    if not force:
+        st["d"] = day
+    cost = val = today = 0.0
+    rows, todo = [], []
+    soon = _events_soon(sorted(pos), now)
+    for s, p in sorted(pos.items(), key=lambda kv: -(kv[1].get("qty") or 0) * (kv[1].get("px") or 0)):
+        q, ent, c = p.get("qty") or 0, p.get("px"), px.get(s)
+        if not (q and ent):
+            rows.append(f"{esc(s)}: no quantity or price saved")
+            continue
+        cost += q * ent
+        if not c:
+            rows.append(f"{esc(s)}: no price now ({q:,.0f} @ {ent:,.2f})")
+            val += q * ent
+            continue
+        val += q * c
+        d = f", today {c / prev[s] - 1:+.1%}" if prev.get(s) else ""
+        if prev.get(s):
+            today += q * (c - prev[s])
+        line = f"<b>{esc(s)}</b> {c:,.2f}{d}, {c / ent - 1:+.1%} (Rs {q * (c - ent):+,.0f})"
+        left = [x for i, x in enumerate(p.get("sells") or []) if i not in (p.get("done") or [])]
+        nxt = min((x for x in left if x > c), default=None)
+        if nxt:
+            line += f"; next sell {nxt:,.2f} ({nxt / c - 1:+.1%})"
+            if nxt / c - 1 <= 0.02:
+                todo.append(f"{esc(s)} is {nxt / c - 1:.1%} from your sell level {nxt:,.2f}: have the order ready")
+        stp = p.get("stop")
+        if stp:
+            line += f"; exit line {stp:,.2f} ({stp / c - 1:+.1%})"
+            if c / stp - 1 <= 0.03:
+                todo.append(f"{esc(s)} is within {c / stp - 1:.1%} of your exit line {stp:,.2f}"
+                            + (" (month-end close counts)" if p.get("monthly") else " (a close below = sell)"))
+        add = max((x for x in p.get("adds") or [] if x < c), default=None)
+        if add and c / add - 1 <= 0.02:
+            todo.append(f"{esc(s)} is near your buy step {add:,.2f}")
+        rows.append(line)
+        for e in soon.get(s, []):
+            todo.append(f"{esc(s)}: {esc(e)}")
+    head = (f"<b>Your portfolio</b> · {now:%a %d %b}\nValue Rs {val:,.0f}, cost Rs {cost:,.0f}, "
+            f"{(val / cost - 1) if cost else 0:+.1%} (Rs {val - cost:+,.0f})")
+    if today:
+        k = next((r for r in view or [] if r.get("CurrentIndex")), None)
+        kse = (k["CurrentIndex"] / k["PreIndex"] - 1) if k and k.get("PreIndex") else None
+        head += f"\nToday Rs {today:+,.0f} ({today / max(val - today, 1):+.1%})" + (f", KSE-100 {kse:+.1%}" if kse is not None else "")
+    out = [head, ""] + rows
+    out += ["", "<b>What to do</b>"] + (todo or ["Nothing today: hold. You get a message the moment a level is reached."])
+    if now.weekday() == 4 or force:
+        mix: dict[str, float] = {}
+        for s, p in pos.items():
+            mix[secs.get(s) or "Other"] = mix.get(secs.get(s) or "Other", 0) + (p.get("qty") or 0) * (px.get(s) or p.get("px") or 0)
+        tot = sum(mix.values()) or 1
+        top = sorted(mix.items(), key=lambda kv: -kv[1])
+        out += ["", "<b>Mix</b> " + ", ".join(f"{esc(k)} {v / tot:.0%}" for k, v in top[:5])]
+        over = [f"{k} {v / tot:.0%}" for k, v in top if v / tot > CAP_SECTOR]
+        if over:
+            out.append(esc(f"Too much in one sector: {', '.join(over)} (keep each under {CAP_SECTOR:.0%}). "
+                           "Put new money elsewhere."))
+    out.append("<i>Private. Your own plan; not investment advice.</i>")
+    log.info("my portfolio: daily report sent")
+    return "\n".join(out)

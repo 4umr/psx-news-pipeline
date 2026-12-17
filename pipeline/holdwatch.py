@@ -117,7 +117,7 @@ def check(now: datetime, state, cfg: dict, force: bool = False) -> str | None:
     intraday = weekday and (mh, mm) <= hm <= (17, 30) and now.timestamp() - st.get("last", 0) >= every
     if not (force or morning or intraday):
         return None
-    syms = holdings()
+    syms = holdings() or sorted(state.data.get("my_pos") or {})   # /portfolio, else the /myportfolio list
     if not syms:
         if force:
             return "Holdings watch: no saved portfolio yet. Send /portfolio with your holdings first."

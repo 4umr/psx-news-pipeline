@@ -368,6 +368,8 @@ def levels_check(now: datetime, state, cfg: dict, view: list[dict] | None) -> st
         px, _ = live_prices(view, set(pos))
         for s, p in sorted(pos.items()):
             for key, txt in events(s, p, lvs.get(s) or {}, px.get(s), f"{now:%Y-%m}"):
+                if p.get("sells") and key.split(":")[0] in ("anchor", "peak"):
+                    continue   # your own sell levels (myportfolio) replace the system's thirds
                 k = f"lv:{s}:{key}"
                 if k in done:
                     continue
