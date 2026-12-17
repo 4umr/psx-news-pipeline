@@ -1780,3 +1780,9 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   meetings, ex-dates via holdwatch._events); Fridays the sector mix + warning above 30%. positions.levels_check skips
   its own SELL-1/3 events for stocks with custom sells; holdwatch uses my_pos when no /portfolio is saved.
   Config `my_portfolio`. Self-test `myportfolio_tests`.
+- EX-DATE CHECK (`myportfolio.ex_check` / `ex_advice`, 17 Dec 2026, Umer): a held stock with a CASH ex-date within 7 days
+  (scstrade book_closures, dividend % x snapshot face value) -> one message: SELL before the ex-date when the price is
+  already at the next own sell level (else the system's 12.5x anchor / last-year peak when not raised), else HOLD and
+  take the dividend (raised = hold); a SELL gets a "LAST DAY" reminder the session before (Friday for Monday).
+  Expected ex-date drop 0.89x the dividend (study). Config my_portfolio.ex_check. Self-test in myportfolio_tests.
+
