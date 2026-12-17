@@ -1,0 +1,15 @@
+months 2012-02 .. 2026-11 (178)
+option                             CAGR worst fall | 4-year windows:  worst  1in10 median   best  lost  <T-bills  n
+Income engine (sir's rules)       32.2%     -28.3% |                  1.14x  1.30x  2.55x  6.68x    0%
+Growth engine                     22.7%     -43.1% |                  1.10x  1.22x  1.91x  7.76x    0%
+Two engines 50/50                 27.9%     -30.3% |                  1.21x  1.31x  2.22x  7.06x    0%
+Two engines 80% + T-bills 20%     24.8%     -22.0% |                  1.27x  1.35x  2.05x  5.52x    0%
+KSE-100 (with dividends)          20.7%     -46.3% |                  0.84x  0.98x  1.56x  4.60x   14%
+T-bills                           11.3%       0.0% |                  1.30x  1.31x  1.42x  1.91x    0%
+   Income engine (sir's rules)      below T-bills in  24% of 4-year windows; Rs 40 lac -> worst 45.4 / 1-in-10 51.8 / median 102.0 lac
+   Growth engine                    below T-bills in  29% of 4-year windows; Rs 40 lac -> worst 44.1 / 1-in-10 48.9 / median 76.3 lac
+   Two engines 50/50                below T-bills in  24% of 4-year windows; Rs 40 lac -> worst 48.6 / 1-in-10 52.2 / median 88.7 lac
+   Two engines 80% + T-bills 20%    below T-bills in  19% of 4-year windows; Rs 40 lac -> worst 50.9 / 1-in-10 54.1 / median 81.9 lac
+   KSE-100 (with dividends)         below T-bills in  44% of 4-year windows; Rs 40 lac -> worst 33.6 / 1-in-10 39.3 / median 62.2 lac
+   T-bills                          below T-bills in   0% of 4-year windows; Rs 40 lac -> worst 51.8 / 1-in-10 52.5 / median 56.8 lac
+start year of the worst window: {"Income engine (sir's rules)": '2015-08', 'Growth engine': '2019-02', 'Two engines 50/50': '2017-05', 'Two engines 80% + T-bills 20%': '2017-05', 'KSE-100 (with dividends)': '2015-09', 'T-bills': '2014-12'}
