@@ -750,3 +750,14 @@ position_levels:       # positions.levels_check: alerts at each level for stocks
 call_alerts:
   enabled: true
   plan_at: "09:05"
+
+# IPO watch (pipeline/ipowatch.py): private bot-chat alert when a named IPO moves a stage (approval, subscription,
+# ballot / allotment, listing), each stage once. Google News, last 3 days, every hour.
+ipo_watch:
+  enabled: true
+  every_minutes: 60
+  names:
+    - name: LSE SPAC-III
+      match: 'spac[- ]?(iii|3)\b'
+      query: '"SPAC-III" OR "SPAC III" LSE'
+      note: "Apply at Rs 10 (min 500 shares = Rs 5,000). Downside protected: refund at the deal vote if you vote against (company promises 100%), or escrow refund after 3 years. SPAC-I and II listed at +50-65% on day one. Expect a small allotment (heavy oversubscription)."

@@ -953,6 +953,10 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
             msg = S(name, fn)
             if msg:
                 sender.send_admin(msg)
+        from . import ipowatch   # named upcoming IPOs (LSE SPAC-III): approval / subscription / ballot / listing
+        msg = S("ipo watch", ipowatch.check, now, state, cfg)
+        if msg:
+            sender.send_admin(msg)
         from . import holdwatch
         msg = S("holdings watch", holdwatch.check, now, state, cfg)
         if msg:

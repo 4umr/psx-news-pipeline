@@ -1786,3 +1786,12 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   take the dividend (raised = hold); a SELL gets a "LAST DAY" reminder the session before (Friday for Monday).
   Expected ex-date drop 0.89x the dividend (study). Config my_portfolio.ex_check. Self-test in myportfolio_tests.
 
+## IPO watch (built 20 Dec 2026) - `ipowatch.py`, private, bot chat
+- Umer asked for an alert on LSE SPAC-III (PSX approved the draft prospectus 2 Dec 2026; SECP approval and subscription
+  dates pending). Config `ipo_watch.names` (name, match regex, Google News query, owner note): every 60 min Google
+  News (3 days); a headline naming the IPO is sorted into listing / ballot / subscription / approval (first match;
+  "listing application" counts as approval) and each stage is sent once (state `ipo_watch.seen`, 90 days).
+  Self-test `ipowatch_tests`. SPAC-III terms (draft): 49m shares at Rs 10 (39m pre-IPO, 10m public, min 500
+  shares), 90% in escrow (Rs 441m, government securities), Rs 49m expenses, LSE Capital 32% post-issue, sponsor
+  locked 1 year, vote-no refund (rule 90%, company promises 100% less tax), no deal in 3 years = escrow refund +
+  winding up. SPAC1 (listed 12 May, last trade 19 Oct 21.06) and SPAC2 (13 Jul, 15.50) both offered at Rs 10.

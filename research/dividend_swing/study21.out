@@ -1,0 +1,32 @@
+calendar years: plan | KSE-100 (total return) | T-bills
+  2015:   +8.2% |   -2.8% |  +6.8%
+  2016:  +45.3% |  +49.7% |  +6.0%
+  2017:   -3.6% |  -13.0% |  +5.9%
+  2018:  +11.3% |   -8.0% |  +7.3%
+  2019:   +5.9% |   +6.5% | +12.6%
+  2020:  +20.3% |   +4.3% |  +9.5%
+  2021:   +4.8% |   +6.6% |  +7.4%
+  2022:   +3.0% |   -9.6% | +13.7%
+  2023:  +64.0% |  +54.9% | +22.3%
+  2024:  +84.0% | +107.3% | +22.1%
+  2025:  +65.4% |  +45.9% | +12.1%
+  2026:   +6.4% |   -1.9% | +11.8%
+
+cycles: plan | KSE-100 | T-bills
+  2015-02..2016-12 Boom: CPEC, MSCI upgrade                        +57.2% |   +45.4% |  +13.2%
+  2017-06..2019-12 Bust: deficits, rupee crash, rates 13.25%, IMF    +1.1% |   -20.8% |  +24.9%
+  2020-01..2020-06 COVID crash and rebound                          -8.4% |   -15.7% |   +5.8%
+  2020-07..2021-06 Recovery: rates 7%                              +44.6% |   +35.6% |   +7.2%
+  2021-07..2023-06 Bust: political crisis, rates 22%, default fears    +7.3% |    -9.6% |  +29.4%
+  2023-07..2025-12 Boom: IMF deal, rate cuts 22% -> 10.5%         +355.9% |  +355.1% |  +52.7%
+  2026-01..2026-11 2026: war sell-off, rate hike to 12%             +8.1% |    +2.1% |  +10.7%
+
+5-year windows 84: log(plan) = 0.417 + 0.852 x log(KSE-100 total return); corr 1.00
+  residual spread (1 sd) 0.038
+  KSE-100 total return x0.80 in 5 years -> plan x1.26 (range x1.21..x1.30)
+  KSE-100 total return x1.00 in 5 years -> plan x1.52 (range x1.46..x1.58)
+  KSE-100 total return x1.25 in 5 years -> plan x1.84 (range x1.77..x1.91)
+  KSE-100 total return x1.50 in 5 years -> plan x2.14 (range x2.06..x2.23)
+  KSE-100 total return x2.00 in 5 years -> plan x2.74 (range x2.64..x2.85)
+  KSE-100 total return x2.50 in 5 years -> plan x3.31 (range x3.19..x3.44)
+  KSE-100 total return x3.00 in 5 years -> plan x3.87 (range x3.72..x4.02)

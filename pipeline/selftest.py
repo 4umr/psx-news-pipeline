@@ -2566,6 +2566,35 @@ def engines_tests() -> list[str]:
 
 
 
+def ipowatch_tests() -> list[str]:
+    """IPO watch: stage sorting and each stage sent once."""
+    import time as _t
+    from datetime import datetime as _dt
+    from types import SimpleNamespace as NS
+    from . import ipowatch
+    bad = []
+    cases = {"PSX approves LSE SPAC III's listing application, draft prospectus ahead of planned IPO": "approval",
+             "LSE SPAC-III IPO opens for subscription on Jan 6": "subscription",
+             "LSE SPAC-III IPO oversubscribed 5 times": "ballot", "LSE SPAC-III lists on PSX": "listing"}
+    for t, want in cases.items():
+        got = (ipowatch.stage_of(t) or ("none",))[0]
+        if got != want:
+            bad.append(f"stage {got} != {want}: {t[:40]}")
+    cfg = {"ipo_watch": {"enabled": True, "every_minutes": 60, "names": [
+        {"name": "LSE SPAC-III", "match": r"spac[- ]?(iii|3)\b", "query": "x", "note": "apply"}]}}
+    items = [NS(title="LSE SPAC-III IPO opens for subscription on Jan 6", source="BR", url="u", published=_dt(2026, 12, 21)),
+             NS(title="LSE SPAC-II shares rise", source="BR", url="u", published=None)]
+    st = NS(data={})
+    m1 = ipowatch.check(None, st, cfg, search=lambda q: items)
+    if not m1 or "Subscription opens" not in m1 or "SPAC-II shares" in m1 or "Our read: apply" not in m1:
+        bad.append(f"first alert {m1!r}")
+    if ipowatch.check(None, st, cfg, search=lambda q: items) is not None:
+        bad.append("ran again inside the hour")
+    st.data["ipo_watch"]["_t"] = _t.time() - 7200
+    if ipowatch.check(None, st, cfg, search=lambda q: items) is not None:
+        bad.append("same stage sent twice")
+    return bad
+
 def myportfolio_tests() -> list[str]:
     """Your portfolio with your own plan (myportfolio.py): parsing, alerts once, exit on the close, report."""
     from datetime import datetime
@@ -2662,7 +2691,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:
