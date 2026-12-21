@@ -151,31 +151,55 @@ def sbp_changes(new: dict, state: State) -> list[Alert]:
                     f"to go — falling yields often front-run policy rate cuts.\n"
                     f"🔗 {link(SBP_URL, 'State Bank of Pakistan')}", 9, f"sbp:{key}:{n['as_on']}",
                     tags=["TBills" if key == "mtb" else "PIB", "Yields", "SBP"],
-                    extra={"card": _auction_card(name, n, o, new.get("policy_rate"))}))
+                    extra={"card": _auction_card(name, n, o, new.get("policy_rate"),
+                                                 ((state.snap("cpi") or {}).get("general") or {}).get("yoy"))}))
     merged = {**old, **new}
     state.set_snap("sbp", merged)
     return alerts
 
 
-def _auction_card(name: str, n: dict, o: dict, pr: float | None) -> dict:
+def _auction_card(name: str, n: dict, o: dict, pr: float | None, cpi: float | None = None) -> dict:
+    """Auction result card: the main tenors as tiles (3-M, 6-M, 12-M for T-bills), every tenor with its change,
+    the policy rate, the longest tenor after 15% tax and after inflation, and what the yields say about rates."""
     ys, old = n["yields"], o.get("yields") or {}
-    stats, rows = [], []
+    def bps(t):
+        y = ys.get(t)
+        return round((y - old[t]) * 100) if y is not None and old.get(t) is not None else None
+    pick = [t for t in ("3-M", "6-M", "12-M") if ys.get(t) is not None] or [t for t, y in ys.items() if y is not None]
+    stats = []
+    for t in pick[:3]:
+        d = bps(t)
+        stats.append((f"{t} cut-off", f"{ys[t]:.2f}%", d if d else None,
+                      f"{d:+d} bps vs last auction" if d is not None else "new"))
+    rows = []
     for t, y in ys.items():
-        d = round((y - old[t]) * 100) if y is not None and old.get(t) is not None else None
-        if y is not None and len(stats) < 3:
-            stats.append((f"{t} cut-off", f"{y:.2f}%", d if d else None, f"{d:+d} bps" if d is not None else "new"))
+        d = bps(t)
         rows.append((t, "rejected / no bids accepted" if y is None else "cut-off yield",
-                     "—" if y is None else f"{y:.2f}%" + (f"  ({d:+d} bps)" if d is not None else ""), None))
+                     "-" if y is None else f"{y:.2f}%" + (f"  ({d:+d} bps)" if d is not None else ""),
+                     float(d) if d else None))
     if pr is not None:
         rows.append(("Policy", "SBP policy rate (for comparison)", f"{pr:.2f}%", None))
-    moves = [round((y - old[t]) * 100) for t, y in ys.items() if y is not None and old.get(t) is not None]
+    long_t = [t for t, y in ys.items() if y is not None]
+    if long_t:
+        t = long_t[-1]
+        net = ys[t] * 0.85
+        rows.append((t, "after 15% tax (filer)", f"{net:.2f}%", None))
+        if cpi is not None:
+            rows.append((t, f"after tax and inflation (CPI {cpi:.1f}%)", f"{net - cpi:+.2f}%", 1.0 if net > cpi else -1.0))
+    moves = [bps(t) for t in ys if bps(t) is not None]
     trend = ("yields fall" if sum(moves) < 0 else "yields rise" if sum(moves) > 0 else "yields steady") if moves else ""
+    why = "Cut-off yields show where the market expects rates to go; falling yields often front-run policy rate cuts."
+    if pr is not None and ys.get("6-M") is not None:
+        s6 = round((ys["6-M"] - pr) * 100)
+        read = ("the market is pricing rate cuts" if s6 <= -50 else
+                "the market is pricing no cut soon, or a possible hike" if s6 >= 50 else
+                "the market is broadly neutral on the next move")
+        why = (f"The 6-month yield is {abs(s6)} bps {'above' if s6 >= 0 else 'below'} the {pr:g}% policy rate: "
+               f"{read}. Stocks paying dividends above the after-tax T-bill yield are the ones that compete.")
     return {"theme": "fixed", "kicker": f"Fixed income · {name} auction",
             "title": f"{name} auction ({n['as_on']})" + (f": {trend}" if trend else ""),
             "stats": stats, "rows_title": "All tenors", "rows": rows,
-            "why": "Cut-off yields show where the market expects rates to go; falling yields often "
-                   "front-run policy rate cuts.",
-            "sectors": ["Banks"], "source": "State Bank of Pakistan"}
+            "why": why, "sectors": ["Banks"], "source": "State Bank of Pakistan"}
 
 
 # ---------------------------------------------------------------- results
