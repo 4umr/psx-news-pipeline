@@ -143,6 +143,8 @@ def sbp_changes(new: dict, state: State) -> list[Alert]:
         for key, name in (("mtb", "T-Bill (MTB)"), ("pib", "Fixed-rate PIB")):
             n, o = new.get(key), old.get(key)
             if n and o and n.get("as_on") != o.get("as_on") and n.get("yields"):
+                log.info("auction result: %s %s (previous %s)", name, n.get("as_on"), o.get("as_on"))
+                state.data.setdefault("auctions", {})[f"{key}:{n.get('as_on')}"] = n.get("yields")
                 alerts.append(Alert(
                     header("📜", f"{name} Auction Result", f"Auction of {n['as_on']}") + "\n"
                     f"Cut-off yields (change vs previous auction):\n{tenor_line(n['yields'], o.get('yields'))}\n"
