@@ -1,0 +1,16 @@
+income rule 1765 calls
+   stop 7%, target 10%, 40 sessions (channel style)   made money 59% avg +2.4% (win +9%, loss -7%) stopped 31%, days 25, Rs 1 lac a call = Rs 2,427
+   stop 7%, target 15%, 60 sessions                   made money 58% avg +4.1% (win +12%, loss -7%) stopped 38%, days 36, Rs 1 lac a call = Rs 4,098
+   stop 7% only, 126 sessions                         made money 51% avg +13.3% (win +33%, loss -7%) stopped 50%, days 83, Rs 1 lac a call = Rs 13,295
+   stop 20% only, 252 sessions                        made money 70% avg +40.7% (win +65%, loss -16%) stopped 25%, days 216, Rs 1 lac a call = Rs 40,734
+   hold 60 sessions                                   made money 68% avg +8.5% (win +17%, loss -9%) stopped 0%, days 60, Rs 1 lac a call = Rs 8,473
+   hold 126 sessions                                  made money 75% avg +20.2% (win +31%, loss -11%) stopped 0%, days 126, Rs 1 lac a call = Rs 20,156
+   hold 252 sessions                                  made money 79% avg +45.4% (win +62%, loss -16%) stopped 0%, days 252, Rs 1 lac a call = Rs 45,437
+income rule, profit not falling 796 calls
+   stop 7%, target 10%, 40 sessions (channel style)   made money 61% avg +2.8% (win +9%, loss -6%) stopped 29%, days 25, Rs 1 lac a call = Rs 2,829
+   stop 7%, target 15%, 60 sessions                   made money 60% avg +4.7% (win +12%, loss -7%) stopped 34%, days 36, Rs 1 lac a call = Rs 4,718
+   stop 7% only, 126 sessions                         made money 55% avg +16.1% (win +35%, loss -7%) stopped 46%, days 86, Rs 1 lac a call = Rs 16,070
+   stop 20% only, 252 sessions                        made money 73% avg +46.8% (win +70%, loss -15%) stopped 23%, days 223, Rs 1 lac a call = Rs 46,815
+   hold 60 sessions                                   made money 72% avg +10.0% (win +17%, loss -8%) stopped 0%, days 60, Rs 1 lac a call = Rs 9,979
+   hold 126 sessions                                  made money 79% avg +23.7% (win +33%, loss -11%) stopped 0%, days 126, Rs 1 lac a call = Rs 23,659
+   hold 252 sessions                                  made money 80% avg +50.3% (win +67%, loss -16%) stopped 0%, days 252, Rs 1 lac a call = Rs 50,256

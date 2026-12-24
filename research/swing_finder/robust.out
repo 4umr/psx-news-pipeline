@@ -1,0 +1,75 @@
+BASE: target 15%, stop 15%, 120 sessions       12-19 +14.8% fall   -4% |    6 trades/yr win 77% avg +9.7% (win +16% loss -13%) lost15+ 10% days  70 | 12m up 100% worst  +2%
+                                               20-26 +33.5% fall  -11% |   21 trades/yr win 76% avg +10.8% (win +18% loss -13%) lost15+ 10% days  64 | 12m up 100% worst  -0%
+
+other exits
+target 10%, stop 15%                           12-19 +14.6% fall   -3% |    7 trades/yr win 82% avg +7.8% (win +13% loss -15%) lost15+ 11% days  52 | 12m up 100% worst  +1%
+                                               20-26 +29.5% fall  -11% |   26 trades/yr win 77% avg +7.3% (win +13% loss -12%) lost15+  9% days  49 | 12m up 100% worst  -2%
+target 20%, stop 15%                           12-19 +15.5% fall   -4% |    6 trades/yr win 74% avg +11.2% (win +20% loss -13%) lost15+ 11% days  80 | 12m up 100% worst  +2%
+                                               20-26 +32.7% fall  -15% |   19 trades/yr win 75% avg +12.0% (win +20% loss -13%) lost15+ 12% days  73 | 12m up 96% worst -11%
+target 25%, stop 15%                           12-19 +15.1% fall   -6% |    5 trades/yr win 73% avg +12.2% (win +21% loss -13%) lost15+ 10% days  94 | 12m up 100% worst  +1%
+                                               20-26 +34.3% fall  -14% |   17 trades/yr win 73% avg +14.1% (win +24% loss -13%) lost15+ 12% days  80 | 12m up 99% worst  -4%
+target 15%, stop 10%                           12-19 +13.3% fall   -5% |    7 trades/yr win 64% avg +6.8% (win +17% loss -10%) lost15+  2% days  57 | 12m up 97% worst  -2%
+                                               20-26 +28.8% fall  -13% |   27 trades/yr win 62% avg +7.2% (win +17% loss -10%) lost15+  3% days  48 | 12m up 93% worst -11%
+target 15%, stop 20%                           12-19 +14.9% fall   -4% |    6 trades/yr win 80% avg +10.4% (win +16% loss -10%) lost15+  4% days  77 | 12m up 100% worst  +2%
+                                               20-26 +33.8% fall  -10% |   20 trades/yr win 80% avg +11.6% (win +18% loss -15%) lost15+ 11% days  69 | 12m up 99% worst  -4%
+target 15%, no stop                            12-19 +14.4% fall   -4% |    6 trades/yr win 80% avg +10.0% (win +16% loss -12%) lost15+  7% days  80 | 12m up 100% worst  +1%
+                                               20-26 +34.9% fall  -11% |   19 trades/yr win 83% avg +12.6% (win +18% loss -13%) lost15+  5% days  75 | 12m up 98% worst  -7%
+target 15%, stop 15%, 60 sessions              12-19 +13.6% fall   -4% |    7 trades/yr win 76% avg +6.4% (win +12% loss -11%) lost15+  9% days  48 | 12m up 100% worst  +1%
+                                               20-26 +28.5% fall  -12% |   28 trades/yr win 71% avg +6.6% (win +13% loss  -9%) lost15+  8% days  45 | 12m up 97% worst  -8%
+no target, stop 15%, 120                       12-19 +16.0% fall   -5% |    5 trades/yr win 76% avg +15.4% (win +24% loss -12%) lost15+  8% days 113 | 12m up 100% worst  -1%
+                                               20-26 +38.4% fall  -13% |   13 trades/yr win 74% avg +21.8% (win +34% loss -13%) lost15+ 13% days 105 | 12m up 99% worst  -3%
+
+other rules
+without the profit check                       12-19 +21.2% fall   -7% |   15 trades/yr win 72% avg +8.4% (win +17% loss -13%) lost15+ 12% days  68 | 12m up 100% worst  +1%
+                                               20-26 +35.6% fall  -15% |   29 trades/yr win 70% avg +8.8% (win +18% loss -13%) lost15+ 14% days  56 | 12m up 96% worst -11%
+without the 200-day check                      12-19 +16.0% fall  -13% |   12 trades/yr win 71% avg +6.8% (win +15% loss -13%) lost15+ 15% days  63 | 12m up 94% worst  -5%
+                                               20-26 +37.7% fall  -14% |   28 trades/yr win 75% avg +9.4% (win +17% loss -14%) lost15+ 14% days  59 | 12m up 99% worst  -6%
+without the dividend rule (profit up, above 200d) 12-19 +14.7% fall  -34% |   31 trades/yr win 59% avg +4.0% (win +16% loss -14%) lost15+ 20% days  60 | 12m up 71% worst -24%
+                                               20-26 +30.5% fall  -39% |   35 trades/yr win 67% avg +7.0% (win +18% loss -14%) lost15+ 19% days  55 | 12m up 95% worst -15%
+yield 8%+                                      12-19 +15.7% fall   -8% |   10 trades/yr win 70% avg +7.2% (win +16% loss -12%) lost15+ 12% days  69 | 12m up 98% worst  -3%
+                                               20-26 +34.0% fall  -14% |   25 trades/yr win 72% avg +9.6% (win +18% loss -13%) lost15+ 11% days  63 | 12m up 100% worst  -4%
+yield 12%+                                     12-19 +12.1% fall   -3% |    3 trades/yr win 78% avg +9.7% (win +16% loss -13%) lost15+  7% days  70 | 12m up 100% worst  +5%
+                                               20-26 +32.1% fall  -14% |   18 trades/yr win 80% avg +11.7% (win +18% loss -15%) lost15+ 12% days  63 | 12m up 99% worst  -7%
++ market above 200-day                         12-19 +13.1% fall   -4% |    6 trades/yr win 73% avg +8.3% (win +16% loss -13%) lost15+ 11% days  69 | 12m up 100% worst  -0%
+                                               20-26 +30.4% fall  -13% |   19 trades/yr win 75% avg +10.4% (win +18% loss -12%) lost15+ 11% days  64 | 12m up 99% worst  -4%
++ dividend raised                              12-19 +14.1% fall   -3% |    5 trades/yr win 80% avg +10.2% (win +16% loss -14%) lost15+ 10% days  70 | 12m up 100% worst  +4%
+                                               20-26 +30.7% fall  -16% |   20 trades/yr win 73% avg +10.1% (win +19% loss -13%) lost15+ 11% days  61 | 12m up 98% worst  -9%
+
+handling
+bought one session late                        12-19 +15.4% fall   -4% |    6 trades/yr win 77% avg +10.0% (win +17% loss -13%) lost15+ 10% days  67 | 12m up 100% worst  +2%
+                                               20-26 +30.0% fall  -16% |   20 trades/yr win 74% avg +10.1% (win +18% loss -13%) lost15+ 14% days  66 | 12m up 97% worst -10%
+1% a side                                      12-19 +13.9% fall   -4% |    6 trades/yr win 77% avg +8.6% (win +15% loss -14%) lost15+ 10% days  70 | 12m up 100% worst  +1%
+                                               20-26 +30.1% fall  -11% |   21 trades/yr win 76% avg +9.6% (win +17% loss -14%) lost15+ 10% days  64 | 12m up 100% worst  -1%
+5 slots                                        12-19 +18.4% fall   -7% |    6 trades/yr win 77% avg +9.8% (win +17% loss -13%) lost15+ 11% days  69 | 12m up 99% worst  -1%
+                                               20-26 +34.5% fall  -14% |   16 trades/yr win 74% avg +9.5% (win +18% loss -14%) lost15+ 14% days  60 | 12m up 97% worst  -6%
+12 slots                                       12-19 +12.8% fall   -2% |    6 trades/yr win 77% avg +9.7% (win +16% loss -13%) lost15+ 10% days  70 | 12m up 100% worst  +3%
+                                               20-26 +30.1% fall  -12% |   27 trades/yr win 74% avg +10.4% (win +18% loss -12%) lost15+ 11% days  59 | 12m up 99% worst  -3%
+random order of picks, 12 tries 12-19: a year 14.8% to 14.8%, win 77% to 77%, worst fall -4%
+random order of picks, 12 tries 20-26: a year 29.7% to 33.8%, win 73% to 76%, worst fall -17%
+
+year by year: account | KSE-100 with dividends | T-bills | calls bought, share that made money, average
+   2012: +17.6% | +49.9% | +11.9% |   7  71%  +7.6%
+   2013: +23.0% | +43.0% | +9.6% |   8 100% +16.9%
+   2014: +23.5% | +27.7% | +10.2% |   8  88% +12.5%
+   2015:  +5.6% |  +3.7% | +7.5% |   5  40%  -1.1%
+   2016: +13.5% | +49.7% | +5.9% |  11  64%  +6.8%
+   2017:  +9.3% | -13.0% | +5.8% |   4 100% +16.5%
+   2018: +11.1% |  -8.0% | +7.1% |   4  75%  +6.9%
+   2019: +15.9% |  +6.5% | +12.3% |   3  67%  +6.6%
+   2020:  -0.1% |  +4.3% | +9.5% |   9  56%  +0.1%
+   2021: +21.2% |  +6.6% | +7.3% |  12  83% +11.0%
+   2022: +18.8% |  -9.6% | +13.5% |  32  56%  +3.8%
+   2023: +71.6% | +54.9% | +21.7% |  34  88% +16.4%
+   2024: +93.2% | +107.3% | +21.4% |  34  85% +15.5%
+   2025: +37.0% | +45.9% | +12.0% |  18  78% +10.0%
+   2026: +13.9% |  -1.9% | +11.1% |   6  67%  +7.5%
+
+stocks: s     EFERT    UBL    HMB   HUBC    FFC   POL  BAFL   NPL   MCB  BAHL  AGTL  EPCL  KAPCO  EPQL
+size  15.00  15.00  12.00  11.00  10.00  9.00  9.00  8.00  8.00   8.0  7.00  7.00   6.00  6.00
+mean   0.08   0.17   0.12   0.17   0.06  0.08  0.11  0.07  0.17   0.2  0.08  0.03   0.17  0.02
+sectors: {'COMMERCIAL BANKS': 75, 'POWER GENERATION & DISTRIBUTION': 35, 'FERTILIZER': 26, 'CHEMICAL': 14, 'OIL & GAS EXPLORATION COMPANIES': 11, 'AUTOMOBILE ASSEMBLER': 9, 'INV. BANKS / INV. COS. / SECURITIES COS.': 5, 'TEXTILE COMPOSITE': 4}
+
+all 195 calls: win 76% avg +10.4%; without the best 10: +9.4%; losing calls in a row, worst: 3
+months with a call 95 of 180; average month's calls t 6.7
+
+qualify 2026-12-15 ['APL', 'BAFL'] | value without the 200-day: ['APL', 'BAFL', 'INDU', 'POL'] | last buys [['2025-09-12', 'PAKT', -0.12549359564944484, 120], ['2026-03-03', 'MCB', 0.1664001101855901, 25], ['2026-03-03', 'HUBC', 0.14987769002905593, 32], ['2025-11-04', 'POL', 0.13122440968111304, 120], ['2026-04-20', 'NBP', -0.16408266509433977, 9], ['2026-03-09', 'FFC', 0.15855752982481386, 74], ['2026-06-02', 'POL', 0.1429074212893573, 87], ['2026-05-06', 'BAFL', -0.0037465896833203116, 120]]

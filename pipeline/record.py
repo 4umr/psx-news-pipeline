@@ -374,6 +374,11 @@ def report() -> str:
             lines += ["", "<b>Core 20 portfolio</b>: " + esc(core20.record_line(c20))]
     except Exception:  # noqa: BLE001
         log.exception("record: core 20 failed")
+    try:  # value swing calls (swingcall.py, from 25 Dec 2026)
+        from . import swingcall
+        lines += ["", "<b>Value swing calls</b>: " + esc(swingcall.record_line(sw))]
+    except Exception:  # noqa: BLE001
+        log.exception("record: swing calls failed")
     try:  # two-engine portfolio (engines.py, from 15 Dec 2026)
         from . import engines
         es = engines.load()

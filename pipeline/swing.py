@@ -540,6 +540,22 @@ def engines_only(cfg: dict, dry: bool = False, force: bool = True) -> None:
     callwatch.export(_load(), sess)
 
 
+def calls_only(cfg: dict, dry: bool = False) -> None:
+    """Only the value swing calls + the calls file (menu 'swing --calls')."""
+    from . import callwatch, swingcall
+    from .telegram import Sender
+    s = Sender(dry)
+    raw = prices.update_live(now_pkt())
+    if raw.empty or raw.attrs.get("stale"):
+        s.send_admin("<b>Value swing calls</b>\nPrices could not be loaded completely; nothing decided. It retries.")
+        return
+    sess, st = raw["date"].max(), _load()
+    swingcall.scan(cfg, prices.adjust(raw), sess, s, st, True)
+    if not dry:
+        _save(st)
+    callwatch.export(st, sess)
+
+
 def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     from .telegram import Sender
     sw = cfg.get("swing", {})
@@ -668,6 +684,12 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("swing: two-engine portfolio failed")
         notes.append(f"Two-engine portfolio failed today ({type(e).__name__}).")
+    try:  # value swing calls: the swing setup that survived the test (swingcall.py, docs/swing-calls.md)
+        from . import swingcall
+        swingcall.scan(cfg, df, sess, s, st, force)
+    except Exception as e:  # noqa: BLE001
+        log.exception("swing: value swing calls failed")
+        notes.append(f"Value swing calls failed today ({type(e).__name__}).")
     try:  # teacher's dividend cycle cards (cycle.py): buy after the ex-date drop, sell back at the pre-dividend price
         from . import cycle
         cycle.scan(cfg, df, sess, s, st, force)

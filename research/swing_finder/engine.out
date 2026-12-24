@@ -1,0 +1,100 @@
+2012-2019 KSE-100 with dividends +17.5% fall -50%; T-bills +8.8%
+2020-2026 KSE-100 with dividends +24.3% fall -40%; T-bills +13.8%
+
+160 combinations. For each setup the exit that was best on 2012-2019 (return per unit of worst fall), then 2020-2026
+
+D1 value (10x div, profit up), closes back above 20-day
+   exit: 60, stop 15%
+   12-19 +12.5% fall   -5% |    6 trades/yr win 65% avg +6.6% (win +15% loss  -9%) lost15+ 10% days  57 | 12m up 100% worst  -0%
+   20-26 +39.5% fall  -16% |   22 trades/yr win 72% avg +12.0% (win +20% loss  -7%) lost15+  6% days  58 | 12m up 98% worst  -6%
+
+D2 value, 5%+ below its 20-day high and turning up
+   exit: 20 sessions
+   12-19 +12.2% fall   -5% |   10 trades/yr win 61% avg +3.4% (win  +9% loss  -6%) lost15+  0% days  20 | 12m up 100% worst  +1%
+   20-26 +21.2% fall  -20% |   43 trades/yr win 59% avg +2.6% (win  +8% loss  -5%) lost15+  2% days  20 | 12m up 84% worst -12%
+
+D3 value, buy whenever a slot is free
+   exit: 20 sessions
+   12-19 +12.8% fall   -9% |   22 trades/yr win 57% avg +2.1% (win  +7% loss  -5%) lost15+  1% days  20 | 12m up 89% worst  -5%
+   20-26 +26.6% fall  -20% |   73 trades/yr win 56% avg +2.5% (win  +8% loss  -5%) lost15+  2% days  20 | 12m up 88% worst -14%
+
+D4 value + above own 200-day
+   exit: target 15%, stop 15%, 120
+   12-19 +14.8% fall   -4% |    6 trades/yr win 77% avg +9.7% (win +16% loss -13%) lost15+ 10% days  70 | 12m up 100% worst  +2%
+   20-26 +33.5% fall  -11% |   21 trades/yr win 76% avg +10.8% (win +18% loss -13%) lost15+ 10% days  64 | 12m up 100% worst  -0%
+
+D5 value + market above 200-day
+   exit: 120 sessions
+   12-19 +16.8% fall  -10% |    5 trades/yr win 79% avg +15.7% (win +24% loss -13%) lost15+  7% days 120 | 12m up 92% worst  -5%
+   20-26 +38.6% fall  -15% |   13 trades/yr win 77% avg +22.0% (win +31% loss  -8%) lost15+  4% days 120 | 12m up 98% worst  -5%
+
+D6 value, 5 sessions after a cash ex-date
+   exit: 60, out if market breaks 200-day
+   12-19  +9.7% fall   -3% |    7 trades/yr win 44% avg +1.5% (win  +8% loss  -4%) lost15+  2% days  23 | 12m up 100% worst  +0%
+   20-26 +23.9% fall   -9% |   23 trades/yr win 43% avg +5.0% (win +15% loss  -3%) lost15+  0% days  23 | 12m up 100% worst  +1%
+
+D7 value, 45 sessions before last year's ex-date comes round
+   exit: 40 sessions
+   12-19 +10.8% fall   -2% |    3 trades/yr win 62% avg +6.0% (win +13% loss  -5%) lost15+  4% days  40 | 12m up 100% worst  -1%
+   20-26 +22.7% fall   -7% |   15 trades/yr win 75% avg +6.8% (win +11% loss  -6%) lost15+  4% days  40 | 12m up 100% worst  +3%
+
+R1 strong result, up 5%+, run-up <= 15%, own 200-day
+   exit: 60, out if market breaks 200-day
+   12-19  +8.7% fall   -3% |    1 trades/yr win 50% avg +0.5% (win  +8% loss  -7%) lost15+ 10% days  32 | 12m up 100% worst  +3%
+   20-26 +36.3% fall  -21% |   13 trades/yr win 56% avg +17.2% (win +38% loss -10%) lost15+ 13% days  46 | 12m up 96% worst -18%
+
+R2 = R1 + market above 200-day
+   exit: target 10%, stop 7%, 40
+   12-19  +8.1% fall   -2% |    1 trades/yr win 14% avg -5.8% (win +12% loss  -9%) lost15+  0% days   8 | 12m up 100% worst  +3%
+   20-26 +11.0% fall  -13% |   16 trades/yr win 38% avg -0.6% (win +12% loss  -9%) lost15+  1% days  10 | 12m up 80% worst -10%
+
+R3 strong result, up 3%+, market above 200-day
+   exit: trail 15%, 120
+   12-19 +12.5% fall  -11% |    7 trades/yr win 48% avg +7.3% (win +27% loss -11%) lost15+ 16% days  69 | 12m up 91% worst  -9%
+   20-26 +28.7% fall  -37% |   20 trades/yr win 41% avg +10.9% (win +44% loss -12%) lost15+ 20% days  54 | 12m up 68% worst -32%
+
+R4 strong result + 10x dividend
+   exit: target 10%, stop 7%, 40
+   12-19  +8.7% fall   -2% |    2 trades/yr win 46% avg +0.2% (win +10% loss  -8%) lost15+  0% days  20 | 12m up 100% worst  +4%
+   20-26 +14.9% fall   -7% |   12 trades/yr win 48% avg +2.2% (win +10% loss  -5%) lost15+  0% days  22 | 12m up 100% worst  +0%
+
+T1 sharp 2-day dip in an up-trend, market up
+   exit: 120 sessions
+   12-19 +23.8% fall  -24% |   13 trades/yr win 62% avg +13.0% (win +29% loss -14%) lost15+ 12% days 120 | 12m up 78% worst -14%
+   20-26 +22.7% fall  -38% |   14 trades/yr win 61% avg +14.0% (win +34% loss -17%) lost15+ 15% days 120 | 12m up 73% worst -32%
+
+T2 new 52-week high + profit up, market up
+   exit: 60, out if market breaks 200-day
+   12-19 +21.8% fall  -19% |   21 trades/yr win 57% avg +7.0% (win +18% loss  -8%) lost15+  6% days  50 | 12m up 88% worst -16%
+   20-26 +24.6% fall  -24% |   26 trades/yr win 50% avg +6.4% (win +22% loss -10%) lost15+ 10% days  46 | 12m up 90% worst -14%
+
+T3 leading sector + new 20-day high + profit up
+   exit: 120 sessions
+   12-19 +26.1% fall  -25% |   14 trades/yr win 66% avg +14.5% (win +30% loss -16%) lost15+ 17% days 120 | 12m up 80% worst -20%
+   20-26 +31.3% fall  -26% |   15 trades/yr win 67% avg +17.8% (win +35% loss -16%) lost15+ 19% days 120 | 12m up 78% worst -23%
+
+C1 = R2 or D4 (two proven sources)
+   exit: trail 15%, 120
+   12-19 +16.0% fall   -6% |    6 trades/yr win 67% avg +13.1% (win +25% loss -11%) lost15+  9% days  96 | 12m up 98% worst  -2%
+   20-26 +39.9% fall  -17% |   20 trades/yr win 59% avg +16.2% (win +35% loss -11%) lost15+ 10% days  79 | 12m up 94% worst -11%
+
+C2 = R3 or D4
+   exit: trail 15%, 120
+   12-19 +19.4% fall  -15% |   11 trades/yr win 58% avg +10.5% (win +26% loss -10%) lost15+ 10% days  80 | 12m up 90% worst  -8%
+   20-26 +35.2% fall  -22% |   21 trades/yr win 59% avg +14.0% (win +31% loss -10%) lost15+ 12% days  78 | 12m up 92% worst -12%
+
+Do the good ones of 2012-2019 stay good? rank link of return +0.19 of win rate +0.74
+
+Exits, averaged over all setups
+                                  a_cagr   a_dd  a_win  b_cagr   b_dd  b_win  b_avg  b_bad
+exit                                                                                      
+target 10%, stop 7%, 40            0.103 -0.088  0.480   0.177 -0.169  0.527  0.019  0.010
+60, out if market breaks 200-day   0.107 -0.144  0.418   0.180 -0.346  0.412  0.053  0.043
+20 sessions                        0.111 -0.099  0.505   0.214 -0.183  0.544  0.030  0.037
+target 10%, no stop, 120           0.120 -0.144  0.731   0.288 -0.197  0.833  0.088  0.058
+40 sessions                        0.121 -0.125  0.540   0.284 -0.191  0.628  0.070  0.061
+60, stop 15%                       0.129 -0.115  0.578   0.304 -0.195  0.625  0.100  0.136
+target 15%, stop 15%, 120          0.130 -0.112  0.630   0.281 -0.175  0.692  0.081  0.159
+60 sessions                        0.135 -0.125  0.613   0.313 -0.205  0.663  0.111  0.077
+trail 15%, 120                     0.152 -0.118  0.546   0.354 -0.187  0.594  0.166  0.113
+120 sessions                       0.159 -0.160  0.657   0.360 -0.229  0.735  0.232  0.089

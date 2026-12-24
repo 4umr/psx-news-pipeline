@@ -2371,6 +2371,60 @@ def cycle_tests() -> list[str]:
     return bad
 
 
+def swingcall_tests() -> list[str]:
+    """Value swing calls (swingcall.py): the three rules, entry, +15% / -15% / time exits by hand, split, alerts, card."""
+    import pandas as pd
+    from . import callwatch, swingcall as W
+    bad = []
+    inc = pd.DataFrame({"close": 100.0, "y": [.12, .11, .15, .13, .14], "v2": [True, True, True, False, True], "above200": [True, True, False, True, True],
+                        "m200": 90.0, "raised": True, "sector": "X", "shares": [[]] * 5}, index=["OK", "FALL", "BELOW", "RICH", "OUT"])
+    res = pd.DataFrame({"sym": ["OK", "FALL", "BELOW", "RICH", "OUT", "OK"], "date": ["2026-10-20"] * 5 + ["2025-10-20"], "label": "3Q26",
+                        "eps_q": 1.0, "yoy_q": [.2, -.1, .2, .2, .2, -.5]})
+    prof = W.profit(res, "2026-12-24")
+    got = [c["sym"] for c in W.candidates(inc, ["OK", "FALL", "BELOW", "RICH"], prof, None)]
+    if got != ["OK"]:
+        bad.append(f"rules {got}")
+    if W.profit(res, "2027-06-24"):
+        bad.append("an 8 month old result still counts")
+    d = pd.bdate_range("2026-12-28", periods=5)
+    mk = lambda c, o=None, ao=None: pd.DataFrame({"sym": "OK", "date": d[:len(c)], "o": o or c, "h": [x + 1 for x in c], "l": [x - 1 for x in c], "c": c, "ao": ao or o or c})  # noqa: E731
+    call = lambda: {"swing_calls": [{"sym": "OK", "date": "2026-12-24", "close": 100.0, "status": "waiting"}]}  # noqa: E731
+    st = call()
+    W.follow(st, mk([101.0, 110.0]), inc, d[1])
+    c = st["swing_calls"][0]
+    if (c["status"], c["entry"], c["target"], c["stop"]) != ("open", 101.0, 116.15, 85.85):
+        bad.append(f"open {c}")
+    n = W.follow(st, mk([101.0, 110.0, 117.0]), inc, d[2])
+    if c["status"] != "selling" or not n or "SELL OK" not in n[0]:
+        bad.append(f"target {c} {n}")
+    ex = W.export_calls(st)
+    W.follow(st, mk([101.0, 110.0, 117.0, 119.0], [101.0, 110.0, 116.0, 118.0]), inc, d[3])
+    if c["status"] != "closed" or abs(c["ret"] - (118 / 101 * .995 / 1.005 - 1)) > 1e-9:
+        bad.append(f"closed {c}")
+    st = call()
+    W.follow(st, mk([100.0, 86.0, 85.0]), inc, d[2])
+    if st["swing_calls"][0].get("why") != "15% stop":
+        bad.append(f"stop {st}")
+    sp = inc.copy()
+    sp.at["OK", "shares"] = [(f"{d[1]:%Y-%m-%d}", 0.5)]
+    st = call()
+    W.follow(st, mk([100.0, 51.0]), sp, d[1])
+    if st["swing_calls"][0]["status"] != "open" or abs(st["swing_calls"][0]["now"] - .02) > 1e-9:
+        bad.append(f"split {st}")
+    old, W.HOLD = W.HOLD, 3
+    st = call()
+    W.follow(st, mk([100.0, 101.0, 102.0]), inc, d[2])
+    W.HOLD = old
+    if st["swing_calls"][0].get("why") != "120 sessions are over":
+        bad.append(f"time {st}")
+    e = {"kind": "swing", "sym": "OK", "date": "2026-12-24", "status": "open", "target": 116.15, "stop": 85.85}
+    if [k for k, _ in callwatch.events(e, 117, 110, "2026-12-30")] != ["target1"] or [k for k, _ in callwatch.events(e, 85, 90, "2026-12-30")] != ["stop"] or callwatch.events(e, 100, 100, "2026-12-30"):
+        bad.append("live alerts")
+    if ex[0]["status"] != "selling":
+        bad.append(f"export {ex}")
+    return bad
+
+
 def engines_tests() -> list[str]:
     """Two-engine portfolio (engines.py) and positions / sell reminders (positions.py)."""
     import numpy as np
@@ -2888,7 +2942,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

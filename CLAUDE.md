@@ -1839,3 +1839,23 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 - HOLDINGS (Umer, 24 Dec): "don't remove my holdings from public, make it private but keep it there": they stay saved, sealed
   (encrypted with the bot token) in the state branch; checked 24 Dec: no private key readable there. Do not rewrite the
   git history without his clear yes.
+
+## Why our calls fail (25 Dec 2026) - `research/why_calls_fail/`, `docs/why-calls-fail.md`, research only
+- KSE-100 2011-2026. Rank link of profit growth with a stock's return over the SAME time: 1 month 0.08, 3 months 0.15, 12 months
+  0.33, 3 years 0.48. Even with next year's profit KNOWN, the best fifth beat the middle stock only 70% of the time over 12 months.
+- Good company alone (profit up, 5-year ROE 15%+, no price rule) = coin flip: 52% beat, 27% lost 15%+ in 12 months. The PRICE rule
+  (income, 10x dividend) = 68% beat, 79% made money; + last quarter's profit not falling 73% / 80%. At 5 sessions the same calls made
+  money 45%. 2012-18: 57-59% beat, no extra return over the average stock.
+- SAME stocks, same entry: stop 7% / target 10% = +2.4% a call; held 252 sessions = +45%. Handling, not only choice, loses the money.
+- Candidate, NOT live: income buys only when the last quarter is not below a year ago: +2.7% a year (t 1.3, both halves).
+- Trap: `ep` in the model2 panel is annual (EPS moves with price): use the announced results for profit studies.
+
+## Value swing calls (built 25 Dec 2026) - `swingcall.py`, `docs/swing-calls.md`, `research/swing_finder/`, private, bot chat
+- Umer: "find the way to give calls that work, less risky swing trades that make money". 160 setup x exit combinations as 8-slot
+  accounts; exits chosen on 2012-19, read on 2020-26. Winner: KSE-100 + income v2 (10x dividend) + last quarter's profit not below a
+  year ago (result <= 150 days old) + above own 200-day; sell +15% / -15% on a CLOSE / 120 sessions, next open. 195 calls: 76% made
+  money (77 / 76% by half), +10.4% a call, 23.1% a year, worst fall -11% (KSE-100 20.8%, -51%); random stocks same exits 59%, +3.7%.
+- Hooked in swing.scan after the engines (uses engines.LAST inc / mem / res; div_table now returns `shares` = bonus / split factors by
+  date), max 8 open, highest yield first; state swing `swing_calls`; callwatch kind 'swing' (09:05 plan buys / sells, live +15% / -15%
+  alerts); record.py line. Menu `swing --calls`. News risk is shown as a caution, never blocks (not tested). Self-test `swingcall_tests`.
+- First calls: 24 Dec 2026 close POL, BAFL, APL (entry 28 Dec open).

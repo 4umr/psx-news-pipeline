@@ -42,3 +42,18 @@ AHL's April 2026 table is an image. Bonus issues under 25% are not adjusted. Sma
   (known tables, else Gemini with every number checked against the text), saved, scored from then on, and answered with
   that broker's earlier calls. File ids travel encrypted; results are private.
 - Each December / January: add the new year-end index targets to `INDEX_TARGETS`.
+
+## AHL against our own rules on the same days (24 Dec 2026, `research/brokers/ahl_vs_system.py`)
+Our side is a REPLAY (rules chosen in December 2026 with this history known; the growth scores are walk-forward), AHL's calls were
+made live: treat our lead as flattered. Dividends included, 0.25% a side, before tax.
+
+| | 14 Nov 2024 - 23 Dec 2025 | 23 Dec 2025 - 24 Dec 2026 | Whole period | Worst fall |
+|---|---|---|---|---|
+| Our two engines | +111% | +3% | +120% | -19% |
+| AHL Buys, newest list each time | +113% | -7% | +97% | -25% |
+| KSE-100 with dividends (estimate) | +95% | +4% | +104% | -23% (price) |
+
+- Month by month ours was ahead in 11 of 25, average +0.3%, t 0.4: no proof that we are better.
+- The lead is the income half (+139%). The growth half (+100%) was level with AHL; held 3-6 months its picks did worse than AHL's.
+- Picks beating the average KSE-100 stock after 6 months: income 64% (45), AHL 51% (115), growth 45% (53).
+- Stocks on both lists were not better (40% of 25).
