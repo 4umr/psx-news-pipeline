@@ -110,8 +110,8 @@ unusual_volume_channel: false  # volume alone tested with no edge: the after-clo
 # PSX company filings: company pages checked per pass (watchlist, companies with results due and the
 # top-10 by index weight every pass; the rest rotates through the KSE-100 and then every liquid mid and
 # small cap). The fast loop's light passes use the smaller number (about 8 pages a minute).
-psx_filings_per_run: 25
-psx_filings_per_pass_light: 8
+psx_filings_per_run: 15
+psx_filings_per_pass_light: 5
 psx_filings_roundup: "17:30"    # routine filings (insider dealings, notices) -> ONE card after the close, Mon-Fri
 psx_filings_roundup_channel: false  # routine end-of-day filings card -> you (material info still posts at once)
 psx_filings_roundup_max: 40     # ...or earlier if this many pile up; material information posts at once
@@ -237,6 +237,7 @@ khistocks:          # sources/khi.py: Karachi Stocks (Business Recorder), docs/k
   archive: true      # archive-khi file in the daily archive release
 trade_cards:        # tradecard.py: signal-channel style cards (buy range, closing stop, targets)
   enabled: true     # evening scan in swing.yml: ready setups among liquid stocks + follow-up of earlier cards
+  send: false       # 24 Dec 2026: 15 of 15 closed cards stopped (-7%): picked, logged and followed silently; /trade still works
   max_per_day: 3
   chat: admin       # admin = the bot chat (private); channel = the main channel
 
@@ -247,7 +248,7 @@ money_system:       # moneysys.py (docs/money-system.md): Core growth base + res
   chat: admin       # admin = the bot chat (private); channel = the main channel
 core20:             # core20.py: model's top 20 (max 3 a sector), month-end rebuild, 10-month KSE-100 trend filter -> T-bills
   enabled: true     # tested 2016-2026 out of sample 26.0%/yr, worst fall -26% (research/system/core_portfolio.out)
-  chat: admin
+  chat: "off"       # off = paper record only (24 Dec 2026: the two engines are the one plan that gives instructions)
   public_trend: true  # main channel: KSE-100 month-end close vs its 10-month average, once a month (market facts only)
 longterm:           # longterm.py: Buffett rules (tested Dec 2010-2021 cohorts, 5 years), Buffett 10 each December, holdings check
   enabled: true
@@ -740,6 +741,7 @@ two_engine:            # two-engine portfolio (engines.py, docs/two-engine.md): 
   enabled: true        # (prediction model top 10 of the KSE-100); month-end decisions, traded at the next open; daily card
   chat: admin          # admin = bot chat (private); channel = main channel (then add the model-portfolio wording)
   reminders: true      # sell reminders for positions saved with /bought or the 'Bought' button
+  agreement_rank: true # growth order = checks that agree (agree.py, 0-6), then model score; false = model score only
   trim_band: 0.05      # top-up / trim a held stock only when 5% of the whole portfolio off its size (study15)
 my_portfolio:          # myportfolio.py: /myportfolio list with your sell / add / exit levels, alerts + report
   enabled: true

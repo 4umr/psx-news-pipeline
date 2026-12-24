@@ -2602,14 +2602,14 @@ def myportfolio_tests() -> list[str]:
 
     from . import myportfolio as mp
     bad: list[str] = []
-    body = ("FFC 140 @ 538.31 sell 622 666 stop 543 monthly\nBOP 1,700 @ 28.83 sell 31.75 34.5 38.75 add 27.3 25 stop 24.3\n"
-            "MEBL 12 @ 473.57\nnonsense line")
+    body = ("FFC 100 @ 500 sell 600 650 stop 470 monthly\nBOP 1,800 @ 30 sell 33 36 40 add 28 26 stop 25\n"
+            "MEBL 20 @ 450\nnonsense line")
     rows, prob = mp.parse_book(body)
     r = {x["sym"]: x for x in rows}
     if set(r) != {"FFC", "BOP", "MEBL"} or prob != ["nonsense line"]:
         bad.append(f"parse: {list(r)} / {prob}")
-    elif (r["BOP"]["qty"] != 1700 or r["BOP"]["sells"] != [31.75, 34.5, 38.75] or r["BOP"]["adds"] != [27.3, 25.0]
-          or r["BOP"]["stop"] != 24.3 or r["BOP"]["monthly"] or not r["FFC"]["monthly"] or r["MEBL"]["sells"]):
+    elif (r["BOP"]["qty"] != 1800 or r["BOP"]["sells"] != [33.0, 36.0, 40.0] or r["BOP"]["adds"] != [28.0, 26.0]
+          or r["BOP"]["stop"] != 25.0 or r["BOP"]["monthly"] or not r["FFC"]["monthly"] or r["MEBL"]["sells"]):
         bad.append(f"parse fields: {r}")
 
     class S:
@@ -2617,21 +2617,21 @@ def myportfolio_tests() -> list[str]:
     S.data = {"my_pos": {"OLD": {"d": "2026-12-01", "qty": 5, "px": 10}}}
     t = datetime(2026, 12, 18, 11, 0)
     out = mp.set_book(S, body, t)
-    if "OLD" in S.data["my_pos"] or "3 stocks" not in out or "567 sh" not in out:
+    if "OLD" in S.data["my_pos"] or "3 stocks" not in out or "600 sh" not in out:
         bad.append(f"set_book: {out!r}")
     bop = S.data["my_pos"]["BOP"]
     k = lambda price, after=False, me=False, p=bop: [x[0].split(":")[0] for x in mp.events("BOP", p, price, after, me)]
-    for price, after, want in ((29.0, False, []), (31.5, False, ["sell0"]), (27.4, False, ["add0"]),
-                               (24.0, False, ["add0", "add1", "under"]), (24.0, True, ["add0", "add1", "exit"])):
+    for price, after, want in ((30.0, False, []), (33.1, False, ["sell0"]), (27.9, False, ["add0"]),
+                               (24.5, False, ["add0", "add1", "under"]), (24.5, True, ["add0", "add1", "exit"])):
         if k(price, after) != want:
             bad.append(f"events BOP {price} after={after}: {k(price, after)} want {want}")
     ffc = S.data["my_pos"]["FFC"]
-    if [x[0].split(":")[0] for x in mp.events("FFC", ffc, 540, True, False)] != []:
+    if [x[0].split(":")[0] for x in mp.events("FFC", ffc, 465, True, False)] != []:
         bad.append("monthly exit fired on an ordinary close")
-    if [x[0].split(":")[0] for x in mp.events("FFC", ffc, 540, True, True)] != ["exit"]:
+    if [x[0].split(":")[0] for x in mp.events("FFC", ffc, 465, True, True)] != ["exit"]:
         bad.append("monthly exit missing on the month-end close")
-    view = [{"company_code": "BOP", "CurrentPrice": 31.6, "LDCP": 30.0, "CurrentIndex": 170000, "PreIndex": 169000}]
-    with mock.patch("pipeline.levelwatch.live_prices", lambda v, syms: ({"BOP": 31.6, "FFC": 600.0, "MEBL": 540.0}, "t")), \
+    view = [{"company_code": "BOP", "CurrentPrice": 33.2, "LDCP": 31.5, "CurrentIndex": 170000, "PreIndex": 169000}]
+    with mock.patch("pipeline.levelwatch.live_prices", lambda v, syms: ({"BOP": 33.2, "FFC": 560.0, "MEBL": 480.0}, "t")), \
          mock.patch("pipeline.watchers.trading_started", lambda now, v: True), \
          mock.patch("pipeline.watchers.view_session", lambda v, st, now: "today"), \
          mock.patch("pipeline.myportfolio._sectors", lambda: {"BOP": "Banks", "FFC": "Fertilizer", "MEBL": "Banks"}), \
@@ -2640,35 +2640,35 @@ def myportfolio_tests() -> list[str]:
         a2 = mp.check(t, S, {}, view)
         rep = mp.report(datetime(2026, 12, 18, 16, 50), S, {}, view)
         rep2 = mp.report(datetime(2026, 12, 18, 17, 30), S, {}, view)
-    if not a1 or "SELL about 567 shares" not in a1 or a2:
+    if not a1 or "SELL about 600 shares" not in a1 or a2:
         bad.append(f"alert once: {a1!r} / {a2!r}")
     if bop.get("done") != [0]:
         bad.append(f"sell level not marked done: {bop.get('done')}")
-    if not rep or "Your portfolio" not in rep or "ex-date" not in rep or "next sell 34.50" not in rep or rep2:
+    if not rep or "Your portfolio" not in rep or "ex-date" not in rep or "next sell 36.00" not in rep or rep2:
         bad.append(f"report: {rep!r} / second {rep2!r}")
     if rep and "Too much in one sector" not in rep:
         bad.append("Friday mix: bank warning missing")
     # --- ex-date check: sell first when the price is at a sell level, else hold and take the dividend
     ex = datetime(2026, 12, 23)
-    p1 = {"qty": 300, "px": 29.0, "sells": [31.75, 34.5], "done": []}
-    a, t1 = mp.ex_advice("BOP", p1, None, 31.80, 1.5, ex)
-    b, t2 = mp.ex_advice("BOP", p1, None, 29.10, 1.5, ex)
-    c, _ = mp.ex_advice("FFC", {"qty": 90, "px": 538}, {"anchor": 625, "hi": 673, "raised": True}, 600, 12.5, ex)
-    d, t4 = mp.ex_advice("FFC", {"qty": 90, "px": 538}, {"anchor": 625, "hi": 673, "raised": False}, 662, 12.5, ex)
+    p1 = {"qty": 300, "px": 30.0, "sells": [33.0, 36.0], "done": []}
+    a, t1 = mp.ex_advice("BOP", p1, None, 33.05, 1.5, ex)
+    b, t2 = mp.ex_advice("BOP", p1, None, 30.0, 1.5, ex)
+    c, _ = mp.ex_advice("FFC", {"qty": 90, "px": 500}, {"anchor": 625, "hi": 673, "raised": True}, 600, 12.5, ex)
+    d, t4 = mp.ex_advice("FFC", {"qty": 90, "px": 500}, {"anchor": 625, "hi": 673, "raised": False}, 662, 12.5, ex)
     if a != "sell" or "150 shares" not in t1 or "Rs 1.33" not in t1:
         bad.append(f"ex advice at level: {a} {t1!r}")
-    if b != "hold" or "9.1% below" not in t2:
+    if b != "hold" or "10.0% below" not in t2:
         bad.append(f"ex advice below level: {b} {t2!r}")
     if c != "hold" or d != "sell" or "30 shares" not in t4:
         bad.append(f"ex advice system levels: {c} / {d} {t4!r}")
 
     class S2:
         data: dict = {}
-    S2.data = {"my_pos": {"BOP": dict(p1), "MEBL": {"qty": 12, "px": 473.57}}}
+    S2.data = {"my_pos": {"BOP": dict(p1), "MEBL": {"qty": 20, "px": 450.0}}}
     rows = [{"company_code": "BOP", "bm_dividend": "15%(F)", "date": ex},
             {"company_code": "MEBL", "bm_bonus": "10%", "bm_dividend": "", "date": ex},
             {"company_code": "HUBC", "bm_dividend": "40%", "date": ex}]
-    lp = lambda v, syms: ({"BOP": 31.8}, "t")
+    lp = lambda v, syms: ({"BOP": 33.05}, "t")
     with mock.patch("pipeline.levelwatch.live_prices", lp), mock.patch("pipeline.callwatch.load", lambda: {}):
         e1 = mp.ex_check(datetime(2026, 12, 17, 10, 0), S2, {}, view, rows, {"BOP": 10.0})
         e2 = mp.ex_check(datetime(2026, 12, 17, 12, 0), S2, {}, view, rows, {"BOP": 10.0})
@@ -2679,6 +2679,103 @@ def myportfolio_tests() -> list[str]:
     if not e3 or "LAST DAY" not in e3 or e4:
         bad.append(f"ex check last day: {e3!r} / {e4!r}")
     return bad
+
+def agree_tests() -> list[str]:
+    """Agreement score (agree.py, factors.py), quiet cards, PSX health line, report clean-up (24 Dec 2026)."""
+    import tempfile
+    from datetime import datetime
+    from pathlib import Path
+    from unittest import mock
+
+    import numpy as np
+    import pandas as pd
+
+    from . import agree, audit, callwatch, engines, factors, sotd, tradecard
+    bad: list[str] = []
+    # --- the six checks by hand: ten stocks, S9 passes all, S0 none
+    n = [f"S{i}" for i in range(10)]
+    raw = pd.DataFrame({"good": [0.0] * 8 + [1.0, 1.0], "ear": [-1.0] * 8 + [-2.0, 3.0]}, index=n)
+    sc = pd.Series(range(10), index=n, dtype=float)
+    div = pd.DataFrame({"v2": [False] * 9 + [True], "above200": [False] * 5 + [True] * 5}, index=n)
+    fac = pd.DataFrame({"sec3": np.arange(10) / 10, "ivol": np.arange(10, 0, -1) / 100}, index=n)
+    t = agree.score(raw, sc, div, fac)
+    if t.loc["S9", "k"] != 6 or t.loc["S0", "k"] != 0:
+        bad.append(f"all / none: {t['k'].to_dict()}")
+    if t.loc["S8", "results"] or not t.loc["S8", "model"] or t.loc["S7", "model"]:
+        bad.append("strong result with a falling price must not count; model = top fifth (2 of 10)")
+    # --- growth order: checks first, then the model score
+    g = pd.DataFrame({"score": [0.9, 0.5, 0.7, 0.1], "rank": [1, 3, 2, 4]}, index=list("ABCD"))
+    g.attrs["n"] = 4
+    o = agree.rerank(g, {"A": {"k": 1}, "B": {"k": 4}, "C": {"k": 4}, "D": {"k": 0}})
+    if list(o.index) != ["C", "B", "A", "D"] or list(o["rank"]) != [1, 2, 3, 4] or o.loc["A", "mrank"] != 1 or o.attrs.get("n") != 4:
+        bad.append(f"growth order: {list(o.index)}")
+    if list(agree.rerank(g, {"A": {"k": 1}}).index) != list("ABCD"):
+        bad.append("with too few scores the model's own order must stay")
+    if "61%" not in agree.words({"k": 4, "c": ["trend"], "in": True}) or agree.words(None) or agree.sign(0) != -1 or agree.sign(5) != 1:
+        bad.append("wording / sign")
+    # --- factors: a calm steady stock vs a jumpy one, sector momentum, yields
+    d = pd.bdate_range("2025-11-03", periods=280)
+    rng = np.random.default_rng(3)
+    mk = rng.normal(0.0005, 0.01, 280)
+    R = {f"X{i}": mk + rng.normal(0, 0.005, 280) for i in range(30)}
+    R["CALM"], R["JUMP"] = mk + 0.001 + rng.normal(0, 0.001, 280), mk + rng.normal(0, 0.04, 280)
+    AC = pd.DataFrame({k: 100 * np.cumprod(1 + v) for k, v in R.items()}, index=d)
+    f = factors.extra(AC, d[-1], list(AC.columns), {k: ("A" if k == "CALM" else "B") for k in AC}, pd.Series({"CALM": 0.12}))
+    if not (f.loc["CALM", "ivol"] < f["ivol"].median() < f.loc["JUMP", "ivol"] and f.loc["CALM", "resmom"] == f["resmom"].max()):
+        bad.append("own volatility / steady trend")
+    if not f.loc["CALM", "sec3"] > 0 or abs(f.loc["CALM", "y"] - 0.12) > 1e-9 or f.loc["X1", "y"] != 0:
+        bad.append("sector momentum / yield")
+    if not factors.extra(pd.concat([AC, AC.tail(1) * 5]).set_axis(list(d) + [d[-1] + pd.Timedelta(days=1)]), d[-1], list(AC.columns), {}, None)["ivol"].equals(f["ivol"]):
+        bad.append("factors look past the decision day")
+    # --- live scoring of a logged month end: S0..S39 with a 1% to 40% gain, the top ones flagged 4+
+    dd = pd.bdate_range("2026-01-01", periods=30)
+    df = pd.DataFrame([{"date": x, "sym": f"S{i}", "ao": 100.0, "ac": 100.0 + i} for x in dd for i in range(40)])
+    lg = [{"d": f"{dd[2]:%Y-%m-%d}", "k": {f"S{i}": (4 if i >= 35 else 0 if i < 5 else 2) for i in range(40)}}]
+    agree._score(lg, df)
+    x = lg[0].get("x21") or {}
+    if (x.get("hi") or {}).get("beat") != 5 or (x.get("lo") or {}).get("beat") != 0 or abs(x["hi"]["ex"] - 17.5) > 0.01 or "x63" in lg[0]:
+        bad.append(f"live scoring: {x}")
+    # --- quiet trade cards leave the live alerts, earlier cards stay
+    with mock.patch.object(engines, "load", lambda: {}), mock.patch.dict(engines.LAST, {}, clear=True):
+        b = callwatch.build({"trade_cards": [{"sym": "A", "date": "2026-12-24", "status": "waiting", "quiet": True},
+                                             {"sym": "B", "date": "2026-12-10", "status": "open"}]}, "2026-12-24")
+    if [c["sym"] for c in b["calls"] if c["kind"] == "trade"] != ["B"]:
+        bad.append(f"quiet trade cards: {b['calls']}")
+    if "Trade cards" not in tradecard.record([{"status": "open"}]):
+        bad.append("trade card record")
+
+    # --- the income half is brought in line once when its rules changed, growth and the month end untouched
+    # (engines.run itself is checked on real prices by hand; here the decision helper's bookkeeping)
+    st = {"calls": [{"eng": "gro", "sym": "G", "status": "open", "id": "g"}], "last_dec": "2026-12-14"}
+    engines._apply_decision(st, pd.Timestamp("2026-12-24"), {}, ["A"], {}, {"A": "y"}, engines.held(st, "gro"), {}, {}, {}, {"A": 0.12})
+    if st["pending"]["gro"] != ["G"] or st["pending"]["inc"] != ["A"] or [c["status"] for c in st["calls"]] != ["open", "buy"]:
+        bad.append(f"income-only decision: {st}")
+
+    # --- PSX health in the nightly audit
+    class S:
+        data = {"stats": {"2026-12-24": {"runs": 690}}, "psx_health": {"2026-12-24": [1000, 300]}, "kse_closes": {}, "briefs": {}}
+        def snap(self, k): return [{"time": "2026-12-24 11:00", "stocks": 0}] if k == "screener_probe" else None  # noqa: E301,E704
+        def flag(self, k): return None  # noqa: E301,E704
+    with mock.patch("pipeline.watchers.official_closes", lambda: {}):
+        p = " ".join(audit.problems(S(), {}, datetime(2026, 12, 24, 23, 45)))
+    if "only 30%" not in p or "no live prices" not in p:
+        bad.append(f"PSX health line: {p[:200]}")
+    # --- report clean-up: old notes keep cover + PDF, new ones all pages
+    with tempfile.TemporaryDirectory() as tmp:
+        pub = Path(tmp) / "published"
+        pub.mkdir()
+        for sym, day in (("OLD", "2020-01-01"), ("NEW", "2999-01-01")):
+            (pub / f"{sym}.json").write_text('{"published": "%s"}' % day)
+            (pub / f"{sym}.pdf").write_bytes(b"x")
+            for i in (1, 2, 11):
+                (pub / f"{sym}-{i}.png").write_bytes(b"x")
+        with mock.patch.object(sotd, "DIR", Path(tmp)), mock.patch.object(sotd, "PUBLISHED", pub), mock.patch.object(sotd, "_shrink", lambda f: None):
+            sotd._prune()
+        left = sorted(f.name for f in pub.glob("*.p*"))
+    if left != ["NEW-1.png", "NEW-11.png", "NEW-2.png", "NEW.pdf", "OLD-1.png", "OLD.pdf"]:
+        bad.append(f"report clean-up: {left}")
+    return bad
+
 
 def run(with_live: bool = True) -> list[str]:
     import logging
@@ -2691,7 +2788,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

@@ -40,6 +40,7 @@ from .common import ROOT, esc, log
 PATH = ROOT / "state" / "engines.json"
 COST = 0.0025            # a side, as tested
 CAP = 0.20
+RULES = "2026-12-15"   # date of the current income rules; change it when they change -> income re-decides once
 TRIM_BAND = 0.05   # top-ups / trims only when a holding is 5% of the whole portfolio off its target (config two_engine.trim_band)
 Y_BUY, Y_SELL = 0.10, 0.08
 TRAP = {"POWER GENERATION & DISTRIBUTION", "CHEMICAL"}
@@ -49,8 +50,8 @@ SPLITS = (2, 2.5, 3, 4, 5, 10)
 TOP_N, KEEP_N = 10, 20
 ENG = {"inc": "Income", "gro": "Growth"}
 LAST: dict = {}
-TESTED = ("Two engines tested Feb 2015 - Nov 2026 inside the KSE-100, after 0.25% cost a side: 25.5% a year, worst fall -27% "
-          "(KSE-100 16.3%, worst -46%; T-bills 11.4%); ahead of the index in 8 of 12 years.")
+TESTED = ("Tested Feb 2015 - Nov 2026 inside the KSE-100, bought at the next open, 0.5% cost a side: 25.0% a year, worst fall "
+          "-29% (KSE-100 stocks by size 16.3%, worst -46%). 2015-20 gave 11.5% a year, 2021-26 40.2%: expect less than the average.")
 CALLS_TESTED = {"inc": "income calls 2012-26: 71% made money, median hold 4 months (1 in 4 held over 13)",
                 "gro": "growth calls 2015-26: 54% made money, median hold 2 months; the gain comes from the winners"}
 LIMITS = ("Back-test on stocks listed today (flatters it); 2015, 2017, 2021 and 2022 were weak. A paper record, "
@@ -211,7 +212,8 @@ def growth_table(df: pd.DataFrame, res: pd.DataFrame, sess, mem: list[str]) -> p
     """The live prediction model's 8 inputs ranked among KSE-100 members (as in the study), weights from
     predict_model.json; rank 1 = highest score; decile 1 = lowest tenth."""
     from . import predict
-    _, raw = predict.table(df, res, sess)
+    uni, raw = predict.table(df, res, sess)
+    LAST["uni"] = uni   # the 150 most traded stocks, for the agreement score of stocks outside the KSE-100
     m = raw.loc[raw.index.intersection(mem)].copy()
     m = m[m["liq"] >= 1e6]
     if len(m) < 30:
@@ -277,9 +279,10 @@ def decide_growth(gro: pd.DataFrame, held: list[str]) -> tuple[list[str], dict, 
     if len(new) > KEEP_N:
         new = set(sorted(new, key=lambda s: gro.at[s, "rank"])[:KEEP_N])
     n = gro.attrs.get("n", len(gro))
-    sells = {s: (f"out of the top {KEEP_N} (model rank now #{gro.at[s, 'rank']} of {n})" if s in gro.index
+    sells = {s: (f"out of the top {KEEP_N} (rank now #{gro.at[s, 'rank']} of {n})" if s in gro.index
                  else "no longer scored (left the KSE-100 or too little trading)") for s in held if s not in new}
-    buys = {s: f"model rank #{gro.at[s, 'rank']} of {n} KSE-100 stocks (top {TOP_N})" for s in new if s not in held}
+    buys = {s: f"rank #{gro.at[s, 'rank']} of {n} KSE-100 stocks (top {TOP_N})"
+               + (f", {int(gro.at[s, 'k'])} of 6 checks agree" if "k" in gro else "") for s in new if s not in held}
     return sorted(new), sells, buys
 
 
@@ -504,18 +507,33 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
     if inc_tab.empty or gro_tab.empty:
         log.warning("engines: tables missing (income %d, growth %d): nothing decided", len(inc_tab), len(gro_tab))
         return st
+    ag: dict = {}
+    try:  # agreement score (agree.py): how many of six proven checks each stock passes
+        from . import agree
+        ag = agree.build(df, sess, inc_tab, gro_tab, LAST.get("uni"), sectors)
+        agree.save(ag, sess, df, month_end_session(sess.date(), holiday))
+        if ec.get("agreement_rank", True):
+            gro_tab = agree.rerank(gro_tab, ag)
+    except Exception:  # noqa: BLE001
+        log.exception("engines: agreement score failed, the model's own order is used")
+    LAST["agree"] = ag
     close = _px(df, "c", sess)
     days = _sessions(df)
     rf = (1 + _policy(cfg)) ** (1 / 250) - 1
 
-    def decide_now(d: pd.Timestamp) -> None:
+    def decide_now(d: pd.Timestamp, income_only: bool = False) -> None:
         inc_t, inc_s, inc_b = decide_income(inc_tab, mem, held(st, "inc"))
-        gro_t, gro_s, gro_b = decide_growth(gro_tab, held(st, "gro"))
+        gro_t, gro_s, gro_b = (held(st, "gro"), {}, {}) if income_only else decide_growth(gro_tab, held(st, "gro"))
+        if not income_only and "mrank" in gro_tab:   # the old order, logged to compare both live
+            st.setdefault("shadow", []).append({"d": f"{d:%Y-%m-%d}", "model_only": list(gro_tab.index[gro_tab["mrank"] <= TOP_N]),
+                                                "used": list(gro_tab.index[gro_tab["rank"] <= TOP_N])})
+            st["shadow"] = st["shadow"][-60:]
         why = {("inc", s): {"y": round(float(inc_tab.at[s, "y"]), 4), "anchor": round(float(inc_tab.at[s, "anchor"]), 2),
                             "dps12": float(inc_tab.at[s, "dps12"])} for s in inc_b}
         why |= {("gro", s): {"rank": int(gro_tab.at[s, "rank"]), "of": int(gro_tab.attrs.get("n", len(gro_tab)))} for s in gro_b}
         inc_y = {s: round(float(inc_tab.at[s, "y"]), 4) for s in inc_t if s in inc_tab.index and pd.notna(inc_tab.at[s, "y"])}
         _apply_decision(st, d, close, inc_t, inc_s, inc_b, gro_t, gro_s, gro_b, why, inc_y)
+        st["rules"] = RULES
 
     started = False
     if not st or not st.get("books"):
@@ -546,6 +564,13 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
         missed = bool(me_days) and pd.Timestamp(st.get("last_dec") or st["start"]) < me_days[-1] and not st.get("pending")
         if (month_end_session(sess.date(), holiday) and st.get("last_dec") != f"{sess:%Y-%m-%d}") or missed:
             decide_now(sess)
+        elif st.get("rules") != RULES and not st.get("pending"):
+            # the income rules changed after the last decision (15 Dec: the teacher's rules; the book still held the old
+            # rule's 2 stocks): bring the income half in line now, growth waits for the month end. last_dec is kept.
+            keep_dec = st.get("last_dec")
+            decide_now(sess, income_only=True)
+            st["last_dec"] = keep_dec
+            log.info("engines: income half brought in line with rules %s", RULES)
     # returns of every call (stored on closed calls once)
     dpx = {"ac": {s: g.set_index("date")["ac"] for s, g in df[df["sym"].isin({c["sym"] for c in st["calls"]})].groupby("sym")},
            "ao": {s: g.set_index("date")["ao"] for s, g in df[df["sym"].isin({c["sym"] for c in st["calls"]})].groupby("sym")}}
@@ -559,7 +584,7 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
     sent = st.get("sent") == f"{sess:%Y-%m-%d}"
     if not sent or force or started:
         try:
-            _send(cfg, st, sess, inc_tab, gro_tab, mem, sender, holiday, started, positions)
+            _send(cfg, st, sess, inc_tab, gro_tab, mem, sender, holiday, started, positions, market_line(kc, sess, holiday))
             st["sent"] = f"{sess:%Y-%m-%d}"
             save(st)
         except Exception:  # noqa: BLE001
@@ -567,6 +592,23 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
     log.info("engines: nav %.4f, income %d, growth %d, pending %s", (st["hist"][-1][1] if st.get("hist") else 1.0),
              len(held(st, "inc")), len(held(st, "gro")), bool(st.get("pending")))
     return st
+
+
+def market_line(kc: pd.Series, sess, holiday=None) -> str:
+    """Where the KSE-100 stands against its 10-month average, and that this plan does not act on it (the public trend
+    card on the same evening may say 'below': one instruction for the owner, not two)."""
+    try:
+        from .moneysys import month_closes, month_end_session, trend
+        mc = month_closes(kc.dropna(), pd.Timestamp(sess))
+        t = trend(mc)
+        if not t or t["in"]:
+            return ""
+        when = "month-end close" if month_end_session(pd.Timestamp(sess).date(), holiday) else "now"
+        return (f"KSE-100 {when} {t['close']:,.0f} is below its 10-month average {t['avg']:,.0f}. This plan stays invested: "
+                "moving to T-bills on that signal lowered the return of KSE-100 stock plans in our tests.")
+    except Exception:  # noqa: BLE001
+        log.exception("engines: market line failed")
+        return ""
 
 
 def _policy(cfg) -> float:
@@ -630,19 +672,27 @@ def view(st: dict, sess: pd.Timestamp, inc_tab: pd.DataFrame, gro_tab: pd.DataFr
         else:
             x = gro_tab.loc[s] if s in gro_tab.index else None
             row["rank"] = int(x["rank"]) if x is not None else None
+            row["k"] = int(x["k"]) if x is not None and "k" in gro_tab else None
             row["out"] = row["rank"] is None or row["rank"] > KEEP_N
             gro_rows.append(row)
     held_now = {c["sym"] for c in open_calls(st)}
     cand_inc = [s for s in inc_tab.index if s in set(mem) and inc_tab.at[s, "v2"] and s not in held_now]
     v2_below = []                  # the 200-day check is no longer part of the income rule (study17)
     cand_gro = [s for s in gro_tab.index[gro_tab["rank"] <= TOP_N] if s not in held_now] if not gro_tab.empty else []
-    avoid = list(gro_tab[gro_tab["decile"] <= 2].sort_values("score").index[:10]) if not gro_tab.empty else []
+    strong: list[str] = []
+    if gro_tab.empty:
+        avoid = []
+    elif "k" in gro_tab:   # 0 of 6 checks: the group that lagged most reliably (agree.py)
+        avoid = list(gro_tab[gro_tab["k"] == 0].sort_values("score").index[:10])
+        strong = [f"{s} {int(k)}/6" for s, k in gro_tab[gro_tab["k"] >= 4]["k"].items()][:10]
+    else:
+        avoid = list(gro_tab[gro_tab["decile"] <= 2].sort_values("score").index[:10])
     if p:
         invested = sum(size.values())
     else:
         invested = None
     return {"next": nxt, "me": me, "acts": acts, "invested": invested, "inc": inc_rows, "gro": gro_rows, "cand_inc": cand_inc,
-            "v2_below": v2_below, "cand_gro": cand_gro, "avoid": avoid, "n": gro_tab.attrs.get("n", len(gro_tab)),
+            "v2_below": v2_below, "cand_gro": cand_gro, "avoid": avoid, "strong": strong, "agree": "k" in gro_tab, "n": gro_tab.attrs.get("n", len(gro_tab)),
             "decision_today": st.get("last_dec") == f"{sess:%Y-%m-%d}"}
 
 
@@ -693,7 +743,8 @@ def text(st: dict, v: dict, sess: pd.Timestamp, started: bool = False) -> str:
                 base += (f". Yield now {r['y'] * 100:.1f}%; sells at a month-end close at or above {r.get('rule', '')}"
                          " or if the dividend stops" if r.get("y") is not None else ". No price today")
             else:
-                base += (f". Model rank now #{r['rank']} of {v['n']}" if r.get("rank") else ". Not scored today") + \
+                base += (f". Rank now #{r['rank']} of {v['n']}" + (f" ({r['k']} of 6 checks)" if r.get("k") is not None else "")
+                         if r.get("rank") else ". Not scored today") + \
                         f"; kept while in the top {KEEP_N}"
             L.append(esc(base + "."))
     watch = []
@@ -713,7 +764,13 @@ def text(st: dict, v: dict, sess: pd.Timestamp, started: bool = False) -> str:
     if v["cand_gro"]:
         watch.append(f"New in the growth top {TOP_N} today: {', '.join(v['cand_gro'][:8])} (decided at the month end).")
     if v["avoid"]:
-        watch.append(f"Avoid (model's bottom fifth of the KSE-100): {', '.join(v['avoid'])}.")
+        watch.append(("Avoid (0 of 6 checks; such stocks beat the middle one only 42% of the time over 3 months): " if v.get("agree")
+                      else "Avoid (model's bottom fifth of the KSE-100): ") + f"{', '.join(v['avoid'])}.")
+    if v.get("strong"):
+        watch.insert(0, f"Most checks agree: {', '.join(v['strong'])}. In the test 4 of 6 beat the middle stock 61% of the "
+                        "time over 3 months, 5 or 6 of 6 70%.")
+    if v.get("market"):
+        watch.append(v["market"])
     if watch:
         L += ["", "<b>Watch</b>"] + [esc(w) for w in watch]
     L += ["", esc(f"Next decision: the close of {v['me']:%a %d %b %Y}. Income sells at a month-end close when the yield is "
@@ -749,12 +806,16 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
     if v["v2_below"]:
         watch.append(f"High yield, below the 200-day average: {', '.join(v['v2_below'][:6])}.")
     if v["avoid"]:
-        watch.append(f"Avoid (bottom fifth): {', '.join(v['avoid'][:8])}.")
+        watch.append(f"Avoid ({'0 of 6 checks' if v.get('agree') else 'bottom fifth'}): {', '.join(v['avoid'][:8])}.")
+    if v.get("strong"):
+        watch.insert(0, f"Most checks agree: {', '.join(v['strong'][:8])}.")
+    if v.get("market"):
+        watch.append(v["market"])
     rules = ([f"After the open: {v['invested'] * 100:.0f}% in shares, {100 - v['invested'] * 100:.0f}% in T-bills "
               "(or a money-market fund)."] if v.get("invested") is not None else []) + [
              f"Next decision: close of {v['me']:%a %d %b}; trades at the next open.",
              "Income (teacher's rules): buy at 10x the dividend (yield 10%+, paid 2 years), higher yield = bigger share; sell at last year's peak if the dividend was not raised, at yield 8% (the anchor) or a dividend stop.",
-             f"Growth: model top {TOP_N} of the KSE-100; sell when out of the top {KEEP_N}. Max 20% a stock.",
+             f"Growth: top {TOP_N} of the KSE-100 by checks that agree (0-6), then model score; sell when out of the top {KEEP_N}. Max 20% a stock.",
              f"Already hold it? At a month end, top up or trim only if it is {TRIM_BAND * 100:.0f}% of your money away from its size.",
              TESTED]
     H = 175 + 260 + 206 + (110 + 44 * len(acts) if acts else 120) + (110 + 42 * len(inc) if inc else 0) \
@@ -781,7 +842,7 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
               f"KSE-100 {_pct(r.get('kse'))}" if r.get("n", 0) >= 2 else f"from {pd.Timestamp(st['start']):%d %b}"),
              ("Income engine", f"{n_inc} stock{'s' if n_inc != 1 else ''}", None,
               f"{sh * 100:.0f}% in shares, {100 - sh * 100:.0f}% T-bills"),
-             ("Growth engine", f"{n_gro} stock{'s' if n_gro != 1 else ''}", None, f"model top {TOP_N}, kept in top {KEEP_N}")]
+             ("Growth engine", f"{n_gro} stock{'s' if n_gro != 1 else ''}", None, f"top {TOP_N}, kept in top {KEEP_N}")]
     pw = (1000 - 32) / 3
     for i, (lab, val, sign, sub) in enumerate(tiles):
         x = c.L + i * (pw + 16)
@@ -819,7 +880,7 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
             sym = cc["sym"] + (" *" if x.get("mine") else "")
             last = ("SELL next open" if cc["status"] == "sell" else
                     (x.get("rule") or "-") if eng == "inc" else
-                    (f"#{x['rank']}" + (" out" if x.get("out") else "") if x.get("rank") else "not scored"))
+                    (f"#{x['rank']}" + (f" ({x['k']}/6)" if x.get("k") is not None else "") + (" out" if x.get("out") else "") if x.get("rank") else "not scored"))
             out.append([sym, _d(cc.get("entry_d")), _rs(cc.get("entry_o")), _rs(cc.get("now")),
                         (_pct(cc.get("ret_now")), col(cc.get("ret_now"))), (_pct(cc.get("kret_now")), col(cc.get("kret_now"))),
                         (last, DOWN if cc["status"] == "sell" or x.get("out") else (UP if x.get("near") else None))])
@@ -830,7 +891,7 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
         y = c.grid(y, "Income engine: dividend payers", ["Stock", "In on", "In at", "Now", "Gain", "KSE-100", "Sells at"],
                    holding_rows(inc, "inc"), xs, al, right_title="checked at month-end closes", row_h=42, max_rows=12)
     if gro:
-        y = c.grid(y, "Growth engine: model top 10", ["Stock", "In on", "In at", "Now", "Gain", "KSE-100", "Rank now"],
+        y = c.grid(y, "Growth engine: top 10 of the KSE-100", ["Stock", "In on", "In at", "Now", "Gain", "KSE-100", "Rank now"],
                    holding_rows(gro, "gro"), xs, al, right_title=f"kept while in the top {KEEP_N}", row_h=42, max_rows=20)
     if not inc and not gro and not acts:
         y = c.highlights(y, ["No holdings yet."], title="Holdings")
@@ -861,9 +922,10 @@ def buttons(v: dict, sess: pd.Timestamp) -> list[list[tuple[str, str]]]:
     return rows
 
 
-def _send(cfg, st, sess, inc_tab, gro_tab, mem, sender, holiday, started, positions) -> None:
+def _send(cfg, st, sess, inc_tab, gro_tab, mem, sender, holiday, started, positions, market: str = "") -> None:
     from . import lab
     v = view(st, sess, inc_tab, gro_tab, mem, holiday, positions)
+    v["market"] = market
     png = card(cfg, st, v, sess, started)
     cap = (f"<b>Two-engine portfolio</b> · {sess:%d %b}: "
            + (f"{len(v['acts'])} trade(s) at the open on {v['next']:%a %d %b}." if v["acts"] else

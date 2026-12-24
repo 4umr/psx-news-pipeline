@@ -495,7 +495,7 @@ def _reports(asof: str) -> int:
             ("Coming up", _list(d.get("events"), H)),
         ]
         imgs = ""
-        for i in range(1, 8):
+        for i in range(1, 16):
             p = PUBLISHED / f"{sym}-{i}.png"
             if p.exists():
                 shutil.copy(p, OUT / "r" / f"{sym}-{i}.png")

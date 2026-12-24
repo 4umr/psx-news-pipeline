@@ -1795,3 +1795,29 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   shares), 90% in escrow (Rs 441m, government securities), Rs 49m expenses, LSE Capital 32% post-issue, sponsor
   locked 1 year, vote-no refund (rule 90%, company promises 100% less tax), no deal in 3 years = escrow refund +
   winding up. SPAC1 (listed 12 May, last trade 19 Oct 21.06) and SPAC2 (13 Jul, 15.50) both offered at Rs 10.
+
+## Audit fixes + agreement score (24 Dec 2026) - `agree.py`, `factors.py`, `research/model2/`
+- PRIVACY: `/myportfolio` examples and tests had held Umer's real share counts and prices: now made-up numbers. NEVER
+  use his real holdings as examples in code, tests, docs or commits. The old numbers are still in the git history.
+- SOTD backup was 83 MB (GitHub refuses 100): `sotd._prune` keeps cover + PDF after 14 days, previews 3 days, all page
+  images shrunk to 96 colours (`_shrink`); stock.yml leaves previews and pages 2+ out of the backup (13 MB) and fails at 90 MB.
+- PSX (dps.psx.com.pk) dropped our connections for most of the sessions of 22-24 Dec: ~20 company pages a minute, 8 at a
+  time, each failure retried twice. Now 5 rotation pages + a third of the top 10 per light pass, 3 at a time, no
+  automatic retries; state `psx_health` (asked / answered per day) and an empty 11:00 price probe are in the 23:45 audit.
+- ONE PLAN gives instructions: the two engines. Core 20 `chat: "off"` and trade cards `send: false` are still decided /
+  logged / scored silently (15 of 15 closed cards stopped, -7%); cards sent before keep their alerts; /trade works. The
+  engine card says when the KSE-100 is under its 10-month average and that the plan stays invested.
+- INCOME CATCH-UP: `engines.RULES` = date of the income rules; when it changes the income half re-decides at the next
+  scan (growth waits for the month end). Bank cap TESTED, not applied: 30% cap -1.4%/yr, worst fall unchanged.
+- MODEL CONTEST (models.py, robust.py, v2.py; walk-forward 2015-26, next open, 0.5% a side): 47 inputs, straight-line,
+  boosted trees, random trees, blends. Rank skill 0.099 -> 0.11-0.12, but the 8 + 7 inputs model coded exactly as it
+  would run live gained only +2.1%/yr (t 1.0) in the KSE-100 and nothing on the 150 most traded: NOT adopted.
+- AGREEMENT SCORE (agree.py, agree2.py): six proven yes/no checks (model top fifth, 10x dividend rule, strong result with a
+  rise, sector top third, above 200-day, calm). Beat the middle KSE-100 stock over 3 months: 0 of 6 42%, 1 46%, 2 50%,
+  3 56%, 4 61%, 5-6 70%; made money 42% ... 69%. Same steps outside the KSE-100; holds leaving any check out. Month-by-month
+  1-month extra: 4+ +1.3% (t 3.7), 0 of 6 -1.1% (t -3.6); holding the 0 group -1.6%/yr (worst -75%). High scores were much
+  weaker in 2015-20 beyond one month (4+ 57% / 2021-26 67%). Checks were found on the same history: judge live.
+- GROWTH ORDER (filter.py): checks first, then model score: two engines 23.0 -> 25.0%/yr, worst -31 -> -29%, 9 of 12 years,
+  t 2.0, also with 5 and 15 stocks. Live since 24 Dec (`two_engine.agreement_rank`; false = old order); old top 10 logged
+  in state `shadow`. Scores in state/agree.json (swing cache), log at month ends scored at 21 / 63 sessions
+  (`agree.record_line` in record.py); shown on the engine card, /predict, /trade and /myreport (k from the calls file).

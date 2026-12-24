@@ -38,6 +38,9 @@ def http() -> requests.Session:
                       allowed_methods=["GET", "POST"])
         s.mount("https://", HTTPAdapter(max_retries=retry, pool_maxsize=20))
         s.mount("http://", HTTPAdapter(max_retries=retry, pool_maxsize=20))
+        # PSX's data portal cut us off for hours in the session of 22-24 Dec 2026 (about 20 pages a minute, 8 at a time,
+        # each failure retried twice = 3x the load exactly when it was refusing us): no automatic retries there
+        s.mount("https://dps.psx.com.pk", HTTPAdapter(max_retries=0, pool_maxsize=4))
         _session = s
     return _session
 

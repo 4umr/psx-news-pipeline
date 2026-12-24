@@ -379,6 +379,9 @@ def report() -> str:
         es = engines.load()
         if es:
             lines += ["", "<b>Two-engine portfolio</b>: " + esc(engines.record_line(es))]
+            from . import agree
+            if ar := agree.record_line():
+                lines += ["", "<b>Agreement score</b> (six proven checks): " + esc(ar)]
     except Exception:  # noqa: BLE001
         log.exception("record: two engines failed")
     lines += ["", "<i>Calls from 12 Nov 2026 onward. A few weeks of overlapping daily calls is a small sample: judge "

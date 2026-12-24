@@ -36,7 +36,7 @@ REFRESH = 600
 def build(st: dict, sess: str) -> dict:
     calls = []
     for c in st.get("trade_cards") or []:
-        if c.get("status") in ("waiting", "open"):
+        if c.get("status") in ("waiting", "open") and not c.get("quiet"):
             calls.append({"kind": "trade", "sym": c["sym"], "date": c["date"], "status": c["status"],
                           "lo": c.get("lo"), "hi": c.get("hi"), "stop": c.get("stop"), "t1": c.get("t1"),
                           "t2": c.get("t2"), "close": c.get("close"), "entry": c.get("entry")})

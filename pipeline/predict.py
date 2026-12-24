@@ -326,7 +326,7 @@ def card_spec(sym: str, name: str, sector: str, price: float | None, p: dict, ou
         rows.append(((sv.get("name") or "Sector").split(" ")[0] if i == 0 else "", x, "", None))
     for x in lt[:2]:
         rows.append(("Long term", x, "", None))
-    for lab_, x in (extra_rows or [])[:3]:
+    for lab_, x in (extra_rows or [])[:4]:
         rows.append((lab_, x, "", None))
     if ai.get("own_view"):
         rows.append(("AI read", f"{ai['own_view'].capitalize()} vs the KSE-100 over 3 months, confidence {ai['own_conf']}/5"
@@ -436,6 +436,14 @@ def predict(cfg: dict, sym: str, data=None, news_fn=None, ai_call=None, today: d
     facts = facts_text(sym, name, sector, price, p, outlook, rs, warns, sv, news, lt)
     use_ai = ai and (cfg.get("predict") or {}).get("ai", True)
     extra_rows: list = []
+    try:  # how many of the six proven checks agree (agree.py): tested step by step, more agreement = better odds
+        from . import agree
+        aw = agree.words(agree.lookup(sym))
+        if aw:
+            extra_rows.append(("Checks", aw))
+            facts += "\n\nAGREEMENT SCORE\n" + aw
+    except Exception:  # noqa: BLE001
+        log.exception("prediction: agreement score for %s failed", sym)
     try:  # Buffett quality rules (longterm.py, tested 2010-2021 cohorts held 5 years): a long-term view, no vote
         from . import longterm
         bx = longterm.for_stock(sym, price, sector)

@@ -296,6 +296,13 @@ def build(sym: str, now: datetime, state=None) -> tuple[bytes | None, str, dict 
             log.warning("trade card: move reason failed")
     news = news_for(sym, name, p, px, today)
     more = khi_rows(sym, live=price is not None) if state is not None else []
+    try:  # agreement score from last evening's encrypted calls file
+        from . import agree, callwatch
+        lv = (((callwatch.load() if state is not None else None) or {}).get("levels") or {}).get(sym) or {}
+        if lv.get("k") is not None:
+            more.insert(0, ("Checks", agree.words({"k": lv["k"], "c": lv.get("kc"), "in": lv.get("kin", True)}), "", agree.sign(lv["k"])))
+    except Exception:  # noqa: BLE001
+        log.exception("trade card: agreement row failed for %s", sym)
     cfg = load_config()
     png = cards.alert_card(cfg, spec(sym, name, p, now, results, reason, news=news, more=more), now)
     return png, caption(sym, name, p, news), p
@@ -438,7 +445,11 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, min_
     book = st.setdefault("trade_cards", [])
     if st.get("tc_day") == f"{sess:%Y-%m-%d}" and not force:
         return
-    changes = follow(book, df)
+    # send: false (24 Dec 2026, 15 of 15 closed cards stopped out): cards are still picked, logged and followed, nothing is
+    # sent; cards sent before that keep their follow-up messages and live alerts until they close
+    quiet = not tc.get("send", True)
+    changes = follow([c for c in book if not c.get("quiet")], df)
+    follow([c for c in book if c.get("quiet")], df)
     day = df[df["date"] == sess]
     lock = day["lock_up"].fillna(False).astype(bool) if "lock_up" in day else False
     liquid = day[(day["adtv20"] >= min_adtv) & ~lock]["sym"].tolist()
@@ -486,19 +497,25 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, min_
     to_channel = tc.get("chat") == "channel"
     when = datetime.now()
     for _, sym, p, res, name, news in picked:
-        png = cards.alert_card(cfg, spec(sym, name, p, when, res,
-                                         source=f"PSX closing prices {sess:%d %b %Y}, own calculation",
-                                         news=news), when)
-        cap = caption(sym, name, p, news)
-        if to_channel:
+        png = cap = None
+        if not quiet:
+            png = cards.alert_card(cfg, spec(sym, name, p, when, res,
+                                             source=f"PSX closing prices {sess:%d %b %Y}, own calculation",
+                                             news=news), when)
+            cap = caption(sym, name, p, news)
+        if quiet:
+            pass
+        elif to_channel:
             sender.send_photo(png, cap, name=f"trade_{sym}")
         else:
             from .commands import log_buttons
             sender.send_admin_photo(png, cap, name=f"trade_{sym}", buttons=log_buttons("tc", sym, sess))
         book.append({"sym": sym, "date": f"{sess:%Y-%m-%d}", "status": "waiting", "lo": p["lo"], "hi": p["hi"],
                      "stop": p["stop"], "t1": p["t1"], "t2": p["t2"], "close": p["price"],
-                     "results": bool(res and res["cls"] in ("big_up", "turnaround"))})
-    if changes or held or (picked and sess.dayofweek == 4) or (sess.dayofweek == 4 and book):
+                     "results": bool(res and res["cls"] in ("big_up", "turnaround")), **({"quiet": True} if quiet else {})})
+    if quiet:
+        held = []
+    if changes or held or (not quiet and sess.dayofweek == 4 and (picked or book)):
         lines = ["<b>Trade cards: follow-up</b>"] + [esc(x) for x in changes]
         if held:
             lines += ["", "Chart setups held back for fresh negative news (no card):"] + [esc(x) for x in held]

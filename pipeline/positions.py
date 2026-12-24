@@ -274,6 +274,9 @@ def levels_export(sess) -> dict:
                     "raised": bool(r.get("raised")), "anchor": _r(r.get("anchor")),
                     "hi": _r(r.get("hi250")), "m200": m200, "pre": _r(last.get("pre")), "ex": last.get("d"),
                     "me": bool(me and c and m200 and c < m200), "sess": str(sess)[:10]}
+        a = (engines.LAST.get("agree") or {}).get(sym)
+        if a:                                    # agreement score (agree.py), for /myreport and /trade
+            out[sym].update(k=a["k"], kc=a["c"], kin=a["in"])
     return out
 
 
