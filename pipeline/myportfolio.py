@@ -4,9 +4,9 @@ special updates: what to do, when to sell, buy, what to watch; runs in the backg
 Send it once in the bot chat, one stock per line (replaces the saved list; stocks left out are dropped):
 
   /myportfolio
-  FFC 140 @ 538.31 sell 622 666 stop 543 monthly
-  BOP 1700 @ 28.83 sell 31.75 34.5 38.75 add 27.3 25 stop 24.3
-  OGDC 109 @ 311.46 sell 313 350
+  FFC 100 @ 500 sell 600 650 stop 470 monthly
+  BOP 900 @ 30 sell 33 36 40 add 28 26 stop 25
+  OGDC 200 @ 300 sell 340 360
 
   sell a b c   your sell levels: the shares are split evenly over them (a third each for three levels)
   add x y      prices where you buy another step (optional)
@@ -90,8 +90,8 @@ def set_book(state, body: str, now: datetime) -> str:
     return "\n".join(L)
 
 
-HOW = ("Send your portfolio like this, one stock per line:\n/myportfolio\nFFC 140 @ 538.31 sell 622 666 stop 543 monthly\n"
-       "BOP 1700 @ 28.83 sell 31.75 34.5 38.75 add 27.3 25 stop 24.3\n"
+HOW = ("Send your portfolio like this, one stock per line:\n/myportfolio\nFFC 100 @ 500 sell 600 650 stop 470 monthly\n"
+       "BOP 900 @ 30 sell 33 36 40 add 28 26 stop 25\n"
        "sell = your sell levels (shares split evenly), add = buy-more steps, stop = exit on a close below "
        "('monthly' = month-end close only). Levels are optional.")
 
@@ -222,6 +222,13 @@ def report(now: datetime, state, cfg: dict, view: list[dict] | None, force: bool
         st["d"] = day
     cost = val = today = 0.0
     rows, todo = [], []
+    try:
+        from . import callwatch
+        checks = (callwatch.load() or {}).get("levels") or {}
+    except Exception:  # noqa: BLE001
+        checks = {}
+    was0 = set(st.get("k0") or [])
+    now0 = {s for s in pos if (checks.get(s) or {}).get("k") == 0}
     soon = _events_soon(sorted(pos), now)
     for s, p in sorted(pos.items(), key=lambda kv: -(kv[1].get("qty") or 0) * (kv[1].get("px") or 0)):
         q, ent, c = p.get("qty") or 0, p.get("px"), px.get(s)
@@ -253,9 +260,17 @@ def report(now: datetime, state, cfg: dict, view: list[dict] | None, force: bool
         add = max((x for x in p.get("adds") or [] if x < c), default=None)
         if add and c / add - 1 <= 0.02:
             todo.append(f"{esc(s)} is near your buy step {add:,.2f}")
+        k = (checks.get(s) or {}).get("k")
+        if k is not None:
+            line += f"; {k} of 6 checks"
+            if k == 0 and (s not in was0 or now.weekday() == 4 or force):
+                todo.append(f"{esc(s)} passes 0 of our 6 checks: in the test such stocks made money only 42% of the time over the next "
+                            "3 months. Check that your reason to hold still stands")
         rows.append(line)
         for e in soon.get(s, []):
             todo.append(f"{esc(s)}: {esc(e)}")
+    if not force:
+        st["k0"] = sorted(now0)
     head = (f"<b>Your portfolio</b> · {now:%a %d %b}\nValue Rs {val:,.0f}, cost Rs {cost:,.0f}, "
             f"{(val / cost - 1) if cost else 0:+.1%} (Rs {val - cost:+,.0f})")
     if today:

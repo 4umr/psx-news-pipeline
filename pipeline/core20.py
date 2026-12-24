@@ -234,7 +234,10 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
     if not cc.get("enabled", True):
         return {}
     from .moneysys import month_closes, month_end_session, trend
-    send = sender.send if cc.get("chat") == "channel" else sender.send_admin
+    # chat "off": still decided, traded on paper and scored, nothing sent (24 Dec 2026: one plan gives instructions, the
+    # two engines; Core 20 could say "T-bills" on the evening the engines say "buy")
+    send = (sender.send if cc.get("chat") == "channel" else (lambda *_a, **_k: None) if cc.get("chat") == "off"
+            else sender.send_admin)
     st = load()
     AC = df.pivot_table(index="date", columns="sym", values="ac").sort_index()
     AO = df.pivot_table(index="date", columns="sym", values="ao").sort_index().reindex_like(AC)

@@ -1201,7 +1201,7 @@ def results_due(now, state: State) -> list[str]:
 def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = False) -> list[Alert]:
     """New company filings on PSX (material information, results, corporate actions).
 
-    Every pass checks your watchlist, the 10 heaviest index stocks and the companies with results due
+    Every pass checks your watchlist, some of the 10 heaviest index stocks and the companies with results due
     (board meeting today / yesterday); the rest rotates through the KSE-100 and then every liquid stock,
     so each company is checked regularly without hammering PSX. Light passes use a smaller rotation.
     """
@@ -1227,14 +1227,22 @@ def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = Fa
     except Exception as e:  # noqa: BLE001
         log.warning("board meeting list failed: %s", e)
         due = (state.snap("bm_due") or {}).get("syms", [])
-    per_run = cfg.get("psx_filings_per_pass_light", 8) if light else cfg.get("psx_filings_per_run", 30)
+    per_run = cfg.get("psx_filings_per_pass_light", 5) if light else cfg.get("psx_filings_per_run", 15)
     cur = state.data.get("psx_cursor", 0) % len(ranked)
     batch = (ranked + ranked)[cur:cur + per_run]
     state.data["psx_cursor"] = cur + per_run
-    symbols = list(dict.fromkeys(wl + due + ranked[:10] + batch))  # watchlist, results due, top-10 every pass
+    # watchlist and results due every pass; the 10 heaviest index stocks a third at a time in light passes, so each is
+    # still read every 3 minutes. Gentler since 24 Dec 2026: PSX dropped our connections for most of three sessions.
+    top = ranked[:10][(cur // max(per_run, 1)) % 3::3] if light else ranked[:10]
+    symbols = list(dict.fromkeys(wl + due + top + batch))
     kse_set = {r["company_code"] for r in view}
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:
         pages = [p for p in ex.map(psx.company, symbols) if p]
+    ph = state.data.setdefault("psx_health", {})   # pages asked / answered per day, for the 23:45 self-audit
+    a, b = ph.get(f"{now:%Y-%m-%d}") or (0, 0)
+    ph[f"{now:%Y-%m-%d}"] = [a + len(symbols), b + len(pages)]
+    for k in sorted(ph)[:-10]:
+        del ph[k]
     known = set(state.data.setdefault("psx_known", []))
     # prices for the card: the all-stock table is yesterday's until about 16:15, so during the session only
     # live KSE-100 prices are shown (every stock once the table is today's)

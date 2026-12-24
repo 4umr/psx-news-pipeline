@@ -121,7 +121,10 @@ jobs:
         if: always() && hashFiles('state/sotd/**') != ''
         run: |
           tmp=$(mktemp -d)
-          tar czf "$tmp/sotd.tgz" -C state/sotd .
+          # previews and the page images (every page is in the PDF) stay out: GitHub refuses files over 100 MB
+          tar czf "$tmp/sotd.tgz" --exclude='./preview' --exclude='*-[2-9].png' --exclude='*-1[0-9].png' -C state/sotd .
+          size=$(( $(stat -c %s "$tmp/sotd.tgz") / 1000000 )); echo "Backup size: ${size} MB"
+          if [ "$size" -ge 90 ]; then echo "::error::Stock of the Day backup is ${size} MB, close to GitHub's 100 MB limit"; exit 1; fi
           cd "$tmp"
           git init -q -b sotd-data
           git config user.name "pipeline-bot"

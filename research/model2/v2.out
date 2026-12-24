@@ -1,0 +1,21 @@
+A. KSE-100 members
+1 month: IC old 0.099 new 0.114, gain +0.0147 t 2.8, months better 56%, yrs 10/12
+   old top tenth beat 52.1% avg +0.96% | bottom beat 37.2% avg -1.05%
+   new top tenth beat 53.3% avg +1.02% | bottom beat 36.5% avg -1.02%
+3 months: IC old 0.121 new 0.140, gain +0.0185 t 3.4, months better 58%, yrs 10/12
+   old top tenth beat 54.4% avg +1.86% | bottom beat 35.5% avg -1.97%
+   new top tenth beat 55.4% avg +2.24% | bottom beat 35.0% avg -2.11%
+growth top 10: old 20.8 new 23.2 extra +2.1/yr t 1.0; worst -39% / -39%
+chosen on 2011-18 only: ['sec3', 'eg', 'mom6', 'ivol', 'resmom', 'posdays', 'rev_sr', 'y_sr']
+honest choice, 2019-26: IC old 0.099 new 0.111, gain +0.0120 t 1.8, months better 56%, yrs 6/8
+   old top tenth beat 52.7% avg +1.14% | bottom beat 36.0% avg -1.04%
+   new top tenth beat 53.1% avg +1.11% | bottom beat 35.6% avg -0.84%
+   growth 2019-26: old 27.8 honest 31.4 v2 27.6; honest extra t 1.5
+B: corr of y with the same month's return 0.82
+B. 150 most traded
+1 month: IC old 0.121 new 0.126, gain +0.0047 t 1.1, months better 55%, yrs 8/12
+   old top tenth beat 53.4% avg +1.41% | bottom beat 37.1% avg -0.82%
+   new top tenth beat 52.5% avg +0.98% | bottom beat 36.3% avg -0.52%
+3 months: IC old 0.139 new 0.137, gain -0.0019 t -0.5, months better 51%, yrs 7/12
+   old top tenth beat 56.7% avg +2.91% | bottom beat 36.3% avg -0.78%
+   new top tenth beat 55.9% avg +2.40% | bottom beat 36.5% avg -0.34%

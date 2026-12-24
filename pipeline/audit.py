@@ -41,6 +41,13 @@ def problems(state, cfg: dict, now: datetime) -> list[str]:
             out.append(f"News feed '{f.get('name')}' has not answered for {(now_ts - f['ok']) / 86400:.0f} days: {url}")
     if not weekday:
         return out
+    asked, ok = (state.data.get("psx_health") or {}).get(day) or (0, 0)
+    if asked >= 200 and ok < 0.8 * asked:
+        out.append(f"PSX's website answered only {ok / asked:.0%} of our {asked:,} company-page requests today: filings and "
+                   "results notices came late.")
+    probe = (state.snap("screener_probe") or [{}])[-1]
+    if str(probe.get("time", "")).startswith(day) and not probe.get("stocks"):
+        out.append("PSX's live price page gave nothing at 11:00: no live prices for stocks outside the KSE-100.")
     official = dict(watchers.official_closes())
     traded = day in official or state.snap("kse_session_date") == day
     if state.flag(f"holiday_notice:{day}") and traded:

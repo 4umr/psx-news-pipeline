@@ -42,8 +42,31 @@ def _load() -> dict:
     return st
 
 
-def _prune(keep_days: int = 30) -> None:
-    """Reports older than a month keep only their cover card (the full text stays on the web page)."""
+def _shrink(png) -> None:
+    """Page images to a 96-colour palette (about a third of the size, no visible difference for text and charts)."""
+    try:
+        from PIL import Image
+        with Image.open(png) as im:
+            if im.mode == "P":
+                return
+            small = im.convert("RGB").quantize(96, dither=Image.Dither.NONE)
+        tmp = png.with_suffix(".tmp")
+        small.save(tmp, "PNG", optimize=True)
+        if tmp.stat().st_size < png.stat().st_size:
+            tmp.replace(png)
+        else:
+            tmp.unlink()
+    except Exception:  # noqa: BLE001  a page that cannot be made smaller stays as it is
+        log.exception("stock of the day: could not shrink %s", png.name)
+
+
+def _prune(keep_days: int = 14) -> None:
+    """Reports older than two weeks keep their cover image, the text and the PDF (which holds every page). Until 24 Dec
+    2026 only pages 2-7 were removed while reports had grown to 11 pages: the backup reached 83 of GitHub's 100 MB."""
+    prev = DIR / "preview"
+    for f in prev.rglob("*") if prev.exists() else []:   # owner previews: already sent, not needed after 3 days
+        if f.is_file() and now_pkt().timestamp() - f.stat().st_mtime > 3 * 86400:
+            f.unlink(missing_ok=True)
     cut = f"{now_pkt() - timedelta(days=keep_days):%Y-%m-%d}"
     for js in PUBLISHED.glob("*.json") if PUBLISHED.exists() else []:
         try:
@@ -51,8 +74,11 @@ def _prune(keep_days: int = 30) -> None:
                 continue
         except (OSError, json.JSONDecodeError):
             continue
-        for i in range(2, 8):
-            (PUBLISHED / f"{js.stem}-{i}.png").unlink(missing_ok=True)
+        for f in PUBLISHED.glob(f"{js.stem}-*.png"):
+            if re.fullmatch(re.escape(js.stem) + r"-\d+", f.stem) and not f.stem.endswith("-1"):
+                f.unlink(missing_ok=True)
+    for f in PUBLISHED.glob("*.png") if PUBLISHED.exists() else []:
+        _shrink(f)
 
 
 def _save(st: dict) -> None:
