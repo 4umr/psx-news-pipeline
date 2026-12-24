@@ -44,6 +44,11 @@ def build(st: dict, sess: str) -> dict:
         if e.get("status") == "open" and e.get("grade", "A") == "A":
             calls.append({"kind": "conviction", "sym": e["sym"], "date": e["date"], "close": e.get("close"),
                           "label": e.get("label")})
+    try:
+        from . import swingcall
+        calls += swingcall.export_calls(st)
+    except Exception:  # noqa: BLE001
+        log.exception("call watch: swing calls not added")
     nxt = None
     try:  # two-engine portfolio: open and pending calls, closed ones of the last 30 days (sell reminders)
         from . import engines
@@ -133,6 +138,12 @@ def events(c: dict, price: float, prev_close: float | None, today: str) -> list[
                                    + (f"; target 2 is {_f(t2)}" if t2 else "")))
         if t2 and price >= t2 * 0.99 and c["status"] == "open":
             out.append(("target2", f"reached target 2 ({_f(t2)})"))
+    elif c["kind"] == "swing":
+        t, x = c.get("target"), c.get("stop")
+        if c["status"] == "open" and t and price >= t:
+            out.append(("target1", f"is at the swing target {_f(t)} (+15%). If it closes there, sell at the next open"))
+        if c["status"] == "open" and x and price <= x:
+            out.append(("stop", f"is under the swing exit {_f(x)} (15% down). It counts on the CLOSE: if it closes there, sell at the next open"))
     elif c["kind"] == "conviction":
         if c["date"] >= today:
             return out
@@ -172,7 +183,7 @@ def check(now, state, cfg: dict, view: list[dict]) -> str | None:
     calls = (d or {}).get("calls") or []
     today = f"{now:%Y-%m-%d}"
     # conviction: only on the first session after the call; trade cards: while waiting / open
-    calls = [c for c in calls if c["kind"] == "trade" or (c["kind"] == "conviction" and _sessions_since(c["date"], now) == 1)]
+    calls = [c for c in calls if c["kind"] in ("trade", "swing") or (c["kind"] == "conviction" and _sessions_since(c["date"], now) == 1)]
     if not calls:
         return None
     from .levelwatch import live_prices
@@ -195,7 +206,7 @@ def check(now, state, cfg: dict, view: list[dict]) -> str | None:
             lg.append({"d": today, "t": f"{now:%H:%M}", "sym": c["sym"], "kind": c["kind"], "ev": ev, "px": round(p, 2),
                        "kse": (view[0].get("CurrentIndex") if view else None)})
             state.data["call_log"] = lg[-600:]
-            name = "Trade card" if c["kind"] == "trade" else "Conviction"
+            name = {"trade": "Trade card", "swing": "Swing call"}.get(c["kind"], "Conviction")
             lines.append(f"<b>{esc(c['sym'])}</b> Rs {p:,.2f} {esc(txt)}. <i>{name} of {c['date'][8:]}/{c['date'][5:7]}</i>")
     cut = f"{now - timedelta(days=90):%Y-%m-%d}"
     for k in [k for k, v in done.items() if v[:10] < cut]:
@@ -229,13 +240,20 @@ def plan(now, state, cfg: dict) -> str | None:
     held = [c for c in calls if c["kind"] == "trade" and c["status"] == "open"]
     from . import positions
     eng = positions.plan_lines(state, d, now)
-    if not (buys or wait or held or eng):
+    sw = [c for c in calls if c["kind"] == "swing" and c["date"] < f"{now:%Y-%m-%d}"]
+    if not (buys or wait or held or eng or sw):
         return None
     L = [f"<b>Today's plan · {now:%a %d %b}</b>"]
     if buys:
         L += ["", "<b>Buy at the open (Conviction A)</b>"] + [
             f"{esc(c['sym'])}: called at the close of {c['date'][8:]}/{c['date'][5:7]} (Rs {_f(c['close'])}). Skip it if it is "
             "locked at the upper limit." for c in buys]
+    sb, ss = [c for c in sw if c["status"] == "waiting"], [c for c in sw if c["status"] == "selling"]
+    if sb:
+        L += ["", "<b>Swing calls: buy at the open</b>"] + [
+            f"{esc(c['sym'])}: last close Rs {_f(c['close'])}. Sell at +15%, exit on a close 15% down. One eighth of the swing money." for c in sb]
+    if ss:
+        L += ["", "<b>Swing calls: SELL at the open</b>"] + [f"{esc(c['sym'])}: {esc(c.get('why') or '')}, bought at Rs {_f(c['entry'])}" for c in ss]
     if wait:
         L += ["", "<b>Limit orders (trade cards, valid 5 sessions)</b>"] + [
             f"{esc(c['sym'])}: buy {_f(c['lo'])} to {_f(c['hi'])}, stop {_f(c['stop'])} on the close"

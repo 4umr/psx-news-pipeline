@@ -172,6 +172,7 @@ def div_table(df: pd.DataFrame, res: pd.DataFrame, asof=None, sectors: dict | No
         raised = bool(d12 > 1.02 * d24)
         out.append({"sym": s, "close": float(c[-1]), "dps12": round(d12, 4), "prev": round(d24, 4), "y": y,
                     "cyc": _cycle_stats(g, c, F, divs, asof),
+                    "shares": [(f"{pd.Timestamp(dates[i]):%Y-%m-%d}", float(fe[i])) for i in np.where(fe != 1)[0]],
                     "cons": cons, "raised": raised, "covered": covered, "sector": sec,
                     "v2": bool(cons and y >= Y_BUY and (sec not in TRAP or raised)),
                     "m200": m200, "above200": bool(m200 == m200 and adj[-1] > m200),
@@ -498,7 +499,7 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
         sectors = _sectors()
     kc, ko = kse if kse is not None else kse_series()
     inc_tab = div_table(df, res, sess, sectors)
-    LAST.update(inc=inc_tab, mem=mem, sess=sess)   # reused by cycle.py (teacher's dividend cycle cards)
+    LAST.update(inc=inc_tab, mem=mem, sess=sess, res=res)   # reused by cycle.py (teacher's dividend cycle cards)
     try:
         gro_tab = growth_table(df, res, sess, mem)
     except Exception:  # noqa: BLE001
