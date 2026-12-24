@@ -1,0 +1,44 @@
+# Broker track record (24 Dec 2026)
+
+Umer: "I want broker research PDFs, and the image of that broker before, what was their call, because most brokers are
+giving false calls." Code: `pipeline/brokercalls.py`; history: `pipeline/broker_calls.csv.gz` (facts from published notes).
+
+## What was read
+| Source | Calls |
+|---|---|
+| JS Global daily Technical Outlook (Karachi Stocks archive), Jun 2024 - Dec 2026, 598 notes | 1,159 picks with two targets and a stop; a strategy table for ~12 stocks |
+| AHL recommendation tables: 14 Nov 2024 (Dec-25 targets), 21 Nov 2025 (Jun-26), 23 Dec 2025 and 27 Feb 2026 (Dec-26) | 149 ratings with targets |
+| IGI strategy 2026 (10 Dec 2025, Dec-26 targets) | 39 |
+| Single company notes with a target (JS, Topline) | 6 |
+| SCS analysts' notes | 9 picks |
+| KSE-100 targets for Dec 2026 | AKD 263,800, IGI 215,000, AHL 208,000, Taurus 206,000, Topline 203,000 |
+
+## Results (prices to 24 Dec 2026, dividends excluded, targets adjusted for splits)
+| Buy list | Buys | Promised | Delivered | KSE-100 | Targets touched | Beat the KSE-100 | Other liquid stocks that beat it |
+|---|---|---|---|---|---|---|---|
+| AHL 14 Nov 2024 to Dec 2025 | 28 | +29% | +95% | +85% | 25 | 39% | 27% |
+| AHL 21 Nov 2025 to Jun 2026 | 26 | +28% | +16% | +11% | 13 | 46% | 21% |
+| AHL 23 Dec 2025 to now | 29 | +26% | -13% | -2% | 15 | 41% | 14% |
+| AHL 27 Feb 2026 to now | 32 | +30% | -13% | 0% | 10 | 25% | 31% |
+| IGI 10 Dec 2025 to now | 34 | +34% | -13% | -1% | 5 | 32% | 15% |
+
+- The size of the promise is what fails, not mainly the choice of stocks: the average promise is about +30% every year,
+  whatever the market does. In 4 of 5 lists more Buys beat the index than other liquid stocks did.
+- Inside a list, a bigger promised upside went with a WORSE result in 4 of 5 lists (rank correlation -0.11 to -0.47,
+  +0.08 in Nov 2024). The lists overlap in time: a hint, not proof.
+- Even in the boom year fewer than half of the Buys beat the KSE-100 (a few heavy banks carried it).
+- No index target for Dec 2026 was reached (record close 191,033).
+- JS picks (1,046 that could be bought): first target first 50%, stop first 50%, average trade -0.3% before about 0.5% costs
+  (planned +2.0% against -2.6%). After 20 sessions -1.1% against the KSE-100, 39% beat it, t about -1.5 on monthly averages:
+  no edge, not proof of harm. The last 18 months alone looked worse (t -2.7); the longer record says coin flip.
+
+## Not covered
+AKD's PDFs are gone from its site (single targets only quoted in search results: not used). Lists behind a sign-up were left alone.
+AHL's April 2026 table is an image. Bonus issues under 25% are not adjusted. Small samples get no verdict (under 20 picks).
+
+## Live
+- Evening Lab run: `collect()` reads the new notes; Fridays the overview card goes to the bot chat.
+- `/broker` (all), `/broker JS`, `/broker FFC` (every broker's calls on a stock); a broker's PDF sent to the chat is read
+  (known tables, else Gemini with every number checked against the text), saved, scored from then on, and answered with
+  that broker's earlier calls. File ids travel encrypted; results are private.
+- Each December / January: add the new year-end index targets to `INDEX_TARGETS`.

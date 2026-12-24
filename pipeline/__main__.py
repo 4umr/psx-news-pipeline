@@ -81,6 +81,9 @@ def main() -> None:
     tc = sub.add_parser("trade", help="trade card (buy range, closing stop, targets) for any stock, to the bot chat")
     tc.add_argument("symbols", help="one or more symbols, comma-separated")
     tc.add_argument("--dry-run", action="store_true", help="write out/trade_SYM.png instead of sending")
+    bk = sub.add_parser("brokers", help="broker track record: all brokers, one broker (JS, AHL, IGI) or one stock")
+    bk.add_argument("what", nargs="?", default="", help="broker codes or symbols, comma-separated; empty = all brokers on one card")
+    bk.add_argument("--dry-run", action="store_true", help="write out/broker_N.png instead of sending")
     pf = sub.add_parser("portfolio", help="portfolio review (holdings from --file, or the PORTFOLIO value the bot sends)")
     pf.add_argument("--file", default="", help="holdings: text, CSV or Excel file")
     pf.add_argument("--dry-run", action="store_true", help="write the report to out/portfolio instead of sending")
@@ -148,6 +151,10 @@ def main() -> None:
         cfg = load_config()
         analysis.init(State(), cfg)
         predict.run(cfg, [x for x in args.symbols.split(",") if x.strip()], args.dry_run)
+        return
+    if args.cmd == "brokers":
+        from . import brokercalls
+        brokercalls.run(load_config(), args.dry_run, args.what)
         return
     if args.cmd == "trade":
         from . import tradecard

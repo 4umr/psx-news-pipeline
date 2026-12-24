@@ -18,6 +18,7 @@ on:
           - lab
           - predict
           - trade
+          - brokers
           - lab --morning
           - lab --night
           - lab --record
@@ -116,6 +117,8 @@ jobs:
             python -m pipeline portfolio
           elif [ -n "$SYMBOL" ] && [ "$COMMAND" = "trade" ]; then
             python -m pipeline trade "$SYMBOL"
+          elif [ -n "$SYMBOL" ] && [ "$COMMAND" = "brokers" ]; then
+            python -m pipeline brokers "$SYMBOL"
           elif [ -n "$SYMBOL" ] && [ "$COMMAND" = "predict" ]; then
             python -m pipeline predict "$SYMBOL"
           elif [ -n "$SYMBOL" ]; then
