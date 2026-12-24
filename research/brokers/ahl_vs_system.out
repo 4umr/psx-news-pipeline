@@ -1,0 +1,101 @@
+prices to 2026-12-24; lists [('2024-11-14', 29), ('2025-11-21', 26), ('2025-12-23', 29), ('2026-02-27', 32)]
+
+A. SAME DAY, BUY AND HOLD (dividends included, equal weight): average | share of picks that beat the average KSE-100 stock's return | median
+
+2024-11-14 (our list of 2024-10 month end)
+   KSE-100 (price only)       21 sessions: +21.3% 63 sessions: +19.5% 126 sessions: +26.3% to today: +77.5%
+   AHL buys                      29 |  +20.2%  46% +18.8% |  +16.4%  43% +13.3% |  +27.8%  50% +21.7% |  +91.0%  54% +62.4%
+   ours: income                  23 |  +17.8%  39% +15.7% |  +19.5%  61% +21.9% |  +26.5%  57% +26.7% | +103.8%  65% +89.1%
+   ours: growth (model order)    13 |   +8.2%  15%  +4.0% |  +14.0%  46%  +8.9% |  +29.1%  62% +33.1% |  +73.7%  62% +76.5%
+   ours: growth (agreement)      14 |  +10.7%  14%  +8.8% |  +16.1%  57% +20.1% |  +24.3%  57% +32.8% |  +75.6%  57% +76.4%
+   ours: both halves                |  +13.7% (income half 100% in stocks) |  +16.8% (income half 100% in stocks) |  +27.1% (income half 100% in stocks) |  +82.0% (income half 100% in stocks)
+   both AHL and ours              8 |  +12.0%  25%  +7.0% |  +15.6%  25%  +8.5% |  +22.4%  38% +17.5% | +134.7%  75% +122.3%
+   average KSE-100 stock        100 |  +19.1%  40% +16.6% |  +15.4%  42% +12.0% |  +22.8%  45% +20.6% |  +57.0%  38% +44.4%
+   ours: income ['ABL', 'AKBL', 'BAFL', 'BAHL', 'BIPL', 'DCR', 'EFERT', 'FABL', 'FATIMA', 'FFC', 'HBL', 'HMB', 'HUBC', 'KAPCO', 'MARI', 'MCB', 'MEBL', 'NOVENTRA', 'PAKT', 'POL', 'SCBPL', 'SNBL', 'UBL'] | growth ['ATLH', 'BAHL', 'BWCL', 'FABL', 'FATIMA', 'HINOON', 'HMB', 'INDU', 'MEBL', 'MUREB', 'PKGP', 'SAZEW', 'UBL']
+
+2025-11-21 (our list of 2025-10 month end)
+   KSE-100 (price only)       21 sessions: +5.6% 63 sessions: +6.8% 126 sessions: +5.9% to today: +3.2%
+   AHL buys                      26 |  +14.8%  62%  +5.3% |  +14.6%  50%  +2.9% |  +12.0%  62%  +4.4% |   -2.9%  42%  -7.0%
+   ours: income                   8 |   +3.5%  50%  +3.4% |   +5.2%  50%  +3.2% |  +10.0% 100%  +9.0% |  +11.3%  88% +10.0%
+   ours: growth (model order)    13 |   +2.9%  31%  +1.1% |   +6.3%  62%  +9.3% |   -3.2%  46%  -4.1% |   -3.2%  23%  -9.2%
+   ours: growth (agreement)      13 |   +5.3%  54%  +4.7% |   +6.3%  54%  +5.4% |   -1.2%  62%  +2.0% |   -2.2%  31%  -4.8%
+   ours: both halves                |   +3.2% (income half 100% in stocks) |   +6.0% (income half 100% in stocks) |   +3.5% (income half 100% in stocks) |   +4.5% (income half 100% in stocks)
+   both AHL and ours              6 |   +4.7%  50%  +3.0% |   +3.8%  50%  +3.3% |   -0.8%  50%  -0.9% |   +0.3%  33%  -6.9%
+   average KSE-100 stock        100 |   +4.5%  41%  +2.2% |   +3.5%  42%  +1.3% |   +0.2%  48%  -0.2% |   -3.1%  42%  -6.7%
+   ours: income ['ABL', 'BOP', 'FFC', 'HMB', 'MCB', 'MTL', 'POL', 'SCBPL'] | growth ['ACPL', 'AHCL', 'ATLH', 'BWCL', 'FFC', 'GAL', 'GHNI', 'HALEON', 'MLCF', 'NBP', 'PKGS', 'PSO', 'UBL']
+
+2025-12-23 (our list of 2025-11 month end)
+   KSE-100 (price only)       21 sessions: +9.7% 63 sessions: -10.6% 126 sessions: +7.6% to today: -2.2%
+   AHL buys                      29 |  +10.4%  62% +11.3% |  -11.1%  62% -13.7% |   +5.9%  52%  +5.9% |   -7.1%  48% -14.7%
+   ours: income                   8 |   +6.3%  25%  +4.9% |   -5.5%  88%  -3.1% |  +10.0%  62% +10.1% |   +7.0%  88%  +6.2%
+   ours: growth (model order)    13 |   +8.3%  46%  +7.0% |  -15.3%  62% -14.5% |   +1.6%  46%  +0.7% |   -3.3%  31%  -8.4%
+   ours: growth (agreement)      11 |   +8.5%  45%  +7.0% |  -15.0%  64% -14.5% |   +1.6%  36%  +0.7% |   -5.1%  27% -12.3%
+   ours: both halves                |   +7.1% (income half 100% in stocks) |   -9.9% (income half 100% in stocks) |   +6.0% (income half 100% in stocks) |   +2.3% (income half 100% in stocks)
+   both AHL and ours              5 |   +8.1%  60%  +9.3% |   -7.9%  80% -13.7% |   +3.1%  40%  +0.7% |   +3.2%  60%  +7.1%
+   average KSE-100 stock        100 |   +8.5%  43%  +7.0% |  -15.1%  52% -14.8% |   +3.5%  41%  -0.1% |   -7.4%  45% -10.3%
+   ours: income ['ABL', 'BOP', 'FFC', 'HMB', 'MCB', 'MTL', 'POL', 'SCBPL'] | growth ['ACPL', 'AHCL', 'ATLH', 'BWCL', 'DCR', 'GAL', 'GHNI', 'NATF', 'NBP', 'PAKT', 'PKGS', 'PSO', 'PSX']
+
+2026-02-27 (our list of 2026-01 month end)
+   KSE-100 (price only)       21 sessions: -7.5% 63 sessions: +1.9% 126 sessions: +3.3% to today: -0.5%
+   AHL buys                      32 |   -1.4%  44%  -3.3% |  +10.9%  41%  +7.3% |   +9.8%  44%  +9.5% |   +1.9%  56%  +7.0%
+   ours: income                   6 |   +1.5%  83%  +3.7% |  +12.2%  67% +12.9% |  +12.1%  50% +11.5% |  +15.9%  67% +18.8%
+   ours: growth (model order)    14 |   -3.6%  29%  -5.5% |   +1.6%   7%  +1.5% |   +7.6%  29%  +7.0% |   +4.9%  50%  +4.4%
+   ours: growth (agreement)      15 |   -1.2%  47%  -3.6% |   +4.8%  20%  +4.7% |  +10.9%  33% +10.4% |   +8.6%  60%  +8.3%
+   ours: both halves                |   -1.4% (income half 100% in stocks) |   +6.7% (income half 100% in stocks) |   +9.9% (income half 100% in stocks) |  +10.2% (income half 100% in stocks)
+   both AHL and ours              6 |   -2.0%  50%  -1.1% |   +4.5%  33%  +3.6% |   +7.3%  33%  +7.0% |   +8.4%  67% +10.6%
+   average KSE-100 stock        100 |   -1.3%  47%  -1.7% |  +10.8%  41%  +8.6% |  +12.8%  39%  +9.9% |   +6.0%  53%  +7.1%
+   ours: income ['ABL', 'FFC', 'HMB', 'MTL', 'POL', 'SCBPL'] | growth ['ACPL', 'AHCL', 'APL', 'BWCL', 'DCR', 'FLYNG', 'HBL', 'HUBC', 'NATF', 'NBP', 'PAKT', 'PKGS', 'PSO', 'PSX']
+
+B. AS A REAL ACCOUNT: Rs 1 lac, 0.25% a side, dividends reinvested, no tax
+
+from 2024-11-14 to 2026-12-24
+   AHL: newest list each time          +97.1%  worst fall -25.2%
+   AHL: year-end lists only            +88.2%  worst fall -24.8%
+   ours: two engines (model order)    +120.3%  worst fall -19.1%
+   ours: two engines (agreement)      +123.5%  worst fall -18.5%
+   ours: income only                  +139.3%  worst fall -15.4%
+   ours: growth only                   +99.9%  worst fall -23.7%
+   T-bills                             +27.4%  worst fall   0.0%
+   KSE-100 (price only)                +77.5%  worst fall -22.6%
+
+from 2024-11-14 to 2025-12-23
+   AHL: newest list each time         +113.3%  worst fall -13.0%
+   AHL: year-end lists only           +102.8%  worst fall -13.0%
+   ours: two engines (model order)    +111.4%  worst fall  -8.8%
+   ours: two engines (agreement)      +112.1%  worst fall  -9.3%
+   ours: income only                  +115.5%  worst fall -10.9%
+   ours: growth only                  +105.3%  worst fall  -8.9%
+   T-bills                             +14.0%  worst fall   0.0%
+   KSE-100 (price only)                +81.6%  worst fall -13.0%
+
+from 2025-12-23 to 2026-12-24
+   AHL: newest list each time           -7.4%  worst fall -25.2%
+   AHL: year-end lists only             -7.3%  worst fall -24.8%
+   ours: two engines (model order)      +3.3%  worst fall -19.1%
+   ours: two engines (agreement)        +4.5%  worst fall -18.5%
+   ours: income only                   +10.4%  worst fall -15.4%
+   ours: growth only                    -3.8%  worst fall -23.7%
+   T-bills                             +11.7%  worst fall   0.0%
+   KSE-100 (price only)                 -2.2%  worst fall -22.6%
+
+C. SINCE OUR PAPER RECORD STARTED: AHL's Buys from 14 Dec 2026
+   2025-12-23 -3.10%
+   2026-02-27 -3.56%
+
+D. CHECKS
+   KSE-100 2024-11-14 to 2026-12-24: price +77.5%, with dividends about +103.5%
+   KSE-100 2024-11-14 to 2025-12-23: price +81.6%, with dividends about +95.1%
+   KSE-100 2025-12-23 to 2026-12-24: price -2.2%, with dividends about +4.3%
+   ours minus AHL by month: avg +0.32%, ahead in 11 of 25, t 0.4
+   AHL buys                     63 sessions: beat 56/115 = 49%, avg extra +3.8% | 126 sessions: beat 59/115 = 51%, avg extra +3.7%
+   average KSE-100 stock        63 sessions: beat 177/400 = 44%, avg extra +0.0% | 126 sessions: beat 173/400 = 43%, avg extra +0.0%
+   both AHL and ours            63 sessions: beat 11/25 = 44%, avg extra +0.1% | 126 sessions: beat 10/25 = 40%, avg extra -1.8%
+   ours: growth (agreement)     63 sessions: beat 25/53 = 47%, avg extra -0.8% | 126 sessions: beat 25/53 = 47%, avg extra -0.9%
+   ours: growth (model order)   63 sessions: beat 23/53 = 43%, avg extra -2.1% | 126 sessions: beat 24/53 = 45%, avg extra -1.1%
+   ours: income                 63 sessions: beat 29/45 = 64%, avg extra +4.3% | 126 sessions: beat 29/45 = 64%, avg extra +4.7%
+   2024-11-14 to 2025-12-23 AHL     made money 27/28, avg +106.5%
+   2024-11-14 to 2025-12-23 income  made money 23/23, avg +97.0%
+   2024-11-14 to 2025-12-23 growth  made money 12/13, avg +76.5%
+   2025-12-23 to 2026-12-24 AHL     made money 13/29, avg -7.1%
+   2025-12-23 to 2026-12-24 income  made money 6/8, avg +7.0%
+   2025-12-23 to 2026-12-24 growth  made money 4/13, avg -3.3%
