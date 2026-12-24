@@ -265,6 +265,9 @@ smart_flow:         # smartflow.py: daily private note of who bought and who lef
   enabled: true     # after the FIPI / LIPI data is out (about 17:00-19:00 PKT); bot chat only
   send_days: [4]    # recorded every trading day, sent on Fridays only (following these groups did not work on PSX)
 
+brokers:            # brokercalls.py: brokers' earlier calls and what happened to them (bot chat only)
+  enabled: true     # new notes are read after the evening Lab run; the overview card goes out on Fridays
+
 conviction:         # conviction.py: results calls only when all four tested checks pass (+14.6% vs similar, 2010-2026)
   enabled: true     # evening, inside the swing scan; every A and B call is logged and followed for 60 sessions
   chat: admin       # admin = the bot chat (private); channel = the main channel

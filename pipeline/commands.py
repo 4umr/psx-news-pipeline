@@ -6,6 +6,8 @@ used from the phone without opening GitHub:
   /note FABL                         Stock of the Day note preview for that company, to this chat only
   /report SYS                        full research report (10+ pages + PDF) with a short plain-words summary
   /portfolio + holdings, or a CSV / Excel file from the broker: full portfolio review, 8 pages (lab.yml)
+  /broker JS, /broker FFC, /broker   what a broker called before (or all calls on a stock) and what happened;
+                                     a broker's research PDF sent to the chat is read, saved and scored
   /levels                            last night's Research Lab levels with live prices
   /bought FFC 100 @ 560, /sold FFC @ 610, /positions   your positions; sell reminders from the two-engine calls
   /status                           is everything running? today's numbers
@@ -39,6 +41,8 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "broker's CSV / Excel file: full portfolio review, 8 pages (about 6-8 minutes). <b>/portfolio</b> alone "
         "repeats the last one\n"
         "<b>/plan</b>: an investment plan for your goal, time and risk (send /plan to get the questions)\n"
+        "<b>/broker</b>: what the brokers called before and what happened; <b>/broker JS</b> for one broker, <b>/broker FFC</b> "
+        "for one stock. Send a broker's research PDF here and its calls are read, saved and scored\n"
         "<b>/levels</b>: last night's Research Lab levels with live prices\n"
         "<b>/bought FFC 100 @ 560</b>: save a purchase (quantity and price optional); the bot reminds you when the "
         "two-engine model sells it. <b>/sold FFC @ 610</b> closes it, <b>/positions</b> lists them\n"
@@ -99,7 +103,7 @@ def handle(state, sender, cfg: dict, now: datetime) -> int:
     ups = _api("getUpdates", **params)
     if ups is None:
         return 0
-    n = 0
+    n, pdfs = 0, []
     for u in ups:
         state.data["tg_offset"] = u["update_id"] + 1
         if u.get("callback_query"):
@@ -111,6 +115,10 @@ def handle(state, sender, cfg: dict, now: datetime) -> int:
         if time.time() - m.get("date", 0) > 1800:
             continue  # sent while the loop was down: too old to act on
         text = (m.get("text") or m.get("caption") or "").strip()
+        if (m.get("document") or {}).get("mime_type") == "application/pdf" or \
+                str((m.get("document") or {}).get("file_name") or "").lower().endswith(".pdf"):
+            pdfs.append(m["document"])   # a broker's report: several sent together become one run
+            continue
         if m.get("document"):
             got = _document(m["document"])
             if got is None:
@@ -134,8 +142,52 @@ def handle(state, sender, cfg: dict, now: datetime) -> int:
         elif reply:
             sender.send_admin(reply)
             n += 1
+    if pdfs:
+        sender.send_admin(_broker_pdfs(pdfs, state, cfg, now))
+        n += 1
     _OFFSET["next"] = state.data.get("tg_offset") or 0
     return n
+
+
+def _dispatch_room(state, cfg: dict, now: datetime) -> dict | None:
+    """Today's count of on-request runs, or None when the daily limit is used up."""
+    used = state.data.get("tg_dispatch") or {}
+    if used.get("d") != f"{now:%Y-%m-%d}":
+        used = {"d": f"{now:%Y-%m-%d}", "n": 0}
+    return used if used["n"] < int((cfg.get("commands") or {}).get("max_per_day", 12)) else None
+
+
+def _broker_pdfs(docs: list[dict], state, cfg: dict, now: datetime) -> str:
+    """Broker reports sent to the chat -> one Lab run that reads them. GitHub keeps only one waiting run per workflow,
+    so every run gets all reports of the last 2 hours (those already read are skipped there)."""
+    import json
+
+    from .pf import encrypt
+    big = [d for d in docs if (d.get("file_size") or 0) > 20_000_000]
+    docs = [d for d in docs if d not in big]
+    if not docs:
+        return "That PDF is over 20 MB, the most Telegram lets a bot open. Send the pages with the recommendations."
+    box = [x for x in state.data.get("broker_inbox") or [] if time.time() - x["ts"] < 7200]
+    have = {x["u"] for x in box}
+    box += [{"id": d["file_id"], "u": d.get("file_unique_id") or d["file_id"][-16:], "n": (d.get("file_name") or "")[:60],
+             "ts": int(time.time())} for d in docs if (d.get("file_unique_id") or d["file_id"][-16:]) not in have]
+    state.data["broker_inbox"] = box[-10:]
+    used = _dispatch_room(state, cfg, now)
+    if used is None:
+        return "Today's limit of on-request runs is used up. Send the PDF again tomorrow."
+    try:
+        enc = encrypt("/brokerpdf\n" + json.dumps([{k: x[k] for k in ("id", "u", "n")} for x in state.data["broker_inbox"]]))
+    except Exception as e:  # noqa: BLE001
+        log.warning("broker report: encryption failed: %s", type(e).__name__)
+        return "Could not prepare it here (encryption unavailable). Try again later."
+    ok, why = dispatch("lab.yml", {"command": "lab", "portfolio": "enc:" + enc})
+    if not ok:
+        return f"Could not start it: {esc(why)}. Try again in a few minutes."
+    used["n"] += 1
+    state.data["tg_dispatch"] = used
+    log.info("owner command: broker report")
+    return (f"Reading {len(docs)} broker report{'s' if len(docs) > 1 else ''}: the calls in it, and that broker's earlier calls with "
+            "what happened to them. About 3-5 minutes.")
 
 
 # ---------------------------------------------------------------- trade log buttons (took it / skipped)
@@ -292,6 +344,18 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         if px is not None and qty:   # '/sold FFC 10 @ 620' = part of the position
             return positions.sold(state, sym, px, now, qty=qty)
         return positions.sold(state, sym, px if px is not None else qty, now)
+    if cmd in ("broker", "brokers", "brk"):
+        what = ",".join(re.findall(r"[A-Za-z0-9]{2,12}", arg.upper())[:3])
+        used = _dispatch_room(state, cfg, now)
+        if used is None:
+            return "Today's limit of on-request runs is used up. Tomorrow again."
+        ok, why = dispatch("lab.yml", {"command": "brokers", "symbol": what})
+        if not ok:
+            return f"Could not start it: {esc(why)}. Try again in a few minutes."
+        used["n"] += 1
+        state.data["tg_dispatch"] = used
+        log.info("owner command: brokers")
+        return f"Looking up what {esc(what) if what else 'the brokers'} called before and what happened. About 3 minutes."
     if cmd in ("trade", "t", "tc", "setup", "call"):
         return _trade(arg, state, cfg, now)
     if cmd in ("holdings", "mynews", "hw"):

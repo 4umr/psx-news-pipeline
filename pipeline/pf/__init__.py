@@ -99,6 +99,12 @@ def run(cfg: dict, text: str | None = None, dry: bool = False) -> bool:
         say("Portfolio review: " + ("no saved portfolio yet. Send it first, e.g.\n/portfolio\nFFC 500 @ 450\nMEBL 800\ncash 100000"
                                     if how == "none saved" else "please send the holdings through the bot (they travel encrypted)."))
         return False
+    if text.startswith("/brokerpdf"):   # broker reports the owner forwarded to the bot (file ids travel encrypted)
+        import json
+
+        from .. import brokercalls
+        brokercalls.run(cfg, dry, pdfs=json.loads(text.split("\n", 1)[1]))
+        return True
     if re.match(r"^\s*/?plan\b", text, re.I):
         return _plan(cfg, s, say, text, how, dry)
     hold, cash, mode, probs = holdings.parse(text)

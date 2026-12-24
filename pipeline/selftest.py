@@ -2680,6 +2680,106 @@ def myportfolio_tests() -> list[str]:
         bad.append(f"ex check last day: {e3!r} / {e4!r}")
     return bad
 
+def brokercalls_tests() -> list[str]:
+    """Broker track record: reading the notes and scoring calls, worked out by hand."""
+    import json as _json
+    from datetime import datetime as _dt
+    from unittest import mock
+
+    import pandas as pd
+
+    from . import brokercalls as B
+    from . import commands
+    bad: list[str] = []
+
+    def ok(what: str, cond: bool) -> None:
+        if not cond:
+            bad.append(what)
+
+    js = B.clean("OGDC: Recovery trend intact \nStrategy: \u2018Buy on dips\u2019 - targeting Rs280.00 & Rs286.87; stoploss at Rs271.95. \n"
+                 "OGDC  Buy on dips; stoploss 271.95 277.09 280.00 276.99 275.02 276.05 278.03 279.06 281.04 22.60 300.03 302.02 310.71 \n"
+                 "DGKC Buy above 200-DMA 191.87 193.22 190.35 188.94 190.41 191.81 193.28 194.68 39.63 200.28 194.97 194.86 \n"
+                 "MLCF Sell on Strength; stoploss 30 -DMA 97.99 98.90 97.61 96.88 97.43 98.17 98.72 99.46 38.88 103.67 99.45 93.65 \n")
+    c = {(x["s"], x["kind"]): x for x in B.parse_js(js)}
+    p = c.get(("OGDC", "pick")) or {}
+    ok("JS pick: close 277.09, targets 280 / 286.87, stop 271.95",
+       (p.get("ref"), p.get("t1"), p.get("t2"), p.get("stop"), p.get("call")) == (277.09, 280.0, 286.87, 271.95, "buy"))
+    ok("JS table: a stop at the 30-day average is its value, conditional rows are left out",
+       (c.get(("MLCF", "view")) or {}).get("stop") == 103.67 and ("DGKC", "view") not in c)
+    ok("PDF font codes are read", B.clean("/uni004B/uni0053/uni0045 -/uni0031") == "KSE -1")
+    ahl = ("Recommendation Summary\nFFBL Fauji Fert. Bin Qasim 64.0 18.5 KSE100, KSE30 & KMI\nFFC Fauji Fertilizer Co. 278.2 361.5 36.2 Buy 44.9 59.3\n"
+           "SAZEW Sazgar Engineering Works \nLtd. 2,189.9 2,581.0 20.6 Buy 270.3\nMTL Millat Tractors Ltd. 530.3 407.2 -17.6 Sell 31.9\n")
+    a = {x["s"]: x for x in B.parse_table(ahl)}
+    ok("AHL table: a row without a target does not take the next row's numbers", "FFBL" not in a and a["FFC"]["t1"] == 361.5)
+    ok("AHL table: wrapped names and Sell calls", a["SAZEW"]["ref"] == 2189.9 and a["MTL"]["call"] == "sell")
+    i = B.parse_table("Recommendation Summary\nINDU 2,750 1,984 39% Buy 292.7\nHCAR 312 284 10% Neutral 19.0\nXYZ 500 100 39% Buy 1\n")
+    ok("IGI table: target first, a row whose percentage does not fit is refused",
+       {x["s"]: (x["ref"], x["t1"], x["call"]) for x in i} == {"INDU": (1984.0, 2750.0, "buy"), "HCAR": (284.0, 312.0, "hold")})
+    n = B.parse_note("We reiterate our Buy on Askari Bank Limited (AKBL) with a TP of Rs140 (~30%", "JS-AKBL: Structural shift; Reiterate Buy",
+                     "2026-06-30", {"AKBL"})
+    ok("a company note: AKBL Buy, target 140, one year", len(n) == 1 and n[0]["t1"] == 140 and n[0]["due"] == "2027-06-30")
+    ok("broker and date of a report", B.broker_of("AKD Research ... akdsl.com") == "AKD" and B.date_of("REP-300 Feb 27, 2026") == "2026-02-27"
+       and B.date_of("Karachi, 5th December 2026") == "2026-12-05")
+    # made-up prices: AAA rises 1 a day from 100; BBB splits 2-for-1 on day 6
+    days = pd.bdate_range("2026-01-05", periods=30)
+    rows = [{"date": d, "sym": "AAA", "o": 100 + k, "h": 100.5 + k, "l": 99.5 + k, "c": 100 + k, "v": 1, "ref": 99 + k} for k, d in enumerate(days)]
+    for k, d in enumerate(days):
+        q = 200.0 if k < 6 else 100.0
+        rows.append({"date": d, "sym": "BBB", "o": q, "h": q + 1, "l": q - 1, "c": q, "v": 1, "ref": 100.0 if k == 6 else q})
+    raw, flat = pd.DataFrame(rows), pd.Series(1000.0, index=days)
+    base = {"b": "JS", "call": "buy", "kind": "pick", "src": "t", "t2": None, "due": None, "ref": None}
+    calls = pd.DataFrame([{**base, "d": "2026-01-05", "s": "AAA", "t1": 103.0, "stop": 95.0}, {**base, "d": "2026-01-06", "s": "AAA", "t1": 100.9, "stop": 95.0},
+                          {**base, "d": "2026-01-05", "s": "BBB", "t1": 200.5, "stop": 199.5}, {**base, "d": "2026-01-07", "s": "BBB", "t1": 220.0, "stop": 150.0},
+                          {**base, "b": "AHL", "kind": "target", "d": "2026-01-05", "s": "BBB", "ref": 200.0, "t1": 240.0, "stop": None, "due": "2026-12-31"},
+                          {**base, "b": "AHL", "kind": "target", "d": "2026-01-05", "s": "AAA", "ref": 100.0, "t1": 110.0, "stop": None, "due": "2026-01-20"},
+                          {**base, "b": "AHL", "kind": "target", "d": "2026-01-06", "s": "AAA", "ref": 55.0, "t1": 110.0, "stop": None, "due": "2026-12-31"},
+                          {**base, "d": "2026-01-05", "s": "ZZZ", "t1": 1.0, "stop": 1.0}])
+    sc = B.score(calls, raw, flat, flat)
+    g = {(r.b, r.d, r.s, r.kind): r for r in sc.itertuples()}
+    r = g[("JS", "2026-01-05", "AAA", "pick")]
+    ok("target first: high reaches 103 on day 4, +3.0%", r.state == "target" and r.days == 4 and _close(r.trade, 0.03))
+    ok("after 5 sessions +4% against a flat index", _close(r.x5, 0.04))
+    ok("opened above its target: nobody could take it", g[("JS", "2026-01-06", "AAA", "pick")].state == "void")
+    r = g[("JS", "2026-01-05", "BBB", "pick")]
+    ok("target and stop on one day counts as the stop", r.state == "stop" and bool(r.both))
+    r = g[("JS", "2026-01-07", "BBB", "pick")]
+    ok("a split is not a stop: 200 -> 100 is flat", r.state == "neither" and _close(r.trade + 1, 1.0))
+    r = g[("AHL", "2026-01-05", "BBB", "target")]
+    ok("target after a split: 240 -> 120, promised +20%, delivered 0%", _close(r.tnow, 120.0) and _close(r.need, 0.2) and abs(r.ret) < 1e-9 and not r.hit)
+    r = g[("AHL", "2026-01-05", "AAA", "target")]
+    ok("a finished target is scored on its own date: +11%, touched", r.state == "done" and _close(r.ret, 0.11) and bool(r.hit))
+    ok("a printed price that is not the stock's price is not scored", g[("AHL", "2026-01-06", "AAA", "target")].state == "price mismatch")
+    ok("unknown stock left out", g[("JS", "2026-01-05", "ZZZ", "pick")].state == "no price")
+    big = pd.DataFrame({"b": "NBP", "sym": "NBP", "date": days[:3], "o": [200, 170, 170], "h": [200, 170, 170], "l": [200, 170, 170], "c": [200.0, 170.0, 170.0],
+                        "v": 1, "ref": [200.0, 170.0, 170.0]})
+    ok("a 15% cash dividend is not a split", float(B.splits(big).min()) == 1.0)
+    ok("no verdict on 8 picks", "Too few" in B.verdict({"n": 8, "avg": 0.05, "t": 3}))
+    ok("a coin flip is called one", "No proven edge" in B.verdict({"n": 900, "avg": -0.003, "t": -1.5}))
+    ok("zero is written without a sign", B._p(-0.001) == "0%" and B._p(0.123) == "+12%")
+    # any other broker: a number that is not printed in the report is refused
+    from . import analysis
+    ans = {"calls": [{"symbol": "FFC", "call": "Buy", "price": 575, "target": 700, "target_date": "2027-06"},
+                     {"symbol": "OGDC", "call": "buy", "target": 999}, {"symbol": "NOPE", "call": "buy", "target": 700}]}
+    with mock.patch.object(analysis, "available", return_value=True), mock.patch.object(analysis, "call_parts", return_value=ans):
+        x = B.read_any("Topline: we have a BUY on FFC at 575 with a target price of 700. OGDC and NOPE too.", {}, {"FFC", "OGDC"})
+    ok("forwarded report: only the call whose numbers are printed", [(y["s"], y["t1"], y["kind"]) for y in x] == [("FFC", 700.0, "target")])
+    # two PDFs sent together start one run, travel encrypted and are not started again as holdings
+    class _S:
+        data: dict = {}
+    sent, st = [], _S()
+    st.data = {}
+    docs = [{"file_id": "A" * 40, "file_unique_id": "u1", "file_name": "akd.pdf"}, {"file_id": "B" * 40, "file_unique_id": "u2", "file_name": "x.pdf"}]
+    with mock.patch.object(commands, "dispatch", side_effect=lambda w, i: (sent.append((w, i)) or (True, ""))), \
+            mock.patch("pipeline.pf.encrypt", side_effect=lambda s: "X" + s[::-1]):
+        msg = commands._broker_pdfs(docs, st, {}, _dt(2026, 12, 24, 12, 0))
+    body = sent[0][1]["portfolio"][5:][::-1] if sent else ""
+    ok("two reports, one encrypted run", len(sent) == 1 and sent[0][1]["portfolio"].startswith("enc:") and body.startswith("/brokerpdf\n")
+       and len(_json.loads(body.split("\n", 1)[1])) == 2 and "2 broker reports" in msg)
+    from .state import PRIVATE
+    ok("the report inbox is private", "broker_inbox" in PRIVATE)
+    return bad
+
+
 def agree_tests() -> list[str]:
     """Agreement score (agree.py, factors.py), quiet cards, PSX health line, report clean-up (24 Dec 2026)."""
     import tempfile
@@ -2788,7 +2888,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

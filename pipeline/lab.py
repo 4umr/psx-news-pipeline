@@ -1495,5 +1495,11 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
         log.info("lab: sent %d cards", len(out_cards))
     else:
         log.info("lab: nothing changed today, nothing sent (views logged for scoring)")
+    if not only and not dry:
+        try:  # the brokers' new notes are read every evening; their track record goes out on Fridays
+            from . import brokercalls
+            brokercalls.daily(cfg, s, session, st)
+        except Exception:  # noqa: BLE001
+            log.exception("broker track record failed")
     if not dry:
         _save(st)

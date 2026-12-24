@@ -1798,7 +1798,7 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 
 ## Audit fixes + agreement score (24 Dec 2026) - `agree.py`, `factors.py`, `research/model2/`
 - PRIVACY: `/myportfolio` examples and tests had held Umer's real share counts and prices: now made-up numbers. NEVER
-  use his real holdings as examples in code, tests, docs or commits. The old numbers are still in the git history.
+  use his real holdings as examples in code, tests, docs or commits.
 - SOTD backup was 83 MB (GitHub refuses 100): `sotd._prune` keeps cover + PDF after 14 days, previews 3 days, all page
   images shrunk to 96 colours (`_shrink`); stock.yml leaves previews and pages 2+ out of the backup (13 MB) and fails at 90 MB.
 - PSX (dps.psx.com.pk) dropped our connections for most of the sessions of 22-24 Dec: ~20 company pages a minute, 8 at a
@@ -1821,3 +1821,21 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   t 2.0, also with 5 and 15 stocks. Live since 24 Dec (`two_engine.agreement_rank`; false = old order); old top 10 logged
   in state `shadow`. Scores in state/agree.json (swing cache), log at month ends scored at 21 / 63 sessions
   (`agree.record_line` in record.py); shown on the engine card, /predict, /trade and /myreport (k from the calls file).
+
+## Broker track record (24 Dec 2026) - `brokercalls.py`, `docs/broker-track-record.md`, private, bot chat
+- Umer: "broker research PDFs, and the image of that broker before, what was their call, because most brokers are giving
+  false calls". Calls read from the brokers' own published notes: JS Global technical outlook (Karachi Stocks archive, 598 notes
+  since Jun 2024), AHL + IGI recommendation tables, company notes with a target, SCS analysts' notes. Seed
+  `pipeline/broker_calls.csv.gz` (facts only), new calls `state/lab/broker_calls.csv` (Lab cache, encrypted backup).
+- Found: 2026 Buy lists promised +30%, delivered -13% (KSE-100 -1%); in 2025 +29% promised, +95% delivered (KSE-100 +85%). Their
+  stock choice was not worse than other liquid stocks; the target size is what fails. JS picks = coin flip (1,046, 50 / 50, -0.3% a
+  trade before costs). No Dec 2026 index target (203,000-263,800) was reached.
+- Live: `collect()` after the evening Lab run, overview card Fridays; `/broker`, `/broker JS`, `/broker FFC`; a PDF sent to the bot
+  chat -> `commands._broker_pdfs` -> lab.yml `portfolio` input "enc:" + /brokerpdf (file ids encrypted) -> `brokercalls.read_pdf`.
+  Unknown layouts: Gemini, every number must be printed in the report. Under 20 picks = no verdict. Never public without his OK.
+- Traps: a 15% cash dividend (NBP) is not a split (`splits` counts cuts of 20%+); a table row without a target must not take the
+  next row's numbers (FFBL / FFC); JS notes are bought at the same morning's open, others at the next open. INDEX_TARGETS: add
+  the new year's targets each December / January. Self-test `brokercalls_tests`.
+- HOLDINGS (Umer, 24 Dec): "don't remove my holdings from public, make it private but keep it there": they stay saved, sealed
+  (encrypted with the bot token) in the state branch; checked 24 Dec: no private key readable there. Do not rewrite the
+  git history without his clear yes.
