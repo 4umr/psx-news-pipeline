@@ -1,0 +1,124 @@
+profit coverage 76%, median P/E 8.3; FFC [['2026-10', 559.5, 63.9], ['2026-11', 575.2, 63.9]] LUCK [['2026-11', 417.5, 60.5]]
+1. WHAT MOVED PRICES (stocks with a profit at both ends; differences between stocks in the same month)
+     1 months n 11280: rank link of profit growth with return +0.08; R2 0%; stocks with rising profit beat the middle stock 56%, falling profit 43%
+     3 months n 10515: rank link of profit growth with return +0.15; R2 1%; stocks with rising profit beat the middle stock 58%, falling profit 45%
+    12 months n  8716: rank link of profit growth with return +0.33; R2 8%; stocks with rising profit beat the middle stock 64%, falling profit 42%
+    36 months n  6141: rank link of profit growth with return +0.48; R2 16%; stocks with rising profit beat the middle stock 72%, falling profit 36%
+    60 months n  4462: rank link of profit growth with return +0.47; R2 13%; stocks with rising profit beat the middle stock 69%, falling profit 38%
+
+2. PERFECT KNOWLEDGE: if we already KNEW each stock's profit 12 months ahead
+   top fifth of NEXT year's profit growth (known)       n  1901 made money 72%, beat middle stock 70%, extra +30%; first month only: beat 58%
+   bottom fifth (known)                                 n  1767 made money 52%, beat middle stock 35%, extra -11%; first month only: beat 42%
+   top fifth of LAST quarter's growth (what we can see) n  1373 made money 63%, beat middle stock 55%, extra +10%; first month only: beat 53%
+   known growth top fifth + 10% dividend rule           n   166 made money 87%, beat middle stock 88%, extra +37%; first month only: beat 67%
+
+3. CAN PROFIT GROWTH BE KNOWN IN ADVANCE? rank link with next 12 months' profit growth, average by month
+   last quarter's growth                  +0.15
+   5-year return on equity                -0.01
+   cheap P/E (market expects a fall)      -0.30
+   12-month price trend                   +0.20
+   reaction on results day                +0.02
+   dividend yield                         -0.07
+
+4. ONE CALL AGAINST A BASKET, BY HOLDING TIME (after 1% round trip, dividends included)
+   any KSE-100 stock (17597 calls, 179 months, median 100 a month)
+         5 sessions: one call made money 44%, beat middle stock 50%, extra -0.0%, edge/noise -0.00 | basket of 5+ made money 52%, beat 10% a year 50%, beat average stock 47%, worst -11% | years ahead 5/15
+        21 sessions: one call made money 47%, beat middle stock 50%, extra +0.0%, edge/noise +0.00 | basket of 5+ made money 53%, beat 10% a year 49%, beat average stock 47%, worst -24% | years ahead 8/15
+        63 sessions: one call made money 53%, beat middle stock 50%, extra -0.0%, edge/noise -0.00 | basket of 5+ made money 61%, beat 10% a year 54%, beat average stock 49%, worst -29% | years ahead 7/15
+       126 sessions: one call made money 58%, beat middle stock 50%, extra -0.0%, edge/noise -0.00 | basket of 5+ made money 67%, beat 10% a year 61%, beat average stock 49%, worst -38% | years ahead 7/15
+       252 sessions: one call made money 61%, beat middle stock 50%, extra +0.0%, edge/noise +0.00 | basket of 5+ made money 68%, beat 10% a year 62%, beat average stock 56%, worst -44% | years ahead 10/14
+       504 sessions: one call made money 65%, beat middle stock 50%, extra -0.0%, edge/noise -0.00 | basket of 5+ made money 77%, beat 10% a year 69%, beat average stock 55%, worst -49% | years ahead 7/13
+       756 sessions: one call made money 65%, beat middle stock 50%, extra +0.0%, edge/noise +0.00 | basket of 5+ made money 87%, beat 10% a year 56%, beat average stock 48%, worst -43% | years ahead 8/12
+   strong last result (1991 calls, 177 months, median 10 a month)
+         5 sessions: one call made money 47%, beat middle stock 53%, extra +0.3%, edge/noise +0.06 | basket of 5+ made money 55%, beat 10% a year 52%, beat average stock 54%, worst -11% | years ahead 12/15
+        21 sessions: one call made money 52%, beat middle stock 55%, extra +1.1%, edge/noise +0.10 | basket of 5+ made money 56%, beat 10% a year 52%, beat average stock 64%, worst -25% | years ahead 11/15
+        63 sessions: one call made money 57%, beat middle stock 56%, extra +2.8%, edge/noise +0.14 | basket of 5+ made money 65%, beat 10% a year 58%, beat average stock 67%, worst -27% | years ahead 12/15
+       126 sessions: one call made money 60%, beat middle stock 56%, extra +4.8%, edge/noise +0.14 | basket of 5+ made money 66%, beat 10% a year 58%, beat average stock 70%, worst -24% | years ahead 11/15
+       252 sessions: one call made money 62%, beat middle stock 54%, extra +5.7%, edge/noise +0.10 | basket of 5+ made money 63%, beat 10% a year 59%, beat average stock 62%, worst -31% | years ahead 10/14
+       504 sessions: one call made money 66%, beat middle stock 53%, extra +9.9%, edge/noise +0.09 | basket of 5+ made money 74%, beat 10% a year 62%, beat average stock 52%, worst -61% | years ahead 10/13
+       756 sessions: one call made money 67%, beat middle stock 54%, extra +13.3%, edge/noise +0.08 | basket of 5+ made money 80%, beat 10% a year 57%, beat average stock 54%, worst -47% | years ahead 9/12
+   model top fifth (2852 calls, 143 months, median 20 a month)
+         5 sessions: one call made money 43%, beat middle stock 51%, extra +0.1%, edge/noise +0.01 | basket of 5+ made money 47%, beat 10% a year 45%, beat average stock 54%, worst -10% | years ahead 7/12
+        21 sessions: one call made money 49%, beat middle stock 53%, extra +0.8%, edge/noise +0.07 | basket of 5+ made money 55%, beat 10% a year 51%, beat average stock 57%, worst -25% | years ahead 10/12
+        63 sessions: one call made money 55%, beat middle stock 55%, extra +1.8%, edge/noise +0.09 | basket of 5+ made money 59%, beat 10% a year 54%, beat average stock 68%, worst -26% | years ahead 9/12
+       126 sessions: one call made money 56%, beat middle stock 53%, extra +2.8%, edge/noise +0.08 | basket of 5+ made money 63%, beat 10% a year 53%, beat average stock 63%, worst -27% | years ahead 7/12
+       252 sessions: one call made money 56%, beat middle stock 52%, extra +1.7%, edge/noise +0.03 | basket of 5+ made money 60%, beat 10% a year 53%, beat average stock 56%, worst -38% | years ahead 7/11
+       504 sessions: one call made money 58%, beat middle stock 48%, extra +0.6%, edge/noise +0.01 | basket of 5+ made money 68%, beat 10% a year 55%, beat average stock 48%, worst -58% | years ahead 5/10
+       756 sessions: one call made money 55%, beat middle stock 46%, extra +0.6%, edge/noise +0.00 | basket of 5+ made money 73%, beat 10% a year 48%, beat average stock 42%, worst -56% | years ahead 5/9
+   income: dividend 10x (1765 calls, 179 months, median 8 a month)
+         5 sessions: one call made money 45%, beat middle stock 53%, extra +0.2%, edge/noise +0.04 | basket of 5+ made money 51%, beat 10% a year 49%, beat average stock 50%, worst -8% | years ahead 8/15
+        21 sessions: one call made money 56%, beat middle stock 58%, extra +0.8%, edge/noise +0.10 | basket of 5+ made money 62%, beat 10% a year 54%, beat average stock 59%, worst -20% | years ahead 10/15
+        63 sessions: one call made money 69%, beat middle stock 63%, extra +2.8%, edge/noise +0.16 | basket of 5+ made money 75%, beat 10% a year 68%, beat average stock 65%, worst -20% | years ahead 11/15
+       126 sessions: one call made money 75%, beat middle stock 65%, extra +5.5%, edge/noise +0.20 | basket of 5+ made money 83%, beat 10% a year 74%, beat average stock 68%, worst -30% | years ahead 12/15
+       252 sessions: one call made money 79%, beat middle stock 68%, extra +11.8%, edge/noise +0.24 | basket of 5+ made money 89%, beat 10% a year 72%, beat average stock 71%, worst -30% | years ahead 10/14
+       504 sessions: one call made money 83%, beat middle stock 68%, extra +24.4%, edge/noise +0.25 | basket of 5+ made money 89%, beat 10% a year 79%, beat average stock 76%, worst -23% | years ahead 9/13
+       756 sessions: one call made money 81%, beat middle stock 67%, extra +39.1%, edge/noise +0.23 | basket of 5+ made money 90%, beat 10% a year 76%, beat average stock 71%, worst -35% | years ahead 9/12
+   income + profit not falling (796 calls, 157 months, median 3 a month)
+         5 sessions: one call made money 44%, beat middle stock 55%, extra +0.0%, edge/noise +0.01 | basket of 5+ made money 49%, beat 10% a year 46%, beat average stock 47%, worst -9% | years ahead 9/15
+        21 sessions: one call made money 59%, beat middle stock 61%, extra +1.3%, edge/noise +0.16 | basket of 5+ made money 64%, beat 10% a year 62%, beat average stock 64%, worst -8% | years ahead 12/15
+        63 sessions: one call made money 72%, beat middle stock 70%, extra +4.6%, edge/noise +0.27 | basket of 5+ made money 81%, beat 10% a year 72%, beat average stock 79%, worst -18% | years ahead 12/15
+       126 sessions: one call made money 79%, beat middle stock 73%, extra +9.0%, edge/noise +0.31 | basket of 5+ made money 84%, beat 10% a year 79%, beat average stock 86%, worst -8% | years ahead 11/15
+       252 sessions: one call made money 80%, beat middle stock 73%, extra +16.6%, edge/noise +0.36 | basket of 5+ made money 89%, beat 10% a year 74%, beat average stock 89%, worst -11% | years ahead 8/14
+       504 sessions: one call made money 85%, beat middle stock 69%, extra +32.1%, edge/noise +0.32 | basket of 5+ made money 100%, beat 10% a year 90%, beat average stock 94%, worst +8% | years ahead 8/13
+       756 sessions: one call made money 83%, beat middle stock 69%, extra +65.5%, edge/noise +0.37 | basket of 5+ made money 100%, beat 10% a year 100%, beat average stock 97%, worst +47% | years ahead 7/12
+   income + above 200-day (877 calls, 155 months, median 4 a month)
+         5 sessions: one call made money 48%, beat middle stock 56%, extra +0.3%, edge/noise +0.07 | basket of 5+ made money 55%, beat 10% a year 51%, beat average stock 61%, worst -7% | years ahead 8/15
+        21 sessions: one call made money 61%, beat middle stock 60%, extra +1.1%, edge/noise +0.14 | basket of 5+ made money 69%, beat 10% a year 60%, beat average stock 61%, worst -8% | years ahead 11/15
+        63 sessions: one call made money 74%, beat middle stock 65%, extra +3.5%, edge/noise +0.20 | basket of 5+ made money 86%, beat 10% a year 77%, beat average stock 73%, worst -19% | years ahead 11/15
+       126 sessions: one call made money 80%, beat middle stock 68%, extra +7.0%, edge/noise +0.24 | basket of 5+ made money 88%, beat 10% a year 83%, beat average stock 74%, worst -8% | years ahead 10/15
+       252 sessions: one call made money 82%, beat middle stock 69%, extra +13.1%, edge/noise +0.29 | basket of 5+ made money 87%, beat 10% a year 78%, beat average stock 81%, worst -9% | years ahead 9/14
+       504 sessions: one call made money 85%, beat middle stock 67%, extra +22.0%, edge/noise +0.23 | basket of 5+ made money 93%, beat 10% a year 91%, beat average stock 72%, worst -27% | years ahead 8/13
+       756 sessions: one call made money 82%, beat middle stock 65%, extra +23.1%, edge/noise +0.15 | basket of 5+ made money 93%, beat 10% a year 91%, beat average stock 54%, worst -40% | years ahead 8/12
+   income + ROE 15%+ (5 years) (1020 calls, 166 months, median 5 a month)
+         5 sessions: one call made money 45%, beat middle stock 55%, extra +0.2%, edge/noise +0.06 | basket of 5+ made money 51%, beat 10% a year 47%, beat average stock 50%, worst -10% | years ahead 8/15
+        21 sessions: one call made money 55%, beat middle stock 58%, extra +1.0%, edge/noise +0.11 | basket of 5+ made money 61%, beat 10% a year 55%, beat average stock 60%, worst -15% | years ahead 11/15
+        63 sessions: one call made money 68%, beat middle stock 63%, extra +2.7%, edge/noise +0.16 | basket of 5+ made money 81%, beat 10% a year 72%, beat average stock 69%, worst -18% | years ahead 10/15
+       126 sessions: one call made money 75%, beat middle stock 65%, extra +5.7%, edge/noise +0.20 | basket of 5+ made money 90%, beat 10% a year 79%, beat average stock 73%, worst -32% | years ahead 10/15
+       252 sessions: one call made money 80%, beat middle stock 67%, extra +11.5%, edge/noise +0.22 | basket of 5+ made money 97%, beat 10% a year 85%, beat average stock 78%, worst -17% | years ahead 9/14
+       504 sessions: one call made money 82%, beat middle stock 65%, extra +17.0%, edge/noise +0.18 | basket of 5+ made money 98%, beat 10% a year 91%, beat average stock 79%, worst -10% | years ahead 10/13
+       756 sessions: one call made money 81%, beat middle stock 62%, extra +17.7%, edge/noise +0.12 | basket of 5+ made money 96%, beat 10% a year 85%, beat average stock 69%, worst -10% | years ahead 8/12
+   income + raised (1384 calls, 179 months, median 6 a month)
+         5 sessions: one call made money 46%, beat middle stock 53%, extra +0.1%, edge/noise +0.03 | basket of 5+ made money 51%, beat 10% a year 50%, beat average stock 50%, worst -10% | years ahead 8/15
+        21 sessions: one call made money 56%, beat middle stock 57%, extra +0.8%, edge/noise +0.09 | basket of 5+ made money 62%, beat 10% a year 59%, beat average stock 61%, worst -18% | years ahead 10/15
+        63 sessions: one call made money 69%, beat middle stock 62%, extra +2.6%, edge/noise +0.15 | basket of 5+ made money 76%, beat 10% a year 69%, beat average stock 70%, worst -23% | years ahead 11/15
+       126 sessions: one call made money 74%, beat middle stock 64%, extra +5.1%, edge/noise +0.18 | basket of 5+ made money 85%, beat 10% a year 73%, beat average stock 65%, worst -32% | years ahead 11/15
+       252 sessions: one call made money 78%, beat middle stock 66%, extra +10.6%, edge/noise +0.22 | basket of 5+ made money 87%, beat 10% a year 73%, beat average stock 70%, worst -30% | years ahead 11/14
+       504 sessions: one call made money 83%, beat middle stock 67%, extra +20.8%, edge/noise +0.22 | basket of 5+ made money 89%, beat 10% a year 81%, beat average stock 74%, worst -15% | years ahead 12/13
+       756 sessions: one call made money 81%, beat middle stock 67%, extra +31.5%, edge/noise +0.20 | basket of 5+ made money 93%, beat 10% a year 76%, beat average stock 64%, worst -33% | years ahead 9/12
+   2012-2018 income: dividend 10x           12 months: one call beat 57%, extra -0.0%; basket made money 73%, beat average 55%
+   2012-2018 income + profit not falling    12 months: one call beat 59%, extra -1.5%; basket made money 72%, beat average 44%
+   2012-2018 income + ROE 15%+ (5 years)    12 months: one call beat 60%, extra -1.8%; basket made money 72%, beat average 49%
+   2019-2026 income: dividend 10x           12 months: one call beat 73%, extra +17.2%; basket made money 94%, beat average 86%
+   2019-2026 income + profit not falling    12 months: one call beat 77%, extra +20.7%; basket made money 86%, beat average 79%
+   2019-2026 income + ROE 15%+ (5 years)    12 months: one call beat 70%, extra +17.1%; basket made money 95%, beat average 81%
+
+5. THE STRICTEST CALLS: income rule plus checks (12 months unless said)
+   income                                   2012-26 n 1765 | 63: made money 69% avg +9%, beat 63% extra +3%, lost 15%+ 6%, basket 4+ up 72% of 159 | 126: made money 75% avg +20%, beat 65% extra +6%, lost 15%+ 7%, basket 4+ up 81% of 156 | 252: made money 79% avg +46%, beat 68% extra +12%, lost 15%+ 9%, basket 4+ up 87% of 150
+   income                                   2012-18 n  523 | 63: made money 70% avg +8%, beat 54% extra -0%, lost 15%+ 5%, basket 4+ up 75% of 69 | 126: made money 73% avg +17%, beat 58% extra +1%, lost 15%+ 7%, basket 4+ up 80% of 69 | 252: made money 72% avg +31%, beat 57% extra -0%, lost 15%+ 13%, basket 4+ up 77% of 69
+   income                                   2019-26 n 1242 | 63: made money 68% avg +10%, beat 67% extra +4%, lost 15%+ 7%, basket 4+ up 69% of 90 | 126: made money 76% avg +22%, beat 69% extra +8%, lost 15%+ 7%, basket 4+ up 82% of 87 | 252: made money 82% avg +52%, beat 73% extra +17%, lost 15%+ 8%, basket 4+ up 95% of 81
+   income + profit up                       2012-26 n  796 | 63: made money 72% avg +11%, beat 70% extra +5%, lost 15%+ 4%, basket 4+ up 79% of 67 | 126: made money 79% avg +24%, beat 73% extra +9%, lost 15%+ 6%, basket 4+ up 86% of 65 | 252: made money 80% avg +50%, beat 73% extra +17%, lost 15%+ 8%, basket 4+ up 89% of 65
+   income + profit up                       2012-18 n  140 | 63: made money 73% avg +8%, beat 62% extra +1%, lost 15%+ 5%, basket 4+ up 80% of 5 | 126: made money 74% avg +15%, beat 61% extra +2%, lost 15%+ 10%, basket 4+ up 100% of 5 | 252: made money 71% avg +25%, beat 59% extra -2%, lost 15%+ 13%, basket 4+ up 80% of 5
+   income + profit up                       2019-26 n  656 | 63: made money 72% avg +11%, beat 72% extra +5%, lost 15%+ 4%, basket 4+ up 79% of 62 | 126: made money 80% avg +26%, beat 76% extra +11%, lost 15%+ 5%, basket 4+ up 85% of 60 | 252: made money 82% avg +56%, beat 77% extra +21%, lost 15%+ 7%, basket 4+ up 90% of 60
+   income + profit up + ROE 15%+            2012-26 n  454 | 63: made money 73% avg +11%, beat 69% extra +4%, lost 15%+ 4%, basket 4+ up 88% of 50 | 126: made money 80% avg +24%, beat 72% extra +10%, lost 15%+ 6%, basket 4+ up 90% of 50 | 252: made money 83% avg +50%, beat 70% extra +16%, lost 15%+ 8%, basket 4+ up 94% of 50
+   income + profit up + ROE 15%+            2012-18 n   84 | 63: made money 73% avg +8%, beat 60% extra +1%, lost 15%+ 2%, basket 4+ up 100% of 1 | 126: made money 79% avg +14%, beat 61% extra +1%, lost 15%+ 11%, basket 4+ up 100% of 1 | 252: made money 70% avg +23%, beat 62% extra +2%, lost 15%+ 13%, basket 4+ up 100% of 1
+   income + profit up + ROE 15%+            2019-26 n  370 | 63: made money 74% avg +12%, beat 72% extra +5%, lost 15%+ 5%, basket 4+ up 88% of 49 | 126: made money 81% avg +27%, beat 75% extra +12%, lost 15%+ 5%, basket 4+ up 90% of 49 | 252: made money 86% avg +56%, beat 72% extra +20%, lost 15%+ 7%, basket 4+ up 94% of 49
+   income + profit up + above 200-day       2012-26 n  454 | 63: made money 77% avg +13%, beat 72% extra +6%, lost 15%+ 4%, basket 4+ up 85% of 40 | 126: made money 83% avg +29%, beat 75% extra +11%, lost 15%+ 6%, basket 4+ up 88% of 40 | 252: made money 82% avg +59%, beat 73% extra +20%, lost 15%+ 8%, basket 4+ up 88% of 40
+   income + profit up + above 200-day       2012-18 n   86 | 63: made money 74% avg +9%, beat 65% extra +2%, lost 15%+ 3%, basket 4+ up 100% of 1 | 126: made money 81% avg +17%, beat 63% extra +2%, lost 15%+ 9%, basket 4+ up 100% of 1 | 252: made money 71% avg +28%, beat 58% extra +2%, lost 15%+ 13%, basket 4+ up 100% of 1
+   income + profit up + above 200-day       2019-26 n  368 | 63: made money 77% avg +14%, beat 73% extra +6%, lost 15%+ 4%, basket 4+ up 85% of 39 | 126: made money 84% avg +32%, beat 78% extra +13%, lost 15%+ 5%, basket 4+ up 87% of 39 | 252: made money 85% avg +66%, beat 77% extra +24%, lost 15%+ 7%, basket 4+ up 87% of 39
+   all four                                 2012-26 n  269 | 63: made money 77% avg +13%, beat 71% extra +6%, lost 15%+ 5%, basket 4+ up 92% of 26 | 126: made money 84% avg +29%, beat 74% extra +12%, lost 15%+ 6%, basket 4+ up 88% of 26 | 252: made money 85% avg +55%, beat 69% extra +17%, lost 15%+ 7%, basket 4+ up 96% of 26
+   all four                                 2012-18 n   58 | 63: made money 72% avg +8%, beat 64% extra +2%, lost 15%+ 3%, basket 4+ up 100% of 1 | 126: made money 83% avg +15%, beat 62% extra +1%, lost 15%+ 12%, basket 4+ up 100% of 1 | 252: made money 72% avg +26%, beat 60% extra +4%, lost 15%+ 10%, basket 4+ up 100% of 1
+   all four                                 2019-26 n  211 | 63: made money 78% avg +14%, beat 73% extra +7%, lost 15%+ 5%, basket 4+ up 92% of 25 | 126: made money 84% avg +33%, beat 77% extra +14%, lost 15%+ 5%, basket 4+ up 88% of 25 | 252: made money 88% avg +62%, beat 72% extra +21%, lost 15%+ 7%, basket 4+ up 96% of 25
+   profit up + ROE 15%+, NO dividend rule   2012-26 n 1915 | 63: made money 53% avg +4%, beat 54% extra +0%, lost 15%+ 12%, basket 4+ up 62% of 154 | 126: made money 54% avg +9%, beat 53% extra +0%, lost 15%+ 18%, basket 4+ up 63% of 154 | 252: made money 54% avg +18%, beat 52% extra -1%, lost 15%+ 27%, basket 4+ up 66% of 149
+   profit up + ROE 15%+, NO dividend rule   2012-18 n  648 | 63: made money 53% avg +3%, beat 58% extra +1%, lost 15%+ 11%, basket 4+ up 66% of 68 | 126: made money 52% avg +6%, beat 59% extra +2%, lost 15%+ 19%, basket 4+ up 63% of 68 | 252: made money 48% avg +9%, beat 56% extra -0%, lost 15%+ 32%, basket 4+ up 62% of 68
+   profit up + ROE 15%+, NO dividend rule   2019-26 n 1267 | 63: made money 53% avg +5%, beat 52% extra +0%, lost 15%+ 13%, basket 4+ up 58% of 86 | 126: made money 55% avg +10%, beat 50% extra -1%, lost 15%+ 17%, basket 4+ up 63% of 86 | 252: made money 57% avg +23%, beat 50% extra -2%, lost 15%+ 24%, basket 4+ up 70% of 81
+
+qualified at the last month end 2026-11
+ sym      px    y    eg  roe5  above200  raised    eps
+ APL  569.30 0.11  0.74   NaN       1.0    True 159.04
+BAFL   59.67 0.13  0.51   NaN       1.0    True  15.30
+BIPL   25.01 0.11  0.58   NaN       0.0   False   3.60
+ BOP   30.97 0.10 -0.03   NaN       0.0    True   5.66
+ HMB  104.01 0.12 -0.21   NaN       0.0   False  18.17
+INDU 1830.24 0.11  0.10   NaN       0.0    True 332.96
+ NBP  178.16 0.20 -0.29   NaN       0.0    True  32.04
+ POL  662.11 0.15  0.51   NaN       0.0    True 122.18
