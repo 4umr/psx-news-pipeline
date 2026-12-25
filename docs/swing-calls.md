@@ -25,3 +25,14 @@ missing from the price file. 75 of the 195 calls were banks. Only live calls fro
 
 Live: `pipeline/swingcall.py`, evening swing scan, bot chat only; alerts through `callwatch.py`; record in `lab --record`.
 Menu `swing --calls` = only these calls.
+
+## Rs 2 lac as real money, 15 Dec 2023 to 15 Dec 2026 (25 Dec 2026, `research/swing_finder/real_money.py`)
+Whole shares, 0.5% a side, 15% tax on dividends, gains and T-bill interest, 8 slots.
+- Rs 200,000 -> **Rs 523,833** (37.9% a year), worst fall 11%. KSE-100 with dividends Rs 567,136 before tax, about 512,000 after
+  15% tax on the gain, worst fall 22%. T-bills after tax Rs 286,117.
+- By year: 2024 +94.5% (KSE-100 +107.3%), 2025 +27.9% (+45.9%), 2026 to 15 Dec +8.0% (-1.9%).
+- 65 calls closed, 55 made money (85%, above the 76% of the full test), average +12.7%; 48 targets, 8 stops, 9 time exits.
+  Stops averaged -16%; NPL lost 31% (gap below the stop). 4 calls open at the end.
+- These three years were a boom. Every 3-year stretch since 2012 (144 starts): middle Rs 2.77 lac, worst 2.36, best 7.79, none lost
+  money; starts 2012-2018 only 2.61 (T-bills 2.46, KSE-100 2.71). It beat the KSE-100 in about half of the stretches.
+- 5 slots 5.42 lac / -14%, 4 slots 4.65 / -20%, 1% a side 4.86, one day late 5.46, idle cash at 0% 4.75.

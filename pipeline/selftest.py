@@ -2463,6 +2463,22 @@ def engines_tests() -> list[str]:
         bad.append(f"AAA flags {dict(x)}")
     if t.loc["BBB", "v2"] or t.loc["BBB", "raised"]:
         bad.append("a chemical company without a raise passed the income buy rule")
+    # --- first dividend after a 2-for-1 split: the source took off the old amount (3.00), 1.50 was paid
+    def split_case(first, bonus):
+        c, exf = np.full(n, 120.0), np.ones(n)
+        iv = [days.searchsorted(end - pd.Timedelta(days=q)) for q in (300, 200, 180, 60)]
+        c[iv[1]:] = 60.0
+        for q, dps in ((iv[0], 3.0), (iv[2], first), (iv[3], 3.0 if bonus else 1.5)):
+            exf[q] = 1 - dps / c[q - 1]
+        exf[iv[1]] = 0.5
+        r_ = [{"sym": "SPL", "date": days[q - 8], "div": 30.0, "bonus": np.nan} for q in (iv[0], iv[2], iv[3])]
+        if bonus:
+            r_.append({"sym": "SPL", "date": days[iv[1] - 20], "div": np.nan, "bonus": 100.0})
+        return engines.div_table(pd.DataFrame({"date": days, "sym": "SPL", "c": c, "exf": exf}), pd.DataFrame(r_), end, {}).loc["SPL", "dps12"]
+    for first, bonus, want in ((3.0, False, 4.5), (1.5, False, 4.5), (3.0, True, 7.5)):
+        got = split_case(first, bonus)
+        if abs(got - want) > 1e-6:
+            bad.append(f"dividends around a {'100% bonus' if bonus else '2-for-1 split'} (first {first}): got {got}, want {want}")
     # --- income rules
     inc = pd.DataFrame({"y": [0.12, 0.13, 0.075, 0.12, 0.09], "cons": [True, True, True, False, True],
                         "v2": [True, True, False, False, False], "above200": [True, False, True, True, True],

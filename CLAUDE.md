@@ -1859,3 +1859,10 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   date), max 8 open, highest yield first; state swing `swing_calls`; callwatch kind 'swing' (09:05 plan buys / sells, live +15% / -15%
   alerts); record.py line. Menu `swing --calls`. News risk is shown as a caution, never blocks (not tested). Self-test `swingcall_tests`.
 - First calls: 24 Dec 2026 close POL, BAFL, APL (entry 28 Dec open).
+
+## Split dividend fix (25 Dec 2026)
+- BAFL's first dividend after its 2-for-1 split (5 May 2026) came from scstrade as Rs 3.00; the bank paid Rs 1.50 (Business
+  Recorder, bank notice). `engines.div_table` now compares the face value implied by the dividend with the one before the
+  split and halves it (a 100% bonus keeps the face value: no change). BAFL: Rs 6.00 a year, yield 10.3% at 58.30, 12.5x
+  level Rs 75 (was 7.50 / 12.9% / 93.75). No other stock changed. The total-return series (`prices.adjust`) still
+  carries the Rs 3.00 for that one day. `real_money.py` with the correction: Rs 5.27 lac instead of 5.24.
