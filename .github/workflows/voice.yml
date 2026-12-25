@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -27,8 +29,12 @@ jobs:
       - name: Speak
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          SCRIPT: ${{ inputs.script || 'reels/pe-ratio.json' }}
-        run: python pipeline/voice.py "$SCRIPT" out/voice
+          SCRIPT: ${{ inputs.script }}
+        run: |
+          # by hand: the script asked for; on a push: only the scripts that changed
+          for f in ${SCRIPT:-$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'reels/*.json')}; do
+            python pipeline/voice.py "$f" out/voice
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: voice
