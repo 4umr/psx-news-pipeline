@@ -1870,3 +1870,17 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 ## Instagram reels (25-26 Dec 2026) - `docs/instagram.md` (tracker, style rules, how a reel is made), `reels3d/`, `reels/`
 - @pakistaninvestor: Urdu voice, Roman Urdu text, three 3D characters (Abdullah asks, Umer explains, the girl raises the risk). Read
   docs/instagram.md before making or logging a post. Designs are locked in `reels3d/designs.enc`: never commit them in the clear.
+
+## Bot check (26 Dec 2026) - replayed failures of 23-25 December
+- Captions: `telegram.clip` cuts by visible length at whole lines and closes tags. Before, raw text was cut at 1,000 characters,
+  sometimes inside a tag, and Telegram refused the album (25 Dec 08:30; the cards went out one by one instead).
+- 25 Dec (PSX holiday): `fast_window` is False on `marketcal.holiday` (22,063 PSX page requests that day); `unusual_volume` needs
+  `view_session == "today"` (SSGC was reported as 'today' from the 24 Dec table). Eid closures are not in the fixed list.
+- PSX load: results-due names that already reported are dropped, small ones checked a third at a time in light passes. PSX
+  refused our connections for most of 22-24 Dec: no live small-cap prices, no Stock of the Day on 23 Dec (third try now 21:30).
+- Fuel: prices that change before PSO's page date get the real day ('from 24 Dec' was posted for the 25 Dec price); a
+  date-only change sends nothing. Same company's second material notice within 2 h -> owner's 17:30 list.
+- Editor: a second top story (materiality 5) on a topic within `burst_top_minutes` (30) is held (air strikes 09:32 + 09:42).
+- Bot chat: Telegram's '/' menu (`commands.set_menu`), stock on the next line works, /myreport uses last closes for small
+  caps outside market hours and says 'last session'. Broker Views needs 3 notes a day; only 2 are public now (KSE Alert 403).
+- Self-test `botfix_tests`.
