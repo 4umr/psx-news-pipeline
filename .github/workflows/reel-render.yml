@@ -1,0 +1,57 @@
+name: Reel drawings
+
+# Draws the character frames of a reel on many machines at once. The character designs are locked:
+# reels3d/designs.enc opens only with the private key, and that key only with a repository secret.
+# Frames leave as encrypted files too. Nothing is posted anywhere.
+on:
+  push:
+    paths: ["reels3d/job.enc", "reels3d/make-key"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reel-render
+  cancel-in-progress: true
+
+jobs:
+  key:
+    if: ${{ contains(github.event.head_commit.message, '[make key]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Make a key pair, private half locked with the secret
+        env:
+          PASS: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          mkdir k && openssl genrsa -out p.pem 3072 2>/dev/null && openssl rsa -in p.pem -pubout -out k/public.pem 2>/dev/null
+          export PASS="$(printf %s "$PASS" | tr -d '[:space:]')"
+          test -n "$PASS"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 300000 -salt -in p.pem -out k/private.enc -pass env:PASS
+          rm p.pem
+      - uses: actions/upload-artifact@v4
+        with: {name: key, path: k, retention-days: 1}
+
+  draw:
+    if: ${{ !contains(github.event.head_commit.message, '[make key]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 >/dev/null
+          pip install -q bpy==5.3.1
+      - name: Draw
+        env:
+          PASS: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          PART: ${{ matrix.part }}
+        run: bash reels3d/draw.sh "$PART" 16
+      - uses: actions/upload-artifact@v4
+        with: {name: "frames-${{ matrix.part }}", path: out/frames.enc, retention-days: 2}
