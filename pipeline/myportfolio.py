@@ -30,7 +30,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
-from .common import esc, in_window, log
+from .common import count, esc, in_window, log
 
 CAP_SECTOR = 0.30   # banks were half the book on 17 Dec 2026: warn above this share in one sector
 
@@ -82,7 +82,7 @@ def set_book(state, body: str, now: datetime) -> str:
                          "stop": r["stop"], "monthly": r["monthly"], "done": prev.get("done", []) if same else []}
     log.info("owner command: portfolio saved (%d stocks)", len(rows))
     cost = sum(r["qty"] * r["px"] for r in rows)
-    L = [f"<b>Saved: {len(rows)} stocks, cost Rs {cost:,.0f}</b>"]
+    L = [f"<b>Saved: {count(len(rows), 'stock')}, cost Rs {cost:,.0f}</b>"]
     L += [esc(_plan_line(s, p)) for s, p in sorted(pos.items(), key=lambda kv: -kv[1]["qty"] * kv[1]["px"])]
     if bad:
         L.append("Skipped (could not read): " + esc("; ".join(bad[:4])))
@@ -217,6 +217,20 @@ def report(now: datetime, state, cfg: dict, view: list[dict] | None, force: bool
     from .levelwatch import live_prices
     px, _ = live_prices(view or [], set(pos))
     prev = {r["company_code"]: r.get("LDCP") for r in view or [] if r.get("company_code")}
+    from . import watchers as _w
+    word = "today" if view and _w.view_session(view, state, now) == "today" else "last session"
+    miss = [s for s in pos if not px.get(s)]
+    if miss:  # small caps outside market hours: the last close from the all-stock table (they were valued at cost)
+        try:
+            from .sources import scs
+            for r in scs.daily_activity():
+                c0 = (r.get("company_code") or "").strip()
+                if c0 in miss and r.get("trading_close"):
+                    px[c0] = r["trading_close"]
+                    if word != "today" and r.get("trading_change") is not None:
+                        prev.setdefault(c0, r["trading_close"] - r["trading_change"])
+        except Exception as e:  # noqa: BLE001
+            log.warning("portfolio report: last closes not read (%s)", type(e).__name__)
     secs = _sectors()
     if not force:
         st["d"] = day
@@ -241,9 +255,11 @@ def report(now: datetime, state, cfg: dict, view: list[dict] | None, force: bool
             val += q * ent
             continue
         val += q * c
-        d = f", today {c / prev[s] - 1:+.1%}" if prev.get(s) else ""
+        d = f", {word} {c / prev[s] - 1:+.1%}" if prev.get(s) else ""
         if prev.get(s):
             today += q * (c - prev[s])
+        if s in miss and word == "today":
+            d = " (last close)"
         line = f"<b>{esc(s)}</b> {c:,.2f}{d}, {c / ent - 1:+.1%} (Rs {q * (c - ent):+,.0f})"
         left = [x for i, x in enumerate(p.get("sells") or []) if i not in (p.get("done") or [])]
         nxt = min((x for x in left if x > c), default=None)
@@ -276,7 +292,7 @@ def report(now: datetime, state, cfg: dict, view: list[dict] | None, force: bool
     if today:
         k = next((r for r in view or [] if r.get("CurrentIndex")), None)
         kse = (k["CurrentIndex"] / k["PreIndex"] - 1) if k and k.get("PreIndex") else None
-        head += f"\nToday Rs {today:+,.0f} ({today / max(val - today, 1):+.1%})" + (f", KSE-100 {kse:+.1%}" if kse is not None else "")
+        head += f"\n{word.capitalize()} Rs {today:+,.0f} ({today / max(val - today, 1):+.1%})" + (f", KSE-100 {kse:+.1%}" if kse is not None else "")
     out = [head, ""] + rows
     out += ["", "<b>What to do</b>"] + (todo or ["Nothing today: hold. You get a message the moment a level is reached."])
     if now.weekday() == 4 or force:

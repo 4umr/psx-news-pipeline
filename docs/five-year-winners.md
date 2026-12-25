@@ -37,3 +37,11 @@ stock's 5-year result: correlation -0.4.
 Median P/E 9.5 (Dec 2021 9.3), size-weighted 8.6 (7.0), policy rate 12% vs 8.75%. Screen card = top 15 by the
 score after sanity checks (not tested on their own): no loss in 5 years, worst-year ROE 8%+, yield under 25%
 (KOHE 47% one-off as its power contract ends), max 3 per sector. Not built into the live pipeline yet.
+
+## Do the cheapest blue chips give multi-baggers? (25 Dec 2026, `research/five_year/cheap_blue_chips.py`)
+126 monthly starts Jun 2011 - Nov 2021, 36 largest KSE-100 members at the time, 5 years held, dividends included.
+- 5 lowest P/E: one or more 3x stocks in 47% of baskets (5 random blue chips 46%): cheap P/E alone adds almost nothing.
+- 5 highest dividend yield: 67% (two or more 44%, a 5x 37%), basket 2.19x in the middle, beat the KSE-100 87% of the time.
+- By start: 2011-15 67%, 2016-18 36%, 2019-21 100% (dividend basket). The start date matters more than the choice.
+- 21% of the high-dividend picks lost money over 5 years. Limits: about 2 independent 5-year periods, failed companies missing, P/E
+  known for 77% of cases.

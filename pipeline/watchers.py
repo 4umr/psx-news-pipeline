@@ -1234,6 +1234,13 @@ def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = Fa
     # watchlist and results due every pass; the 10 heaviest index stocks a third at a time in light passes, so each is
     # still read every 3 minutes. Gentler since 24 Dec 2026: PSX dropped our connections for most of three sessions.
     top = ranked[:10][(cur // max(per_run, 1)) % 3::3] if light else ranked[:10]
+    # results due: index and liquid companies every pass; the small ones a third at a time when there are many, and
+    # nobody whose result is already out (about 25 names a pass, 22,000 pages a day, before 26 Dec 2026)
+    out_already = state.data.get("results_posted") or {}
+    due = [s for s in due if out_already.get(s, 0) < time.time() - 36 * 3600]
+    small = [s for s in due if s not in set(ranked)]
+    if light and len(small) > 4:
+        due = [s for s in due if s in set(ranked)] + small[now.minute % 3::3]
     symbols = list(dict.fromkeys(wl + due + top + batch))
     kse_set = {r["company_code"] for r in view}
     with ThreadPoolExecutor(max_workers=3) as ex:
@@ -1316,6 +1323,7 @@ def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = Fa
     covered = state.data.get("results_posted") or {}
     wait = float(cfg.get("results_filing_wait_minutes", 10)) * 60
     urgent, held, routine = [], [], []
+    mat_at = {k: v for k, v in (state.data.get("material_at") or {}).items() if v > time.time() - 7200}
     for x in pend:
         title = x["f"]["title"]
         if RESULTS_FILING.search(title):
@@ -1326,10 +1334,14 @@ def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = Fa
             else:
                 held.append(x)
         elif _urgent_filing(title):
-            urgent.append(x)
+            # a second notice from the same company within 2 hours (ARPL 24 Dec 2026, 13:50 + 13:53) goes to the
+            # owner's end-of-day list instead of a second channel card
+            (routine if mat_at.get(x["sym"], 0) > time.time() - 7200 else urgent).append(x)
         else:
             routine.append(x)
     out = list(alerts_fast)
+    mat_at.update({x["sym"]: int(time.time()) for x in urgent if not RESULTS_FILING.search(x["f"]["title"])})
+    state.data["material_at"] = mat_at
     if urgent:
         out.append(_filings_alert([(x["sym"], x["f"]) for x in urgent], px, wl, kse_set, roundup=False))
     rh, rm = (int(v) for v in str(cfg.get("psx_filings_roundup", "17:30")).split(":"))
@@ -1446,8 +1458,8 @@ def unusual_volume(now, state: State, cfg: dict, kse100: set[str]) -> list[Alert
     if len(hist) < 5:
         return []  # needs about a week of history first
     act, full = scs.live_activity()
-    if not full:
-        return []
+    if not full or view_session(scs.kse100_view_cached(), state, now) != "today":
+        return []  # on a holiday the table and the view agree on the LAST session (25 Dec 2026: SSGC 'today')
     wl = {s.upper() for s in (cfg.get("watchlist") or {})}
     mult = cfg.get("unusual_volume_x", 3.0)
     hits = []

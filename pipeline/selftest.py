@@ -2947,6 +2947,86 @@ def agree_tests() -> list[str]:
     return bad
 
 
+def botfix_tests() -> list[str]:
+    """26 Dec 2026: the real failures of 23-25 December, replayed."""
+    from datetime import datetime
+    from unittest import mock
+
+    from . import editor, official, runner, telegram, watchers
+    bad = []
+    # --- captions: never cut inside a tag, within Telegram's visible limit
+    long = "<b>Morning</b>\n" + "\n".join(f"line {i} " + "x" * 60 for i in range(15)) + "\n<i>" + "y" * 200 + "</i>"
+    c = telegram.clip(long)
+    if telegram._vis(c) > 1000 or c.count("<i>") != c.count("</i>") or "line 0" not in c:
+        bad.append(f"long caption: {telegram._vis(c)} {c[-40:]}")
+    links = "<b>T</b> " + " ".join(f'<a href="https://example.com/{"z" * 90}">a{i}</a>' for i in range(20)) + " <i>end</i>"
+    if telegram.clip(links) != links:  # over 1,000 raw characters, short on screen: sent whole
+        bad.append("a caption with long links was cut")
+    if telegram.clip("<i>a\nb" + "c" * 1200 + "</i>") != "<i>a</i>" or len(telegram.clip("<b>" + "word " * 400 + "</b>")) > 1000:
+        bad.append("open tag / single long line")
+    # --- fuel: a new price under yesterday's date on PSO's page; then only the date moves on
+    pr = lambda x: {"petrol": x, "diesel": 314.0}  # noqa: E731
+    st = {"data": {"effective": "2026-12-24", "prices": pr(303.0)}}
+    with mock.patch.object(official.src, "fuel_prices", lambda: {"effective": "2026-12-24", "prices": pr(305.0)}):
+        a = official._fuel(datetime(2026, 12, 25, 0, 4), st)
+    if not a or "from 25 Dec" not in a[0].text or "up Rs 2.00" not in a[0].text:
+        bad.append(f"fuel date: {a and a[0].text[:120]}")
+    with mock.patch.object(official.src, "fuel_prices", lambda: {"effective": "2026-12-25", "prices": pr(305.0)}):
+        if official._fuel(datetime(2026, 12, 25, 15, 57), st) or st["data"]["effective"] != "2026-12-25":
+            bad.append("fuel: unchanged prices were sent again")
+    # --- PSX holiday: calm rhythm, and no 'unusual volume today' from the last session
+    cfg = {"fast_loop": {"enabled": True}}
+    if runner.fast_window(cfg, datetime(2026, 12, 25, 11, 0)) or not runner.fast_window(cfg, datetime(2026, 12, 24, 11, 0)):
+        bad.append("fast rhythm on a holiday")
+
+    class S:
+        data = {"daily": {f"2026-12-{d}": {"vol": {"SSGC": 1_000_000 + d}} for d in (16, 17, 18, 21, 22, 23)}}
+        def flag(self, k): return None  # noqa: E301,E704
+        def set_flag(self, k): pass  # noqa: E301,E704
+    row = [{"company_code": "SSGC", "trading_vol": 9e6, "trading_close": 30.0, "trading_change": 1.0}]
+    for sess, want in (("previous", 0), ("today", 1)):
+        with mock.patch.object(watchers.scs, "live_activity", lambda *a, **k: (row, True)), \
+                mock.patch.object(watchers.scs, "kse100_view_cached", lambda: []), \
+                mock.patch.object(watchers, "view_session", lambda *a, s=sess: s):
+            n = len(watchers.unusual_volume(datetime(2026, 12, 25, 16, 0), S(), {}, {"SSGC"}))
+        if n != want:
+            bad.append(f"unusual volume, view shows {sess}: {n}")
+    # --- /myreport on a weekend: a small cap gets its last close, and nothing is called 'today'
+    from . import commands, myportfolio
+    from .levelwatch import live_prices  # noqa: F401
+    ps = mock.Mock(data={"my_pos": {"SMAL": {"qty": 100, "px": 9.0}}})
+    with mock.patch("pipeline.levelwatch.live_prices", lambda *a, **k: ({}, "")), \
+            mock.patch.object(watchers.scs, "daily_activity",
+                              lambda: [{"company_code": "SMAL", "trading_close": 10.0, "trading_change": 0.5}]), \
+            mock.patch.object(watchers, "view_session", lambda *a: "previous"), \
+            mock.patch.object(myportfolio, "_events_soon", lambda *a: {}), mock.patch.object(myportfolio, "_sectors", lambda: {}), \
+            mock.patch("pipeline.callwatch.load", lambda: {}):
+        t = myportfolio.report(datetime(2026, 12, 26, 11, 0), ps, {}, [{"company_code": "X"}], force=True)
+    if "Value Rs 1,000, cost Rs 900" not in t or "last session +5.3%" not in t or "today" in t.split("What to do")[0]:
+        bad.append(f"weekend portfolio report: {t[:200]}")
+    # --- the stock on the next line; the command menu fits Telegram's rules
+    with mock.patch.object(commands, "_known", lambda: {"SYS"}), mock.patch.object(commands, "dispatch", lambda w, i: (True, "")):
+        if "SYS" not in commands.respond("/predict\nSYS", mock.Mock(data={}), {}, datetime(2026, 12, 26)):
+            bad.append("command with the stock on the next line")
+    import re
+    if any(not re.fullmatch(r"[a-z0-9_]{1,32}", c) or not 1 <= len(d) <= 256 for c, d in commands.MENU):
+        bad.append("command menu")
+    # --- the same top story twice in ten minutes
+    now = 1_798_086_753
+
+    class E:
+        data = {"posted": [{"ts": now, "t": "Targeted strikes kill 19", "topic": "geo_escalation", "kind": "news"}]}
+        def flag(self, k): return None  # noqa: E301,E704
+    ai = {"relevant": True, "stale": False, "kind": "news", "same_event": "", "materiality": 5, "confirmed": True}
+    it = mock.Mock(title="Pakistan launches air raids", topic="geo_escalation", official=False, score=9)
+    for mins, blocked in ((10, True), (100, False)):
+        with mock.patch.object(editor, "_clock", lambda m=mins: now + m * 60):
+            r = editor.after_ai(it, ai, "ok", E(), {})
+        if bool(r) != blocked:
+            bad.append(f"top story again after {mins} min: {r!r}")
+    return bad
+
+
 def run(with_live: bool = True) -> list[str]:
     import logging
 
@@ -2958,7 +3038,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

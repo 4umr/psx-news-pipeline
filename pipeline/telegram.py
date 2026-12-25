@@ -6,7 +6,6 @@ import os
 import re
 import sys
 import time
-from pathlib import Path
 
 from .common import ROOT, http, log
 from .style import tidy
@@ -17,6 +16,30 @@ MAX_LEN = 4000  # Telegram limit is 4096
 def _vis(text: str) -> int:
     """Length Telegram counts: tags and link URLs are not part of the limit."""
     return len(html.unescape(re.sub(r"<[^>]+>", "", text)))
+
+
+def clip(text: str, limit: int = 1000) -> str:
+    """A caption short enough for Telegram, without breaking its formatting. The limit counts VISIBLE characters;
+    cutting the raw text at 1,000 could end inside a tag ('<i>Views bel'), and Telegram then refuses the whole
+    album (25 Dec 2026 08:30, the morning cards). Whole lines are dropped from the end; tags left open are closed."""
+    if _vis(text) <= limit:
+        return text
+    lines = text.split("\n")
+    while len(lines) > 1 and _vis("\n".join(lines)) > limit:
+        lines.pop()
+    out = "\n".join(lines).rstrip()
+    if _vis(out) > limit:  # one very long line: plain text, cut at a word
+        plain = html.unescape(re.sub(r"<[^>]+>", "", out))[:limit - 3].rsplit(" ", 1)[0]
+        return html.escape(plain, quote=False) + "..."
+    open_tags: list[str] = []
+    for close, tag in re.findall(r"<(/?)([a-z]+)[^>]*>", out):
+        if not close:
+            open_tags.append(tag)
+        elif tag in open_tags:
+            open_tags.reverse()
+            open_tags.remove(tag)
+            open_tags.reverse()
+    return out + "".join(f"</{t}>" for t in reversed(open_tags))
 
 
 def _split(text: str) -> list[str]:
@@ -184,7 +207,7 @@ class Sender:
             return True
         import json as _json
         url = f"https://api.telegram.org/bot{self.token}/sendMediaGroup"
-        media = [{"type": "photo", "media": f"attach://p{i}", **({"caption": caption[:1000], "parse_mode": "HTML"}
+        media = [{"type": "photo", "media": f"attach://p{i}", **({"caption": clip(caption), "parse_mode": "HTML"}
                                                                   if i == 0 and caption else {})}
                  for i in range(len(pngs))]
         files = {f"p{i}": (f"{name}_{i}.png", p, "image/png") for i, p in enumerate(pngs)}
@@ -243,7 +266,7 @@ class Sender:
         url = f"https://api.telegram.org/bot{self.token}/sendVideo"
         for chat in chats:
             try:
-                r = http().post(url, data={"chat_id": chat, "caption": caption[:1024], "parse_mode": "HTML",
+                r = http().post(url, data={"chat_id": chat, "caption": clip(caption), "parse_mode": "HTML",
                                            "supports_streaming": "true", "width": 1080, "height": 1920, **self._quiet()},
                                 files={"video": (filename, data, "video/mp4")}, timeout=120)
                 if not r.ok:
@@ -261,7 +284,7 @@ class Sender:
         url = f"https://api.telegram.org/bot{self.token}/sendDocument"
         for attempt in range(3):
             try:
-                r = http().post(url, data={"chat_id": chat, "caption": caption[:1024], "parse_mode": "HTML",
+                r = http().post(url, data={"chat_id": chat, "caption": clip(caption), "parse_mode": "HTML",
                                            **self._quiet()},
                                 files={"document": (filename, data, "application/pdf")}, timeout=60)
                 if r.status_code == 429:
@@ -288,7 +311,7 @@ class Sender:
                                                                       for t, d in row] for row in rows if row]})
         for attempt in range(3):
             try:
-                r = http().post(url, data={"chat_id": chat, "caption": caption[:1024], "parse_mode": "HTML",
+                r = http().post(url, data={"chat_id": chat, "caption": clip(caption), "parse_mode": "HTML",
                                            **self._quiet(), **extra},
                                 files={"photo": (f"{name}.png", png, "image/png")}, timeout=40)
                 if r.status_code == 429:

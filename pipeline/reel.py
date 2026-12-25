@@ -31,7 +31,7 @@ def font(size: float, weight: str = "Regular", display: bool = False) -> ImageFo
         p = FONTS / name
         if not p.exists():
             p = FONTS / f"Inter-{weight}.otf"
-        _F[key] = ImageFont.truetype(str(p), int(size * SS))
+        _F[key] = ImageFont.truetype(str(p), max(1, int(size * SS)))
     return _F[key]
 
 
