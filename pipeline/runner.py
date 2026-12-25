@@ -500,6 +500,9 @@ def fast_window(cfg: dict, now: datetime | None = None) -> bool:
     """True in market hours (config `fast_loop`): the loop then runs at its fast rhythm."""
     fl = cfg.get("fast_loop") or {}
     now = now or now_pkt()
+    from .marketcal import holiday
+    if holiday(now.date()):  # PSX closed: the calm rhythm is enough (25 Dec 2026: 22,000 page requests for nothing)
+        return False
     if not fl.get("enabled", True) or now.weekday() not in fl.get("days", [0, 1, 2, 3, 4]):
         return False
     return in_window(now, fl.get("start", "08:30"), fl.get("end", "18:45"))

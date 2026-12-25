@@ -78,8 +78,14 @@ def _fuel(now: datetime, st: dict) -> list[Alert] | None:
         st["sus"] = d["effective"]
         return [_note(NAMES["fuel"], f"price change above 30% ({old['prices']} -> {d['prices']})")]
     st["data"] = d
+    if not any(chg.values()):
+        return []  # only the page's date moved on: nothing to tell
     st["chg"] = chg  # for the morning card's fuel line (briefs.fuel_line)
     eff = datetime.strptime(d["effective"], "%Y-%m-%d")
+    if d["effective"] == old["effective"]:
+        # PSO changed the prices before the date on its page (25 Dec 2026 00:04: 'from 24 Dec' was posted for the
+        # 25 December price). Prices change at midnight: seen late in the evening = tomorrow's
+        eff = datetime(now.year, now.month, now.day) + timedelta(days=1 if now.hour >= 21 else 0)
     day = f"{eff.day} {eff:%b}"
     was = datetime.strptime(old["effective"], "%Y-%m-%d")
 
@@ -112,7 +118,7 @@ def _fuel(now: datetime, st: dict) -> list[Alert] | None:
     # a separate channel post only when petrol or diesel moves by fuel_post_min_rs (Rs 5) or more; smaller
     # changes go to the owner and appear as one line in the next morning card.
     big = max(abs(chg.get("petrol") or 0), abs(chg.get("diesel") or 0)) >= float(MIN_RS[0])
-    return [Alert(text, 9, f"fuel:{d['effective']}", tags=["FuelPrices"], extra={"card": card}, admin=not big)]
+    return [Alert(text, 9, f"fuel:{eff:%Y-%m-%d}", tags=["FuelPrices"], extra={"card": card}, admin=not big)]
 
 
 # ---------------------------------------------------------------- remittances

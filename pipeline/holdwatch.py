@@ -20,7 +20,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
-from .common import esc, log
+from .common import count, esc, log
 
 KEEP_DAYS = 10
 _CACHE: dict = {"mtime": None, "syms": []}
@@ -165,7 +165,7 @@ def summary(syms: list[str], res: dict[str, dict], events: dict[str, list[str]],
     from . import newsrisk
     neg = [(s, it) for s in syms for it in res.get(s, {}).get("negative", [])[:2]]
     newk = {_key(s, it) for s, it in new}
-    lines = [f"<b>Your holdings this morning</b> ({len(syms)} stocks, news of the last 7 days)"]
+    lines = [f"<b>Your holdings this morning</b> ({count(len(syms), "stock")}, news of the last 7 days)"]
     if neg:
         lines.append("")
         lines.append("<b>Negative news</b>")

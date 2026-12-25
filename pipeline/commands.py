@@ -52,6 +52,30 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "<b>/help</b>: this list")
 
 
+MENU = [("trade", "Trade card for a stock: /trade MLCF"), ("predict", "Prediction card: /predict SYS"),
+        ("analyse", "Research Lab card: /analyse STCL"), ("report", "Full research report: /report SYS"),
+        ("levels", "Latest levels with live prices"), ("myreport", "My portfolio report now"),
+        ("myportfolio", "My saved portfolio"), ("positions", "Stocks I bought and when to sell"),
+        ("bought", "Save a purchase: /bought FFC 100 @ 560"), ("sold", "Save a sale: /sold FFC @ 610"),
+        ("holdings", "News check on my stocks"), ("broker", "What brokers called before: /broker JS"),
+        ("portfolio", "Full portfolio review"), ("plan", "Investment plan for a goal"),
+        ("mytrades", "Calls I took or skipped"), ("note", "Stock of the Day preview: /note FABL"),
+        ("status", "Is everything running"), ("help", "All commands")]
+
+
+def set_menu(state) -> None:
+    """The list Telegram shows when the owner types '/' (only in the owner's chat); sent again when it changes."""
+    import json
+    import zlib
+    stamp = zlib.crc32(json.dumps(MENU).encode())
+    if state.data.get("tg_menu") == stamp or not _admin():
+        return
+    if _api("setMyCommands", commands=[{"command": c, "description": d} for c, d in MENU],
+            scope={"type": "chat", "chat_id": _admin()}):
+        state.data["tg_menu"] = stamp
+        log.info("owner command menu set (%d commands)", len(MENU))
+
+
 def _admin() -> str:
     return os.getenv("TELEGRAM_ADMIN_CHAT_ID", "").strip()
 
@@ -97,6 +121,7 @@ def handle(state, sender, cfg: dict, now: datetime) -> int:
     adm = _admin()
     if sender.dry or not adm or not (cfg.get("commands") or {}).get("enabled", True) or os.environ.get("PIPELINE_REHEARSAL"):
         return 0  # a rehearsal (test chat) must not take the owner's commands away from the live loop
+    set_menu(state)
     params = {"timeout": 0, "allowed_updates": ["message", "callback_query"]}
     if state.data.get("tg_offset"):
         params["offset"] = state.data["tg_offset"]
@@ -310,7 +335,7 @@ def _known() -> set[str]:
 
 def respond(text: str, state, cfg: dict, now: datetime) -> str:
     """The reply to one message (also starts the workflow it asks for)."""
-    cmd, _, arg = text.strip().partition(" ")
+    cmd, _, arg = re.sub(r"^(\S+)\s+", r"\1 ", text.strip()).partition(" ")   # '/predict' + the stock on the next line works too
     cmd = cmd.lstrip("/").split("@")[0].lower()
     if cmd in ("help", "start", "menu", "commands", "?"):
         return HELP

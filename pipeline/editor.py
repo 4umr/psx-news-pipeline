@@ -322,6 +322,9 @@ def after_ai(it: NewsItem, ai: dict | None, status: str, state, cfg: dict) -> st
     if mat < 5 and not topic_gap_ok(state, it.topic, burst):
         # 11 Nov: the same petrol cut went out twice in 10 minutes; the AI's same-event check missed it
         return f"the channel covered this topic in the last {burst:g} hours (needs materiality 5)"
+    if mat >= 5 and not topic_gap_ok(state, it.topic, float(ed.get("burst_top_minutes", 30)) / 60):
+        # 24 Dec 2026 09:32 + 09:42: the same air strikes twice, both materiality 5, the AI's check missed it
+        return "the channel posted a top story on this topic minutes ago"
     if boost:  # counted only when the story is really posted
         state.data["mat3_count"] = {boost[0]: boost[1]}  # today only: older days drop out
     return ""
