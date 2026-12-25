@@ -1,7 +1,7 @@
 """'Hisaab Kitaab' reel: a shopkeeper's register filled in by pen in one continuous shot, under an Urdu voiceover (1080x1920, 30 fps).
 Everything is written stroke by stroke on one long ruled page; the camera follows the pen. No scenes, templates or stock footage.
 Episode 1: what is P/E? Times are seconds of the voice track (reels/pe-ratio.json, voice Algieba at 1.1x).
-Page 2: dividends (reels/dividend.json, take ur2 at 1.12x). The page is chosen with KHATA_PAGE=1 or 2.
+Page 2: dividends (reels/dividend.json, take ur2 at 1.12x). Page 3: khata_friends.py. The page is chosen with KHATA_PAGE.
 Run: python -m pipeline.khata voice.wav out.mp4  |  one frame: python -m pipeline.khata --still 12.5 out.png"""
 from __future__ import annotations
 
@@ -25,6 +25,8 @@ EP = int(os.getenv("KHATA_PAGE", "1"))
 TOTAL = 49.0
 if EP == 2:
     PH, TOTAL = 8150, 47.5
+if EP == 3:
+    PH, TOTAL = 7900, 41.4
 BLUE, RED, GREEN, YELLOW = (28, 48, 150), (214, 40, 44), (14, 122, 66), (255, 226, 70)
 DEEP, CREAM, GOLD, CORAL, MINT, SUN = (16, 74, 46), (255, 252, 243), (240, 178, 42), (255, 178, 160), (164, 226, 186), (255, 218, 92)
 FD = ROOT / "assets" / "fonts"
@@ -295,7 +297,7 @@ def label():
     """The brand sticker: green, like the name label on a register."""
     im, d, k = cv(640, 168); d.rounded_rectangle([8 * k, 8 * k, 632 * k, 160 * k], 26 * k, fill=DEEP); d.rounded_rectangle([18 * k, 18 * k, 622 * k, 150 * k], 18 * k, outline=GOLD, width=int(3 * k)); d.rounded_rectangle([34 * k, 32 * k, 148 * k, 136 * k], 14 * k, fill=(255, 255, 255))
     lg = Image.open(ROOT / "assets" / "logo-mark.png").convert("RGB"); z = min(94 * k / lg.width, 84 * k / lg.height); lg = lg.resize((int(lg.width * z), int(lg.height * z)), Image.LANCZOS); im.paste(lg, (int(91 * k - lg.width / 2), int(84 * k - lg.height / 2)))
-    d.text((172 * k, 64 * k), "PAKISTAN INVESTORS", font=fnt("uib", 73), fill=CREAM, anchor="lm"); d.text((172 * k, 112 * k), f"Hisaab Kitaab, page {EP}", font=fnt("ui", 55), fill=GOLD, anchor="lm")
+    d.text((172 * k, 64 * k), "PAKISTAN INVESTORS", font=fnt("uib", 73), fill=CREAM, anchor="lm"); d.text((172 * k, 112 * k), f"Hisaab Kitaab, page {min(EP, 2)}", font=fnt("ui", 55), fill=GOLD, anchor="lm")
     return fin(im, 10)
 
 
@@ -405,7 +407,12 @@ CAPS2 = [(0, 1.75, "Company ne 10 rupay dividend diya"), (1.8, 3.7, "Aap ko kitn
 
 
 CAM = [(0, 806), (4.0, 806), (5.3, 1540), (11.2, 1600), (12.2, 1900), (14.5, 1940), (15.5, 2740), (18.9, 2800), (20.0, 3690), (32.6, 3690), (33.7, 4690), (40.6, 4760), (41.8, 5510), (49, 5530)]
-(script2 if EP == 2 else script)()
+LIVE, FX, SHAKE, FOC, PACE = [], [], [], [(0, PW / 2, .925)], 1.0      # moving pictures, sounds, knocks, camera focus (page 3 on)
+if EP == 3:
+    from .khata_friends import build
+    _E = build(sys.modules[__name__])
+else:
+    (script2 if EP == 2 else script)()
 ORDER = sorted(ITEMS, key=lambda i: i.t0)
 PEN = [i for i in ORDER if isinstance(i, Item)]
 CAPS = [(0, 3.2, "50 wala share sasta hai, ya 500 wala?"), (3.3, 7.2, "Pehle ek dukaan ka hisaab karte hain"), (7.4, 9.3, "Dukaan ki qeemat: 10 lakh"), (9.4, 11.7, "Saal ki kamai: 2 lakh"),
@@ -417,6 +424,8 @@ CAPS = [(0, 3.2, "50 wala share sasta hai, ya 500 wala?"), (3.3, 7.2, "Pehle ek 
 
 if EP == 2:
     CAM, CAPS = CAM2, CAPS2
+if EP == 3:
+    CAM, CAPS, LIVE, FX, SHAKE, FOC, PACE = (_E[q] for q in ("CAM", "CAPS", "LIVE", "FX", "SHAKE", "FOC", "V"))
 
 
 def smooth(x):
@@ -428,6 +437,24 @@ def cam(t):
         if a <= t < b:
             return ya + (yb - ya) * smooth((t - a) / (b - a))
     return CAM[-1][1]
+
+
+def focus(t):
+    for (a, xa, za), (b, xb, zb) in zip(FOC, FOC[1:]):
+        if a <= t < b:
+            u = smooth((t - a) / (b - a)); return xa + (xb - xa) * u, za + (zb - za) * u
+    return FOC[-1][1:]
+
+
+def put_live(cut, t, y0c):
+    for a, b, fn in LIVE:
+        if a <= t < b:
+            for im, x, y, z, rot in fn(t / PACE):
+                if z <= .03 or not -900 < y * S - y0c < cut.shape[0] + 900:
+                    continue
+                if abs(z - 1) > .004:
+                    im = im.resize((max(1, int(im.width * z)), max(1, int(im.height * z))), Image.BILINEAR)
+                put(cut, Cut(im, x, y, 0, rot), 1, y0c)
 
 
 def progress(it, t):
@@ -546,14 +573,20 @@ def footer():
 
 @lru_cache(64)
 def caption(s):
-    f = ImageFont.truetype(str(FD / "Inter-Bold.otf"), 47); ws = s.split(); ln = [s]
-    if f.getlength(s) > 860:
-        ln = min(([" ".join(ws[:i]), " ".join(ws[i:])] for i in range(1, len(ws))), key=lambda q: max(f.getlength(x) for x in q))
-    w = int(max(f.getlength(x) for x in ln)) + 70; h = 60 * len(ln) + 36
+    """Subtitle on a green paper strip; words between *stars* are gold."""
+    f = ImageFont.truetype(str(FD / "Inter-Bold.otf"), 47 if EP < 3 else 52); ws, gold = [], False
+    for w in s.split():
+        g = gold or w.startswith("*"); gold = g and not w.endswith("*"); ws.append((w.strip("*"), g))
+    wd = lambda q: f.getlength(" ".join(w for w, _ in q)); ln = [ws]
+    if wd(ws) > 860:
+        ln = min(([ws[:i], ws[i:]] for i in range(1, len(ws))), key=lambda q: max(map(wd, q)))
+    w = int(max(map(wd, ln))) + 70; h = 64 * len(ln) + 36
     im = Image.new("RGBA", (w + 40, h + 40), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rectangle([22, 26, w + 22, h + 26], fill=(20, 14, 6, 90)); im = im.filter(ImageFilter.GaussianBlur(6)); d = ImageDraw.Draw(im)
     d.rectangle([18, 16, w + 18, h + 16], fill=(16, 74, 46, 255))
-    for i, x in enumerate(ln):
-        d.text((18 + w / 2, 16 + 18 + 30 + 60 * i), x, font=f, fill=(255, 250, 232, 255), anchor="mm")
+    for i, q in enumerate(ln):
+        x = 18 + w / 2 - wd(q) / 2
+        for t, g in q:
+            d.text((x, 16 + 18 + 32 + 64 * i), t, font=f, fill=(255, 208, 84, 255) if g else (255, 250, 232, 255), anchor="lm"); x += f.getlength(t + " ")
     return im
 
 
@@ -567,6 +600,13 @@ def frame(t: float) -> Image.Image:
         if isinstance(it, Cut):
             put(cut, it, progress(it, t), y0c); continue
         it2 = Item(it.m, it.x, it.y - y0c, it.t0, it.t1, it.ink, it.path, it.rtl, it.order, it.mark); stamp(cut, it2, progress(it, t))
+    put_live(cut, t, y0c)
+    fx, fz = focus(t)
+    if EP == 3:
+        z = fz * (1 + .008 * math.sin(t * .37)); dx += fx - PW / 2
+        for q in SHAKE:
+            if q <= t < q + .45:
+                e = 15 * math.exp(-(t - q) * 9); dx += e * math.sin((t - q) * 70); dy += e * math.cos((t - q) * 61)
     im = Image.fromarray(np.clip(cut, 0, 255).astype("uint8"))
     c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot)); k = S / z; ox, oy = (PW / 2 + MX + dx) * S, (cy + dy) * S - y0c
     A = (c * k, -s * k, ox - (c * W / 2 - s * H * .42) * k, s * k, c * k, oy - (s * W / 2 + c * H * .42) * k)
@@ -608,10 +648,10 @@ def scratch(sr=44100):
         env[a:b] = np.maximum(env[a:b], (.55 + .45 * np.abs(np.sin(np.pi * hz * tt + it.x))) * np.minimum(1, np.minimum(tt, tt[::-1]) / .012) * (.5 if it.mark else 1))
     x = np.random.default_rng(3).normal(0, 1, n); f = np.fft.rfft(x); q = np.fft.rfftfreq(n, 1 / sr); f *= np.exp(-((np.log(np.maximum(q, 1)) - np.log(2100)) / .55) ** 2)
     x = np.fft.irfft(f, n); x = x / np.sqrt(np.mean(x ** 2)) * env * .007         # far under the voice
-    for it in ORDER:
-        if isinstance(it, Cut) and it.t0 > 0 and it.kind != "quiet":
-            f1, amp, d = {"coin": (1900, .022, .16), "tick": (620, .014, .05), "stamp": (110, .10, .16)}.get(it.kind, (150, .05, .10)); k = int(d * sr); i = int((it.t0 + (it.t1 - it.t0) * .55) * sr); tt = np.arange(k) / sr
-            x[i:i + k] += (np.sin(2 * np.pi * f1 * tt) + (.6 * np.sin(2 * np.pi * f1 * 1.51 * tt) if it.kind == "coin" else 0)) * np.exp(-tt * 6 / d) * np.minimum(1, tt / .002) * amp
+    for t0_, kind in [(it.t0 + (it.t1 - it.t0) * .55, it.kind) for it in ORDER if isinstance(it, Cut) and it.t0 > 0 and it.kind != "quiet"] + FX:
+        if t0_ < TOTAL - .4:
+            f1, amp, d = {"coin": (1900, .022, .16), "tick": (620, .014, .05), "stamp": (110, .10, .16)}.get(kind, (150, .05, .10)); k = int(d * sr); i = int(t0_ * sr); tt = np.arange(k) / sr
+            x[i:i + k] += (np.sin(2 * np.pi * f1 * tt) + (.6 * np.sin(2 * np.pi * f1 * 1.51 * tt) if kind == "coin" else 0)) * np.exp(-tt * 6 / d) * np.minimum(1, tt / .002) * amp
     return x
 
 
