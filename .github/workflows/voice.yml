@@ -4,6 +4,7 @@ name: Reel voiceover
 # changes or by hand; the WAV files are kept 5 days as a run artifact. Sends and saves nothing else.
 on:
   push:
+    branches-ignore: [main]   # drawn or recorded on the working branch already
     paths: ["reels/*.json", ".github/workflows/voice.yml"]
   workflow_dispatch:
     inputs:

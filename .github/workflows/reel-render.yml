@@ -5,6 +5,7 @@ name: Reel drawings
 # Frames leave as encrypted files too. Nothing is posted anywhere.
 on:
   push:
+    branches-ignore: [main]   # drawn or recorded on the working branch already
     paths: ["reels3d/job.enc", "reels3d/make-key"]
 
 permissions:
