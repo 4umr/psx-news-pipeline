@@ -1,10 +1,12 @@
 """'Hisaab Kitaab' reel: a shopkeeper's register filled in by pen in one continuous shot, under an Urdu voiceover (1080x1920, 30 fps).
 Everything is written stroke by stroke on one long ruled page; the camera follows the pen. No scenes, templates or stock footage.
 Episode 1: what is P/E? Times are seconds of the voice track (reels/pe-ratio.json, voice Algieba at 1.1x).
+Page 2: dividends (reels/dividend.json, take ur2 at 1.12x). The page is chosen with KHATA_PAGE=1 or 2.
 Run: python -m pipeline.khata voice.wav out.mp4  |  one frame: python -m pipeline.khata --still 12.5 out.png"""
 from __future__ import annotations
 
 import math
+import os
 import subprocess
 import sys
 import wave
@@ -19,7 +21,10 @@ from .common import ROOT
 
 W, H, FPS, S = 1080, 1920, 30, 1.25                    # S = world pixels for one screen pixel
 PW, PH, MX = 1080, 6750, 110                           # the page and the desk beside it, in screen pixels
+EP = int(os.getenv("KHATA_PAGE", "1"))
 TOTAL = 49.0
+if EP == 2:
+    PH, TOTAL = 8150, 47.5
 BLUE, RED, GREEN, YELLOW = (28, 48, 150), (214, 40, 44), (14, 122, 66), (255, 226, 70)
 DEEP, CREAM, GOLD, CORAL, MINT, SUN = (16, 74, 46), (255, 252, 243), (240, 178, 42), (255, 178, 160), (164, 226, 186), (255, 218, 92)
 FD = ROOT / "assets" / "fonts"
@@ -95,9 +100,9 @@ def tx(d, k, x, y, s, size, fill, kind="ur", anchor="mm"):
     b = f.getbbox(s, **kw); d.text((x * k - (b[0] + b[2]) / 2, y * k - (b[1] + b[3]) / 2), s, font=f, fill=fill, **kw)
 
 
-def share_card(price, c, light):
+def share_card(price, c, light, head="ایک شیئر"):
     im, d, k = cv(400, 480); R = lambda x0, y0, x1, y1, f, r=0: d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], r * k, fill=f)
-    R(10, 10, 390, 470, CREAM, 24); R(26, 26, 374, 454, c, 16); R(40, 40, 360, 440, light, 10); R(80, 66, 320, 128, c, 31); tx(d, k, 200, 96, "ایک شیئر", 33, CREAM)
+    R(10, 10, 390, 470, CREAM, 24); R(26, 26, 374, 454, c, 16); R(40, 40, 360, 440, light, 10); R(80, 66, 320, 128, c, 31); tx(d, k, 200, 96, head, 33, CREAM)
     tx(d, k, 200, 245, price, 165, (24, 40, 34), "pen"); tx(d, k, 200, 372, "روپے", 58, c)
     return fin(im)
 
@@ -149,10 +154,57 @@ def year(n, c):
     tx(d, k, 37, 48, str(n), 32, (40, 44, 42), "uib"); return fin(im)
 
 
-def badge():
+def badge(c1=(14, 122, 66), text="سستا", ok=True):
     im, d, k = cv(330, 330); c = 165; pts = [(c + (150 if i % 2 else 128) * math.cos(i * math.pi / 18), c + (150 if i % 2 else 128) * math.sin(i * math.pi / 18)) for i in range(36)]
-    d.polygon([(x * k, y * k) for x, y in pts], fill=(14, 122, 66)); d.ellipse([51 * k, 51 * k, 279 * k, 279 * k], outline=GOLD, width=int(6 * k)); d.line([(118 * k, 122 * k), (152 * k, 156 * k), (216 * k, 88 * k)], fill=CREAM, width=int(20 * k), joint="curve"); tx(d, k, 165, 212, "سستا", 58, SUN)
+    d.polygon([(x * k, y * k) for x, y in pts], fill=c1); d.ellipse([51 * k, 51 * k, 279 * k, 279 * k], outline=GOLD, width=int(6 * k)); 
+    for ln in ([[(118, 122), (152, 156), (216, 88)]] if ok else [[(132, 78), (198, 144)], [(198, 78), (132, 144)]]):
+        d.line([(x * k, y * k) for x, y in ln], fill=CREAM, width=int(20 * k), joint="curve")
+    tx(d, k, 165, 212, text, 58 if ok else 46, SUN)
     return fin(im, 12)
+
+
+def wallet():
+    im, d, k = cv(460, 400); R = lambda x0, y0, x1, y1, f, q=0: d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], q * k, fill=f)
+    for x, y, c in ((90, 40, (120, 196, 142)), (120, 22, (72, 160, 92)), (150, 48, (150, 214, 166))):
+        R(x, y, x + 230, y + 150, c, 10); R(x + 14, y + 14, x + 216, y + 24, (236, 250, 238), 4)
+    R(20, 100, 440, 380, (128, 74, 40), 34); R(20, 128, 440, 380, (158, 96, 54), 34); R(34, 142, 426, 366, (172, 108, 62), 26)
+    for i in range(20):
+        R(46 + 19 * i, 150, 57 + 19 * i, 154, (232, 190, 130)); R(46 + 19 * i, 354, 57 + 19 * i, 358, (232, 190, 130))
+    R(318, 212, 456, 296, (128, 74, 40), 24); d.ellipse([346 * k, 234 * k, 386 * k, 274 * k], fill=GOLD); return fin(im, 12)
+
+
+def house():
+    im, d, k = cv(430, 430); P = lambda q, f: d.polygon([(x * k, y * k) for x, y in q], fill=f); R = lambda x0, y0, x1, y1, f, q=0: d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], q * k, fill=f)
+    R(300, 70, 345, 170, (176, 122, 92)); R(70, 190, 360, 400, (255, 236, 200)); P([(24, 205), (215, 36), (406, 205)], (226, 84, 70)); P([(60, 205), (215, 70), (370, 205)], (240, 112, 94))
+    R(180, 280, 250, 400, (22, 110, 72), 6); d.ellipse([232 * k, 336 * k, 243 * k, 347 * k], fill=GOLD)
+    for x in (95, 275):
+        R(x, 245, x + 62, 307, (120, 82, 48), 5); R(x + 7, 252, x + 55, 300, (150, 214, 232), 3); R(x + 28, 252, x + 34, 300, (120, 82, 48))
+    d.ellipse([195 * k, 130 * k, 235 * k, 170 * k], fill=CREAM); R(30, 396, 400, 414, (92, 176, 104), 8)
+    for x in (44, 352):
+        d.ellipse([x * k, 350 * k, (x + 50) * k, 402 * k], fill=(60, 152, 82))
+    return fin(im, 13)
+
+
+def bundle(s):
+    """A wrapped bundle: a green block with a paper band, no real banknote."""
+    im, d, k = cv(380, 170); R = lambda x0, y0, x1, y1, f, q=0: d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], q * k, fill=f)
+    R(14, 26, 366, 158, (30, 116, 66), 12); R(14, 14, 366, 140, (84, 178, 108), 12); R(28, 28, 352, 126, (120, 202, 140), 8); R(118, 12, 262, 160, CREAM, 3)
+    tx(d, k, 160, 82, "لاکھ", 50, (14, 110, 60)); tx(d, k, 226, 84, s, 92, (14, 110, 60), "pen"); return fin(im, 9)
+
+
+def ribbon(s):
+    im, d, k = cv(760, 220); P = lambda q, f: d.polygon([(x * k, y * k) for x, y in q], fill=f)
+    P([(14, 70), (130, 70), (130, 206), (14, 206), (56, 138)], (196, 132, 16)); P([(746, 70), (630, 70), (630, 206), (746, 206), (704, 138)], (196, 132, 16))
+    d.rounded_rectangle([80 * k, 18 * k, 680 * k, 178 * k], 12 * k, fill=GOLD); d.rounded_rectangle([94 * k, 32 * k, 666 * k, 164 * k], 8 * k, outline=(255, 236, 176), width=int(4 * k)); tx(d, k, 380, 98, s, 96, (70, 40, 0)); return fin(im, 11)
+
+
+def pie():
+    im, d, k = cv(420, 420); d.pieslice([40 * k, 50 * k, 380 * k, 390 * k], 0, 270, fill=(38, 156, 92)); d.pieslice([72 * k, 18 * k, 412 * k, 358 * k], 270, 360, fill=GOLD)
+    tx(d, k, 165, 268, "منافع", 60, CREAM); tx(d, k, 304, 122, "آپ", 46, (70, 40, 0)); return fin(im, 12)
+
+
+def strip(s):
+    f = fnt("ui", 62); w = f.getlength(s) / (2 * S) + 50; im, d, k = cv(w, 58); d.rectangle([0, 0, w * k, 58 * k], fill=(255, 255, 255)); d.text((w * k / 2, 29 * k), s, font=f, fill=(60, 70, 64), anchor="mm"); return fin(im)
 
 
 def bar(w, h, c):
@@ -243,7 +295,7 @@ def label():
     """The brand sticker: green, like the name label on a register."""
     im, d, k = cv(640, 168); d.rounded_rectangle([8 * k, 8 * k, 632 * k, 160 * k], 26 * k, fill=DEEP); d.rounded_rectangle([18 * k, 18 * k, 622 * k, 150 * k], 18 * k, outline=GOLD, width=int(3 * k)); d.rounded_rectangle([34 * k, 32 * k, 148 * k, 136 * k], 14 * k, fill=(255, 255, 255))
     lg = Image.open(ROOT / "assets" / "logo-mark.png").convert("RGB"); z = min(94 * k / lg.width, 84 * k / lg.height); lg = lg.resize((int(lg.width * z), int(lg.height * z)), Image.LANCZOS); im.paste(lg, (int(91 * k - lg.width / 2), int(84 * k - lg.height / 2)))
-    d.text((172 * k, 64 * k), "PAKISTAN INVESTORS", font=fnt("uib", 73), fill=CREAM, anchor="lm"); d.text((172 * k, 112 * k), "Hisaab Kitaab, page 1", font=fnt("ui", 55), fill=GOLD, anchor="lm")
+    d.text((172 * k, 64 * k), "PAKISTAN INVESTORS", font=fnt("uib", 73), fill=CREAM, anchor="lm"); d.text((172 * k, 112 * k), f"Hisaab Kitaab, page {EP}", font=fnt("ui", 55), fill=GOLD, anchor="lm")
     return fin(im, 10)
 
 
@@ -296,8 +348,64 @@ def script():
     lay(label(), 545, 5950, 46.3, 0)
 
 
+def script2():
+    small = lambda im, z: im.resize((int(im.width * z), int(im.height * z)), Image.LANCZOS)
+    lay(label(), 545, 215, -2)
+    # 1 the question
+    write("کتنے ملیں گے؟", 545, 440, 132, -1.5, .3, RED, anchor="c")
+    lay(share_card("10", (196, 132, 16), (255, 245, 214), "ڈیویڈنڈ"), 810, 835, -2, 3); lay(wallet(), 290, 850, -2, -3)
+    circle(810, 818, 150, 116, .4, .95, BLUE, 9); draw([(590, 800), (545, 780), (505, 800)], 9, 1.3, 1.5, BLUE); draw([(530, 770), (500, 802), (540, 828)], 9, 1.52, 1.72, BLUE)
+    write("?", 250, 885, 250, 2.35, 2.95, SUN, "pen", "c")
+    # 2 the shop's profit, split
+    write("دکان کی کمائی", 985, 1220, 112, 4.75, 5.8); lay(small(shop(), .78), 300, 1575, 5.95, -1.5)
+    write("2", 985, 1425, 170, 7.45, 7.75, GREEN, "pen"); write("لاکھ", 850, 1425, 104, 7.82, 8.3, GREEN)
+    lay(bundle("1"), 300, 1935, 9.15, 2); write("دکان میں", 300, 2080, 70, 9.65, 10.25, anchor="c")
+    lay(small(house(), .95), 800, 1705, 10.75, 1.5); lay(bundle("1"), 800, 1960, 11.1, -2); write("آپ کے گھر", 800, 2095, 70, 11.5, 12.2, anchor="c")
+    # 3 the name
+    write("اسی کو کہتے ہیں", 545, 2262, 90, 13.05, 13.9, anchor="c"); lay(ribbon("ڈیویڈنڈ"), 545, 2500, 14.0, -1.5, dur=.32)
+    lay(pie(), 290, 2790, 15.5, -4, dur=.32); write("منافع میں سے", 985, 2720, 86, 15.7, 16.45); write("آپ کا حصہ", 985, 2870, 100, 16.5, 17.35, GREEN)
+    # 4 the yield
+    write("اب شیئر دیکھیں", 985, 3070, 96, 17.95, 18.95)
+    lay(share_card("100", (18, 118, 88), (228, 246, 236)), 800, 3400, 19.5, 3); lay(share_card("10", (196, 132, 16), (255, 245, 214), "ڈیویڈنڈ"), 290, 3400, 21.05, -3)
+    write("10 ÷ 100", 545, 3745, 130, 21.95, 22.7, kind="pen", anchor="c")
+    for ch, x, t, c, q in (("1", 330, 22.8, (14, 122, 66), -4), ("0", 505, 22.95, (14, 122, 66), 3), ("%", 750, 23.1, GOLD, -3)):
+        lay(letter(ch, c, 330 if ch == "%" else 230), x, 3950, t, q)
+    write("Dividend Yield", 545, 4170, 92, 24.4, 25.7, BLUE, "pen", "c")
+    # 5 the tax
+    write("ٹیکس پہلے ہی کٹ جاتا ہے", 985, 4390, 86, 26.05, 27.5, RED)
+    for x, c, rot in ((795, MINT, 1.2), (290, CORAL, -1.2)):
+        lay(sticky(470, 860, c), x, 4920, 27.55, rot); lay(tape(), x, 4492, 27.6, 3, "quiet")
+    for b in (795, 290):
+        for i in range(10):
+            lay(coin(37), b + 172 - 86 * (i % 5), 4745 + 88 * (i // 5), 27.7 + .03 * i, i * 23 % 40 - 20, "coin" if i % 4 == 0 and b > 500 else "quiet", .14)
+    X = lambda x, y, t: (draw([(x - 30, y - 30), (x + 30, y + 30)], 11, t, t + .1, RED, 1), draw([(x + 30, y - 30), (x - 30, y + 30)], 11, t + .12, t + .22, RED, 1))
+    write("فائلر", 795, 4610, 96, 28.15, 28.5, anchor="c"); X(795 - 172, 4833, 28.55); draw([(795 - 86 + 26, 4803), (795 - 86 - 26, 4863)], 11, 28.8, 28.88, RED, 1)
+    write("8.50", 795, 5030, 170, 28.95, 29.4, GREEN, "pen", "c"); write("روپے", 795, 5185, 80, 29.45, 29.75, GREEN, anchor="c")
+    write("نان فائلر", 290, 4610, 88, 29.95, 30.4, anchor="c")
+    for i in range(3):
+        X(290 - 172 + 86 * i, 4833, 30.45 + .24 * i)
+    write("7", 290, 5030, 180, 31.2, 31.5, RED, "pen", "c"); write("روپے", 290, 5185, 80, 31.55, 31.85, RED, anchor="c")
+    lay(strip("Tax rates 2026-27, most companies"), 545, 5385, 27.95, 0, "quiet")
+    # 6 the mistake
+    write("ایک دن پہلے خریدیں؟", 985, 5600, 104, 33.7, 35.3, RED); lay(badge((206, 44, 44), "فائدہ نہیں", False), 205, 5930, 36.15, -8, "stamp", .3)
+    lay(bar(200, 320, (38, 156, 92)), 850, 5960, 37.2); write("پہلے", 850, 6185, 76, 37.3, 37.6, GREEN, anchor="c"); write("100", 850, 5960, 104, 37.65, 38.0, CREAM, "pen", "c")
+    lay(bar(200, 288, (232, 92, 78)), 540, 5976, 38.3); write("بعد میں", 540, 6185, 76, 38.4, 38.75, RED, anchor="c"); write("~90", 540, 5976, 104, 38.8, 39.2, CREAM, "pen", "c")
+    draw([(690, 5790), (610, 5800), (565, 5820)], 9, 39.3, 39.6, BLUE)
+    # 7 the real question
+    lay(sticky(900, 610, SUN), 545, 6670, 40.2, -1); lay(tape(200), 545, 6368, 40.25, 2, "quiet")
+    write("اصل سوال", 950, 6462, 84, 40.6, 41.5, RED); write("کیا یہ کمپنی ہر سال", 950, 6628, 92, 42.4, 43.75); write("ڈیویڈنڈ دیتی ہے؟", 950, 6838, 92, 43.85, 44.75)
+    lay(label(), 545, 7095, 45.0, 0)
+
+
+CAM2 = [(0, 806), (3.7, 806), (4.9, 1640), (12.4, 1660), (13.3, 2600), (17.4, 2640), (18.3, 3520), (22.2, 3560), (23.0, 3700), (25.8, 3720), (26.6, 4870), (32.2, 4880), (33.6, 5850), (39.7, 5870), (40.7, 6650), (47.5, 6670)]
+CAPS2 = [(0, 1.75, "Company ne 10 rupay dividend diya"), (1.8, 3.7, "Aap ko kitne milenge?"), (3.85, 6.4, "Pehle apni dukaan par chalte hain"), (6.55, 8.8, "Dukaan ne saal mein 2 lakh kamaye"), (8.95, 10.7, "1 lakh dukaan mein laga diye"),
+         (10.8, 12.7, "Aur 1 lakh aap ghar le aaye"), (12.8, 14.65, "Isi ko dividend kehte hain"), (14.7, 17.7, "Company ke munafe mein aap ka hissa"), (17.9, 19.2, "Ab share dekhein"), (19.5, 20.75, "Qeemat: 100 rupay"),
+         (20.8, 22.7, "Saal ka dividend: 10 rupay"), (22.75, 23.8, "Yaani 10%"), (23.85, 25.85, "Isay kehte hain dividend yield"), (26.0, 27.95, "Lekin tax pehle hi kat jata hai"), (28.05, 29.85, "Filer ko milenge 8.50 rupay"), (29.95, 31.9, "Non-filer ko sirf 7"),
+         (32.05, 33.6, "Ek baat yaad rakhein"), (33.7, 36.75, "Sirf dividend ke liye ek din pehle khareedne ka faida nahi"), (36.8, 40.1, "Dividend ke baad price bhi taqreeban utni hi girti hai"), (40.3, 42.2, "Asal sawal yeh hai"), (42.45, 45.6, "Kya yeh company har saal dividend deti hai?")]
+
+
 CAM = [(0, 806), (4.0, 806), (5.3, 1540), (11.2, 1600), (12.2, 1900), (14.5, 1940), (15.5, 2740), (18.9, 2800), (20.0, 3690), (32.6, 3690), (33.7, 4690), (40.6, 4760), (41.8, 5510), (49, 5530)]
-script()
+(script2 if EP == 2 else script)()
 ORDER = sorted(ITEMS, key=lambda i: i.t0)
 PEN = [i for i in ORDER if isinstance(i, Item)]
 CAPS = [(0, 3.2, "50 wala share sasta hai, ya 500 wala?"), (3.3, 7.2, "Pehle ek dukaan ka hisaab karte hain"), (7.4, 9.3, "Dukaan ki qeemat: 10 lakh"), (9.4, 11.7, "Saal ki kamai: 2 lakh"),
@@ -305,6 +413,10 @@ CAPS = [(0, 3.2, "50 wala share sasta hai, ya 500 wala?"), (3.3, 7.2, "Pehle ek 
         (22.7, 25.8, "Paisa wapas aane mein 25 saal"), (26.0, 28.3, "500 wala: saal ke 100 rupay"), (28.35, 30.0, "To sirf 5 saal"), (30.2, 32.2, "Sasta nikla: 500 wala"),
         (33.2, 34.1, "Ek baat yaad rakhein"), (34.15, 37.1, "Kam P/E hamesha acha sauda nahi"), (37.2, 40.2, "Ho sakta hai agle saal itna munafa na ho"), (40.5, 43.7, "Khareedne se pehle ek sawal poochein:"),
         (43.75, 47.2, "Kya yeh kamai agle saal bhi aayegi?")]
+
+
+if EP == 2:
+    CAM, CAPS = CAM2, CAPS2
 
 
 def smooth(x):
