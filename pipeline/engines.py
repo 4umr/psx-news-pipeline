@@ -118,6 +118,11 @@ def _share_factor(s: str, ex: pd.Timestamp, gap: float, bon_by: dict) -> float |
     return None
 
 
+def _bonus_near(b: pd.DataFrame | None, ex: pd.Timestamp) -> bool:
+    """A bonus issue announced before this share event: more shares, but the same face value."""
+    return b is not None and bool(((b["date"] >= ex - pd.Timedelta(days=120)) & (b["date"] <= ex)).any())
+
+
 def div_table(df: pd.DataFrame, res: pd.DataFrame, asof=None, sectors: dict | None = None) -> pd.DataFrame:
     """Per stock as of `asof`: dps12 (cash dividends of the last 365 days, today's share count), prev (the 365 days
     before), y, cons, raised, v2, close, 200-day average (bonus-adjusted closes), above200, anchor (dps12 / 8%),
@@ -138,6 +143,7 @@ def div_table(df: pd.DataFrame, res: pd.DataFrame, asof=None, sectors: dict | No
         exf = g["exf"].to_numpy(float) if "exf" in g else np.ones(len(g))
         fe = np.ones(len(g))
         divs: list[tuple[pd.Timestamp, float, int]] = []
+        last_face: tuple[int, float] | None = None
         for i in np.where((exf < 0.997) & (exf > 0.02))[0]:
             if i == 0:
                 continue
@@ -152,6 +158,14 @@ def div_table(df: pd.DataFrame, res: pd.DataFrame, asof=None, sectors: dict | No
                     if not (last["bonus"] or 0) > 0 and last["div"] > 0:
                         face = dps / (last["div"] / 100)
                         if dps > 0 and min(abs(face / f - 1) for f in FACES) < 0.04:
+                            # first dividend after a share split: the source can still take off the old, larger amount
+                            # (BAFL 5 May 2026: 3.00 shown, 1.50 paid); the face value must have shrunk with the split
+                            k = next((k for k in range(i - 1, -1, -1) if fe[k] != 1), None)
+                            if (k is not None and fe[k] <= 0.51 and last_face and last_face[0] < k
+                                    and not _bonus_near(bon_by.get(s), pd.Timestamp(dates[k]))
+                                    and abs(face / last_face[1] - 1) < 0.04):
+                                dps, face = dps * fe[k], face * fe[k]
+                            last_face = (i, face)
                             divs.append((ex, dps, i))
                             matched = True
             if matched or not (0.05 < gap < 0.97):
