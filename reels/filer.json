@@ -1,0 +1,65 @@
+{
+ "about": "Reel 2: filer or non-filer. FBR withholding rate card tax year 2027 (updated 30 June 2026, Finance Act 2026), section 150: ordinary company dividend 15% on the Active Taxpayers List, 30% not on it. Late filer surcharge to join the list: individual Rs 1,000 to Rs 25,000 (Finance Act 2026; waived with an undertaking not to buy property for six months).",
+ "takes": [
+  {
+   "voice": "Fenrir",
+   "script": "a",
+   "style": "young excited friend, confused and funny, fast natural conversational Urdu, like talking to a close friend"
+  },
+  {
+   "voice": "Algieba",
+   "script": "h",
+   "style": "calm confident young man explaining to a friend, warm and clear, natural conversational Urdu, lively not formal"
+  },
+  {
+   "voice": "Sulafat",
+   "script": "g",
+   "style": "smart friendly young woman, a little playful, natural conversational Urdu"
+  }
+ ],
+ "a": "یار! ایک ہی شیئر، ایک ہی ڈیویڈنڈ۔ پھر مجھے پیسے کم کیوں ملے؟ <long pause> تو؟ اس سے کیا ہوتا ہے؟ <long pause> تین ہزار؟ یہ تو میری بریانی کے پیسے تھے! <long pause> پچیس ہزار؟ اتنے کی تو میری بائیک ہے!",
+ "h": "کیونکہ تم، نان فائلر ہو۔ <long pause> دیکھو۔ دس ہزار روپے کے ڈیویڈنڈ پر، فائلر کا ٹیکس کٹتا ہے، پندرہ سو روپے۔ اور نان فائلر کا؟ تین ہزار! پورا ڈبل۔ <long pause> ٹیکس صفر بنتا ہو، تب بھی ریٹرن فائل ہو سکتی ہے۔ بس، وقت پر کرو! کیونکہ لیٹ فائلر کی فیس، ایک ہزار سے بڑھ کر، پچیس ہزار ہو گئی ہے۔ <long pause> تو بتائیں، آپ فائلر ہیں، یا نان فائلر؟ کمنٹ کریں۔",
+ "g": "لیکن اگر کسی کی آمدنی ہی کم ہو؟ وہ فائلر کیوں بنے؟ <long pause> بائیک چھوڑو! پہلے چیک کرو، تمہارا نام فائلر لسٹ میں ہے؟",
+ "lines": [
+  {
+   "who": "a",
+   "text": "یار! ایک ہی شیئر، ایک ہی ڈیویڈنڈ۔ پھر مجھے پیسے کم کیوں ملے؟"
+  },
+  {
+   "who": "h",
+   "text": "کیونکہ تم، نان فائلر ہو۔"
+  },
+  {
+   "who": "a",
+   "text": "تو؟ اس سے کیا ہوتا ہے؟"
+  },
+  {
+   "who": "h",
+   "text": "دیکھو۔ دس ہزار روپے کے ڈیویڈنڈ پر، فائلر کا ٹیکس کٹتا ہے، پندرہ سو روپے۔ اور نان فائلر کا؟ تین ہزار! پورا ڈبل۔"
+  },
+  {
+   "who": "a",
+   "text": "تین ہزار؟ یہ تو میری بریانی کے پیسے تھے!"
+  },
+  {
+   "who": "g",
+   "text": "لیکن اگر کسی کی آمدنی ہی کم ہو؟ وہ فائلر کیوں بنے؟"
+  },
+  {
+   "who": "h",
+   "text": "ٹیکس صفر بنتا ہو، تب بھی ریٹرن فائل ہو سکتی ہے۔ بس، وقت پر کرو! کیونکہ لیٹ فائلر کی فیس، ایک ہزار سے بڑھ کر، پچیس ہزار ہو گئی ہے۔"
+  },
+  {
+   "who": "a",
+   "text": "پچیس ہزار؟ اتنے کی تو میری بائیک ہے!"
+  },
+  {
+   "who": "g",
+   "text": "بائیک چھوڑو! پہلے چیک کرو، تمہارا نام فائلر لسٹ میں ہے؟"
+  },
+  {
+   "who": "h",
+   "text": "تو بتائیں، آپ فائلر ہیں، یا نان فائلر؟ کمنٹ کریں۔"
+  }
+ ]
+}
