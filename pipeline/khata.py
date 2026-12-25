@@ -13,14 +13,15 @@ from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from .common import ROOT
 
 W, H, FPS, S = 1080, 1920, 30, 1.25                    # S = world pixels for one screen pixel
-PW, PH = 1080, 5900                                    # the page, in screen pixels
+PW, PH, MX = 1080, 6750, 110                           # the page and the desk beside it, in screen pixels
 TOTAL = 49.0
-BLUE, RED, GREEN, YELLOW = (24, 44, 128), (190, 34, 38), (20, 104, 58), (255, 226, 70)
+BLUE, RED, GREEN, YELLOW = (28, 48, 150), (214, 40, 44), (14, 122, 66), (255, 226, 70)
+DEEP, CREAM, GOLD, CORAL, MINT, SUN = (16, 74, 46), (255, 252, 243), (240, 178, 42), (255, 178, 160), (164, 226, 186), (255, 218, 92)
 FD = ROOT / "assets" / "fonts"
 rng = np.random.default_rng(7)
 
@@ -42,35 +43,123 @@ def noise(h, w, cell, seed):
 
 # ---------------------------------------------------------------- the empty page
 def page():
-    w, h = int(PW * S), int(PH * S)
-    base = np.ones((h, w, 3), "float32") * np.array([243, 236, 216], "float32")
-    n = (noise(h, w, 260, 1) - .5) * 13 + (noise(h, w, 40, 2) - .5) * 6 + (noise(h, w, 4, 3) - .5) * 7
-    n += np.random.default_rng(4).normal(0, 2.1, (h, w)).astype("float32")
-    base += n[..., None]
-    line = np.array([128, 160, 190], "float32")
-    wob = (noise(h, w, 500, 5) - .5)
-    for y in range(int(150 * S), h, int(110 * S)):     # printed rules, ink slightly uneven
-        for k, a in ((0, .55), (1, .42), (2, .16)):
-            aa = (a * (.75 + .5 * (wob[min(y + k, h - 1)] + .5)))[:, None]
-            base[min(y + k, h - 1)] = base[min(y + k, h - 1)] * (1 - aa) + line * aa
-    for x in (int(1000 * S), int(1010 * S)):           # the double red margin
-        for k in range(3):
-            base[:, x + k] = base[:, x + k] * .55 + np.array([206, 96, 96], "float32") * .45
-    sh = np.clip(np.arange(w) / (90 * S), 0, 1)        # the page curls into the binding on the left
-    base *= (.60 + .40 * sh ** .6)[None, :, None]
-    im = Image.fromarray(np.clip(base, 0, 255).astype("uint8"))
-    # a tea ring: every register has one
-    ring = Image.new("L", im.size, 0); d = ImageDraw.Draw(ring)
-    cx, cy, r = int(205 * S), int(2080 * S), int(118 * S)
-    for i in range(9):
-        rr = r + rng.normal(0, 2.6) * S; ox, oy = rng.normal(0, 2, 2) * S
-        d.arc([cx - rr + ox, cy - rr + oy, cx + rr + ox, cy + rr + oy], int(rng.integers(0, 360)), int(rng.integers(380, 640)), fill=int(rng.integers(40, 95)), width=int(rng.integers(2, 7)))
-    ring = ring.filter(ImageFilter.GaussianBlur(1.6))
-    im = Image.composite(ImageChops.multiply(im, Image.new("RGB", im.size, (205, 160, 104))), im, ring)
-    lb = label(); lb = lb.resize((int(lb.width * S), int(lb.height * S)), Image.LANCZOS)
-    for x, y in ((60, 185), (225, 4930)):
-        im.paste(lb, (int(x * S), int(y * S)), lb)
+    w, h = int((PW + 2 * MX) * S), int(PH * S); m, top = int(MX * S), int(40 * S)
+    desk = np.ones((h, w, 3), "float32") * np.array(DEEP, "float32")
+    desk += ((noise(h, w, 300, 21) - .5) * 14 + np.random.default_rng(9).normal(0, 3.2, (h, w)).astype("float32"))[..., None]
+    im = Image.fromarray(np.clip(desk, 0, 255).astype("uint8"))
+    pw, ph = int(PW * S), h - 2 * top
+    base = np.ones((ph, pw, 3), "float32") * np.array([253, 250, 242], "float32")
+    base += ((noise(ph, pw, 260, 1) - .5) * 5 + (noise(ph, pw, 4, 3) - .5) * 4 + np.random.default_rng(4).normal(0, 1.4, (ph, pw)).astype("float32"))[..., None]
+    g = np.array([176, 206, 226], "float32"); st = int(54 * S)
+    for y in range(st, ph, st):                        # squared paper, like a maths copy
+        base[y:y + 2] = base[y:y + 2] * .62 + g * .38
+    for x in range(st, pw, st):
+        base[:, x:x + 2] = base[:, x:x + 2] * .62 + g * .38
+    base *= (.90 + .10 * np.clip(np.arange(pw) / (110 * S), 0, 1) ** .7)[None, :, None]
+    mask = Image.new("L", (pw, ph), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, pw - 1, ph - 1], int(26 * S), fill=255)
+    sh = Image.new("L", im.size, 0); sh.paste(mask, (m + 10, top + 16)); im.paste((4, 26, 15), (0, 0), sh.filter(ImageFilter.GaussianBlur(20)).point(lambda q: int(q * .6)))
+    im.paste(Image.fromarray(np.clip(base, 0, 255).astype("uint8")), (m, top), mask)
+    d = ImageDraw.Draw(im)                             # gold wire binding
+    for y in range(top + int(50 * S), h - top - int(30 * S), int(64 * S)):
+        x = m + int(34 * S); d.ellipse([x - 11, y - 11, x + 11, y + 11], fill=(70, 78, 72))
+        for k, c in ((9, (150, 106, 20)), (6, (240, 186, 60)), (2, (255, 236, 170))):
+            d.arc([m - int(26 * S), y - int(20 * S), x, y + int(16 * S)], 172, 368, fill=c, width=k)
     return im
+
+
+# ---------------------------------------------------------------- cut-out pictures laid on the page
+class Cut:
+    """A picture cut from paper, put down at t0: it lands with its shadow closing under it."""
+    def __init__(self, im, cx, cy, t0, rot=0.0, dur=.26, kind="card"):
+        self.im = im.rotate(rot, Image.BICUBIC, expand=True) if rot else im
+        self.cx, self.cy, self.t0, self.t1, self.path, self.mark, self.kind = (cx + MX) * S, cy * S, t0, t0 + dur, None, False, kind
+
+
+def cv(w, h):
+    im = Image.new("RGBA", (int(w * S * 2), int(h * S * 2)), (0, 0, 0, 0)); d = ImageDraw.Draw(im); k = S * 2
+    return im, d, k
+
+
+def fin(im, border=0):
+    """Halve the drawing; a border gives the white edge of a cut-out sticker."""
+    im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
+    if border:
+        n = int(border * S); al = im.split()[3].filter(ImageFilter.MaxFilter(2 * (n // 2) + 1)).filter(ImageFilter.MaxFilter(2 * (n // 2) + 1)).filter(ImageFilter.GaussianBlur(1.2)).point(lambda q: 255 if q > 200 else int(q * 1.27))
+        bg = Image.new("RGBA", im.size, (255, 255, 255, 0)); bg.putalpha(al); im = Image.alpha_composite(bg, im)
+    a = np.asarray(im, "float32").copy(); t = noise(im.height, im.width, 5, im.width) * .05 + .975; a[..., :3] = np.clip(a[..., :3] * t[..., None], 0, 255)
+    return Image.fromarray(a.astype("uint8"))
+
+
+def tx(d, k, x, y, s, size, fill, kind="ur", anchor="mm"):
+    f = fnt(kind, size * 2); kw = {"direction": "rtl", "language": "ur"} if kind == "ur" else {}
+    b = f.getbbox(s, **kw); d.text((x * k - (b[0] + b[2]) / 2, y * k - (b[1] + b[3]) / 2), s, font=f, fill=fill, **kw)
+
+
+def share_card(price, c, light):
+    im, d, k = cv(400, 480); R = lambda x0, y0, x1, y1, f, r=0: d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], r * k, fill=f)
+    R(10, 10, 390, 470, CREAM, 24); R(26, 26, 374, 454, c, 16); R(40, 40, 360, 440, light, 10); R(80, 66, 320, 128, c, 31); tx(d, k, 200, 96, "ایک شیئر", 33, CREAM)
+    tx(d, k, 200, 245, price, 165, (24, 40, 34), "pen"); tx(d, k, 200, 372, "روپے", 58, c)
+    return fin(im)
+
+
+def shop():
+    im, d, k = cv(640, 620); P = lambda pts, f: d.polygon([(x * k, y * k) for x, y in pts], fill=f); R = lambda x0, y0, x1, y1, f, r=0: d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], r * k, fill=f)
+    R(70, 190, 570, 570, (255, 226, 176)); R(70, 190, 570, 262, (238, 200, 142)); R(40, 566, 600, 592, (120, 128, 122), 6)
+    R(100, 290, 350, 460, (120, 82, 48), 8); R(110, 300, 340, 450, (150, 214, 232), 4); P([(120, 445), (210, 305), (250, 305), (160, 445)], (190, 234, 244))
+    for i, c in enumerate(((228, 72, 62), GOLD, (72, 160, 92), (228, 72, 62), (116, 92, 180))):   # goods on the shelf
+        R(118 + 44 * i, 392, 154 + 44 * i, 450, c, 6); R(123 + 44 * i, 408, 149 + 44 * i, 428, CREAM, 2)
+    R(395, 290, 530, 568, (30, 100, 66), 8); R(410, 306, 515, 420, (150, 214, 232), 4); d.ellipse([407 * k, 446 * k, 423 * k, 462 * k], fill=GOLD)
+    for x, c in ((120, (228, 72, 62)), (196, GOLD), (272, (72, 160, 92))):                       # crates of fruit outside
+        R(x, 510, x + 68, 566, (176, 122, 70), 4); R(x, 530, x + 68, 536, (140, 92, 50))
+        for j in range(3):
+            d.ellipse([(x + 4 + 20 * j) * k, 492 * k, (x + 26 + 20 * j) * k, 514 * k], fill=c)
+    n, x0, sw = 8, 30, 72.5
+    for i in range(n):
+        c = (20, 122, 72) if i % 2 == 0 else CREAM; P([(70 + 62.5 * i, 150), (70 + 62.5 * (i + 1), 150), (x0 + sw * (i + 1), 250), (x0 + sw * i, 250)], c); d.ellipse([(x0 + sw * i) * k, 222 * k, (x0 + sw * (i + 1)) * k, 280 * k], fill=c)
+    R(150, 40, 490, 140, (200, 44, 44), 16); R(162, 52, 478, 128, (228, 72, 62), 10); tx(d, k, 320, 88, "دکان", 58, CREAM)
+    return fin(im, 14)
+
+
+def coin(r=62):
+    im, d, k = cv(2 * r + 8, 2 * r + 8); c = r + 4; E = lambda q, f: d.ellipse([(c - q) * k, (c - q) * k, (c + q) * k, (c + q) * k], fill=f)
+    E(r, (178, 118, 14)); E(r * .95, (250, 196, 62)); E(r * .80, (214, 150, 28)); E(r * .76, (252, 208, 88)); tx(d, k, c, c, "Rs", r * .72, (150, 96, 8), "uib")
+    d.arc([(c - r * .88) * k] * 2 + [(c + r * .88) * k] * 2, 200, 285, fill=(255, 244, 200), width=int(5 * k)); return fin(im)
+
+
+def tag(big, small, c):
+    im, d, k = cv(400, 200); d.polygon([(x * k, y * k) for x, y in ((14, 100), (84, 18), (386, 18), (386, 182), (84, 182))], fill=c); d.ellipse([58 * k, 86 * k, 86 * k, 114 * k], fill=CREAM)
+    tx(d, k, 300, 100, big, 118, CREAM, "pen"); tx(d, k, 170, 100, small, 62, CREAM); return fin(im, 10)
+
+
+def letter(s, c, w=250, h=330):
+    im, d, k = cv(w, h); tx(d, k, w / 2, h / 2, s, 300, c, "uib"); return fin(im, 18)
+
+
+def sticky(w, h, c):
+    im, d, k = cv(w, h); d.rectangle([0, 0, w * k, h * k], fill=c); a = np.asarray(im, "float32").copy(); y = np.linspace(0, 1, a.shape[0])[:, None, None]; a[..., :3] *= 1.03 - .09 * y; a[: int(70 * k), :, :3] *= .965
+    return fin(Image.fromarray(np.clip(a, 0, 255).astype("uint8")))
+
+
+def tape(w=170, h=50, c=(255, 255, 255, 150)):
+    im, d, k = cv(w, h); d.rectangle([0, 0, w * k, h * k], fill=c); return im.resize((im.width // 2, im.height // 2))
+
+
+def year(n, c):
+    im, d, k = cv(74, 74); d.rounded_rectangle([2 * k, 2 * k, 72 * k, 72 * k], 10 * k, fill=(255, 255, 255)); d.rounded_rectangle([2 * k, 2 * k, 72 * k, 30 * k], 10 * k, fill=c); d.rectangle([2 * k, 16 * k, 72 * k, 26 * k], fill=c)
+    tx(d, k, 37, 48, str(n), 32, (40, 44, 42), "uib"); return fin(im)
+
+
+def badge():
+    im, d, k = cv(330, 330); c = 165; pts = [(c + (150 if i % 2 else 128) * math.cos(i * math.pi / 18), c + (150 if i % 2 else 128) * math.sin(i * math.pi / 18)) for i in range(36)]
+    d.polygon([(x * k, y * k) for x, y in pts], fill=(14, 122, 66)); d.ellipse([51 * k, 51 * k, 279 * k, 279 * k], outline=GOLD, width=int(6 * k)); d.line([(118 * k, 122 * k), (152 * k, 156 * k), (216 * k, 88 * k)], fill=CREAM, width=int(20 * k), joint="curve"); tx(d, k, 165, 212, "سستا", 58, SUN)
+    return fin(im, 12)
+
+
+def bar(w, h, c):
+    im, d, k = cv(w, h); d.rounded_rectangle([0, 0, w * k, h * k], 14 * k, fill=c)
+    for i in range(1, int(h // 40)):
+        d.line([(0, (i * 40 + 40) * k), (w * k, i * 40 * k)], fill=tuple(int(q * .93) for q in c), width=int(8 * k))
+    return fin(im)
 
 
 # ---------------------------------------------------------------- things written on it
@@ -105,7 +194,7 @@ def write(s, x, y, size, t0, t1, ink=BLUE, kind="ur", anchor="r", rot=0.0):
     a = np.stack([np.roll(a[:, i], sh[i]) for i in range(ww)], 1)
     im = Image.fromarray(a).rotate(rot + (seed * 37 % 11 - 5) * .12, Image.BICUBIC, expand=True)
     ww, hh = im.size
-    x0 = x * S - (ww - p if anchor == "r" else p if anchor == "l" else ww / 2); y0 = y * S - hh / 2
+    x0 = (x + MX) * S - (ww - p if anchor == "r" else p if anchor == "l" else ww / 2); y0 = y * S - hh / 2
     rtl = kind == "ur"
     pts = []                                           # the pen rides on the ink it uncovers
     arr = np.asarray(im)
@@ -122,7 +211,7 @@ def draw(points, width, t0, t1, ink=BLUE, wob=1.6, mark=False, closed=False):
     P = np.array(points, "float32"); seg = np.hypot(*np.diff(P, axis=0).T); L = np.concatenate([[0], np.cumsum(seg)]); n = max(8, int(L[-1] / 5))
     u = np.linspace(0, L[-1], n); q = np.stack([np.interp(u, L, P[:, 0]), np.interp(u, L, P[:, 1])], 1)
     r = np.random.default_rng(len(ITEMS) * 13 + 5); k = max(3, n // 12)
-    w = np.stack([np.interp(np.arange(n), np.linspace(0, n, k), r.normal(0, wob, k)) for _ in (0, 1)], 1); q = (q + w) * S
+    w = np.stack([np.interp(np.arange(n), np.linspace(0, n, k), r.normal(0, wob, k)) for _ in (0, 1)], 1); q = (q + w + (MX, 0)) * S
     pad = int((width + 8) * S); x0, y0 = q.min(0) - pad; x1, y1 = q.max(0) + pad
     im = Image.new("L", (int(x1 - x0), int(y1 - y0)), 0); order = np.full((im.height, im.width), 2.0, "float32")
     d = ImageDraw.Draw(im); oi = Image.fromarray(order); od = ImageDraw.Draw(oi)
@@ -150,55 +239,67 @@ def tally(x, y, n, t0, t1, ink, h=64, gap=17):
             draw([(xx + 13, y + h * .30), (xx - 3 * gap - 15, y - h * .30)], 6, a, a + dt * .8, ink, 1)
 
 
-def script():
-    # 1 the question
-    write("سستا کون سا؟", 960, 420, 92, -.9, .35, RED)
-    write("50", 850, 640, 150, .35, .75, kind="pen", anchor="c"); write("روپے", 850, 770, 50, .78, 1.15, anchor="c")
-    write("500", 330, 640, 150, 1.95, 2.55, kind="pen", anchor="c"); write("روپے", 330, 770, 50, 2.6, 2.95, anchor="c")
-    draw([(590, 560), (585, 830)], 6, 1.45, 1.75)
-    # 2 the shop
-    write("ایک دکان", 960, 1010, 84, 4.6, 5.5)
-    for i, p in enumerate(([(150, 1500), (150, 1210), (520, 1210), (520, 1500)], [(110, 1210), (155, 1110), (515, 1110), (560, 1210), (110, 1210)],
-                           [(225, 1112), (205, 1208)], [(300, 1112), (293, 1208)], [(375, 1112), (380, 1208)], [(448, 1112), (468, 1208)],
-                           [(110, 1210), (147, 1248), (185, 1212), (222, 1248), (260, 1212), (297, 1248), (335, 1212), (372, 1248), (410, 1212), (447, 1248), (485, 1212), (522, 1248), (560, 1212)],
-                           [(390, 1500), (390, 1310), (475, 1310), (475, 1500)], [(195, 1310), (340, 1310), (340, 1405), (195, 1405), (195, 1310)], [(90, 1502), (590, 1500)])):
-        draw(p, 6, 5.6 + .2 * i, 5.78 + .2 * i)
-    write("قیمت", 960, 1240, 58, 7.75, 8.3); write("10", 800, 1245, 100, 8.45, 8.75, kind="pen", anchor="r"); write("لاکھ", 670, 1240, 56, 8.8, 9.2, anchor="r")
-    write("سال کی کمائی", 960, 1395, 50, 9.85, 10.45); write("2", 755, 1530, 100, 10.5, 10.75, GREEN, "pen"); write("لاکھ", 675, 1525, 56, 10.8, 11.2, GREEN)
-    tally(900, 1700, 5, 11.9, 12.9, GREEN, 96, 27); write("5", 690, 1705, 120, 12.95, 13.2, GREEN, "pen"); write("سال میں پیسہ واپس", 585, 1705, 52, 13.25, 14.3, GREEN)
-    # 3 the name
-    write("شیئر کا بھی یہی حساب", 960, 1930, 62, 15.0, 16.4)
-    write("P/E", 560, 2150, 230, 17.35, 18.4, RED, "pen", "c"); draw([(380, 2262), (560, 2254), (750, 2262)], 8, 18.45, 18.75, RED)
-    write("قیمت", 880, 2395, 60, 18.8, 19.0); write("÷", 705, 2395, 96, 19.02, 19.12, kind="pen", anchor="c"); write("سال کی کمائی", 640, 2395, 60, 19.15, 19.5)
-    # 4 the two shares
-    draw([(590, 2560), (584, 3290)], 6, 19.55, 19.8)
-    write("50", 940, 2640, 116, 19.9, 20.3, kind="pen"); write("والا", 775, 2640, 58, 20.35, 20.75)
-    write("کمائی", 950, 2800, 48, 21.3, 21.7); write("2", 800, 2805, 92, 21.85, 22.05, kind="pen"); write("روپے", 725, 2800, 48, 22.1, 22.4)
-    dt = 1.75 / 25
-    for i in range(25):                                # 25 years: two rows of tallies
-        g, k = divmod(i, 5); row, c = divmod(g, 3); xx = 930 - c * 108; y = 2930 + row * 90; a = 22.7 + i * dt
-        draw([(xx - k * 17, y - 32), (xx - k * 17 - 3, y + 32)] if k < 4 else [(xx + 13, y + 19), (xx - 66, y - 19)], 6, a, a + dt * .85, RED, 1)
-    write("25", 945, 3165, 130, 24.5, 24.85, RED, "pen"); write("سال", 765, 3165, 62, 24.88, 25.15, RED)
-    write("500", 500, 2640, 116, 25.9, 26.3, kind="pen"); write("والا", 275, 2640, 58, 26.35, 26.65)
-    write("کمائی", 520, 2800, 48, 26.75, 27.1); write("100", 385, 2805, 92, 27.3, 27.75, kind="pen"); write("روپے", 215, 2800, 48, 27.8, 28.15)
-    tally(480, 2930, 5, 28.35, 28.85, GREEN); write("5", 440, 3165, 130, 28.95, 29.15, GREEN, "pen"); write("سال", 345, 3165, 62, 29.2, 29.45, GREEN)
-    circle(325, 2900, 256, 382, 30.95, 31.75, GREEN, 9); write("یہ سستا ہے", 345, 3385, 66, 31.8, 32.6, GREEN, anchor="c")
-    # 5 the catch
-    write("مگر یاد رکھیں", 960, 3640, 78, 33.2, 34.1, RED)
-    write("کم", 960, 3800, 66, 34.2, 34.6); write("P/E", 850, 3805, 92, 34.95, 35.35, kind="pen"); write("ہمیشہ اچھا سودا نہیں", 665, 3800, 62, 35.45, 36.95)
-    draw([(655, 3862), (430, 3856), (150, 3864)], 7, 37.0, 37.4, RED)
-    # this year's profit, and next year's that may not come
-    draw([(190, 4215), (900, 4210)], 6, 37.45, 37.7)
-    draw([(640, 4210), (640, 3960), (800, 3960), (800, 4210)], 7, 37.75, 38.2, GREEN); write("اس سال", 720, 4280, 46, 38.22, 38.42, GREEN, anchor="c")
-    draw([(290, 4210), (290, 4135), (450, 4135), (450, 4210)], 7, 38.45, 38.75, RED); write("اگلے سال", 370, 4280, 46, 38.78, 39.1, RED, anchor="c"); write("?", 372, 4050, 120, 39.3, 39.7, RED, "pen", "c")
-    write("ایک سوال:", 960, 4470, 72, 41.6, 42.6, RED)
-    write("کیا یہ کمائی اگلے سال", 960, 4620, 74, 43.0, 44.6); write("بھی آئے گی؟", 960, 4760, 74, 44.7, 45.6)
-    draw([(170, 4640), (965, 4634)], 60, 46.35, 46.7, YELLOW, 2, True); draw([(480, 4782), (965, 4776)], 60, 46.75, 47.0, YELLOW, 2, True)
+def label():
+    """The brand sticker: green, like the name label on a register."""
+    im, d, k = cv(640, 168); d.rounded_rectangle([8 * k, 8 * k, 632 * k, 160 * k], 26 * k, fill=DEEP); d.rounded_rectangle([18 * k, 18 * k, 622 * k, 150 * k], 18 * k, outline=GOLD, width=int(3 * k)); d.rounded_rectangle([34 * k, 32 * k, 148 * k, 136 * k], 14 * k, fill=(255, 255, 255))
+    lg = Image.open(ROOT / "assets" / "logo-mark.png").convert("RGB"); z = min(94 * k / lg.width, 84 * k / lg.height); lg = lg.resize((int(lg.width * z), int(lg.height * z)), Image.LANCZOS); im.paste(lg, (int(91 * k - lg.width / 2), int(84 * k - lg.height / 2)))
+    d.text((172 * k, 64 * k), "PAKISTAN INVESTORS", font=fnt("uib", 73), fill=CREAM, anchor="lm"); d.text((172 * k, 112 * k), "Hisaab Kitaab, page 1", font=fnt("ui", 55), fill=GOLD, anchor="lm")
+    return fin(im, 10)
 
+
+def lay(im, cx, cy, t0, rot=0.0, kind="card", dur=.26):
+    ITEMS.append(Cut(im, cx, cy, t0, rot, dur, kind))
+
+
+def script():
+    lay(label(), 545, 215, -2)
+    # 1 the question
+    write("سستا کون سا؟", 545, 440, 132, -1.5, .3, RED, anchor="c")
+    lay(share_card("50", (226, 84, 70), (255, 236, 230)), 800, 830, -2, -3); lay(share_card("500", (18, 118, 88), (228, 246, 236)), 290, 830, -2, 3)
+    write("یا", 545, 830, 96, 1.5, 1.85, anchor="c")
+    circle(800, 812, 158, 118, .45, 1.05, BLUE, 9); circle(290, 812, 162, 118, 2.1, 2.75, BLUE, 9)
+    # 2 the shop
+    write("ایک دکان", 985, 1215, 122, 4.75, 5.55); sp = shop(); lay(sp.resize((int(sp.width * .9), int(sp.height * .9)), Image.LANCZOS), 345, 1625, 5.6, -1.5, dur=.32)
+    write("قیمت", 985, 1385, 76, 7.75, 8.35); tg = tag("10", "لاکھ", (226, 84, 70)); lay(tg.resize((int(tg.width * .9), int(tg.height * .9)), Image.LANCZOS), 825, 1548, 8.5, 2)
+    write("سال کی کمائی", 985, 1712, 62, 9.85, 10.5); write("2", 985, 1845, 150, 10.5, 10.75, GREEN, "pen"); write("لاکھ", 865, 1845, 88, 10.8, 11.25, GREEN)
+    for i in range(5):                                 # each year's profit pays back a part
+        x = 890 - 172 * i
+        for j in range(2):
+            lay(coin(70), x + (6 if j else 0), 2040 - 26 * j, 11.95 + .24 * i + .06 * j, i * 17 - 30, "coin", .2)
+        lay(year(i + 1, (14, 122, 66)), x, 2165, 12.1 + .24 * i, i * 3 - 6, "tick", .16)
+    write("5", 965, 2310, 150, 13.2, 13.5, GREEN, "pen"); write("سال میں پیسہ واپس", 850, 2310, 86, 13.55, 14.6, GREEN)
+    # 3 the name
+    write("شیئر کا بھی یہی حساب", 985, 2560, 88, 15.0, 16.5)
+    for ch, x, t, c, q in (("P", 330, 17.45, (14, 122, 66), -5), ("/", 535, 17.72, GOLD, 0), ("E", 740, 17.92, (226, 84, 70), 5)):
+        lay(letter(ch, c), x, 2810, t, q)
+    write("قیمت", 965, 3075, 84, 18.3, 18.6); write("÷", 725, 3075, 130, 18.62, 18.76, kind="pen", anchor="c"); write("سال کی کمائی", 645, 3075, 84, 18.8, 19.4)
+    # 4 the two shares
+    lay(sticky(470, 960, CORAL), 795, 3740, 19.5, -1.2); lay(tape(), 795, 3262, 19.55, 3, "quiet"); lay(sticky(470, 960, MINT), 290, 3740, 19.75, 1.2); lay(tape(), 290, 3262, 19.8, -4, "quiet")
+    write("50", 1000, 3375, 150, 19.95, 20.4, kind="pen"); write("والا", 780, 3375, 82, 20.45, 20.85)
+    write("کمائی", 1000, 3510, 60, 21.3, 21.7); write("2", 830, 3515, 116, 21.85, 22.05, RED, "pen"); write("روپے", 745, 3510, 60, 22.1, 22.45)
+    for i in range(25):
+        lay(year(i + 1, (214, 40, 44)), 965 - 85 * (i % 5), 3655 + 82 * (i // 5), 22.75 + 1.65 * i / 25, (i * 7 % 5) - 2, "tick", .12)
+    write("25", 985, 4125, 150, 24.5, 24.9, RED, "pen"); write("سال", 765, 4125, 90, 24.93, 25.3, RED)
+    write("500", 500, 3375, 150, 25.95, 26.4, kind="pen"); write("والا", 205, 3375, 82, 26.42, 26.7)
+    write("کمائی", 500, 3510, 54, 26.75, 27.1); write("100", 382, 3515, 100, 27.3, 27.75, GREEN, "pen"); write("روپے", 195, 3510, 54, 27.8, 28.15)
+    for i in range(5):
+        lay(year(i + 1, (14, 122, 66)), 460 - 85 * i, 3655, 28.35 + .1 * i, (i * 7 % 5) - 2, "tick", .12)
+    write("5", 430, 4125, 150, 28.95, 29.15, GREEN, "pen"); write("سال", 320, 4125, 90, 29.2, 29.55, GREEN)
+    lay(badge(), 290, 3880, 31.25, -9, "stamp", .3)
+    # 5 the catch
+    write("مگر یاد رکھیں", 985, 4430, 118, 33.2, 34.1, RED)
+    write("کم", 985, 4640, 80, 34.2, 34.6); write("P/E", 860, 4645, 118, 34.95, 35.35, kind="pen"); write("اچھا سودا؟", 610, 4640, 84, 35.5, 36.4); draw([(630, 4712), (420, 4702), (290, 4712)], 9, 36.6, 36.95, RED)
+    lay(bar(190, 290, (38, 156, 92)), 740, 4925, 37.75); write("اس سال", 740, 5130, 72, 38.05, 38.4, GREEN, anchor="c")
+    lay(bar(190, 110, (232, 92, 78)), 350, 5015, 38.5); write("اگلے سال", 350, 5130, 72, 38.75, 39.2, RED, anchor="c"); write("?", 352, 4850, 190, 39.3, 39.7, RED, "pen", "c")
+    lay(sticky(900, 570, SUN), 545, 5540, 41.2, -1); lay(tape(200), 545, 5258, 41.25, 2, "quiet")
+    write("ایک سوال", 950, 5350, 84, 41.65, 42.6, RED); write("کیا یہ کمائی اگلے سال", 950, 5525, 98, 43.0, 44.6); write("بھی آئے گی؟", 950, 5700, 98, 44.7, 45.7)
+    lay(label(), 545, 5950, 46.3, 0)
+
+
+CAM = [(0, 806), (4.0, 806), (5.3, 1540), (11.2, 1600), (12.2, 1900), (14.5, 1940), (15.5, 2740), (18.9, 2800), (20.0, 3690), (32.6, 3690), (33.7, 4690), (40.6, 4760), (41.8, 5510), (49, 5530)]
 script()
 ORDER = sorted(ITEMS, key=lambda i: i.t0)
-CAM = [(0, 800), (4.0, 800), (5.2, 1230), (11.3, 1290), (12.3, 1530), (14.4, 1560), (15.4, 2010), (18.3, 2130), (19.6, 2620), (22.4, 2760), (24.3, 2900), (25.9, 2800), (28.5, 2900), (32.4, 2960),
-       (33.6, 3620), (37.0, 3800), (38.2, 4030), (40.6, 4060), (42.0, 4560), (49, 4600)]
+PEN = [i for i in ORDER if isinstance(i, Item)]
 CAPS = [(0, 3.2, "50 wala share sasta hai, ya 500 wala?"), (3.3, 7.2, "Pehle ek dukaan ka hisaab karte hain"), (7.4, 9.3, "Dukaan ki qeemat: 10 lakh"), (9.4, 11.7, "Saal ki kamai: 2 lakh"),
         (11.75, 14.6, "Yaani 5 saal mein paisa wapas"), (14.9, 16.6, "Share mein bhi yehi hisaab hai"), (16.7, 19.2, "Isi ko P/E ratio kehte hain"), (19.6, 22.6, "50 wala share: saal ke sirf 2 rupay"),
         (22.7, 25.8, "Paisa wapas aane mein 25 saal"), (26.0, 28.3, "500 wala: saal ke 100 rupay"), (28.35, 30.0, "To sirf 5 saal"), (30.2, 32.2, "Sasta nikla: 500 wala"),
@@ -221,8 +322,21 @@ def progress(it, t):
     return min(1, max(0, (t - it.t0) / max(.01, it.t1 - it.t0)))
 
 
+def put(world, it, p, dy=0):
+    """A cut-out comes down onto the page: larger and with a wider shadow at first."""
+    q = 1 - (1 - p) ** 3; zz = 1 + .22 * (1 - q); im = it.im if p >= 1 else it.im.resize((int(it.im.width * zz), int(it.im.height * zz)), Image.BILINEAR)
+    lift = (1 - q) * 46 + (3 if it.kind in ("quiet",) else 9); b = 34; al = Image.new("L", (im.width + 2 * b, im.height + 2 * b), 0); al.paste(im.split()[3], (b, b)); sh = np.asarray(al.filter(ImageFilter.GaussianBlur(5 + lift * .35)), "float32") / 255
+    for m, rgb, x, y in ((sh * (.30 if it.kind != "quiet" else .10) * min(1, p * 3), np.array([[[30, 40, 34]]], "float32"), it.cx - al.width / 2 + lift * .5, it.cy - dy - al.height / 2 + lift),
+                         (np.asarray(im.split()[3], "float32") / 255 * min(1, p * 4), np.asarray(im.convert("RGB"), "float32"), it.cx - im.width / 2, it.cy - dy - im.height / 2 - (1 - q) * 30)):
+        x, y = int(x), int(y); h, w = m.shape; X0, Y0, X1, Y1 = max(0, x), max(0, y), min(world.shape[1], x + w), min(world.shape[0], y + h)
+        if X1 > X0 and Y1 > Y0:
+            mm = m[Y0 - y:Y1 - y, X0 - x:X1 - x, None]; c = rgb if rgb.shape[0] == 1 else rgb[Y0 - y:Y1 - y, X0 - x:X1 - x]; world[Y0:Y1, X0:X1] = world[Y0:Y1, X0:X1] * (1 - mm) + c * mm
+
+
 def stamp(world, it, p):
     """Ink soaks into the paper: multiply, never paint over."""
+    if isinstance(it, Cut):
+        return put(world, it, p)
     a = it.m
     if p < 1:
         h, w = a.shape
@@ -263,7 +377,7 @@ def pen_sprite(marker=False):
 def pen_at(t):
     """Tip in world pixels, lift 0..1 and which tool; between strokes the pen travels lifted."""
     prev, nxt = None, None
-    for it in ORDER:
+    for it in PEN:
         if it.t0 <= t <= it.t1:
             p = progress(it, t) * (len(it.path) - 1); i = int(p); j = min(i + 1, len(it.path) - 1); f = p - i
             return (it.path[i][0] * (1 - f) + it.path[j][0] * f, it.path[i][1] * (1 - f) + it.path[j][1] * f, 0.0, it.mark)
@@ -271,17 +385,17 @@ def pen_at(t):
             prev = it
         if it.t0 > t and nxt is None:
             nxt = it
-    rest = lambda tt: (930 * S, (cam(tt) + 330) * S)
+    rest = lambda tt: ((1000 + MX) * S, (cam(tt) + 420) * S)
     if prev is None:
         return (*nxt.path[0], .3, nxt.mark)
     a = prev.path[-1]
     if nxt is None:
-        k = smooth((t - prev.t1) / .7); r = (1300 * S, (cam(t) + 900) * S); return (a[0] + (r[0] - a[0]) * k, a[1] + (r[1] - a[1]) * k, k, prev.mark)
+        k = smooth((t - prev.t1) / .7); r = ((1300 + MX) * S, (cam(t) + 950) * S); return (a[0] + (r[0] - a[0]) * k, a[1] + (r[1] - a[1]) * k, k, prev.mark)
     b, gap = nxt.path[0], nxt.t0 - prev.t1
     if prev.mark != nxt.mark:
-        o = (1250 * S, (cam(t) + 760) * S); q = (t - prev.t1) / gap; c, k, m = (a, smooth(q * 2), prev.mark) if q < .5 else (b, smooth(2 - 2 * q), nxt.mark)
+        o = ((1250 + MX) * S, (cam(t) + 760) * S); q = (t - prev.t1) / gap; c, k, m = (a, smooth(q * 2), prev.mark) if q < .5 else (b, smooth(2 - 2 * q), nxt.mark)
         return (c[0] + (o[0] - c[0]) * k, c[1] + (o[1] - c[1]) * k, min(1, k * 3), m)
-    if gap > 1.3:                                      # a long pause: the hand moves off the writing and waits
+    if gap > 1.0:                                      # a long pause: the hand moves off the writing and waits
         r = rest(t); k = smooth((t - prev.t1) / .5); q = smooth((t - (nxt.t0 - .45)) / .45)
         x, y = a[0] + (r[0] - a[0]) * k, a[1] + (r[1] - a[1]) * k; return (x + (b[0] - x) * q, y + (b[1] - y) * q, max(.0, min(1, 1.2 * min(k * 3, (1 - q) * 3))), nxt.mark)
     k = smooth((t - prev.t1) / max(gap, .01)); return (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, math.sin(math.pi * k) * min(1, gap * 2.5), nxt.mark)
@@ -306,54 +420,45 @@ def world_at(t):
 
 @lru_cache(None)
 def light():
-    y, x = np.mgrid[0:H, 0:W].astype("float32"); g = 1.03 - .13 * (x / W) * .6 - .10 * (y / H)
-    r = np.hypot((x - W * .45) / W, (y - H * .42) / H); g -= .30 * np.clip(r - .42, 0, 1) ** 1.4
-    return (g[..., None] * np.array([1.0, .985, .945], "float32"))
-
-
-@lru_cache(None)
-def label():
-    """The paper sticker of a school register, with the brand on it."""
-    im = Image.new("RGBA", (620, 190), (0, 0, 0, 0)); sh = Image.new("RGBA", im.size, (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle([22, 24, 602, 170], 10, fill=(30, 20, 10, 110)); im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(7)))
-    d = ImageDraw.Draw(im); d.rounded_rectangle([14, 12, 594, 158], 10, fill=(252, 249, 238, 255)); d.rounded_rectangle([22, 20, 586, 150], 6, outline=(29, 92, 54, 255), width=3)
-    lg = Image.open(ROOT / "assets" / "logo-mark.png").convert("RGB"); lg = lg.resize((int(lg.width * 84 / lg.height), 84), Image.LANCZOS); bg = Image.new("RGB", lg.size, (252, 249, 238)); im.paste(ImageChops.multiply(bg, lg), (44, 43))
-    x = 44 + lg.width + 24; f = lambda k, s: ImageFont.truetype(str(FD / k), s)
-    d.text((x, 44), "PAKISTAN INVESTORS", font=f("Inter-Bold.otf", 31), fill=(29, 92, 54, 255)); d.text((x, 86), "Hisaab Kitaab, page 1", font=f("Inter-Medium.otf", 27), fill=(90, 96, 90, 255))
-    return im.rotate(1.1, Image.BICUBIC, expand=True)
+    y, x = np.mgrid[0:H, 0:W].astype("float32"); g = 1.045 - .03 * (x / W) - .04 * (y / H)
+    r = np.hypot((x - W * .45) / W, (y - H * .42) / H); g -= .14 * np.clip(r - .45, 0, 1) ** 1.3
+    return (g[..., None] * np.array([1.0, .997, .985], "float32"))
 
 
 @lru_cache(None)
 def footer():
     f = ImageFont.truetype(str(FD / "Inter-Medium.otf"), 24); s = "@pakistaninvestor   For information only, not investment advice"; w = int(f.getlength(s)) + 36
-    im = Image.new("RGBA", (w, 46), (244, 238, 220, 215)); ImageDraw.Draw(im).text((w / 2, 23), s, font=f, fill=(70, 62, 46, 255), anchor="mm")
+    im = Image.new("RGBA", (w, 46), (255, 252, 243, 235)); ImageDraw.Draw(im).text((w / 2, 23), s, font=f, fill=(70, 62, 46, 255), anchor="mm")
     return im
 
 
 @lru_cache(64)
 def caption(s):
-    f = ImageFont.truetype(str(FD / "Inter-SemiBold.otf"), 44); ws = s.split(); ln = [s]
+    f = ImageFont.truetype(str(FD / "Inter-Bold.otf"), 47); ws = s.split(); ln = [s]
     if f.getlength(s) > 860:
         ln = min(([" ".join(ws[:i]), " ".join(ws[i:])] for i in range(1, len(ws))), key=lambda q: max(f.getlength(x) for x in q))
     w = int(max(f.getlength(x) for x in ln)) + 70; h = 60 * len(ln) + 36
     im = Image.new("RGBA", (w + 40, h + 40), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rectangle([22, 26, w + 22, h + 26], fill=(20, 14, 6, 90)); im = im.filter(ImageFilter.GaussianBlur(6)); d = ImageDraw.Draw(im)
-    d.rectangle([18, 16, w + 18, h + 16], fill=(255, 254, 249, 255))
+    d.rectangle([18, 16, w + 18, h + 16], fill=(16, 74, 46, 255))
     for i, x in enumerate(ln):
-        d.text((18 + w / 2, 16 + 18 + 30 + 60 * i), x, font=f, fill=(24, 28, 26, 255), anchor="mm")
+        d.text((18 + w / 2, 16 + 18 + 30 + 60 * i), x, font=f, fill=(255, 250, 232, 255), anchor="mm")
     return im
 
 
 def frame(t: float) -> Image.Image:
     w = world_at(t); act = [i for i in ORDER if i.t0 < t < i.t1]
-    cy = cam(t); z = 1.035 + .012 * math.sin(t * .37)     # the phone is held by a person
+    cy = cam(t); z = .925 + .010 * math.sin(t * .37)     # the phone is held by a person
     dx, dy, rot = 3.2 * math.sin(t * 1.3) + 2 * math.sin(t * 2.9 + 1), 3.6 * math.sin(t * 1.1 + 2) + 1.7 * math.sin(t * 3.3), .22 * math.sin(t * .8) + .1 * math.sin(t * 2.1)
-    y0 = int((cy - 1130) * S); y1 = int((cy + 1130) * S); y0c = max(0, y0); y1c = min(w.shape[0], y1)
+    y0 = int((cy - 960) * S); y1 = int((cy + 1290) * S); y0c = max(0, y0); y1c = min(w.shape[0], y1)
     cut = w[y0c:y1c].copy()
     for it in act:
+        if isinstance(it, Cut):
+            put(cut, it, progress(it, t), y0c); continue
         it2 = Item(it.m, it.x, it.y - y0c, it.t0, it.t1, it.ink, it.path, it.rtl, it.order, it.mark); stamp(cut, it2, progress(it, t))
     im = Image.fromarray(np.clip(cut, 0, 255).astype("uint8"))
-    c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot)); k = S / z; ox, oy = (W / 2 + dx) * S, (cy + dy) * S - y0c
+    c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot)); k = S / z; ox, oy = (PW / 2 + MX + dx) * S, (cy + dy) * S - y0c
     A = (c * k, -s * k, ox - (c * W / 2 - s * H * .42) * k, s * k, c * k, oy - (s * W / 2 + c * H * .42) * k)
-    im = im.transform((W, H), Image.AFFINE, A, Image.BICUBIC, fillcolor=(74, 52, 34))
+    im = im.transform((W, H), Image.AFFINE, A, Image.BICUBIC, fillcolor=DEEP)
     # pen
     px, py, lift, mk = pen_at(t); u, v = px - ox, py - y0c - oy; sx = (c * u + s * v) / k + W / 2; sy = (-s * u + c * v) / k + H * .42
     sp = pen_sprite(mk); L = 34 * lift
@@ -362,8 +467,8 @@ def frame(t: float) -> Image.Image:
     im = Image.fromarray(np.clip(np.asarray(im, "float32") * light(), 0, 255).astype("uint8"))
     for a_, b_, txt in CAPS:
         if a_ <= t < b_:
-            cp = caption(txt); im.paste(cp, (W // 2 - cp.width // 2, 1440 - cp.height // 2 + int(14 * (1 - smooth((t - a_) / .15)))), cp)
-    ft = footer(); im.paste(ft, (W // 2 - ft.width // 2, 1532), ft)
+            cp = caption(txt); im.paste(cp, (W // 2 - cp.width // 2, 1420 - cp.height // 2 + int(14 * (1 - smooth((t - a_) / .15)))), cp)
+    ft = footer(); im.paste(ft, (W // 2 - ft.width // 2, 1512), ft)
     return im
 
 
@@ -383,14 +488,19 @@ def _part(a):
 def scratch(sr=44100):
     """The pen on paper: soft filtered noise only while it writes, louder when it moves faster."""
     n = int(TOTAL * sr); env = np.zeros(n, "float32")
-    for it in ITEMS:
+    for it in PEN:
         a, b = int(max(0, it.t0) * sr), int(max(0, it.t1) * sr)
         if b - a < 50:
             continue
         tt = np.arange(b - a) / sr; hz = 9 if it.order is None else 3
         env[a:b] = np.maximum(env[a:b], (.55 + .45 * np.abs(np.sin(np.pi * hz * tt + it.x))) * np.minimum(1, np.minimum(tt, tt[::-1]) / .012) * (.5 if it.mark else 1))
-    x = np.random.default_rng(3).normal(0, 1, n); f = np.fft.rfft(x); q = np.fft.rfftfreq(n, 1 / sr); f *= np.exp(-((np.log(np.maximum(q, 1)) - np.log(3300)) / .62) ** 2)
-    x = np.fft.irfft(f, n); return x / np.abs(x).max() * env * .30
+    x = np.random.default_rng(3).normal(0, 1, n); f = np.fft.rfft(x); q = np.fft.rfftfreq(n, 1 / sr); f *= np.exp(-((np.log(np.maximum(q, 1)) - np.log(2100)) / .55) ** 2)
+    x = np.fft.irfft(f, n); x = x / np.sqrt(np.mean(x ** 2)) * env * .007         # far under the voice
+    for it in ORDER:
+        if isinstance(it, Cut) and it.t0 > 0 and it.kind != "quiet":
+            f1, amp, d = {"coin": (1900, .022, .16), "tick": (620, .014, .05), "stamp": (110, .10, .16)}.get(it.kind, (150, .05, .10)); k = int(d * sr); i = int((it.t0 + (it.t1 - it.t0) * .55) * sr); tt = np.arange(k) / sr
+            x[i:i + k] += (np.sin(2 * np.pi * f1 * tt) + (.6 * np.sin(2 * np.pi * f1 * 1.51 * tt) if it.kind == "coin" else 0)) * np.exp(-tt * 6 / d) * np.minimum(1, tt / .002) * amp
+    return x
 
 
 def render(voice: Path, out: Path):
