@@ -1866,3 +1866,7 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   split and halves it (a 100% bonus keeps the face value: no change). BAFL: Rs 6.00 a year, yield 10.3% at 58.30, 12.5x
   level Rs 75 (was 7.50 / 12.9% / 93.75). No other stock changed. The total-return series (`prices.adjust`) still
   carries the Rs 3.00 for that one day. `real_money.py` with the correction: Rs 5.27 lac instead of 5.24.
+
+## Instagram reels (25-26 Dec 2026) - `docs/instagram.md` (tracker, style rules, how a reel is made), `reels3d/`, `reels/`
+- @pakistaninvestor: Urdu voice, Roman Urdu text, three 3D characters (Abdullah asks, Umer explains, the girl raises the risk). Read
+  docs/instagram.md before making or logging a post. Designs are locked in `reels3d/designs.enc`: never commit them in the clear.
