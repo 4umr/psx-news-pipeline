@@ -1,0 +1,75 @@
+{
+ "about": "Reel 1: Where should I invest? Three characters. Numbers: KSE-100 month ends Dec 2007 to Dec 2026, price only: held 1 year lost 58 of 217 (27%), held 5 years lost 17 of 169 (10%).",
+ "takes": [
+  {
+   "voice": "Puck",
+   "script": "a",
+   "style": "young excited friend, confused and funny, fast natural conversational Urdu, like talking to a close friend"
+  },
+  {
+   "voice": "Algieba",
+   "script": "h",
+   "style": "calm confident young man explaining to a friend, warm and clear, natural conversational Urdu, lively not formal"
+  },
+  {
+   "voice": "Sulafat",
+   "script": "g",
+   "style": "smart friendly young woman, a little playful, natural conversational Urdu"
+  },
+  {
+   "voice": "Leda",
+   "script": "g",
+   "style": "smart friendly young woman, a little playful, natural conversational Urdu"
+  },
+  {
+   "voice": "Fenrir",
+   "script": "a",
+   "style": "young excited friend, confused and funny, fast natural conversational Urdu, like talking to a close friend"
+  }
+ ],
+ "a": "یار! میرے پاس کچھ پیسے ہیں۔ انویسٹ کہاں کروں؟ <long pause> ابو کہتے ہیں، سونا لو۔ چچا کہتے ہیں، پلاٹ لو۔ اور کزن کہتا ہے، یہ شیئر ڈبل ہو جائے گا! <long pause> کب؟ اس سے کیا فرق پڑتا ہے؟ <long pause> اور میرے کزن والا شیئر؟",
+ "h": "رکو، رکو! پہلا سوال یہ نہیں، کہ پیسہ کہاں لگانا ہے۔ پہلا سوال یہ ہے، کہ پیسہ واپس کب چاہیے؟ <long pause> بہت فرق پڑتا ہے۔ پچھلے انیس سال میں، جس نے اسٹاک مارکیٹ میں صرف ایک سال کے لیے پیسہ رکھا، اسے چار میں سے ایک بار نقصان ہوا۔ اور جس نے پانچ سال رکھا؟ دس میں سے صرف ایک بار۔ <long pause> بالکل صحیح! اس لیے پہلے، چھ مہینے کا خرچہ الگ رکھو۔ جو پیسہ جلدی چاہیے، اسے شیئرز میں مت ڈالو۔ اور جو پانچ سال نہیں چاہیے، صرف اس سے شیئرز شروع کرو۔ <long pause> تو بتائیں، آپ کو پیسہ واپس کب چاہیے؟ کمنٹ کریں۔",
+ "g": "لیکن اگر مارکیٹ گر گئی، اور اسی وقت گھر میں پیسوں کی ضرورت پڑ گئی، تو؟ <long pause> کزن کو، یہ ویڈیو بھیج دو!",
+ "lines": [
+  {
+   "who": "a",
+   "text": "یار! میرے پاس کچھ پیسے ہیں۔ انویسٹ کہاں کروں؟"
+  },
+  {
+   "who": "a",
+   "text": "ابو کہتے ہیں، سونا لو۔ چچا کہتے ہیں، پلاٹ لو۔ اور کزن کہتا ہے، یہ شیئر ڈبل ہو جائے گا!"
+  },
+  {
+   "who": "h",
+   "text": "رکو، رکو! پہلا سوال یہ نہیں، کہ پیسہ کہاں لگانا ہے۔ پہلا سوال یہ ہے، کہ پیسہ واپس کب چاہیے؟"
+  },
+  {
+   "who": "a",
+   "text": "کب؟ اس سے کیا فرق پڑتا ہے؟"
+  },
+  {
+   "who": "h",
+   "text": "بہت فرق پڑتا ہے۔ پچھلے انیس سال میں، جس نے اسٹاک مارکیٹ میں صرف ایک سال کے لیے پیسہ رکھا، اسے چار میں سے ایک بار نقصان ہوا۔ اور جس نے پانچ سال رکھا؟ دس میں سے صرف ایک بار۔"
+  },
+  {
+   "who": "g",
+   "text": "لیکن اگر مارکیٹ گر گئی، اور اسی وقت گھر میں پیسوں کی ضرورت پڑ گئی، تو؟"
+  },
+  {
+   "who": "h",
+   "text": "بالکل صحیح! اس لیے پہلے، چھ مہینے کا خرچہ الگ رکھو۔ جو پیسہ جلدی چاہیے، اسے شیئرز میں مت ڈالو۔ اور جو پانچ سال نہیں چاہیے، صرف اس سے شیئرز شروع کرو۔"
+  },
+  {
+   "who": "a",
+   "text": "اور میرے کزن والا شیئر؟"
+  },
+  {
+   "who": "g",
+   "text": "کزن کو، یہ ویڈیو بھیج دو!"
+  },
+  {
+   "who": "h",
+   "text": "تو بتائیں، آپ کو پیسہ واپس کب چاہیے؟ کمنٹ کریں۔"
+  }
+ ]
+}

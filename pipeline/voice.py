@@ -54,7 +54,7 @@ def main(spec: Path, out: Path) -> int:
     for i, t in enumerate(d["takes"]):
         if i:
             time.sleep(22)                             # free quota: a few requests a minute
-        wav, note = speak(d[t["script"]], t["voice"], d.get("style", ""), key)
+        wav, note = speak(d[t["script"]], t["voice"], t.get("style", d.get("style", "")), key)
         name = f"{spec.stem}-{t['voice']}-{t['script']}.wav"
         if wav:
             (out / name).write_bytes(wav)
