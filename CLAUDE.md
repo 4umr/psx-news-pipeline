@@ -1902,3 +1902,15 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   declared war, airspace closed, nuclear) exempt, because conflict news always scores 9. Replay of 14-26 Dec: only the third Afghan strikes post is held.
 - Channel: material / results notices of companies outside the KSE-100 trading under `filings_channel_min_value` (Rs 10m a day)
   go to the owner's 17:30 list (`watchers._rarely_traded`); the results card with EPS still posts for every company.
+
+## Research-note cards (26 Dec 2026) - `notecard.py`, `brand.style: v3`
+- Umer: cards must not look AI-made; "A for daily cards and B for a big pick" (canvas claude.ai/artifact/BFDHDVRMyYTsfknhkDYxQX).
+  A = `Note` (white page, green masthead, headline that says what happened, numbered exhibits, ruled tables, source line, page
+  number); B = `poster` (one huge number): SBP rate change, KSE-100 alert of 2%+, first page of the closing album on a 2%+ day.
+- Avoid: cream background, rounded boxes, coloured pills, number tiles, two-tone capital headlines, Inter font. No fake awards, analyst names
+  or licence numbers. Fonts Libre Franklin + Barlow Condensed (assets/fonts, OFL). QR codes only on an album's last page / single cards.
+- Headlines are rules, never AI (`market_headline`: a sector is named only with 40%+ of the net move; `streak`, `market_lead`). Drawn with
+  Pillow at 2x, every text measured. `cards._note_style` routes the public cards; a failure falls back to the old drawing. Older `Card` users
+  (Lab, engines, swing) get the same colours, font and ruled panels through the v3 branches in `Card`; `pkprices` uses `notecard.prices`.
+- `briefs._sector_ctx` adds sector points; `_auction_card` passes raw yields (`auction`); alert specs may carry `big` (poster).
+  Self-test `notecard_tests`. Switch back: `brand.style: v2`.

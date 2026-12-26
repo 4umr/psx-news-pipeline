@@ -48,12 +48,32 @@ def _style(cfg: dict) -> str:
     return str(((cfg or {}).get("brand") or {}).get("style", "v1"))
 
 
+def _note_style(name: str):
+    """brand.style v3: draw this card in the research-note style (`notecard.py`). If that fails, the v2 drawing below
+    is used, so a layout problem can never cost a post."""
+    def deco(fn):
+        import functools
+
+        @functools.wraps(fn)
+        def run(cfg, *a, **kw):
+            if _style(cfg) == "v3":
+                from . import notecard
+                from .common import log
+                try:
+                    return getattr(notecard, name)(cfg, *a, **kw)
+                except Exception:  # noqa: BLE001
+                    log.exception("research-note card %s failed: old layout used", name)
+            return fn(cfg, *a, **kw)
+        return run
+    return deco
+
+
 def _fonts() -> bool:
     """Register the bundled Inter family (assets/fonts, SIL OFL) once; False if the files are missing."""
     global _FONTS_OK
     if _FONTS_OK is None:
         from matplotlib import font_manager
-        files = sorted((ASSETS / "fonts").glob("Inter*.otf"))
+        files = sorted((ASSETS / "fonts").glob("Inter*.otf")) + sorted((ASSETS / "fonts").glob("LibreFranklin*.ttf"))
         for f in files:
             try:
                 font_manager.fontManager.addfont(str(f))
@@ -108,8 +128,13 @@ def _qr_matrix(url: str):
     return _QR_CACHE[url]
 
 
+_SP_CASE = False
+
+
 def sp(s: str) -> str:
     """Letter-spaced caps (the brand's wide-tracked look)."""
+    if _SP_CASE:   # research-note style: sentence case, no tracking
+        return s[:1].upper() + s[1:]
     return " ".join(s.upper())
 
 
@@ -141,9 +166,10 @@ class Card:
 
     def __init__(self, cfg: dict, theme: str = "psx", height: int = 1560):
         self.cfg = cfg
-        self.v2 = _style(cfg) == "v2" and _fonts()
-        global _SP_PLAIN
-        _SP_PLAIN = self.v2
+        self.v2 = _style(cfg) in ("v2", "v3") and _fonts()
+        self.v3 = self.v2 and _style(cfg) == "v3"
+        global _SP_PLAIN, _SP_CASE
+        _SP_PLAIN, _SP_CASE = self.v2, self.v3
         self.t = THEMES.get(theme, THEMES["psx"])
         self.H = height
         self.fig = plt.figure(figsize=(self.W / 100, height / 100), dpi=100)
@@ -162,6 +188,8 @@ class Card:
         if self.v2:  # Inter everywhere; titles in Inter Display (no serif, no italic tricks)
             fam = "Inter Display" if serif else "Inter"
             wt = "bold" if (bold or serif) else "normal"
+            if self.v3:
+                fam, wt = ("Libre Franklin ExtraBold", 800) if serif else ("Libre Franklin", wt)
             size = size * (0.86 if serif else 1.0)
         else:
             fam, wt = (SERIF if serif else SANS), ("bold" if bold else "normal")
@@ -171,6 +199,8 @@ class Card:
 
     def rect(self, x, y, w, h, color, radius=18, edge=None, lw=1.2, alpha=1.0, z=1):
         self._mark(y + h)
+        if self.v3:
+            radius = 0
         self.fig.patches.append(FancyBboxPatch(
             (self._x(x), self._y(y + h)), w / self.W, h / self.H, transform=self.fig.transFigure,
             boxstyle=f"round,pad=0,rounding_size={radius / self.W}" if radius else "square,pad=0",
@@ -219,8 +249,13 @@ class Card:
         ax = self.fig.add_axes([0, 0, 1, 1], zorder=-10)
         ax.axis("off")
         if self.v2:  # one flat paper colour: the gradient + glow read as a template
-            ax.add_patch(Rectangle((0, 0), 1, 1, color="#f7f5ef", transform=ax.transAxes))
-            ax.add_patch(Rectangle((0, 1 - 8 / self.H), 1, 8 / self.H, color=WORDMARK, transform=ax.transAxes))
+            ax.add_patch(Rectangle((0, 0), 1, 1, color="#ffffff" if self.v3 else "#f7f5ef", transform=ax.transAxes))
+            if self.v3:
+                ax.add_patch(Rectangle((0, 1 - 104 / self.H), 1, 104 / self.H, color="#0f4d2e", transform=ax.transAxes))
+                ax.add_patch(Rectangle((0, 1 - 104 / self.H), 112 / self.W, 104 / self.H, color="#ffffff", transform=ax.transAxes))
+                ax.add_patch(Rectangle((0, 1 - 112 / self.H), 1, 8 / self.H, color="#f2b21b", transform=ax.transAxes))
+            else:
+                ax.add_patch(Rectangle((0, 1 - 8 / self.H), 1, 8 / self.H, color=WORDMARK, transform=ax.transAxes))
             ax.set_xlim(0, 1)
             ax.set_ylim(0, 1)
             return
@@ -262,6 +297,12 @@ class Card:
 
     def _header(self):
         b = self.cfg.get("brand", {})
+        if self.v3:
+            ax = self.axes(17, 13, 78, 76, z=8)
+            ax.imshow(plt.imread(str(ASSETS / "logo-mark.png")))
+            n = b.get("name") or "Pakistan Investors"
+            self.text(140, 53, n.title() if n.isupper() else n, 23, "white", serif=True)
+            return
         if self.v2:  # compact masthead: mark + wordmark left, nothing decorative on the right
             self.logo(40, 34, 64)
             self.text(118, 56, (b.get("name") or "PAKISTAN INVESTORS").upper(), 19, WORDMARK, bold=True)
@@ -278,6 +319,13 @@ class Card:
         self.text(self.R, 86, sp("Understand markets."), 11, CREAM, ha="right")
 
     def title_block(self, t1: str, t2: str, sub: str, y: int = 160, series=None, base=None) -> int:
+        if self.v3:
+            self.text(self.R, 53, sub, 16, "#dbe7df", ha="right")
+            ttl = clean(f"{t1} {t2}")
+            ttl = ttl if any(ch.islower() for ch in ttl) else ttl.capitalize()
+            size = min(42, 1000 / max(1, len(ttl)) / 1.389 / 0.52)
+            self.text(self.L - 1, y + 28, ttl, size, CREAM, serif=True)
+            return y + 84
         s1 = min(80, 1000 / max(1, len(t1)) / 1.389 / 0.74)
         s2 = min(50, 1000 / max(1, len(t2)) / 1.389 / 0.74)
         if series and len(series) >= 2 and not self.v2:
@@ -304,6 +352,16 @@ class Card:
         ax.set_xlim(0, len(series) - 1)
 
     def footer(self):
+        if self.v3:
+            b = self.cfg.get("brand", {})
+            y0 = self.H - 74
+            self._in_footer, self._footer_y = True, y0
+            self.line(self.L, y0 + 6, self.R, y0 + 6, color="#0f4d2e", lw=2)
+            self.text(self.L, y0 + 38, "For information only. Not investment advice.", 14.4, self.t["muted"])
+            if ig := (b.get("instagram") or "").lstrip("@").strip():
+                self.text(self.R, y0 + 38, f"Instagram: @{ig}", 14.4, self.t["muted"], ha="right")
+            self._in_footer = False
+            return
         if self.v2:  # name + disclaimer left; Instagram / WhatsApp (logo, handle, scan code) right
             b = self.cfg.get("brand", {})
             y0 = self.H - 150
@@ -415,9 +473,20 @@ class Card:
 
     # ------------------------------------------------------------ blocks
     def panel(self, x, y, w, h, edge=None, fill=None, lw=1.3):
+        if self.v3:   # no box: a green rule on top and a hairline under the block
+            self.rect(x, y, w, 3, "#0f4d2e", z=3)
+            self.line(x, y + h, x + w, y + h, color="#c9cfca", lw=1)
+            self._mark(y + h)
+            self._panel_at = (x, y, w)
+            return
         self.rect(x, y, w, h, fill or self.t["panel"], radius=20, edge=edge or self.t["edge"], lw=lw, alpha=1.0)
 
     def label(self, x, y, s, size=13, color=None, ha="left"):
+        if self.v3 and (p := getattr(self, "_panel_at", None)) and 28 <= y - p[1] <= 48 and p[0] <= x <= p[0] + p[2]:
+            self.rect(p[0], p[1] + 3, p[2], min(48, 2 * (y - p[1]) - 18), "#e6ebe7", radius=0, z=2)   # the exhibit bar
+            x = min(x, p[0] + 14) if x - p[0] <= 34 else x
+            y = p[1] + 4 + min(48, 2 * (y - p[1]) - 18) / 2
+            color = CREAM
         self.text(x, y, sp(s), size, color or CREAM, bold=True, ha=ha)
 
     def spark(self, x, y, w, h, series, base=None, color=None, dot=True, times=None):
@@ -540,7 +609,10 @@ class Card:
             inv = len(it) > 3 and it[3]
             r, c = divmod(i, cols)
             x, yy = self.L + 22 + c * (tw + 12), y + top + r * (tile_h + 12)
-            self.rect(x, yy, tw, tile_h, self.t["tile"], radius=14, edge=self.t["edge"], lw=0.8, alpha=1.0, z=2)
+            if self.v3:
+                self.line(x, yy + tile_h, x + tw, yy + tile_h, color="#c9cfca", lw=1)
+            else:
+                self.rect(x, yy, tw, tile_h, self.t["tile"], radius=14, edge=self.t["edge"], lw=0.8, alpha=1.0, z=2)
             self.text(x + 18, yy + 28, clean(lab), 11.5, self.t["muted"])
             self.text(x + 18, yy + 66, val, 20 if cols <= 3 else 17, CREAM, bold=True)
             if chg is not None:
@@ -644,6 +716,10 @@ class Card:
         return y + h + 16
 
     def chip(self, x, y, s, color, size=12.5) -> float:
+        if self.v3:   # plain bold words in the colour, no pill
+            s = clean(s)
+            self.text(x, y, s, size + 3, color, bold=True)
+            return x + len(s) * (size + 3) * 0.86 + 26
         s = clean(s).upper()
         w = 26 + len(s) * size * 1.08
         self.rect(x, y - 19, w, 38, color, radius=10, z=6)
@@ -916,6 +992,7 @@ def commodity_card(cfg: dict, now: datetime, mk: dict) -> bytes | None:
     return c.png()
 
 
+@_note_style("news_card")
 def news_card(cfg: dict, now: datetime, items: list[dict], title2: str) -> bytes | None:
     """Top stories: impact chip, topic, headline, sectors in focus, source."""
     if not items:
@@ -951,6 +1028,7 @@ def news_card(cfg: dict, now: datetime, items: list[dict], title2: str) -> bytes
     return c.png()
 
 
+@_note_style("morning_cards")
 def morning_cards(cfg: dict, now: datetime, ctx: dict) -> list[bytes]:
     out = [psx_card(cfg, now, ctx, "open")]
     if ctx.get("calendar"):
@@ -973,6 +1051,7 @@ def morning_cards(cfg: dict, now: datetime, ctx: dict) -> list[bytes]:
     return out
 
 
+@_note_style("midday_cards")
 def midday_cards(cfg: dict, now: datetime, ctx: dict) -> list[bytes]:
     out = [psx_card(cfg, now, ctx, "midday"), deep_dive_card(cfg, now, ctx, "Movers & sectors")]
     if png := news_card(cfg, now, ctx.get("headlines") or [], "So far today"):
@@ -980,6 +1059,7 @@ def midday_cards(cfg: dict, now: datetime, ctx: dict) -> list[bytes]:
     return out
 
 
+@_note_style("close_cards")
 def close_cards(cfg: dict, now: datetime, ctx: dict) -> list[bytes]:
     out = [psx_card(cfg, now, ctx, "close"), deep_dive_card(cfg, now, ctx, "Movers & sectors")]
     if png := news_card(cfg, now, ctx.get("headlines") or [], "Today"):
@@ -987,6 +1067,7 @@ def close_cards(cfg: dict, now: datetime, ctx: dict) -> list[bytes]:
     return out
 
 
+@_note_style("week_cards")
 def week_cards(cfg: dict, now: datetime, ctx: dict) -> list[bytes]:
     out = []
     hist = ctx.get("hist") or []
@@ -1041,6 +1122,7 @@ def calendar_card(cfg: dict, a: str, b: str, sub: str, groups: list[tuple[str, l
     return c.png()
 
 
+@_note_style("broker_card")
 def broker_card(cfg: dict, now: datetime, items: list[dict]) -> bytes | None:
     """Today's broker research headlines, each credited to its broker."""
     if not items:
@@ -1066,10 +1148,12 @@ def broker_card(cfg: dict, now: datetime, items: list[dict]) -> bytes | None:
     return c.png()
 
 
+@_note_style("opening_cards")
 def opening_cards(cfg: dict, now: datetime, ctx: dict) -> list[bytes]:
     return [psx_card(cfg, now, ctx, "opening")]
 
 
+@_note_style("results_card")
 def results_card(cfg: dict, now: datetime, ctx: dict) -> bytes:
     """Results season tracker: today's results with EPS vs the same period last year."""
     c = Card(cfg, "psx")
@@ -1114,6 +1198,7 @@ def street_card(cfg: dict, now: datetime, ctx: dict) -> bytes | None:
 
 
 # ===================================================================== alert cards
+@_note_style("alert_card")
 def alert_card(cfg: dict, spec: dict, when: datetime, tiles: list | None = None) -> bytes:
     """One important alert / news item.
 

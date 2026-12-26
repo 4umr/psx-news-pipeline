@@ -2970,6 +2970,52 @@ def agree_tests() -> list[str]:
     return bad
 
 
+def notecard_tests() -> list[str]:
+    """Research-note cards: the headline rules, and that long or missing data still gives a clean page."""
+    import io as _io
+    from datetime import datetime as D
+    from PIL import Image
+    from . import notecard as nc
+    bad = []
+
+    def ck(name, got, want):
+        if got != want:
+            bad.append(f"notecard: {name}: {got!r} (expected {want!r})")
+    ck("streak down 2", nc.streak([100, 105, 103, 101]), 2)
+    ck("streak up 1", nc.streak([100, 99, 101]), 1)
+    ck("streak flat", nc.streak([100, 100]), 0)
+    sec = [("E&P", 82.0), ("Commercial Banks", -204.0), ("Cement", -76.0)]
+    ck("sector named", nc.market_headline(-245, 167471, sec, 2), "Banks pulled the KSE-100 down for a second day")
+    ck("no repeat", nc.market_headline(-245, 167471, sec, 1), "Banks pulled the KSE-100 down by 245 points")
+    ck("small sector not named", nc.market_headline(-900, 167471, sec, 1), "KSE-100 fell 900 points")
+    ck("flat", nc.market_headline(-50, 167471, sec, 3), "KSE-100 ended the day flat")
+    ck("up", nc.market_headline(300, 167471, [("Commercial Banks", 250.0), ("Cement", -20.0)], 1), "Banks lifted the KSE-100 higher by 300 points")
+    ck("no sectors", nc.market_headline(300, 167471, [], 3), "KSE-100 rose 300 points for a third day")
+    ck("in session", nc.market_headline(-245, 167471, sec, 5, False), "KSE-100 down 245 points, banks the main drag")
+    long = "Supercalifragilistic" * 12
+    if any(nc.width(x, 26) > 500 for x in nc.wrap(long + " and a normal sentence after it", 500, 26)):
+        bad.append("notecard: a long word runs out of the line")
+    cfg = {"brand": {"name": "PAKISTAN INVESTORS", "style": "v3"}}
+    when = D(2026, 12, 24, 17, 0)
+    specs = {"empty": {"title": "Only a title"},
+             "long": {"kicker": "Important · Economy", "title": "A very long headline that keeps going " * 6, "why": "Reason. " * 60,
+                      "stats": [("A long label for a tile", "Rs 1,234,567.89 to 2,345,678.90", 1, "a long note under it, really")] * 4,
+                      "rows": [("Left", "middle text " * 12, "right", 1), ("", long, "", None)] * 6, "extra": ["More. " * 50] * 4,
+                      "sectors": ["Banks"] * 9, "source": "Source " * 30},
+             "facts": {"title": "Facts", "rows": [("", "One fact in a sentence.", "", None)] * 5},
+             "auction": {"title": "x", "auction": {"kind": "mtb", "date": "Dec 23, 2026", "yields": {"1-M": None, "3-M": 12.47},
+                                                   "old": {}, "policy": 12.0, "cpi": None}},
+             "big": {"title": "x", "big": {"value": "161,540", "tag": "Down 5,687 points", "side": "3.40% lower", "bars": [("A", -5.0), ("B", 2.0)]}}}
+    for n, sp_ in specs.items():
+        try:
+            w, h = Image.open(_io.BytesIO(nc.alert_card(cfg, sp_, when, [("KSE-100", "167,227", -0.15)]))).size
+            if w != 1080 or not 1080 <= h <= 4200:
+                bad.append(f"notecard: {n} card is {w}x{h}")
+        except Exception as e:  # noqa: BLE001
+            bad.append(f"notecard: {n} card failed: {type(e).__name__}: {e}")
+    return bad
+
+
 def botfix_tests() -> list[str]:
     """26 Dec 2026: the real failures of 23-25 December, replayed."""
     from datetime import datetime
@@ -3091,7 +3137,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

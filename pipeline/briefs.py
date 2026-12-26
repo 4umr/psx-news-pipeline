@@ -404,6 +404,12 @@ def card_headlines(cfg: dict, state: State, hours: int, n: int = 5) -> list[dict
     return out
 
 
+def _sector_ctx(view, act) -> dict:
+    """For the research-note cards: every sector's index points, and which sector each stock belongs to."""
+    return {"sector_pts": sector_rows(view, act),
+            "secmap": {r["company_code"]: _sector_name(r.get("sector_name", "")) for r in act or []}}
+
+
 def _sector_rows_for_card(view, act, n=6):
     rows = sector_rows(view, act)
     pick = rows[: n // 2] + rows[-(n // 2):] if len(rows) > n else rows
@@ -648,7 +654,7 @@ def close(cfg: dict, state: State, mk: dict, view: list[dict] | None = None):
             hl.append("Foreign/local investor flows (FIPI/LIPI) follow this evening")
         ctx = {"idx": idx, "view": view, "act": act, "sbp": state.snap("sbp") or {}, "cpi": state.snap("cpi"),
                "mk": mk, "fipi": state.snap("fipi_last") if fipi_today else None, "hist": scs.index_history(45),
-               "intraday": (state.data.get("intraday") or {}).get(f"{now:%Y-%m-%d}"),
+               "intraday": (state.data.get("intraday") or {}).get(f"{now:%Y-%m-%d}"), **_sector_ctx(view, act),
                "sectors": _sector_rows_for_card(view, act), "headlines": card_headlines(cfg, state, 10, 8),
                "highlights": hl}
         k = _kse(idx)
@@ -876,7 +882,7 @@ def midday(cfg: dict, state: State, mk: dict, view=None):
         hl = [x for x in (_sector_line(view, act), _movers_line(view), _volume_line(act) if full else "") if x]
         ctx = {"view": view, "act": act if full else [], "idx": fresh_indices(view), "sbp": state.snap("sbp") or {}, "cpi": state.snap("cpi"),
                "hist": scs.index_history(45),
-               "mk": mk, "intraday": (state.data.get("intraday") or {}).get(f"{now:%Y-%m-%d}"),
+               "mk": mk, "intraday": (state.data.get("intraday") or {}).get(f"{now:%Y-%m-%d}"), **_sector_ctx(view, act),
                "sectors": _sector_rows_for_card(view, act), "headlines": card_headlines(cfg, state, hours, 8),
                "highlights": hl}
         pts = _ai_points(cfg, state, "a short 'What is driving the market so far today' midday note", gl + hl, view, mk)
@@ -914,6 +920,7 @@ def opening(cfg: dict, state: State, mk: dict, view=None):
     if cfg.get("brand", {}).get("cards", True):
         from .cards import opening_cards
         ctx = {"view": view, "act": act if full else [], "idx": fresh_indices(view), "intraday": intra, "hist": scs.index_history(45),
+               **_sector_ctx(view, act),
                "highlights": hl}
         cards = _safe_card(opening_cards, cfg, now, ctx)
     return text, cards, brief_caption(cfg, f"<b>PSX Opening Bell</b> · {now:%A %d %b} · {now:%H:%M} PKT", state, 4, 2)
