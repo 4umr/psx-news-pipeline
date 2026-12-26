@@ -36,3 +36,31 @@ Whole shares, 0.5% a side, 15% tax on dividends, gains and T-bill interest, 8 sl
 - These three years were a boom. Every 3-year stretch since 2012 (144 starts): middle Rs 2.77 lac, worst 2.36, best 7.79, none lost
   money; starts 2012-2018 only 2.61 (T-bills 2.46, KSE-100 2.71). It beat the KSE-100 in about half of the stretches.
 - 5 slots 5.42 lac / -14%, 4 slots 4.65 / -20%, 1% a side 4.86, one day late 5.46, idle cash at 0% 4.75.
+
+## The public version (26 Dec 2026, `research/public_calls/`)
+Umer: "design a system for calls, stress test it on short windows in the past 5 to 10 years, then start giving me those cards".
+Every call judged on its own, the way a community follows it. Data to 15 Dec 2026; 0.5% a side; dividends in.
+
+**Rule as called:** the three checks above; buy at the next open but not above the close + 2%; target and exit fixed in rupees from the
+call-day close (+15% / -15% on a close); 120 sessions; at most 8 open and 3 in one sector.
+
+| | Calls | Made money | Average | Average loser | KSE-100 with dividends, same days |
+|---|---|---|---|---|---|
+| Last 10 years | 152 | 75% | +10.1% | -12% | +7.5% |
+| Last 5 years | 120 | 74% | +10.5% | -12% | +8.9% |
+| Dec 2016 - Dec 2021 | 32 | 78% | +8.5% | -13% | +2.1% |
+
+- **Short holds do not work** (`short.py`, 16 setups x 10 exits): this call is up only 49% of the time after 5 or 10 sessions and 52% after 20;
+  65% after 60. Averaged over all setups, 5 to 20 sessions lost against the KSE-100 in the weaker half. No day-trade or one-week call is offered.
+- **Late followers** (`stress.py`, `design.py`): one to four sessions late about the same (76%); paying 2% more than the open 71%, 5% more 61% -> buying limit.
+- **Placebo:** random KSE-100 stocks above their 200-day average called on the same days: 62%, +5.4% (best of 30 tries 67%, +6.6%).
+- **Bad times:** 2022 calls 50% / +2.6%, 2020 56% / +0.4%, 2015 40% / -1.1%. Up to 4 losers in a row; worst call -23%. Very few calls in 2017-2019.
+- **Against the KSE-100** the extra per call is about +2.5% (t 1.8): not proven. The proven part is the smaller risk: account of 8 slots, 10 years,
+  25.5% a year, worst fall -11% (KSE-100 with dividends 14.9%, -51%); any 12 months: lost money 2% of the time (KSE-100 38%).
+- **Quiet months:** 1.3 calls a month; 45% of months none (27% since 2022).
+- Selling half at +25-30% earned more in 2021-26 but not in 2016-21; exit at -10% cut winners to 61%: not used.
+- **Sell calls on their own do not work** (`sell.py`, `avoid.py`): profit down 30%+ and price below the 200-day average lagged the average
+  KSE-100 stock by 2.2% over 60 sessions (t -3.4, both halves), but half of them still rose -> a stay-away list, never "sell short".
+- Limits as above (dividend rule found on this history, failed companies missing). Live calls from 28 Dec 2026 are the real test.
+
+Cards (`pipeline/callcards.py`, bot chat, he shares them): BUY per call, SELL per call, Friday scoreboard with every call, Friday stay-away list.

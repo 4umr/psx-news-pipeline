@@ -273,9 +273,11 @@ class Note(_Canvas):
         return self
 
     def chart(self, vals: list[float], xlab: list[tuple[int, str]], h: float = 300, ref: float | None = None,
-              ref_label: str = "", fmt: str = "{:,.0f}", x: float = L, w: float = R - L) -> "Note":
+              ref_label: str = "", fmt: str = "{:,.0f}", x: float = L, w: float = R - L, refs: list | None = None) -> "Note":
         """Line chart: thin gridlines, values on the right, the reference line dotted with its label in free space."""
-        lo, hi = min(vals + ([ref] if ref else [])), max(vals + ([ref] if ref else []))
+        refs = refs or ([(ref, ref_label)] if ref is not None else [])
+        lv = vals + [r for r, _ in refs]
+        lo, hi = min(lv), max(lv)
         ticks = _nice(lo, hi)
         lo, hi = ticks[0], ticks[-1]
         labs = [fmt.format(v) for v in ticks]
@@ -288,7 +290,7 @@ class Note(_Canvas):
             self.t(x + w, Y(v), s, 21, 400, MUTED, "rm")
         pts = [(X(i) * S, Y(v) * S) for i, v in enumerate(vals)]
         self.d.line(pts, fill=GREEN, width=round(3 * S), joint="curve")
-        if ref is not None:
+        for ref, ref_label in refs:
             self.dots(x, x1, Y(ref))
             if ref_label:
                 lw, best = width(ref_label, 21), None

@@ -1914,3 +1914,13 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   (Lab, engines, swing) get the same colours, font and ruled panels through the v3 branches in `Card`; `pkprices` uses `notecard.prices`.
 - `briefs._sector_ctx` adds sector points; `_auction_card` passes raw yields (`auction`); alert specs may carry `big` (poster).
   Self-test `notecard_tests`. Switch back: `brand.style: v2`.
+
+## Community calls (26 Dec 2026) - `callcards.py`, `swingcall.py`, `research/public_calls/`, docs/swing-calls.md (public version)
+- Umer: "communities love getting calls... design a system, stress test on short windows, then give me those cards"; no mention of a licence on
+  the cards (his wish; he says they are licensed). SECP's Jan 2026 research analyst rules cover social media: he must check what a recommendation
+  has to show. Cards say "We may hold shares in the companies named here" (never reveal his holdings) and "For information only".
+- Rule: the value swing rule + buying limit (close + 2%, opens higher = withdrawn) + target / exit fixed in rupees from the call-day close + max 3 a
+  sector. 10-year back-test 152 calls, 75%, +10.1%, losers -12% (KSE-100 same days +7.5%). Holds of 5-20 sessions = coin flip: never offer them.
+- `swingcall._send`: one BUY / SELL card per call with a WhatsApp text (flags `carded` / `sell_carded`, retried when a send fails); Fridays or
+  `swing --calls`: scoreboard (winners AND losers) + stay-away list (profit down 30%+, below 200-day; a warning, not a sell call). Bot chat only:
+  he forwards them. Numbers on the cards = callcards.TEST / AVOID: change only with a new test.
