@@ -3047,6 +3047,36 @@ def botfix_tests() -> list[str]:
             r = editor.after_ai(it, ai, "ok", E(), {})
         if bool(r) != blocked:
             bad.append(f"top story again after {mins} min: {r!r}")
+    # --- two posts a day on one story; a different story on the same topic still posts; score 10 is exempt
+    ec = {"editor": {"trusted_sources": "dawn", "max_per_topic_day": 3, "max_per_story_day": 2, "story_topics": ["geo_escalation"]}}
+    mk = lambda t, topic, sc=9: mock.Mock(title=t, topic=topic, official=False, score=sc, source="Dawn", url="")  # noqa: E731
+    geo = [{"ts": now, "t": x, "topic": "geo_escalation", "kind": "news"} for x in ("Strikes kill 19", "Air raids launched")]
+    imf = [{"ts": now, "t": x, "topic": "imf", "kind": "news"} for x in ("State Bank eyes $1.2bn from IMF", "Pakistan expects $1.2 billion IMF money")]
+    with mock.patch.object(editor, "_clock", lambda: now + 9000), mock.patch.object(editor, "official_covered", lambda *a: ""), \
+            mock.patch.object(editor, "index_levels", lambda *a: []):
+        for posts, item, held in ((geo, mk("Afghanistan claims overnight retaliation", "geo_escalation"), True),
+                                  (geo, mk("Pakistan and Afghanistan agree ceasefire", "geo_escalation"), False),
+                                  ([{**p, "t": "Afghan " + p["t"]} for p in geo], mk("India launches missile strikes on Pakistan", "geo_escalation"), False),
+                                  ([{**p, "t": "Afghan " + p["t"]} for p in geo], mk("Taliban attack on Pakistan border post", "geo_escalation"), True), (geo[:1], mk("Raids", "geo_escalation"), False),
+                                  (imf, mk("IMF to send US$1.2 billion on Friday", "imf"), True),
+                                  (imf, mk("Five new IMF benchmarks agreed", "imf"), False)):
+            r = editor.before_ai(item, mock.Mock(data={"posted": posts}), ec, [])
+            if ("this story" in r) != held:
+                bad.append(f"story cap: {item.title} -> {r!r}")
+    # --- notices of rarely traded companies: evening list; KSE-100 names and missing data: as before
+    vals = {f"V{i}": 5e7 for i in range(200)} | {"TINY": 2e6, "BIG": 5e7, "IDX": 1e6}
+    got = [watchers._rarely_traded(x, v, 10e6, {"IDX"}) for x, v in (("TINY", vals), ("BIG", vals), ("IDX", vals), ("TINY", {}))]
+    if got != [True, False, False, False]:
+        bad.append(f"rarely traded companies: {got}")
+    # --- the bot chat: kept-back stories come in one message, important first, nothing at night
+    sent = []
+    fs = mock.Mock(data={"admin_feed": ["plain one", editor.admin_note("weak source") + "big one"], "admin_feed_at": 0})
+    snd = mock.Mock(send_admin=sent.append)
+    runner._flush_admin_feed({}, fs, snd, datetime(2026, 12, 26, 3, 0))
+    quiet = not sent
+    runner._flush_admin_feed({}, fs, snd, datetime(2026, 12, 26, 7, 1))
+    if not quiet or len(sent) != 1 or sent[0].index("big one") > sent[0].index("plain one") or fs.data["admin_feed"]:
+        bad.append(f"headlines message: quiet {quiet}, {sent}")
     return bad
 
 

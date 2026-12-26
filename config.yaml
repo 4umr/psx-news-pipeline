@@ -32,7 +32,7 @@ brand:
 #   main channel  = infographic updates (briefs, data alerts) + important news (image + short explanation)
 #   admin channel = the raw news feed (every relevant headline) + warnings (TELEGRAM_ADMIN_CHAT_ID)
 raw_news_to_admin: true
-raw_news_admin_digest_minutes: 120   # raw headlines reach the bot chat as one digest this often (0 = one message each)
+raw_news_admin_digest_minutes: 120   # raw headlines and stories kept off the channel reach the bot chat as one digest this often (0 = one message each)
 
 # AI reading of important news (Google Gemini, free tier). Needs the GEMINI_API_KEY secret in GitHub.
 # The article is opened and read; summary, facts, impact and sectors come from its actual content.
@@ -114,6 +114,8 @@ psx_filings_per_run: 15
 psx_filings_per_pass_light: 5
 psx_filings_roundup: "17:30"    # routine filings (insider dealings, notices) -> ONE card after the close, Mon-Fri
 psx_filings_roundup_channel: false  # routine end-of-day filings card -> you (material info still posts at once)
+filings_channel_min_value: 10000000   # notices of companies outside the KSE-100 trading less than this a day -> your
+                                      # evening list instead of a channel card
 psx_filings_roundup_max: 40     # ...or earlier if this many pile up; material information posts at once
 results_filing_wait_minutes: 10 # a results filing waits this long for the full results card (EPS vs last year);
                                 # if that card covers the company, the bare filing card is not posted
@@ -680,6 +682,8 @@ editor:
   mat3_per_day: 3           # confirmed 3-of-5 stories on the topics below pass too, at most this many a day
   mat3_topics: [monetary_policy, imf, govt_securities, inflation, reserves_external, sovereign_rating, rupee_shock, rupee, energy_sector, bilateral_finance, budget_tax, external_trade]
   max_per_topic_day: 3      # main-channel news posts per topic per day (score-10 news is exempt)
+  max_per_story_day: 2      # posts on one STORY per 24 hours (same topic + same amount or 3 same words); score 10 and real turns (ceasefire, airspace closed) exempt
+  story_topics: [geo_escalation, geopolitics]   # here the whole topic is one running story
   topic_gap_hours: 3        # without AI: no second post on a topic within this many hours
   burst_hours: 2            # with AI: a second post on a topic within 2 hours needs materiality 5
   index_tolerance: 0.10     # a KSE-100 level in a headline must be within 10% of the real index

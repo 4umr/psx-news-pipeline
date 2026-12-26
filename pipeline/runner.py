@@ -229,13 +229,19 @@ def _flush_admin_feed(cfg: dict, state: State, sender: Sender, now: datetime, fo
         return
     every = float(cfg.get("raw_news_admin_digest_minutes", 120)) * 60
     last = state.data.get("admin_feed_at", 0)
-    if not force and len(feed) < 25 and time.time() - last < every:
-        return
+    if not force and (in_window(now, "23:00", "23:59") or in_window(now, "00:00", "06:59")
+                      or (len(feed) < 25 and time.time() - last < every)):
+        return  # nothing at night: the 07:00 message carries it
+    held = [x for x in feed if x.startswith(editor.KEPT)]   # important stories first, each with its reason
+    rest = [x for x in feed if not x.startswith(editor.KEPT)]
     from .lab import chunks
     since = to_pkt(datetime.fromtimestamp(last, tz=timezone.utc)) if last else None
-    head = (f"<b>Headlines</b> · {len(feed)} kept for you" + (f" since {since:%H:%M}" if since else "")
-            + " (each with the reason it stayed off the channel)")
-    for part in chunks(head + "\n\n" + "\n\n".join(feed)):
+    head = f"<b>Headlines</b> · {len(feed)} kept for you" + (f" since {since:%H:%M}" if since else "")
+    if held:
+        head += f"\n{len(held)} important, first, each with the reason it stayed off the channel"
+    if held and rest:
+        rest = ["<b>Other headlines</b>"] + rest
+    for part in chunks(head + "\n\n" + "\n\n".join(held + rest)):
         sender.send_admin(part)
     state.data["admin_feed"] = []
     state.data["admin_feed_at"] = int(time.time())
@@ -928,7 +934,8 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         rc = S("reality check", watchers.reality_check, now, state)
         if rc:
             sender.send_admin(rc)
-        if now.hour >= 22:  # whatever headlines are left go out before the night
+        if now.hour == 22 and not state.flag(f"feed_night:{now:%Y-%m-%d}"):  # once, before the night
+            state.set_flag(f"feed_night:{now:%Y-%m-%d}")
             _flush_admin_feed(cfg, state, sender, now, force=True)
     if not bootstrap:  # private level alerts for the stocks of last night's Research Lab report
         from . import levelwatch
@@ -1065,9 +1072,14 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
     def hold(it: NewsItem, reason: str, ai: dict | None = None) -> None:
         """Not for the main channel: the owner still sees it in the admin chat, with the reason."""
         editor.log_decision(state, it, "admin", reason, ai)
-        sender.send_admin(editor.admin_note(reason) + _fmt_compact(
+        msg = editor.admin_note(reason) + _fmt_compact(
             {"t": it.title, "u": it.url, "s": it.source, "sc": it.score, "l": it.label, "topic": it.topic,
-             "ts": int(time.time())}, cfg))
+             "ts": int(time.time())}, cfg)
+        if float(cfg.get("raw_news_admin_digest_minutes", 120)) > 0:
+            # with the other headlines every two hours: about 31 single messages a day buried the buy / sell alerts
+            state.data.setdefault("admin_feed", []).append(msg)
+        else:
+            sender.send_admin(msg)
 
     # Items whose AI reading failed on a busy Gemini (errors 429/503), or that did not fit in this pass's AI
     # budget, come back first: up to 5 tries in 60 min. Before 14 Nov 2026 an item over the per-pass budget was

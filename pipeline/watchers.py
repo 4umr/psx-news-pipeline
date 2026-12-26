@@ -1215,6 +1215,7 @@ def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = Fa
         return []
     # then every other liquid stock (mid and small caps), most traded first
     act: dict[str, dict] = {}
+    vals: dict[str, float] = {}
     try:
         act = {r["company_code"]: r for r in scs.daily_activity() if r.get("company_code")}
         min_val = float((cfg.get("swing") or {}).get("min_adtv", 10e6))
@@ -1339,6 +1340,10 @@ def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = Fa
             (routine if mat_at.get(x["sym"], 0) > time.time() - 7200 else urgent).append(x)
         else:
             routine.append(x)
+    # notices of small, rarely traded companies: the owner's end-of-day list, not a channel card (26 Dec 2026)
+    floor = float(cfg.get("filings_channel_min_value", 10e6))
+    small = [x for x in urgent if _rarely_traded(x["sym"], vals, floor, kse_set | set(wl))]
+    urgent, routine = [x for x in urgent if x not in small], routine + small
     out = list(alerts_fast)
     mat_at.update({x["sym"]: int(time.time()) for x in urgent if not RESULTS_FILING.search(x["f"]["title"])})
     state.data["material_at"] = mat_at
@@ -1358,6 +1363,12 @@ def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = Fa
         routine = []
     state.data["filings_pending"] = routine + held
     return out
+
+
+def _rarely_traded(sym: str, vals: dict[str, float], floor: float, always: set[str]) -> bool:
+    """Under `floor` rupees a day (10 sessions). KSE-100 and watchlist companies never count; without a full table
+    of trading values nobody does."""
+    return sym not in always and len(vals) >= 200 and vals.get(sym, 0) < floor
 
 
 def _urgent_filing(title: str) -> bool:
