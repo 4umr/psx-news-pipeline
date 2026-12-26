@@ -17,8 +17,26 @@ Trades happen at the **next session's open**. On every other day there is nothin
 | Size | By dividend yield (a higher yield gets a bigger share), at most 20% of the engine per stock; whatever is not in shares sits in **T-bills** (or a money-market fund) | Equal; 10% of the engine each (5% when more than 10 are kept) |
 | Typical hold | 4 months (1 in 4 calls held over 13 months) | 2 months (1 in 4 over 3 months) |
 
+**Safety rules (26 Dec 2026, first used at the 31 Dec 2026 decision).** Tested together in
+`research/why_calls_fail/three_rules.py`, Feb 2015 - Nov 2026:
+1. At most **10% of the whole money in one stock**, both engines together. What is cut waits in T-bills.
+2. New buys only in stocks trading **Rs 5m+ a day** (median of 45 days).
+3. New income buys only when the **last quarter's profit is not below a year ago** (result at most 150 days old).
+
+Rules 2 and 3 are checks at the purchase; a stock already held is not sold because of them.
+
+| | A year | Worst fall | Extra a year (t) |
+|---|---|---|---|
+| Plan before | 25.2% | -28.6% | |
+| + 10% limit | 24.9% | -28.6% | -0.3 (-1.3) |
+| + Rs 5m a day | 25.7% | -27.9% | +0.6 (+0.9) |
+| + profit check | 26.9% | -27.0% | +1.3 (+1.2) |
+| **All three (live)** | **26.3%** | **-26.4%** | **+0.8 (+0.6)** |
+
+The gain is not certain; the rules are there for safety.
+
 A stock can be in both engines (APL on 15 Dec 2026). The card then shows one line with its total share, for
-example "BUY APL, 15% of the money".
+example "BUY APL, 10% of the money" (never more than 10%).
 
 ## Why this design and not the others (the justification)
 

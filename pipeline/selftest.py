@@ -2513,6 +2513,29 @@ def engines_tests() -> list[str]:
     yw6 = engines.weights(list("abcdef"), {"a": 0.30, "b": 0.10, "c": 0.10, "d": 0.10, "e": 0.10, "f": None})
     if abs(yw["a"] - 0.2) > 1e-9 or abs(yw["b"] - 0.16) > 1e-9 or abs(yw6["a"] - 0.2) > 1e-9 or abs(yw6["f"] - 0.08 / 0.78) > 1e-9:
         bad.append(f"yield weights {yw} {yw6}")
+    # --- safety rules of 26 Dec 2026: 10% cap over both halves, Rs 5m a day, profit not below a year ago (buys only)
+    tg = engines.targets({"inc": ["X", "Y"], "inc_y": {"X": 0.1, "Y": 0.1}, "gro": ["X"] + [f"G{i}" for i in range(9)]}, 0.10)
+    if abs(tg["inc"]["X"] / 2 + tg["gro"]["X"] / 2 - 0.10) > 1e-9 or abs(tg["inc"]["X"] - 0.4 / 3) > 1e-9 or abs(tg["inc"]["Y"] - 0.2) > 1e-9:
+        bad.append(f"10% cap over both halves (20% + 10% of a half = 15% -> 10%): {tg}")
+    pf = {"NEW": {"yoy": 0.1, "label": "1Q27"}, "BELOW": {"yoy": -0.2, "label": "1Q27"}, "H3": {"yoy": -0.5, "label": "1Q27"}}
+    lst, sells, buys = engines.decide_income(inc, mem, ["H3"], pf, {"NEW": 9e6, "BELOW": 9e6, "H3": 1e6})
+    if lst != ["H3", "NEW"] or sells or list(buys) != ["NEW"]:
+        bad.append(f"profit check: falling profit not bought, held stock kept: {lst} {sells} {buys}")
+    if engines.decide_income(inc, mem, [], pf, {"NEW": 4e6})[0] or engines.decide_income(inc, mem, [], {}, None)[0]:
+        bad.append("a thinly traded stock, or one without a recent result, was bought")
+    lst, _, buys = engines.decide_growth(g, ["S15"], {f"S{i}": 9e6 for i in range(1, 31) if i not in (3, 15)})
+    if "S3" in buys or "S11" not in buys or "S15" not in lst or len(buys) != 10:
+        bad.append(f"growth: thin S3 replaced by S11, held thin S15 kept: {lst}")
+    two = {"books": {k: {"units": {"X": u, k: 0.5 - u}, "cash": 0.0, "last_px": {"X": 1.0, k: 1.0}} for k, u in (("inc", 0.10), ("gro", 0.05))},
+           "calls": [], "pending": {"date": "2026-12-31", "inc": ["X", "inc"], "gro": ["X", "gro"], "inc_y": {}}}
+    if list(engines.over_cap(two["books"], {}, 0.10)) != ["X", "inc", "gro"]:
+        bad.append(f"stocks above the cap: {engines.over_cap(two['books'], {}, 0.10)}")
+    engines._execute(two, pd.Timestamp("2027-01-01"), {"X": 1.0, "inc": 1.0, "gro": 1.0}, {}, None)
+    if engines.over_cap(two["books"], {}, 0.10):
+        bad.append(f"after the open a stock is still above 10%: {engines.over_cap(two['books'], {}, 0.10)}")
+    few = pd.DataFrame({"sym": ["A"], "date": [end], "c": [1.0], "v": [1.0]})
+    if engines.safety(few, pd.DataFrame({"yoy_q": [0.1], "date": [end], "sym": ["A"], "label": ["1Q27"], "eps_q": [1.0]}), end, [f"M{i}" for i in range(100)]) != (None, None):
+        bad.append("missing data must skip a safety check, not stop all buying")
     # --- trim band: a held stock 2% of the whole portfolio off its target is left alone, 6% off is traded
     bk = {"units": {"A": 0.5, "B": 0.5}, "cash": 0.0, "last_px": {}}
     engines._trade(bk, {"A": 1.0, "B": 1.0}, {"A": 0.54, "B": 0.46}, band=0.05)

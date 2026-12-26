@@ -1884,3 +1884,11 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 - Bot chat: Telegram's '/' menu (`commands.set_menu`), stock on the next line works, /myreport uses last closes for small
   caps outside market hours and says 'last session'. Broker Views needs 3 notes a day; only 2 are public now (KSE Alert 403).
 - Self-test `botfix_tests`.
+
+## Two-engine safety rules (26 Dec 2026, Umer: "Yep add") - first used at the 31 Dec 2026 decision
+- `engines.targets` (max 10% of the whole money in one stock over both halves; cut money waits in T-bills), `buy_block` (new buys
+  only at Rs 5m+ a day; income buys only when the last quarter is not below a year ago, `swingcall.profit`), `safety` (a table that covers
+  under half of the KSE-100 = check skipped, never "stop buying"), `over_cap` + "TRIM" lines. Held stocks are not sold by the buy checks.
+  RULES date left unchanged on purpose: nothing re-decides before the month end. Config two_engine.stock_cap / min_adtv / profit_check.
+- Test `research/why_calls_fail/three_rules.py`: all three 26.3% a year, worst -26.4%, vs 25.2% / -28.6% (t 0.6). The cap costs 0.3% a
+  year, not zero; the +2.7% of the profit check is for the income half alone (+1.3% on the whole plan).
