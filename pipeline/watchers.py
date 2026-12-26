@@ -106,7 +106,17 @@ def sbp_changes(new: dict, state: State) -> list[Alert]:
                     "why": "The policy rate sets bank lending/deposit rates and T-bill yields; cuts usually "
                            "support equity valuations, hikes weigh on them.",
                     "sectors": ["Banks", "Cement", "Autos", "Steel", "Fertilizer"],
-                    "source": "State Bank of Pakistan"}}))
+                    "source": "State Bank of Pakistan",
+                    "big": {"kind": "SBP policy rate", "value": f"{pr_new:g}%",
+                            "tag": f"{'Cut' if move == 'cut' else 'Raised'} by {abs(pr_new - pr_old):g}%",
+                            "side": f"from {pr_old:g}%",
+                            "head": f"State Bank {'cuts' if move == 'cut' else 'raises'} the policy rate",
+                            "text": "Loans, deposits and T-bills follow this rate. " + (
+                                "Lower rates cut company borrowing costs and make shares more attractive against T-bills."
+                                if move == "cut" else
+                                "Higher rates raise company borrowing costs and make T-bills more attractive against shares."),
+                            "rows": [("New rate", f"{pr_new:g}%", None), ("Before", f"{pr_old:g}%", None),
+                                     ("Sectors that feel it most", "Banks, cement, autos, steel", None)]}}}))
             from . import eventstats   # second card: what PSX did after past cuts / hikes (2008-2026)
             from .common import load_config
             if h := eventstats.rate_alert(load_config(), move, pr_old, pr_new, old, now_pkt()):
@@ -201,7 +211,9 @@ def _auction_card(name: str, n: dict, o: dict, pr: float | None, cpi: float | No
     return {"theme": "fixed", "kicker": f"Fixed income · {name} auction",
             "title": f"{name} auction ({n['as_on']})" + (f": {trend}" if trend else ""),
             "stats": stats, "rows_title": "All tenors", "rows": rows,
-            "why": why, "sectors": ["Banks"], "source": "State Bank of Pakistan"}
+            "why": why, "sectors": ["Banks"], "source": "State Bank of Pakistan",
+            "auction": {"kind": "mtb" if "T-Bill" in name else "pib", "date": n["as_on"], "yields": ys, "old": old,
+                        "policy": pr, "cpi": cpi}}
 
 
 # ---------------------------------------------------------------- results
@@ -693,6 +705,13 @@ def kse_moves(now, state: State, cfg: dict) -> tuple[list[Alert], list[dict]]:
                       ("Change", f"{pct:+.2f}%", pct)],
             "rows_title": "Biggest index movers", "rows": rows,
             "why": "Check the news feed for the trigger before reacting.", "source": "PSX via SCS Trade"}
+    if abs(pct) >= 2:   # a big day: the poster layout (research-note style only)
+        bars = [(r["company_code"], r["NetIndexPoint"]) for r in (*pos[:3], *neg[-3:])]
+        card["big"] = {"kind": f"KSE-100 at {now:%H:%M}", "value": f"{cur:,.0f}",
+                       "tag": f"{'Up' if pct > 0 else 'Down'} {abs(cur - pre):,.0f} points",
+                       "side": f"{abs(pct):.2f}% {'higher' if pct > 0 else 'lower'} so far",
+                       "head": f"KSE-100 {'jumps' if pct > 0 else 'drops'} {abs(pct):.1f}% during the session",
+                       "bars": sorted(bars, key=lambda b: -b[1]), "bars_title": "Points each stock added to or took from the index"}
     return [Alert(text, 10 if abs(pct) >= 3 else 9, f"kse:{hit}", tags=["KSE100", "MarketAlert"],
                   extra={"card": card})] + stock_alerts, view
 

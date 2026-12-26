@@ -344,9 +344,30 @@ def _chg_cell(ch, consumer: bool = False):
     return (f"{'▲' if ch > 0 else '▼'} {abs(ch):.1f}%", _col(-ch if consumer else ch))
 
 
-def _card(cfg, t1, t2, sub, blocks) -> bytes:
+def _week_date(x: str) -> str:
+    m = re.search(r"(\d{1,2})-(\d{1,2})-(\d{4})", x)
+    return x.replace(m[0], f"{datetime(int(m[3]), int(m[2]), int(m[1])):%-d %B %Y}") if m else x
+
+
+def _head(s: str, d: dict) -> str:
+    """Research-note headline for the daily prices card, from the day's own numbers."""
+    f, g, u = (d.get("fuel") or {}).get("petrol"), d.get("gold_tola"), d.get("usd_inter")
+    parts = ([f"gold Rs {g['price']:,.0f} a tola"] if g else []) + ([f"petrol Rs {f['price']:,.0f} a litre"] if f else []) + \
+            ([f"the dollar Rs {u['price']:,.0f}"] if u and not (g and f) else [])
+    return " and ".join(parts)[:1].upper() + " and ".join(parts)[1:] if parts else s
+
+
+def _card(cfg, t1, t2, sub, blocks, head: str = "") -> bytes:
     """blocks: callables(card, y) -> y. Height fitted to the content (probe then draw)."""
-    from .cards import Card
+    from .cards import Card, _style
+    if _style(cfg) == "v3":
+        from .notecard import prices
+        try:
+            date = _week_date(sub).split(" · ")
+            return prices(cfg, "Pakistan Prices", head or f"{t1} {t2[:1].lower() + t2[1:]}",
+                          next((x for x in date if any(c.isdigit() for c in x)), sub), blocks)
+        except Exception:  # noqa: BLE001 - the old layout still works
+            log.exception("research-note price card failed: old layout used")
     import matplotlib.pyplot as plt
     probe = Card(cfg, "commodity", height=9000)
     y = probe.title_block(t1, t2, sub)
@@ -407,18 +428,19 @@ def daily_cards(cfg: dict, d: dict, day: datetime) -> list[bytes]:
                [_tiles(tiles, "Gold, fuel and the rupee"), _grid("Crops and fuel", hd, farm, xs, al, "RUPEES"),
                 _note([x for x in ("Gold: Karachi rate published by Business Recorder (Karachi Stocks). Shops may add "
                                    "making charges.", fuel_note,
-                                   "Rupee: SBP interbank (weighted average) and forex.pk open market selling rate.") if x])])
+                                   "Rupee: SBP interbank (weighted average) and forex.pk open market selling rate.") if x])],
+               head=_head("Pakistan prices today", d))
     mand = [[x["label"], x["unit"],
              (f"{x['lo']:,.0f}-{x['hi']:,.0f}" if round(x["lo"]) != round(x["hi"]) else f"{x['hi']:,.0f}"),
              _chg_cell(x["chg"], True), _chg_cell(x["month"], True)] for x in d["mandi"]]
     notes = ["Wholesale prices, low to high, turned into rupees per kg from the per 100 kg quote. Shop prices "
              "are higher.", "Week and month: middle of the range against a week and a month earlier."]
     if d.get("mandi_stale"):
-        notes.append("Left out (no change reported in over 2 months): " + ", ".join(d["mandi_stale"]) + ".")
+        notes.append("Left out (no change reported in over 2 months): " + "; ".join(d["mandi_stale"]) + ".")
     c2 = _card(cfg, "Wholesale food", "Prices", f"Lahore Akbari Mandi · {day:%a %d %b %Y}",
                [_grid("Food staples, wholesale", ["Item", "Unit", "Price", "Week", "Month"], mand,
                       [30, 400, 720, 850, 970], ["left", "left", "right", "right", "right"], "RUPEES", row_h=36),
-                lambda c, y: c.highlights(y, notes, title="How to read", max_lines=8)])
+                lambda c, y: c.highlights(y, notes, title="How to read", max_lines=8)], head="Wholesale food prices in Lahore")
     glob = [[x["label"], x["unit"], _fmt(x["price"]), _chg_cell(x["chg"])] for x in d["global"]]
     c3 = _card(cfg, "Global", "Commodities", sub,
                [_grid("Energy, metals and crops", hd, glob, xs, al, "CLOSE", row_h=38),
@@ -449,7 +471,9 @@ def weekly_cards(cfg: dict, w: dict, week: str, spi: dict | None) -> list[bytes]
     food = by["Food"]
     c1 = _card(cfg, "Inflation basket", "Food", sub,
                [lambda c, y: c.highlights(y, head, title="This week", max_lines=4),
-                _grid(f"Food ({len(food)} items)", hd, [row(i) for i in food], xs, al, "CHANGE", row_h=34)])
+                _grid(f"Food ({len(food)} items)", hd, [row(i) for i in food], xs, al, "CHANGE", row_h=34)],
+               head=(f"Household prices {'rose' if spi['wow'] > 0 else 'fell'} {abs(spi['wow']):.2f}% this week"
+                     if spi and spi.get("wow") else "Household prices this week"))
     rest = [("Energy and fuel", by["Energy and fuel"]), ("Clothing, shoes and other", by["Clothing, shoes and other"])]
     blocks = [_grid(f"{t} ({len(v)} items)", hd, [row(i) for i in v], xs, al, "CHANGE", row_h=34) for t, v in rest if v]
     if w.get("extra"):
@@ -458,7 +482,7 @@ def weekly_cards(cfg: dict, w: dict, week: str, spi: dict | None) -> list[bytes]
                             [30, 470, 970], ["left", "left", "right"], "THIS WEEK", row_h=34))
     blocks.append(_note(["Week: against the previous week. Year: against the same week a year ago. Red = dearer, green = cheaper.",
                          "Source: Pakistan Bureau of Statistics, Sensitive Price Indicator."]))
-    c2 = _card(cfg, "Inflation basket", "Energy, clothing, other", sub, blocks)
+    c2 = _card(cfg, "Inflation basket", "Energy, clothing, other", sub, blocks, head="Fuel, clothing and building prices this week")
     return [c1, c2]
 
 
