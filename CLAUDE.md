@@ -1953,3 +1953,5 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   KSE-100), `record_day` / `score_lines` (daily changes of the book against the KSE-100, shown in the Friday report). State `my_watch` (PRIVATE).
 - `runner` wraps every portfolio function in `mywatch.masked`: holdings never appear in the public run log. `holdwatch` now uses the /myportfolio
   list first, the old /portfolio file only when there is none. Config my_portfolio.watch / filings_minutes / move_pct. Self-test `mywatch_tests`.
+- LOCK IN AND BUY BACK (27 Dec 2026, `research/lock_gains/`, docs/lock-gains.md): `lock_new` / `lock_watch` / `order_lines`. Only one situation beat
+  holding (falling profit + 10% bounce under the 200-day: +1.3%, 62%, n 505); selling at old highs, RSI 70+, 20% run-ups did not. Never add those.

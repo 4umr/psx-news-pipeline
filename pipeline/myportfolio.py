@@ -89,7 +89,7 @@ def set_book(state, body: str, now: datetime) -> str:
     if bad:
         L.append("Skipped (could not read): " + esc("; ".join(bad[:4])))
     L.append("From now on I tell you: a sell, buy or exit level reached; every announcement and result of these companies; a move of 4% "
-             "or more; bad news; a dividend coming. Report after every close, week against the KSE-100 on Fridays.")
+             "or more; bad news; a dividend coming; when to sell half and buy back lower. Report after every close, week against the KSE-100 on Fridays.")
     return "\n".join(L)
 
 
@@ -311,6 +311,9 @@ def report(now: datetime, state, cfg: dict, view: list[dict] | None, force: bool
         sc = mywatch.score_lines(state, now)
         if sc:
             out += ["", "<b>Against the market</b>"] + [esc(x) for x in sc]
+        ol = mywatch.order_lines(pos, checks)
+        if ol:
+            out += ["", "<b>If you need cash, sell in this order</b>"] + [esc(x) for x in ol]
         out += ["", "<b>Mix</b> " + ", ".join(f"{esc(k)} {v / tot:.0%}" for k, v in top[:5])]
         over = [f"{k} {v / tot:.0%}" for k, v in top if v / tot > CAP_SECTOR]
         if over:

@@ -960,6 +960,8 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         for name, fn in (("my announcements", lambda: mywatch.filings(now, state, cfg)),   # what your companies publish
                          ("my results", lambda: mywatch.results(now, state, cfg, res_rows)),
                          ("my moves", lambda: mywatch.moves(now, state, cfg, view_now)),
+                         ("my lock-in", lambda: mywatch.lock_new(now, state, cfg, (callwatch.load() or {}).get("levels") or {})),
+                         ("my buy-back", lambda: mywatch.lock_watch(now, state, cfg, view_now)),
                          ("my portfolio", lambda: myportfolio.check(now, state, cfg, view_now)),
                          ("my ex-dates", lambda: myportfolio.ex_check(now, state, cfg, view_now)),
                          ("my report", lambda: myportfolio.report(now, state, cfg, view_now))):

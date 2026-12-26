@@ -187,6 +187,7 @@ def div_table(df: pd.DataFrame, res: pd.DataFrame, asof=None, sectors: dict | No
         d12 = sum(v * F[i] for t, v, i in divs if asof - pd.Timedelta(days=365) < t <= asof)
         d24 = sum(v * F[i] for t, v, i in divs if asof - pd.Timedelta(days=730) < t <= asof - pd.Timedelta(days=365))
         m200 = float(np.mean(adj[-200:])) if len(adj) >= 150 else float("nan")
+        r20 = float(adj[-1] / adj[-21] - 1) if len(adj) > 21 and adj[-21] > 0 else float("nan")
         hi250 = float(np.max(adj[-250:])) if len(adj) >= 200 else float("nan")
         covered = (asof - pd.Timestamp(dates[0])).days >= 700
         sec = sectors.get(s, "")
@@ -198,7 +199,7 @@ def div_table(df: pd.DataFrame, res: pd.DataFrame, asof=None, sectors: dict | No
                     "shares": [(f"{pd.Timestamp(dates[i]):%Y-%m-%d}", float(fe[i])) for i in np.where(fe != 1)[0]],
                     "cons": cons, "raised": raised, "covered": covered, "sector": sec,
                     "v2": bool(cons and y >= Y_BUY and (sec not in TRAP or raised)),
-                    "m200": m200, "above200": bool(m200 == m200 and adj[-1] > m200),
+                    "m200": m200, "r20": r20, "above200": bool(m200 == m200 and adj[-1] > m200),
                     "hi250": hi250, "at_peak": bool(hi250 == hi250 and adj[-1] >= 0.98 * hi250),
                     "anchor": d12 / Y_SELL if d12 > 0 else float("nan"),
                     "last_div": (f"{divs[-1][0]:%Y-%m-%d}", round(divs[-1][1] * F[divs[-1][2]], 2)) if divs else None})

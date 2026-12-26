@@ -264,6 +264,12 @@ def levels_export(sess) -> dict:
         me = month_end_session(sd)
     except Exception:  # noqa: BLE001
         me = False
+    try:
+        from .swingcall import profit
+        prof = profit(engines.LAST["res"], sess)
+    except Exception:  # noqa: BLE001
+        prof = {}
+    mem = set(engines.LAST.get("mem") or [])
     out = {}
     for sym, r in tab.iterrows():
         cyc = r.get("cyc") if isinstance(r.get("cyc"), dict) else {}
@@ -273,7 +279,9 @@ def levels_export(sess) -> dict:
         out[sym] = {"c": c, "d12": round(d12, 3), "prev": round(float(r.get("prev") or 0), 3),
                     "raised": bool(r.get("raised")), "anchor": _r(r.get("anchor")),
                     "hi": _r(r.get("hi250")), "m200": m200, "pre": _r(last.get("pre")), "ex": last.get("d"),
-                    "me": bool(me and c and m200 and c < m200), "sess": str(sess)[:10]}
+                    "me": bool(me and c and m200 and c < m200), "sess": str(sess)[:10],
+                    "r20": round(float(r["r20"]), 4) if r.get("r20") == r.get("r20") and r.get("r20") is not None else None, "in": sym in mem, "v2": bool(r.get("v2")),
+                    "yq": round(prof[sym]["yoy"], 3) if sym in prof else None}   # profit of the last quarter vs a year ago
         a = (engines.LAST.get("agree") or {}).get(sym)
         if a:                                    # agreement score (agree.py), for /myreport and /trade
             out[sym].update(k=a["k"], kc=a["c"], kin=a["in"])
