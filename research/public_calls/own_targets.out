@@ -1,0 +1,17 @@
+normal 60-session move at the call: middle 13.9%, 1 in 10 under 8.7%, 1 in 10 over 20.9%
+same +15% / -15% / 120 (live)                n 241 won 76% (75%/76%) avg +10.9% (+9.4%/+11.2%) over KSE +2.0% (+1.1%/+2.2%) worst tenth -15% days mid 56 avg 62 per 60d +10.5% | {'target': np.float64(63.0), 'stop': np.float64(19.0), 'time': np.float64(18.0)}
+both sides by the stock's own swings         n 241 won 77% (75%/78%) avg +12.6% (+9.2%/+13.5%) over KSE +2.8% (+1.8%/+3.1%) worst tenth -12% days mid 60 avg 67 per 60d +11.2% | {'target': np.float64(59.0), 'time': np.float64(24.0), 'stop': np.float64(17.0)}
+target by own swings, stop 15%               n 241 won 76% (77%/76%) avg +12.0% (+9.2%/+12.7%) over KSE +2.6% (+1.8%/+2.8%) worst tenth -15% days mid 58 avg 65 per 60d +11.0% | {'target': np.float64(59.0), 'time': np.float64(22.0), 'stop': np.float64(19.0)}
+target 15%, stop by own swings               n 241 won 77% (73%/78%) avg +11.2% (+9.2%/+11.7%) over KSE +2.1% (+1.2%/+2.3%) worst tenth -12% days mid 58 avg 63 per 60d +10.6% | {'target': np.float64(63.0), 'time': np.float64(20.0), 'stop': np.float64(17.0)}
+target = last year's high, stop 15%          n 241 won 78% (81%/78%) avg +9.2% (+8.3%/+9.5%) over KSE +1.7% (+2.4%/+1.5%) worst tenth -15% days mid 54 avg 58 per 60d +9.6% | {'target': np.float64(63.0), 'time': np.float64(19.0), 'stop': np.float64(18.0)}
+target = price at 8% yield, stop 15%         n 241 won 73% (71%/74%) avg +18.6% (+13.2%/+20.0%) over KSE +4.2% (+3.8%/+4.2%) worst tenth -16% days mid 120 avg 91 per 60d +12.2% | {'time': np.float64(50.0), 'target': np.float64(28.0), 'stop': np.float64(22.0)}
+own swings, 60 sessions                      n 241 won 72% (77%/71%) avg +8.1% (+6.7%/+8.4%) over KSE +1.2% (+1.4%/+1.2%) worst tenth -9% days mid 60 avg 46 per 60d +10.5% | {'time': np.float64(49.0), 'target': np.float64(39.0), 'stop': np.float64(12.0)}
+same 15%, 60 sessions                        n 241 won 75% (83%/73%) avg +7.4% (+7.4%/+7.4%) over KSE +1.0% (+1.6%/+0.8%) worst tenth -12% days mid 56 avg 44 per 60d +10.2% | {'time': np.float64(46.0), 'target': np.float64(41.0), 'stop': np.float64(13.0)}
+same 15%, 250 sessions                       n 240 won 75% (73%/76%) avg +12.0% (+10.5%/+12.3%) over KSE +2.2% (+0.7%/+2.6%) worst tenth -16% days mid 56 avg 72 per 60d +9.9% | {'target': np.float64(72.0), 'stop': np.float64(25.0), 'time': np.float64(4.0)}
+held, live rule: sessions 1 in 4 under 26.0 | 3 in 4 under 97.0
+calm 44 won 70% avg +9.3% days 88
+normal 116 won 83% avg +13.1% days 54
+jumpy 81 won 69% avg +8.5% days 42
+POL 2026-12-15 normal 60-session move 12.8% -> own exits +/-13.9%; last year's high +15.1%; 8% yield +86.8%
+APL 2026-12-15 normal 60-session move 10.0% -> own exits +/-10.8%; last year's high +11.6%; 8% yield +31.8%
+BAFL 2026-12-15 normal 60-session move 9.0% -> own exits +/-9.7%; last year's high +16.0%; 8% yield +60.4%

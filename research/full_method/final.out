@@ -1,0 +1,46 @@
+LIVE RULE                  all  n 191 won 75% target 60% avg +10.0% wins +17% losses -12% | KSE same days +7.9% | days 58 | worst -23% | acct +22.1% fall -12%
+                           10y  n 152 won 75% target 61% avg +10.1% wins +17% losses -12% | KSE same days +7.5% | days 58 | worst -23%
+                           12-19 n  50 won 76% target 60% avg +9.9% wins +17% losses -12% | KSE same days +8.3% | days 68 | worst -22%
+                           20-26 n 141 won 74% target 60% avg +10.1% wins +18% losses -12% | KSE same days +7.8% | days 56 | worst -23%
+   by year {'2012': '7 71% +7.6%', '2013': '8 100% +17.1%', '2014': '8 88% +13.7%', '2015': '5 40% -1.1%', '2016': '12 67% +8.6%', '2017': '3 100% +15.9%', '2018': '4 75% +6.9%', '2019': '3 67% +7.0%', '2020': '9 56% +0.4%', '2021': '12 92% +12.6%', '2022': '30 50% +2.6%', '2023': '35 89% +15.2%', '2024': '31 81% +13.0%', '2025': '18 78% +11.9%', '2026': '6 67% +6.7%'} 
+   missed 11 open {'PAKT': '2026-07-07', 'POL': '2026-10-07', 'BAFL': '2026-11-06', 'APL': '2026-11-06'}
+   losers in a row 3 | target by session {21: '18%', 42: '32%', 63: '40%', 84: '47%', 120: '61%'} | time to target [17.75, 41.5, 77.75] | dip middle -0.062 | exits {'target': 92, 'stop': 32, 'time': 28} | months without a call 0.44
+FULL METHOD exit -20%      all  n 192 won 82% target 69% avg +8.0% wins +13% losses -13% | KSE same days +6.9% | days 48 | worst -27% | acct +19.2% fall -13%
+                           10y  n 164 won 82% target 69% avg +8.2% wins +13% losses -14% | KSE same days +6.8% | days 48 | worst -27%
+                           12-19 n  39 won 74% target 64% avg +5.0% wins +11% losses -13% | KSE same days +5.0% | days 56 | worst -24%
+                           20-26 n 153 won 84% target 71% avg +8.8% wins +13% losses -13% | KSE same days +7.4% | days 46 | worst -27%
+   by year {'2012': '8 75% +5.1%', '2013': '7 71% +7.4%', '2014': '7 86% +9.2%', '2015': '5 80% +7.1%', '2016': '1 100% +8.8%', '2017': '3 67% -2.4%', '2018': '2 50% -6.9%', '2019': '6 67% +2.7%', '2020': '7 71% +5.5%', '2021': '8 88% +7.3%', '2022': '24 62% +2.9%', '2023': '44 91% +10.8%', '2024': '39 87% +10.1%', '2025': '24 92% +10.7%', '2026': '7 71% +7.5%'} 
+   missed 14 open {'POL': '2026-08-28'}
+   losers in a row 3 | target by session {21: '31%', 42: '41%', 63: '53%', 84: '64%', 120: '69%'} | time to target [13.0, 27.0, 59.0] | dip middle -0.054 | exits {'target': 113, 'time': 34, 'stop': 17} | months without a call 0.46
+FULL METHOD exit -15%      all  n 203 won 79% target 68% avg +7.4% wins +13% losses -12% | KSE same days +6.3% | days 42 | worst -27% | acct +18.9% fall -11%
+                           10y  n 175 won 79% target 68% avg +7.4% wins +13% losses -13% | KSE same days +6.2% | days 40 | worst -27%
+                           12-19 n  40 won 72% target 62% avg +4.9% wins +11% losses -12% | KSE same days +4.2% | days 51 | worst -19%
+                           20-26 n 163 won 80% target 70% avg +8.0% wins +13% losses -12% | KSE same days +6.8% | days 40 | worst -27%
+FULL, buyer pays 2% more   all  n 192 won 80% target 69% avg +5.9% wins +11% losses -13% | KSE same days +6.9% | days 48 | worst -28% | acct +15.5% fall -14%
+                           10y  n 164 won 80% target 69% avg +6.1% wins +11% losses -14% | KSE same days +6.8% | days 48 | worst -28%
+                           12-19 n  39 won 69% target 64% avg +3.0% wins +10% losses -12% | KSE same days +5.0% | days 56 | worst -26%
+                           20-26 n 153 won 82% target 71% avg +6.7% wins +11% losses -14% | KSE same days +7.4% | days 46 | worst -28%
+FULL without the 8% yield  all  n 268 won 79% target 68% avg +6.8% wins +13% losses -15% | KSE same days +6.1% | days 46 | worst -28% | acct +19.8% fall -20%
+                           10y  n 227 won 80% target 68% avg +7.0% wins +13% losses -16% | KSE same days +5.9% | days 46 | worst -28%
+                           12-19 n  61 won 74% target 66% avg +4.6% wins +11% losses -13% | KSE same days +4.9% | days 58 | worst -23%
+                           20-26 n 207 won 81% target 69% avg +7.5% wins +13% losses -16% | KSE same days +6.5% | days 43 | worst -28%
+FULL, chart 4+             all  n 209 won 79% target 67% avg +7.6% wins +13% losses -14% | KSE same days +6.9% | days 45 | worst -28% | acct +19.1% fall -16%
+                           10y  n 179 won 79% target 66% avg +7.6% wins +13% losses -14% | KSE same days +6.7% | days 43 | worst -28%
+                           12-19 n  43 won 72% target 63% avg +4.4% wins +12% losses -14% | KSE same days +5.4% | days 56 | worst -24%
+                           20-26 n 166 won 81% target 69% avg +8.4% wins +13% losses -14% | KSE same days +7.3% | days 38 | worst -28%
+FULL, chart 6+             all  n 162 won 83% target 69% avg +7.7% wins +12% losses -13% | KSE same days +6.7% | days 46 | worst -28% | acct +17.6% fall -11%
+                           10y  n 139 won 83% target 68% avg +7.9% wins +12% losses -14% | KSE same days +6.8% | days 45 | worst -28%
+                           12-19 n  30 won 80% target 67% avg +4.9% wins  +9% losses -13% | KSE same days +5.0% | days 58 | worst -22%
+                           20-26 n 132 won 84% target 70% avg +8.4% wins +13% losses -14% | KSE same days +7.1% | days 40 | worst -28%
+FULL, no chart             all  n 220 won 81% target 68% avg +8.1% wins +13% losses -13% | KSE same days +6.8% | days 44 | worst -28% | acct +20.8% fall -14%
+                           10y  n 189 won 80% target 67% avg +8.1% wins +13% losses -13% | KSE same days +6.6% | days 42 | worst -28%
+                           12-19 n  47 won 72% target 64% avg +5.2% wins +12% losses -13% | KSE same days +5.4% | days 56 | worst -24%
+                           20-26 n 173 won 83% target 69% avg +8.8% wins +13% losses -13% | KSE same days +7.2% | days 36 | worst -28%
+FULL, yield 7%             all  n 204 won 81% target 69% avg +7.7% wins +13% losses -13% | KSE same days +6.5% | days 50 | worst -27% | acct +19.0% fall -13%
+                           10y  n 172 won 82% target 68% avg +7.9% wins +13% losses -14% | KSE same days +6.4% | days 50 | worst -27%
+                           12-19 n  44 won 75% target 66% avg +4.6% wins +11% losses -13% | KSE same days +4.6% | days 52 | worst -22%
+                           20-26 n 160 won 83% target 69% avg +8.5% wins +13% losses -13% | KSE same days +7.0% | days 50 | worst -27%
+FULL, yield 9%             all  n 177 won 82% target 71% avg +8.5% wins +13% losses -13% | KSE same days +7.1% | days 45 | worst -27% | acct +19.2% fall -12%
+                           10y  n 153 won 83% target 71% avg +8.8% wins +13% losses -13% | KSE same days +6.9% | days 42 | worst -27%
+                           12-19 n  32 won 75% target 62% avg +5.1% wins +11% losses -14% | KSE same days +6.0% | days 57 | worst -24%
+                           20-26 n 145 won 84% target 73% avg +9.3% wins +13% losses -13% | KSE same days +7.3% | days 41 | worst -27%

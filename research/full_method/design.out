@@ -1,0 +1,79 @@
+versions 3556
+
+BEST 15 ON 2012-19 (t of return over the KSE-100), read on 2020-26
+                                                         gate              tgt      stop  hold  n1  win1  avg1   ex1    t1   w101   pd1  n2  win2  hit2  avg2    ex2   w102  days2   pd2
+       any, profit not falling, fund 4+/4 sir 1+/5 chart 0+/8        own swing      -15%   120  86 0.651 0.052 0.012 1.795 -0.165 0.019 341 0.716 0.595 0.093  0.011 -0.163   48.0 0.035
+ yield 8%+, profit not falling, fund 2+/4 sir 2+/5 chart 0+/8        own swing own swing   120 144 0.625 0.049 0.008 1.718 -0.171 0.017 320 0.716 0.562 0.095  0.014 -0.129   53.0 0.033
+       any, profit not falling, fund 4+/4 sir 2+/5 chart 0+/8 nearest old high      -10%   120  72 0.625 0.037 0.004 1.640 -0.115 0.017 410 0.668 0.610 0.054  0.006 -0.120   24.5 0.032
+       any, profit not falling, fund 4+/4 sir 2+/5 chart 0+/8             +10%      -10%   120  75 0.640 0.041 0.009 1.640 -0.112 0.020 433 0.679 0.635 0.050  0.007 -0.121   23.0 0.032
+       any, profit not falling, fund 3+/4 sir 1+/5 chart 5+/8        own swing      none    60 315 0.638 0.040 0.013 1.579 -0.127 0.018 696 0.611 0.362 0.046 -0.007 -0.123   60.0 0.020
+       any, profit not falling, fund 4+/4 sir 2+/5 chart 0+/8             +10%      -15%   120  69 0.681 0.044 0.009 1.575 -0.151 0.018 366 0.773 0.705 0.068  0.009 -0.159   27.5 0.034
+yield 10%+, profit not falling, fund 2+/4 sir 2+/5 chart 0+/8             +12% own swing   120  81 0.728 0.075 0.024 1.558 -0.114 0.031 252 0.770 0.659 0.082  0.014 -0.119   43.0 0.032
+yield 10%+, profit not falling, fund 2+/4 sir 1+/5 chart 0+/8             +12% own swing   120  81 0.728 0.075 0.024 1.558 -0.114 0.031 252 0.770 0.659 0.082  0.014 -0.119   43.0 0.032
+       any, profit not falling, fund 3+/4 sir 1+/5 chart 4+/8        own swing      none    60 354 0.633 0.043 0.013 1.539 -0.127 0.019 799 0.618 0.368 0.047 -0.007 -0.129   60.0 0.021
+yield 10%+, profit not falling, fund 2+/4 sir 2+/5 chart 0+/8             +12%       -8%   120  93 0.634 0.058 0.014 1.536 -0.095 0.031 339 0.619 0.552 0.054  0.008 -0.104   25.0 0.031
+yield 10%+, profit not falling, fund 2+/4 sir 1+/5 chart 0+/8             +12%       -8%   120  93 0.634 0.058 0.014 1.536 -0.095 0.031 339 0.619 0.552 0.054  0.008 -0.104   25.0 0.031
+       any, profit not falling, fund 3+/4 sir 1+/5 chart 4+/8        own swing      -15%    60 365 0.597 0.032 0.008 1.512 -0.164 0.016 834 0.601 0.368 0.042 -0.007 -0.163   51.0 0.021
+       any, profit not falling, fund 3+/4 sir 3+/5 chart 5+/8             +12%      none   120 121 0.711 0.059 0.018 1.461 -0.157 0.018 326 0.807 0.650 0.085  0.000 -0.092   64.0 0.026
+       any, profit not falling, fund 3+/4 sir 3+/5 chart 5+/8             +12% own swing   120 131 0.634 0.042 0.015 1.428 -0.158 0.017 354 0.715 0.613 0.067 -0.000 -0.139   42.5 0.025
+       any, profit not falling, fund 3+/4 sir 3+/5 chart 5+/8             +12%      -15%   120 126 0.659 0.044 0.014 1.419 -0.165 0.017 352 0.727 0.616 0.066 -0.001 -0.157   42.0 0.025
+
+BEST 10 BY WIN RATE 2012-19 (average 4%+)
+                                                         gate              tgt stop  hold  n1  win1  avg1    ex1    t1   w101   pd1  n2  win2  hit2  avg2   ex2   w102  days2   pd2
+yield 10%+, profit not falling, fund 2+/4 sir 1+/5 chart 5+/8              +8% none   120  60 0.883 0.066 -0.001 0.149 -0.007 0.026 204 0.897 0.770 0.084 0.011  0.000   46.5 0.031
+yield 10%+, profit not falling, fund 2+/4 sir 2+/5 chart 5+/8              +8% none   120  60 0.883 0.066 -0.001 0.149 -0.007 0.026 204 0.897 0.770 0.084 0.011  0.000   46.5 0.031
+yield 10%+, profit not falling, fund 2+/4 sir 2+/5 chart 4+/8              +8% none   120  64 0.875 0.068  0.006 0.303 -0.016 0.026 225 0.893 0.778 0.081 0.011 -0.004   43.0 0.031
+yield 10%+, profit not falling, fund 2+/4 sir 1+/5 chart 4+/8              +8% none   120  64 0.875 0.068  0.006 0.303 -0.016 0.026 225 0.893 0.778 0.081 0.011 -0.004   43.0 0.031
+yield 10%+, profit not falling, fund 2+/4 sir 3+/5 chart 4+/8              +8% none   120  60 0.867 0.068  0.010 0.295 -0.023 0.026 221 0.896 0.787 0.081 0.011 -0.001   41.0 0.031
+yield 10%+, profit not falling, fund 2+/4 sir 1+/5 chart 4+/8 nearest old high none   120  61 0.852 0.083  0.013 0.539 -0.021 0.027 198 0.879 0.717 0.098 0.017 -0.034   55.5 0.033
+yield 10%+, profit not falling, fund 2+/4 sir 2+/5 chart 4+/8 nearest old high none   120  61 0.852 0.083  0.013 0.539 -0.021 0.027 198 0.879 0.717 0.098 0.017 -0.034   55.5 0.033
+yield 10%+, profit not falling, fund 2+/4 sir 1+/5 chart 0+/8              +8% none   120  86 0.849 0.061  0.011 0.940 -0.032 0.025 258 0.891 0.791 0.082 0.013 -0.010   37.0 0.033
+yield 10%+, profit not falling, fund 2+/4 sir 2+/5 chart 0+/8              +8% none   120  86 0.849 0.061  0.011 0.940 -0.032 0.025 258 0.891 0.791 0.082 0.013 -0.010   37.0 0.033
+yield 10%+, profit not falling, fund 3+/4 sir 1+/5 chart 0+/8              +8% none   120  66 0.848 0.064  0.010 0.485 -0.032 0.025 251 0.896 0.797 0.084 0.014 -0.001   37.0 0.033
+
+MIDDLE OF ALL VERSIONS by exit part (2012-19 / 2020-26)
+                   win1   avg1    ex1    pd1   w101   win2   avg2    ex2    pd2   w102  days2
+tgt                                                                                          
++10%              0.633  0.031  0.001  0.016 -0.126  0.679  0.048  0.004  0.029 -0.112  30.75
++12%              0.603  0.034  0.002  0.016 -0.128  0.668  0.054  0.004  0.030 -0.117  35.50
++15%              0.568  0.033 -0.003  0.014 -0.131  0.648  0.061  0.004  0.031 -0.118  44.00
++8%               0.656  0.027 -0.001  0.015 -0.123  0.701  0.040  0.000  0.027 -0.107  26.00
+nearest old high  0.629  0.031 -0.000  0.015 -0.125  0.683  0.050  0.003  0.029 -0.112  32.00
+own swing         0.585  0.034  0.001  0.015 -0.129  0.644  0.062  0.005  0.030 -0.117  46.50
+                win1   avg1    ex1    pd1   w101   win2   avg2    ex2    pd2   w102  days2
+stop                                                                                      
+-10%           0.584  0.028 -0.001  0.015 -0.121  0.652  0.047  0.003  0.029 -0.119  29.00
+-15%           0.643  0.032  0.001  0.015 -0.163  0.712  0.056  0.003  0.030 -0.144  38.50
+-8%            0.542  0.024 -0.002  0.015 -0.106  0.595  0.040  0.002  0.028 -0.101  23.00
+none           0.678  0.040  0.002  0.016 -0.129  0.754  0.069  0.006  0.031 -0.075  59.75
+own swing      0.627  0.032  0.001  0.015 -0.141  0.712  0.056  0.004  0.029 -0.118  39.00
+under support  0.597  0.030  0.000  0.015 -0.128  0.657  0.050  0.002  0.029 -0.111  32.00
+       win1   avg1    ex1    pd1   w101  win2   avg2    ex2    pd2   w102  days2
+hold                                                                            
+60    0.604  0.027 -0.001  0.015 -0.121  0.66  0.046  0.002  0.029 -0.108   34.5
+120   0.630  0.036  0.002  0.015 -0.137  0.69  0.061  0.005  0.029 -0.118   34.0
+
+by gate
+                                                                  n1   win1   avg1    ex1      n2   win2   avg2    ex2
+gate                                                                                                                  
+yield 10%+, profit not falling, fund 2+/4 sir 3+/5 chart 4+/8   67.0  0.690  0.055  0.013   258.0  0.695  0.055  0.008
+yield 10%+, profit not falling, fund 2+/4 sir 1+/5 chart 4+/8   69.0  0.694  0.055  0.008   259.0  0.702  0.058  0.010
+yield 10%+, profit not falling, fund 2+/4 sir 2+/5 chart 4+/8   69.0  0.694  0.055  0.008   259.0  0.702  0.058  0.010
+any, profit not falling, fund 3+/4 sir 3+/5 chart 5+/8         137.5  0.627  0.034  0.007   408.0  0.672  0.049 -0.002
+any, profit not falling, fund 3+/4 sir 1+/5 chart 5+/8         339.5  0.613  0.029  0.007   777.5  0.614  0.036 -0.008
+yield 10%+, profit not falling, fund 3+/4 sir 1+/5 chart 0+/8   71.0  0.683  0.052  0.007   303.0  0.702  0.061  0.011
+yield 10%+, profit not falling, fund 3+/4 sir 2+/5 chart 0+/8   71.0  0.683  0.052  0.007   303.0  0.702  0.061  0.011
+yield 10%+, profit not falling, fund 2+/4 sir 3+/5 chart 0+/8   87.0  0.668  0.050  0.006   294.5  0.720  0.063  0.011
+yield 10%+, profit not falling, fund 2+/4 sir 3+/5 chart 5+/8   61.0  0.754  0.047  0.006   244.0  0.683  0.045  0.001
+any, profit not falling, fund 3+/4 sir 1+/5 chart 4+/8         394.0  0.596  0.024  0.005   924.5  0.615  0.035 -0.009
+yield 10%+, profit not falling, fund 3+/4 sir 3+/5 chart 0+/8   67.0  0.667  0.050  0.005   295.0  0.705  0.058  0.011
+yield 10%+, profit not falling, fund 2+/4 sir 1+/5 chart 0+/8   91.5  0.668  0.050  0.004   308.0  0.707  0.062  0.011
+yield 10%+, profit not falling, fund 2+/4 sir 2+/5 chart 0+/8   91.5  0.668  0.050  0.004   308.0  0.707  0.062  0.011
+any, profit not falling, fund 3+/4 sir 2+/5 chart 5+/8         240.0  0.619  0.030  0.004   623.0  0.635  0.042 -0.005
+any, profit not falling, fund 3+/4 sir 3+/5 chart 4+/8         162.0  0.586  0.024  0.003   486.0  0.660  0.045 -0.003
+any, profit not falling, fund 3+/4 sir 2+/5 chart 4+/8         279.0  0.589  0.023  0.003   732.5  0.633  0.039 -0.006
+yield 10%+, profit not falling, fund 2+/4 sir 1+/5 chart 5+/8   65.0  0.754  0.049  0.002   248.0  0.709  0.050  0.005
+yield 10%+, profit not falling, fund 2+/4 sir 2+/5 chart 5+/8   65.0  0.754  0.049  0.002   248.0  0.709  0.050  0.005
+any, profit not falling, fund 3+/4 sir 1+/5 chart 0+/8         492.0  0.573  0.019  0.002  1069.5  0.616  0.035 -0.007
+any, profit not falling, fund 4+/4 sir 1+/5 chart 0+/8         104.5  0.612  0.034  0.001   456.5  0.681  0.057  0.006
+rank link 2012-19 -> 2020-26: win 0.82 excess 0.17

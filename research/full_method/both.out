@@ -1,0 +1,15 @@
+live rule, all                       +15/-15   n 191 won 75% target 60% avg +10.0% wins +17% losses -12% | KSE same days +7.9% | days 58 | worst -23% | 12-19 76% +9.9% | 20-26 74% +10.1% | acct +22.1% fall -12%
+live rule, all                       near/-20  n 211 won 83% target 72% avg +8.8% wins +13% losses -15% | KSE same days +6.9% | days 50 | worst -27% | 12-19 81% +7.3% | 20-26 84% +9.3% | acct +21.8% fall -10%
+                                     halves    n 113 won 79% avg +9.6% 12-19 79% 20-26 79%
+live AND full (POL, APL, BAFL now)   +15/-15   n 105 won 82% target 61% avg +12.2% wins +17% losses -11% | KSE same days +9.6% | days 61 | worst -20% | 12-19 75% +8.3% | 20-26 83% +12.9% | acct +18.5% fall -8%
+live AND full (POL, APL, BAFL now)   near/-20  n 123 won 88% target 75% avg +10.2% wins +14% losses -14% | KSE same days +7.8% | days 49 | worst -24% | 12-19 83% +6.5% | 20-26 89% +10.9% | acct +18.3% fall -10%
+                                     halves    n 83 won 78% avg +10.0% 12-19 71% 20-26 80%
+live, NOT full                       +15/-15   n 160 won 72% target 57% avg +9.2% wins +18% losses -12% | KSE same days +8.5% | days 61 | worst -23% | 12-19 73% +8.9% | 20-26 72% +9.3% | acct +19.0% fall -16%
+live, NOT full                       near/-20  n 175 won 80% target 70% avg +8.2% wins +14% losses -15% | KSE same days +7.4% | days 54 | worst -27% | 12-19 79% +7.4% | 20-26 80% +8.5% | acct +18.9% fall -14%
+                                     halves    n 113 won 76% avg +8.8% 12-19 76% 20-26 76%
+live AND chart 5+                    +15/-15   n 172 won 75% target 58% avg +9.8% wins +17% losses -12% | KSE same days +8.4% | days 60 | worst -23% | 12-19 74% +9.2% | 20-26 75% +10.1% | acct +20.4% fall -12%
+live AND chart 5+                    near/-20  n 194 won 84% target 71% avg +9.0% wins +13% losses -14% | KSE same days +7.3% | days 54 | worst -24% | 12-19 80% +6.8% | 20-26 86% +9.8% | acct +21.0% fall -11%
+                                     halves    n 110 won 80% avg +9.5% 12-19 77% 20-26 82%
+live AND all 4 company checks        +15/-15   n 117 won 80% target 62% avg +11.7% wins +17% losses -11% | KSE same days +9.4% | days 54 | worst -24% | 12-19 75% +8.5% | 20-26 81% +12.2% | acct +19.1% fall -8%
+live AND all 4 company checks        near/-20  n 130 won 88% target 74% avg +10.4% wins +14% losses -14% | KSE same days +8.1% | days 47 | worst -24% | 12-19 83% +6.4% | 20-26 88% +11.0% | acct +18.9% fall -10%
+                                     halves    n 83 won 80% avg +10.5% 12-19 71% 20-26 81%
