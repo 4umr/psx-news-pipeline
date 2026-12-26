@@ -4,8 +4,9 @@ risk-free rate, macro factors, company facts and fundamentals. Everything is dow
 
 Two price series per stock (both from PSX's own reference prices, prices.adjust):
   tr  total return: adjusted for cash dividends, bonus shares, rights and splits (what an investor earned)
-  px  price return: adjusted for bonus shares, rights and splits only (comparable with the KSE-100, which is a
-      price index without dividends)
+  px  price return: adjusted for bonus shares, rights and splits only (shown for information)
+The KSE-100 is a TOTAL RETURN index: PSX adjusts it for cash dividends (the price-only version is KSE100PR), so every
+comparison with it uses tr (corrected 26 Dec 2026; px was used before, which made portfolios look worse).
 A day's adjustment counts as a cash dividend when an announced payout (scstrade results history: ex-date and
 dividend % of face value) matches it within 1%; unmatched small adjustments (factor 0.95 or above) are taken as
 dividends, larger ones as capital changes.

@@ -31,7 +31,7 @@ for i, a in enumerate(me[:-12]):
         rows.append((a, s, dd[s], r12[s], r12[s] - r12.mean(), kdd))
 K = pd.DataFrame(krow, columns=["a", "kdd", "k3", "k12"])
 R = pd.DataFrame(rows, columns=["a", "sym", "dd", "r12", "ex12", "kdd"]).dropna()
-print("KSE-100 at month end vs its 1-year high -> next 3 and 12 months (price index):")
+print("KSE-100 at month end vs its 1-year high -> next 3 and 12 months (dividends in):")
 for lo, hi, name in ((-1, -0.25, "25%+ below"), (-0.25, -0.15, "15-25% below"), (-0.15, -0.05, "5-15% below"), (-0.05, 0.01, "within 5% of high")):
     x = K[(K.kdd > lo) & (K.kdd <= hi)]
     print(f"  {name:18s} months {len(x):3d} | 3m avg {x.k3.mean()*100:+5.1f}% up {(x.k3>0).mean()*100:3.0f}% | 12m avg {x.k12.mean()*100:+5.1f}% "

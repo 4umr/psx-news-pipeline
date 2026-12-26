@@ -13,14 +13,16 @@ giving false calls." Code: `pipeline/brokercalls.py`; history: `pipeline/broker_
 | SCS analysts' notes | 9 picks |
 | KSE-100 targets for Dec 2026 | AKD 263,800, IGI 215,000, AHL 208,000, Taurus 206,000, Topline 203,000 |
 
-## Results (prices to 24 Dec 2026, dividends excluded, targets adjusted for splits)
+## Results (to 24 Dec 2026, dividends counted for the stocks and the KSE-100, targets adjusted for splits)
+Corrected 26 Dec 2026: the picks were first measured without dividends against an index that includes them (-13% became -7% / -8%).
+The last column was not re-run and is still without dividends.
 | Buy list | Buys | Promised | Delivered | KSE-100 | Targets touched | Beat the KSE-100 | Other liquid stocks that beat it |
 |---|---|---|---|---|---|---|---|
-| AHL 14 Nov 2024 to Dec 2025 | 28 | +29% | +95% | +85% | 25 | 39% | 27% |
-| AHL 21 Nov 2025 to Jun 2026 | 26 | +28% | +16% | +11% | 13 | 46% | 21% |
-| AHL 23 Dec 2025 to now | 29 | +26% | -13% | -2% | 15 | 41% | 14% |
-| AHL 27 Feb 2026 to now | 32 | +30% | -13% | 0% | 10 | 25% | 31% |
-| IGI 10 Dec 2025 to now | 34 | +34% | -13% | -1% | 5 | 32% | 15% |
+| AHL 14 Nov 2024 to Dec 2025 | 28 | +29% | +110% | +85% | 25 | 39% | 27% |
+| AHL 21 Nov 2025 to Jun 2026 | 26 | +28% | +18% | +11% | 13 | 46% | 21% |
+| AHL 23 Dec 2025 to now | 29 | +26% | -7% | -2% | 15 | 45% | 14% |
+| AHL 27 Feb 2026 to now | 32 | +30% | -8% | 0% | 10 | 44% | 31% |
+| IGI 10 Dec 2025 to now | 34 | +34% | -7% | -1% | 5 | 38% | 15% |
 
 - The size of the promise is what fails, not mainly the choice of stocks: the average promise is about +30% every year,
   whatever the market does. In 4 of 5 lists more Buys beat the index than other liquid stocks did.
@@ -29,7 +31,7 @@ giving false calls." Code: `pipeline/brokercalls.py`; history: `pipeline/broker_
 - Even in the boom year fewer than half of the Buys beat the KSE-100 (a few heavy banks carried it).
 - No index target for Dec 2026 was reached (record close 191,033).
 - JS picks (1,046 that could be bought): first target first 50%, stop first 50%, average trade -0.3% before about 0.5% costs
-  (planned +2.0% against -2.6%). After 20 sessions -1.1% against the KSE-100, 39% beat it, t about -1.5 on monthly averages:
+  (planned +2.0% against -2.6%). After 20 sessions -0.8% against the KSE-100, 40% beat it, t about -1.1 on monthly averages:
   no edge, not proof of harm. The last 18 months alone looked worse (t -2.7); the longer record says coin flip.
 
 ## Not covered
@@ -51,7 +53,7 @@ made live: treat our lead as flattered. Dividends included, 0.25% a side, before
 |---|---|---|---|---|
 | Our two engines | +111% | +3% | +120% | -19% |
 | AHL Buys, newest list each time | +113% | -7% | +97% | -25% |
-| KSE-100 with dividends (estimate) | +95% | +4% | +104% | -23% (price) |
+| KSE-100 (dividends in) | +82% | -2% | +78% | -23% |
 
 - Month by month ours was ahead in 11 of 25, average +0.3%, t 0.4: no proof that we are better.
 - The lead is the income half (+139%). The growth half (+100%) was level with AHL; held 3-6 months its picks did worse than AHL's.

@@ -1504,7 +1504,7 @@ def portfolio_card(cfg: dict, o: dict) -> bytes:
     main = o["variants"]["10 slots"]["curve"]["equity"]
     c = Card(cfg, "research")
     y = c.title_block("Portfolio test", "Following the ideas", f"{main.index[0]:%b %Y} to {main.index[-1]:%b %Y}  ·  10 equal slots")
-    k, e = t.loc["KSE-100 (no dividends)"], t.loc["All liquid stocks, equal weight"]
+    k, e = t.loc["KSE-100"], t.loc["All liquid stocks, equal weight"]
     y = c.strip(y, [("Ideas plan / yr", _p(t.loc["10 slots", "cagr"]), _col(t.loc["10 slots", "cagr"])),
                     ("KSE-100 / yr", _p(k["cagr"]), _col(k["cagr"])), ("All liquid / yr", _p(e["cagr"]), _col(e["cagr"])),
                     ("Worst fall", _p(t.loc["10 slots", "maxdd"]), DOWN)])
@@ -1530,7 +1530,7 @@ def portfolio_card(cfg: dict, o: dict) -> bytes:
                      f"{r['avg_slots'] * 100:.0f}%"))
     y = c.grid(y, "Plans compared", ["Plan", "Per year", "Worst fall", "Trades", "Slots used"], rows,
                [30, 560, 720, 850, 970], ["left", "right", "right", "right", "right"], row_h=38)
-    c.highlights(y, ["Beats similar mid and small caps; near the KSE-100 plus dividends.",
+    c.highlights(y, ["Beats similar mid and small caps; about level with the KSE-100.",
                      "Idle cash earned nothing here; in practice it earns T-bill interest.",
                      "A -15% stop-loss made results worse, so none is used."],
                  title="What it means", h=c.H - 172 - 16 - y)

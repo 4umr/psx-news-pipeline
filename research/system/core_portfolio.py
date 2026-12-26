@@ -98,7 +98,7 @@ def rep(name, d, col="p"):
 
 base = run()
 print(f"Months {len(base)} ({base.index.min()} to {base.index.max()})")
-rep("KSE-100 (price only)", base, "kse")
+rep("KSE-100 (dividends in)", base, "kse")
 rep("Equal-weight 150 traded", base, "uni")
 rep("T-bills", base, "tb")
 out = {}

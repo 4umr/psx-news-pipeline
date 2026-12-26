@@ -10,8 +10,8 @@ profit not below a year ago + price above its 200-day average. Sell after a clos
 |---|---|---|
 | Calls that made money | 77% | 76% |
 | Average call | +9.7% | +10.8% |
-| Account a year (KSE-100 with dividends) | 14.8% (17.5%) | 33.5% (24.3%) |
-| Worst fall (KSE-100) | -4% (-50%) | -11% (-40%) |
+| Account a year (KSE-100, dividends in) | 14.8% (17.4%) | 33.5% (22.8%) |
+| Worst fall (KSE-100) | -4% (-46%) | -11% (-37%) |
 
 - 195 calls in all, average +10.4%, +9.4% without the best 10; never more than 3 losses in a row; target reached in a median 42 sessions.
 - Random liquid KSE-100 stocks with the same target and stop: 59% made money, +3.7% a call, worst fall -64%.
@@ -28,13 +28,13 @@ Menu `swing --calls` = only these calls.
 
 ## Rs 2 lac as real money, 15 Dec 2023 to 15 Dec 2026 (25 Dec 2026, `research/swing_finder/real_money.py`)
 Whole shares, 0.5% a side, 15% tax on dividends, gains and T-bill interest, 8 slots.
-- Rs 200,000 -> **Rs 523,833** (37.9% a year), worst fall 11%. KSE-100 with dividends Rs 567,136 before tax, about 512,000 after
-  15% tax on the gain, worst fall 22%. T-bills after tax Rs 286,117.
-- By year: 2024 +94.5% (KSE-100 +107.3%), 2025 +27.9% (+45.9%), 2026 to 15 Dec +8.0% (-1.9%).
+- Rs 200,000 -> **Rs 523,833** (37.9% a year), worst fall 11%. KSE-100 (dividends in) Rs 514,633 before tax, about 467,000 after
+  15% tax on the gain, worst fall 23%. T-bills after tax Rs 286,117.
+- By year: 2024 +94.5% (KSE-100 +84.3%), 2025 +27.9% (+51.2%), 2026 to 15 Dec +8.0% (-2.2%).
 - 65 calls closed, 55 made money (85%, above the 76% of the full test), average +12.7%; 48 targets, 8 stops, 9 time exits.
   Stops averaged -16%; NPL lost 31% (gap below the stop). 4 calls open at the end.
 - These three years were a boom. Every 3-year stretch since 2012 (144 starts): middle Rs 2.77 lac, worst 2.36, best 7.79, none lost
-  money; starts 2012-2018 only 2.61 (T-bills 2.46, KSE-100 2.71). It beat the KSE-100 in about half of the stretches.
+  money; starts 2012-2018 only 2.61 (T-bills 2.46, KSE-100 2.53). It beat the KSE-100 in 60% of the stretches.
 - 5 slots 5.42 lac / -14%, 4 slots 4.65 / -20%, 1% a side 4.86, one day late 5.46, idle cash at 0% 4.75.
 
 ## The public version (26 Dec 2026, `research/public_calls/`)
@@ -44,19 +44,19 @@ Every call judged on its own, the way a community follows it. Data to 15 Dec 202
 **Rule as called:** the three checks above; buy at the next open but not above the close + 2%; target and exit fixed in rupees from the
 call-day close (+15% / -15% on a close); 120 sessions; at most 8 open and 3 in one sector.
 
-| | Calls | Made money | Average | Average loser | KSE-100 with dividends, same days |
+| | Calls | Made money | Average | Average loser | KSE-100 (dividends in), same days |
 |---|---|---|---|---|---|
-| Last 10 years | 152 | 75% | +10.1% | -12% | +7.5% |
-| Last 5 years | 120 | 74% | +10.5% | -12% | +8.9% |
-| Dec 2016 - Dec 2021 | 32 | 78% | +8.5% | -13% | +2.1% |
+| Last 10 years | 152 | 75% | +10.1% | -12% | +6.8% |
+| Last 5 years | 120 | 74% | +10.5% | -12% | +8.1% |
+| Dec 2016 - Dec 2021 | 32 | 78% | +8.5% | -13% | +1.7% |
 
 - **Short holds do not work** (`short.py`, 16 setups x 10 exits): this call is up only 49% of the time after 5 or 10 sessions and 52% after 20;
   65% after 60. Averaged over all setups, 5 to 20 sessions lost against the KSE-100 in the weaker half. No day-trade or one-week call is offered.
 - **Late followers** (`stress.py`, `design.py`): one to four sessions late about the same (76%); paying 2% more than the open 71%, 5% more 61% -> buying limit.
 - **Placebo:** random KSE-100 stocks above their 200-day average called on the same days: 62%, +5.4% (best of 30 tries 67%, +6.6%).
 - **Bad times:** 2022 calls 50% / +2.6%, 2020 56% / +0.4%, 2015 40% / -1.1%. Up to 4 losers in a row; worst call -23%. Very few calls in 2017-2019.
-- **Against the KSE-100** the extra per call is about +2.5% (t 1.8): not proven. The proven part is the smaller risk: account of 8 slots, 10 years,
-  25.5% a year, worst fall -11% (KSE-100 with dividends 14.9%, -51%); any 12 months: lost money 2% of the time (KSE-100 38%).
+- **Against the KSE-100** the extra per call is about +3.3% (t 1.8 when measured with the member basket): not proven. The proven part is the smaller risk: account of 8 slots, 10 years,
+  25.5% a year, worst fall -11% (KSE-100, dividends in, 13.9%, -49%); any 12 months: lost money 2% of the time (KSE-100 40%).
 - **Quiet months:** 1.3 calls a month; 45% of months none (27% since 2022).
 - Selling half at +25-30% earned more in 2021-26 but not in 2016-21; exit at -10% cut winners to 61%: not used.
 - **Sell calls on their own do not work** (`sell.py`, `avoid.py`): profit down 30%+ and price below the 200-day average lagged the average

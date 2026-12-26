@@ -7,7 +7,7 @@
 Exactly as tested: the 120 most-traded stocks, equal weight, rebuilt every 63 sessions (about 3 months), 0.4% cost
 a side on what is traded; plus the live screens (no defaulters, no loss-makers) and at most 30% of names per sector.
 Every session the value is updated from the price database's adjusted closes (dividends included). Benchmarks: the
-KSE-100 (price index) and the equal-weight liquid universe (the tested comparison). A back-test can flatter; this
+KSE-100 (total return index, dividends in) and the equal-weight liquid universe (the tested comparison). A back-test can flatter; this
 record cannot be changed after the fact, so after a few quarters it shows whether the edge holds live.
 
 State: state/model_pf.json (swing cache + encrypted swing-data backup). Runs at the end of swing.scan.

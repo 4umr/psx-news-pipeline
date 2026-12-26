@@ -17,7 +17,7 @@ names the standard method and where the tool shows it.
   - Prices are adjusted with PSX's reference prices.
   - Cash dividends are separated from bonus shares and splits using the announced payouts: ex-date and
     dividend % of face value.
-  - Price-only return is the like-for-like comparison with the KSE-100, which is a price index.
+  - The KSE-100 is a total return index (PSX adjusts it for dividends), so it is compared with the total return.
 - Risk-free rate: the SBP policy rate in force each day (decision table in `pf/data.py`, plus the latest
   rate from the news pipeline's state).
 - Measures, each with its standard definition:

@@ -16,7 +16,8 @@ How a call is scored (nothing is estimated; a call that cannot be priced is left
   view    the strategy table without targets: only its first day counts (a view repeated daily is one call).
   target  price on the report date against the target date (year end) or the latest close if earlier: target
           touched or not, change since the call, and against the KSE-100 over the same days.
-Targets are adjusted for splits and bonus issues after the call; dividends are not counted (targets are prices).
+Targets are adjusted for splits and bonus issues after the call; a target is a price, so touching it ignores
+dividends, but every return and every comparison with the KSE-100 counts them (the index includes dividends too).
 
 Files: pipeline/broker_calls.csv.gz = the history read from the archives (facts only); state/lab/broker_calls.csv = new
 calls since (Lab cache + encrypted backup). Results are private (bot chat): naming a broker's record in public is the
@@ -291,6 +292,14 @@ def splits(px: pd.DataFrame) -> pd.Series:
     return f.where(hit, 1.0).fillna(1.0)
 
 
+def payouts(x: pd.DataFrame) -> pd.Series:
+    """Factor of each session for splits, bonus issues AND cash dividends: PSX's reference price against the last close.
+    A reference price is believed only when the close lies inside the price band around it."""
+    f = x["ref"] / x["c"].shift()
+    ok = f.between(0.04, 0.997) & ((x["c"] - x["ref"]).abs() <= (0.105 * x["ref"]).clip(lower=1.05))
+    return f.where(ok, x["f"]).fillna(1.0)
+
+
 def _frames(raw: pd.DataFrame, syms: set[str]) -> dict[str, pd.DataFrame]:
     out = {}
     d = raw[raw["sym"].isin(syms)].copy()
@@ -300,6 +309,7 @@ def _frames(raw: pd.DataFrame, syms: set[str]) -> dict[str, pd.DataFrame]:
         x["o"] = x["o"].where(x["o"] > 0, x["c"])
         x["f"] = splits(x)
         x["cum"] = x["f"].cumprod()
+        x["tot"] = payouts(x).cumprod()      # splits, bonus issues and cash dividends
         x["h"], x["l"] = x[["h", "o", "c"]].max(axis=1), x[["l", "o", "c"]].where(x[["l", "o", "c"]] > 0).min(axis=1)
         out[s] = x
     return out
@@ -336,7 +346,7 @@ def score(calls: pd.DataFrame, raw: pd.DataFrame, idx_c: pd.Series, idx_o: pd.Se
                 else:
                     last = w.index[-1]
                     o.update(now=float(w["c"].iloc[-1]), tnow=float(r.t1 * adj.iloc[-1]), rnow=float(base * adj.iloc[-1]),
-                             ret=float(w["c"].iloc[-1] / (base * adj.iloc[-1]) - 1), need=float(r.t1 / base - 1),
+                             ret=float(w["c"].iloc[-1] / (base * w["tot"].iloc[-1] / px["tot"].iloc[k]) - 1), need=float(r.t1 / base - 1),
                              hit=bool(((w["h"] >= r.t1 * adj) if r.t1 >= base else (w["l"] <= r.t1 * adj)).any()),
                              bm=float(idx_c.asof(last) / idx_c.asof(d) - 1), end=last,
                              state="done" if px.index[-1] >= end else "running")
@@ -354,12 +364,12 @@ def score(calls: pd.DataFrame, raw: pd.DataFrame, idx_c: pd.Series, idx_o: pd.Se
         ent = float(e["o"])
         o.update(entry=ent, eday=px.index[k])
         w = px.iloc[k:k + 20]
-        adj = w["cum"] / w["cum"].iloc[0]
+        adj, tot = w["cum"] / w["cum"].iloc[0], w["tot"] / w["tot"].iloc[0]
         i0 = idx_o.get(px.index[k])
         i0 = i0 if i0 and i0 == i0 else idx_c.asof(px.index[k] - pd.Timedelta(days=1))
         for h in (5, 20):
             if len(w) >= h:
-                o[f"r{h}"] = float(w["c"].iloc[h - 1] / (ent * adj.iloc[h - 1]) - 1)
+                o[f"r{h}"] = float(w["c"].iloc[h - 1] / (ent * tot.iloc[h - 1]) - 1)
                 o[f"x{h}"] = o[f"r{h}"] - float(idx_c.asof(w.index[h - 1]) / i0 - 1)
         if r.kind == "view":
             o["state"] = "done" if "r20" in o else "open"
@@ -379,7 +389,7 @@ def score(calls: pd.DataFrame, raw: pd.DataFrame, idx_c: pd.Series, idx_o: pd.Se
                 else:
                     if len(w) >= PICK_DAYS:
                         o.update(state="neither", days=PICK_DAYS,
-                                 trade=sgn * float(w["c"].iloc[PICK_DAYS - 1] / (ent * adj.iloc[PICK_DAYS - 1]) - 1))
+                                 trade=sgn * float(w["c"].iloc[PICK_DAYS - 1] / (ent * tot.iloc[PICK_DAYS - 1]) - 1))
         out.append(o)
     df = pd.DataFrame(out)
     for c in ("trade", "x5", "x20", "r5", "r20", "ret", "bm", "hit", "need", "now", "tnow", "rnow", "entry", "both", "days", "end", "eday"):
@@ -570,7 +580,7 @@ def league_card(cfg: dict, sc: pd.DataFrame, idx_c: pd.Series) -> tuple[bytes, s
                 [("Buys promised", _p(pro), None), ("Buys delivered", _p(got), UP if got > 0 else DOWN), ("KSE-100 same days", _p(kse), None),
                  ("Avg index target", f"{avg / 1000:.0f}K", None)], blocks, notes,
                 "Sources: the brokers' own published reports (AHL, IGI, JS Global via Karachi Stocks), SCS notes, press for index targets; prices PSX. "
-                "Prices only, dividends excluded; targets adjusted for splits.")
+                "Dividends counted for the stocks and the KSE-100; targets adjusted for splits.")
     cap = [f"<b>Broker track record, {_day(today, True)}</b>",
            f"KSE-100 now {now:,.0f}. Brokers' targets for {_day(due, True)}: {min(x[1] for x in it):,} to {max(x[1] for x in it):,}. "
            + ("None was reached." if float(idx_c.loc["2025-11-01":].max()) < min(x[1] for x in it) else ""),
@@ -629,7 +639,7 @@ def broker_card(cfg: dict, sc: pd.DataFrame, b: str) -> tuple[bytes, str] | None
     since = pd.Timestamp(g["d"].min())
     png = _card(cfg, f"Broker track record  |  calls since {since:%b %Y}", [f"{name(b)}:", "what they called before"], tiles, blocks, notes,
                 "Bought at the next open after the note (JS notes: that morning's open). A day that touched both target and stop counts as the stop. "
-                "Before trading costs, dividends excluded, targets adjusted for splits. Source: the broker's own notes; prices PSX.")
+                "Before trading costs, dividends counted, targets adjusted for splits. Source: the broker's own notes; prices PSX.")
     return png, "\n".join([f"<b>{name(b)}: track record</b>"] + notes)
 
 
@@ -656,7 +666,7 @@ def stock_card(cfg: dict, sc: pd.DataFrame, sym: str) -> tuple[bytes, str] | Non
                      f"{(done['state'] == 'stop').mean() * 100:.0f}%, average trade {_p(pd.to_numeric(done['trade']).mean(), 1)} before costs.")
     notes.append("A broker's target is an opinion about the year end, not a level where the price stops. Prices and targets are adjusted for splits.")
     png = _card(cfg, "Broker track record", [f"{sym}: what the brokers", "called before"], [], blocks, notes,
-                "Source: the brokers' own published notes; prices PSX, dividends excluded.")
+                "Source: the brokers' own published notes; prices PSX, dividends counted.")
     return png, "\n".join([f"<b>{sym}: brokers' earlier calls</b>"] + notes)
 
 

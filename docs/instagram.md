@@ -14,7 +14,7 @@ of the best type and drop the weakest.
 ## January plan with the community's ideas (proposed 26 Dec 2026, waiting for the owner's OK)
 Members asked for: global news and PSX, stock analysis, owning the brands they use, how much the market grows, and the
 dark side (crashes, flat years). Fitted into the existing three series:
-| Date | Series | Post | Checked facts (KSE-100 closes to 24 Dec 2026, index only, no dividends) |
+| Date | Series | Post | Checked facts (KSE-100 closes to 24 Dec 2026, the index includes dividends) |
 |---|---|---|---|
 | Fri 1 Jan | Pakki tip? | PSX in 2026 | final number after the 31 Dec close |
 | Mon 4 Jan | Yaar, sawal hai! | Honda chalate ho, ya Honda ke malik ho? | 24 Dec: HCAR 188, ABOT 1,030, NESTLE 7,115 |

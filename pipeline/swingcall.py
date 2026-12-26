@@ -11,12 +11,12 @@ follower), or after 120 sessions. At most 8 open calls and 3 in one sector, one 
 waits in T-bills. Highest yield first. Cards for the community: callcards.py (BUY, SELL, Friday scoreboard, stay-away list).
 
 PUBLIC VERSION TESTED 26 Dec 2026 (research/public_calls/): last 10 years 152 calls, 75% made money, +10.1% a call after costs,
-losers -12%, never more than 4 losers in a row; KSE-100 with dividends over the same days +7.5%. Paying 5% more: 61% win.
+losers -12%, never more than 4 losers in a row; KSE-100 (dividends in) over the same days +6.8%. Paying 5% more: 61% win.
 Holds of 5 to 20 sessions do not work. 45% of months have no call.
 
 TESTED (research/swing_finder/, docs/swing-calls.md): chosen among 16 setups x 10 exits on 2012-2019 only, then read on
 2020-2026. 195 calls 2012 - Dec 2026: 76% made money (77% / 76% in the two halves), average +10.4% (winners +18%, losers -13%),
-median 42 sessions to the target, account +23.1% a year with a worst fall of 11% (KSE-100 with dividends 20.8%, 51%).
+median 42 sessions to the target, account +23.1% a year with a worst fall of 11% (KSE-100, dividends in, 19.9%, 49%).
 Random liquid KSE-100 stocks with the same target and stop: 59%, +3.7%. Limits: the dividend rule itself was found on this
 history, failed companies are missing from the price file, few calls in weak-dividend years. Judge it on live calls.
 

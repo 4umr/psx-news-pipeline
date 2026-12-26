@@ -4,7 +4,7 @@ approach of MSCI Barra / RiskMetrics stress testing), and a Monte Carlo of the n
 
 Historical tests hold TODAY's weights from the start of each episode (buy and hold). A stock not yet listed then
 is represented by its Blume-adjusted beta x the KSE-100's move; the share of the portfolio that had real prices
-is shown as 'coverage'. Price-return series are used against the KSE-100 (a price index); Monte Carlo uses total
+is shown as 'coverage'. Total-return series are used against the KSE-100 (a total return index); Monte Carlo uses total
 returns (dividends included), re-centred on the CAPM expected return so the past's lucky or unlucky average does
 not decide the future: E[r] = risk-free + beta x equity risk premium (the same premium as the fair value model).
 """
