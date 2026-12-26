@@ -5,8 +5,14 @@ BUY at the next open when a KSE-100 stock passes all three at the close:
     only after a raise) = engines.div_table 'v2'
   2 the last quarter's profit a share is not below the same quarter a year earlier (result at most 150 days old)
   3 price above its own 200-day average
-SELL at the next open after a close 15% above the entry, a close 15% below it, or after 120 sessions.
-At most 8 open calls, one eighth of the swing money each; the rest waits in T-bills. Highest yield first.
+  Not above the buying limit (2% over the close of the call day): opens higher = call withdrawn.
+SELL at the next open after a close 15% above or 15% below the close of the call day (fixed in rupees, the same for every
+follower), or after 120 sessions. At most 8 open calls and 3 in one sector, one eighth of the swing money each; the rest
+waits in T-bills. Highest yield first. Cards for the community: callcards.py (BUY, SELL, Friday scoreboard, stay-away list).
+
+PUBLIC VERSION TESTED 26 Dec 2026 (research/public_calls/): last 10 years 152 calls, 75% made money, +10.1% a call after costs,
+losers -12%, never more than 4 losers in a row; KSE-100 with dividends over the same days +7.5%. Paying 5% more: 61% win.
+Holds of 5 to 20 sessions do not work. 45% of months have no call.
 
 TESTED (research/swing_finder/, docs/swing-calls.md): chosen among 16 setups x 10 exits on 2012-2019 only, then read on
 2020-2026. 195 calls 2012 - Dec 2026: 76% made money (77% / 76% in the two halves), average +10.4% (winners +18%, losers -13%),
@@ -17,15 +23,12 @@ history, failed companies are missing from the price file, few calls in weak-div
 State: swing state 'swing_calls' (encrypted swing-data backup). Hooked in swing.scan after the two engines."""
 from __future__ import annotations
 
-from datetime import datetime
-
 import pandas as pd
 
 from .common import esc, log
 
 TARGET, STOP, HOLD, SLOTS, FRESH, SIDE = 0.15, 0.15, 120, 8, 150, 0.005
-TEST = {"n": 195, "win": 0.76, "avg": 0.104, "days": 42, "win_avg": 0.18, "loss_avg": -0.13}
-TESTED = "Test 2012-26, 195 calls: 76% made money, average +10.4% a call (winners +18%, losers -13%), usually 2 to 4 months."
+LIMIT, SECTOR = 0.02, 3
 
 
 def _book(st: dict) -> list[dict]:
@@ -54,7 +57,7 @@ def candidates(inc: pd.DataFrame, mem: list[str], prof: dict, liq: dict | None, 
         if liq is not None and (liq.get(s) or 0) < min_adtv:
             continue
         out.append({"sym": s, "close": float(x["close"]), "y": float(x["y"]), "yoy": p["yoy"], "label": p["label"],
-                    "m200": float(x["m200"]), "raised": bool(x.get("raised")), "sector": str(x.get("sector") or "")})
+                    "m200": float(x["m200"]), "dps": float(x.get("dps12") or x["y"] * x["close"]), "raised": bool(x.get("raised")), "sector": str(x.get("sector") or "")})
     return sorted(out, key=lambda c: -c["y"])
 
 
@@ -70,6 +73,13 @@ def _split(inc, s: str, since: str) -> float:
         return 1.0
 
 
+def levels(c: dict) -> dict:
+    """Buying limit, target and exit in rupees, fixed from the close of the call day."""
+    if not c.get("limit"):
+        c.update(limit=round(c["close"] * (1 + LIMIT), 2), target=round(c["close"] * (1 + TARGET), 2), stop=round(c["close"] * (1 - STOP), 2))
+    return c
+
+
 def follow(st: dict, df: pd.DataFrame, inc: pd.DataFrame, sess) -> list[str]:
     """waiting -> open (next open) -> selling (target / stop / time at a close) -> closed (next open)."""
     notes = []
@@ -82,8 +92,14 @@ def follow(st: dict, df: pd.DataFrame, inc: pd.DataFrame, sess) -> list[str]:
         g = g[(pd.to_datetime(g["date"]) > pd.Timestamp(c["date"])) & (pd.to_datetime(g["date"]) <= pd.Timestamp(sess)) & (g["o"] > 0) & (g["c"] > 0)]
         if g.empty:
             continue
+        levels(c)
         if c["status"] == "waiting":
             a = g.iloc[0]
+            f0 = _split(inc, c["sym"], c["date"]) / _split(inc, c["sym"], str(pd.Timestamp(a["date"]).date()))
+            if a["o"] > c["limit"] * f0 * 1.0001:
+                c.update(status="missed", why="opened above the buying limit")
+                notes.append(f"{c['sym']}: opened at Rs {a['o']:,.2f}, above our buying limit. Call withdrawn, do not chase it.")
+                continue
             if a["h"] == a["l"] and a["c"] > c["close"] * 1.04:
                 c.update(status="missed", why="locked at the upper limit")
                 notes.append(f"{c['sym']}: locked at its upper limit all day, could not be bought. Call withdrawn.")
@@ -101,11 +117,12 @@ def follow(st: dict, df: pd.DataFrame, inc: pd.DataFrame, sess) -> list[str]:
                              f"with dividends, {k} sessions.")
                 break
             f = _split(inc, c["sym"], c["entry_d"]) / _split(inc, c["sym"], day)
+            fc = _split(inc, c["sym"], c["date"]) / _split(inc, c["sym"], day)
             chg = float(x["c"]) / (c["entry"] * f) - 1
-            c.update(last=float(x["c"]), now=chg, days=k + 1, target=round(c["entry"] * f * (1 + TARGET), 2), stop=round(c["entry"] * f * (1 - STOP), 2))
+            c.update(last=float(x["c"]), now=chg, days=k + 1, target=round(c["close"] * fc * (1 + TARGET), 2), stop=round(c["close"] * fc * (1 - STOP), 2))
             if c["status"] != "open":
                 continue
-            why = "target reached" if chg >= TARGET else "15% stop" if chg <= -STOP else "120 sessions are over" if k + 1 >= HOLD else None
+            why = "target reached" if x["c"] >= c["target"] else "15% stop" if x["c"] <= c["stop"] else "120 sessions are over" if k + 1 >= HOLD else None
             if why:
                 c.update(status="selling", why=why, sell_d=day)
         if c["status"] == "selling":
@@ -126,51 +143,8 @@ def record_line(st: dict) -> str:
         return "Live record: starts with the first call."
     s = f"Live record: {r['closed']} closed"
     if r["closed"]:
-        s += f", {r['won']} made money ({r['won'] / r['closed']:.0%}; test 76%), average {r['avg'] * 100:+.1f}% (test +10.4%)"
+        s += f", {r['won']} made money ({r['won'] / r['closed']:.0%}; test 75%), average {r['avg'] * 100:+.1f}% (test +10.1%)"
     return s + f"; {r['open']} open" + (f", average {r['now'] * 100:+.1f}% so far" if r["now"] is not None else "") + "."
-
-
-def _why(c: dict) -> str:
-    return (f"Yield {c['y'] * 100:.1f}%{', raised' if c.get('raised') else ''}; {c['label']} profit {_yoy(c['yoy'])}; "
-            f"above its 200-day average")
-
-
-def _yoy(v: float) -> str:
-    return f"{v * 100:+.0f}%" if abs(v) < 3 else "more than 4x a year ago"
-
-
-def spec(new: list[dict], st: dict, sess) -> dict:
-    rows = []
-    for c in new:
-        rows.append((f"BUY {c['sym']}", f"At the open, near Rs {c['close']:,.2f}. Sell at Rs {c['close'] * (1 + TARGET):,.2f} (+15%), "
-                     f"exit on a close under Rs {c['close'] * (1 - STOP):,.2f}", "", 1))
-        rows.append(("Why", _why(c), "", None))
-        if c.get("news"):
-            rows.append(("News risk", c["news"], "", -1))
-    for c in [x for x in _live(st) if x["status"] in ("open", "selling")]:
-        t = "SELL at the next open: " + c["why"] if c["status"] == "selling" else f"In at Rs {c['entry']:,.2f}, sell Rs {c['target']:,.2f}, exit under Rs {c['stop']:,.2f}, day {c['days']} of {HOLD}"
-        rows.append((c["sym"], t, f"{(c.get('now') or 0) * 100:+.1f}%", 1 if (c.get("now") or 0) > 0 else -1))
-    r = record(st)
-    ttl = (f"Swing call: buy {' and '.join(c['sym'] for c in new)}" if 0 < len(new) <= 2 else f"{len(new)} swing calls" if new else "Swing calls: where they stand")
-    return {"theme": "psx", "kicker": "Value swing calls", "title": ttl,
-            "stats": [("Won in the test", "76%", 1, "of 195 calls"), ("Average call", "+10.4%", 1, "after costs"),
-                      ("Live record", f"{r['closed']} closed", None, f"{r['won']} made money" if r["closed"] else f"{r['open']} open")],
-            "rows_title": "Calls", "rows": rows,
-            "why": ("A paying company at 10x its dividend or less, profit not falling, price already above its 200-day average. "
-                    "Put one eighth of the swing money in each call. About 1 call in 4 loses, usually about 13%."),
-            "extra_title": "Record", "extra": [TESTED, record_line(st)],
-            "source": f"PSX closing prices {pd.Timestamp(sess):%d %b %Y}, results and dividends filed on PSX, own calculation"}
-
-
-def caption(new: list[dict], notes: list[str], st: dict, sess) -> str:
-    L = [f"<b>Value swing calls</b> · {pd.Timestamp(sess):%a %d %b} close"]
-    for c in new:
-        L.append(f"<b>BUY {esc(c['sym'])}</b> at the next open (last Rs {c['close']:,.2f}). Sell at +15%, about Rs {c['close'] * (1 + TARGET):,.2f}. "
-                 f"Exit if it closes 15% down, about Rs {c['close'] * (1 - STOP):,.2f}. Longest hold 120 sessions. {esc(_why(c))}."
-                 + (f" News risk: {esc(c['news'])}." if c.get("news") else ""))
-    L += [esc(n) for n in notes]
-    L += [esc(record_line(st)), "<i>Exact sell prices follow your own buying price. Info only, not investment advice.</i>"]
-    return "\n\n".join(L)
 
 
 def _news(c: dict) -> str | None:
@@ -187,7 +161,7 @@ def _news(c: dict) -> str | None:
 
 
 def export_calls(st: dict) -> list[dict]:
-    return [{"kind": "swing", "sym": c["sym"], "date": c["date"], "status": c["status"], "close": c["close"], "entry": c.get("entry"),
+    return [{"kind": "swing", "sym": c["sym"], "date": c["date"], "status": c["status"], "close": c["close"], "entry": c.get("entry"), "limit": c.get("limit"),
              "target": c.get("target"), "stop": c.get("stop"), "why": c.get("why")} for c in _live(st)]
 
 
@@ -220,18 +194,66 @@ def scan(cfg: dict, df: pd.DataFrame, sess, sender, st: dict, force: bool = Fals
             break
         if c["sym"] in busy or c["sym"] in again:
             continue
+        sec = lambda s: str(inc.at[s, "sector"]) if s in inc.index else ""  # noqa: E731
+        if c["sector"] and sum(sec(s) == c["sector"] for s in busy | {n["sym"] for n in new}) >= SECTOR:
+            log.info("swing calls: %s passes but its sector is full", c["sym"])
+            continue
         c["news"] = _news(c)
-        new.append(c)
-        _book(st).append({**{k: c[k] for k in ("sym", "close", "y", "yoy", "label", "news")}, "date": day, "status": "waiting"})
+        new.append(levels(c))
+        _book(st).append({**{k: c[k] for k in ("sym", "close", "y", "yoy", "label", "news", "limit", "target", "stop")}, "date": day, "status": "waiting"})
     friday = pd.Timestamp(sess).weekday() == 4
-    if not (new or notes or force or (friday and _live(st))):
-        return new
-    try:
-        from . import cards
-        sender.send_admin_photo(cards.alert_card(cfg, spec(new, st, sess), datetime.now()), caption(new, notes, st, sess)[:1000], name="swing_calls")
-        if len(caption(new, notes, st, sess)) > 1000:
-            sender.send_admin(caption(new, notes, st, sess))
-    except Exception:  # noqa: BLE001
-        log.exception("swing calls: card failed")
-        sender.send_admin(caption(new, notes, st, sess))
+    _send(cfg, df, inc, mem, res, liq, sess, sender, st, new, notes, friday or force)
     return new
+
+
+def _facts(c: dict, inc: pd.DataFrame, prof: dict) -> dict:
+    """A stored call with the figures its card needs (calls made before 26 Dec 2026 lack some)."""
+    x, p = inc.loc[c["sym"]], prof.get(c["sym"]) or {}
+    return {**{"y": float(x["y"]), "yoy": p.get("yoy", 0.0), "label": p.get("label", "last quarter")}, **c,
+            "dps": c.get("dps") or float(x.get("dps12") or 0), "m200": float(x["m200"]), "name": c.get("name") or _name(c["sym"])}
+
+
+def _name(sym: str) -> str:
+    try:
+        from .sources import scs_deep
+        return str((scs_deep.snapshot(sym) or {}).get("name") or sym)
+    except Exception:  # noqa: BLE001
+        return sym
+
+
+def _history(df: pd.DataFrame, inc: pd.DataFrame, sym: str) -> pd.DataFrame:
+    """Closing prices on today's share count (splits and bonus taken out, dividends left in)."""
+    g = df[(df["sym"] == sym) & (df["c"] > 0)].sort_values("date").tail(150)[["date", "c"]].copy()
+    g["c"] = [c * _split(inc, sym, str(pd.Timestamp(d).date())) for d, c in zip(g["date"], g["c"])]
+    return g
+
+
+def _send(cfg, df, inc, mem, res, liq, sess, sender, st, new, notes, weekly: bool) -> None:
+    """One card per BUY and per SELL, the scoreboard and the stay-away list on Fridays. Each with a text ready for WhatsApp.
+    A call is marked only after its card was sent, so a failed card is tried again the next evening."""
+    from . import callcards as K
+    prof = profit(res, sess)
+
+    def out(name, card, text):
+        try:
+            return bool(sender.send_admin_photo(card(), text if len(text) <= 1000 else "", name=name) and (len(text) <= 1000 or sender.send_admin(text)))
+        except Exception:  # noqa: BLE001
+            log.exception("swing calls: card %s failed, text sent", name)
+            return bool(sender.send_admin(text))
+    for c in _live(st):
+        levels(c)
+        if c["status"] == "waiting" and not c.get("carded") and c["sym"] in inc.index:
+            f = _facts(c, inc, prof)
+            c["carded"] = out(f"swing_buy_{c['sym']}", lambda f=f: K.buy_card(cfg, f, _history(df, inc, f["sym"]), f["date"]), K.buy_text(f, f["date"]))
+        if c["status"] == "selling" and not c.get("sell_carded"):
+            c["sell_carded"] = out(f"swing_sell_{c['sym']}", lambda c=c: K.sell_card(cfg, c, c["sell_d"]), K.sell_text(c, c["sell_d"]))
+    rest = [n for n in notes if not n.startswith("SELL ")]
+    if rest:
+        sender.send_admin("<b>Swing calls</b>\n\n" + "\n\n".join(esc(n) for n in rest) + "\n\n" + esc(record_line(st)))
+    if weekly:
+        live, closed = _live(st), [c for c in _book(st) if c["status"] == "closed"]
+        out("swing_board", lambda: K.board_card(cfg, live, closed, sess), K.board_text(live, closed, sess))
+        rows = K.avoid(inc, mem, prof, liq)
+        log.info("stay-away list: %d stocks", len(rows))
+        if len(rows) >= 3:
+            out("stay_away", lambda: K.avoid_card(cfg, rows, sess), K.avoid_text(rows, sess))

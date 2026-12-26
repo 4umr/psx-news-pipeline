@@ -2392,12 +2392,33 @@ def swingcall_tests() -> list[str]:
     st = call()
     W.follow(st, mk([101.0, 110.0]), inc, d[1])
     c = st["swing_calls"][0]
-    if (c["status"], c["entry"], c["target"], c["stop"]) != ("open", 101.0, 116.15, 85.85):
+    if (c["status"], c["entry"], c["target"], c["stop"]) != ("open", 101.0, 115.0, 85.0) or c["limit"] != 102.0:
         bad.append(f"open {c}")
     n = W.follow(st, mk([101.0, 110.0, 117.0]), inc, d[2])
     if c["status"] != "selling" or not n or "SELL OK" not in n[0]:
         bad.append(f"target {c} {n}")
     ex = W.export_calls(st)
+    late = call()
+    W.follow(late, mk([103.0]), inc, d[0])
+    if late["swing_calls"][0].get("why") != "opened above the buying limit":
+        bad.append(f"limit {late}")
+    from . import callcards as K
+    sk = {"sym": "OK", "date": "2026-12-24", "close": 100.0, "limit": 102.0, "target": 115.0, "stop": 85.0, "y": .12, "dps": 12.0, "yoy": 5.0,
+          "label": "3Q26", "m200": 90.0, "name": "A Very Long Company Name of Pakistan Limited", "news": "A long headline " * 8, "status": "waiting"}
+    done = {**sk, "status": "closed", "entry": 101.0, "entry_d": "2026-12-28", "exit_d": "2027-02-01", "ret": -.12, "why": "15% stop", "last": 85.0, "now": -.158, "days": 24}
+    hist = pd.DataFrame({"date": pd.bdate_range("2026-06-01", periods=140), "c": [90 + i * .07 for i in range(140)]})
+    try:
+        for png in (K.buy_card({}, sk, hist, d[0]), K.sell_card({}, done, d[0]), K.board_card({}, [sk], [done], d[0]), K.board_card({}, [], [], d[0]),
+                    K.avoid_card({}, [{"sym": "BAD", "close": 5.0, "label": "1Q27", "yoy": -2.0, "gap": -.2}] * 3, d[0])):
+            if png[:4] != b"\x89PNG":
+                bad.append("card is not a PNG")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"call cards: {type(e).__name__} {e}")
+    if len(K.buy_text(sk, d[0])) > 1000 or "Rs 102.00" not in K.buy_text(sk, d[0]):
+        bad.append("buy text")
+    av = K.avoid(inc.assign(above200=[True, False, False, True, False]), ["OK", "FALL", "BELOW"], {s: {"yoy": -.5, "label": "x"} for s in inc.index}, None)
+    if [a["sym"] for a in av] != ["FALL", "BELOW"]:
+        bad.append(f"stay-away {av}")
     W.follow(st, mk([101.0, 110.0, 117.0, 119.0], [101.0, 110.0, 116.0, 118.0]), inc, d[3])
     if c["status"] != "closed" or abs(c["ret"] - (118 / 101 * .995 / 1.005 - 1)) > 1e-9:
         bad.append(f"closed {c}")

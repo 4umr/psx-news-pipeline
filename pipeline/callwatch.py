@@ -141,9 +141,9 @@ def events(c: dict, price: float, prev_close: float | None, today: str) -> list[
     elif c["kind"] == "swing":
         t, x = c.get("target"), c.get("stop")
         if c["status"] == "open" and t and price >= t:
-            out.append(("target1", f"is at the swing target {_f(t)} (+15%). If it closes there, sell at the next open"))
+            out.append(("target1", f"is at the swing target {_f(t)}. If it closes there, sell at the next open"))
         if c["status"] == "open" and x and price <= x:
-            out.append(("stop", f"is under the swing exit {_f(x)} (15% down). It counts on the CLOSE: if it closes there, sell at the next open"))
+            out.append(("stop", f"is under the swing exit {_f(x)}. It counts on the CLOSE: if it closes there, sell at the next open"))
     elif c["kind"] == "conviction":
         if c["date"] >= today:
             return out
@@ -251,7 +251,7 @@ def plan(now, state, cfg: dict) -> str | None:
     sb, ss = [c for c in sw if c["status"] == "waiting"], [c for c in sw if c["status"] == "selling"]
     if sb:
         L += ["", "<b>Swing calls: buy at the open</b>"] + [
-            f"{esc(c['sym'])}: last close Rs {_f(c['close'])}. Sell at +15%, exit on a close 15% down. One eighth of the swing money." for c in sb]
+            f"{esc(c['sym'])}: buy up to Rs {_f(c.get('limit') or c['close'] * 1.02)}, not above. Target Rs {_f(c.get('target') or c['close'] * 1.15)}, exit on a close under Rs {_f(c.get('stop') or c['close'] * 0.85)}. One eighth of the swing money." for c in sb]
     if ss:
         L += ["", "<b>Swing calls: SELL at the open</b>"] + [f"{esc(c['sym'])}: {esc(c.get('why') or '')}, bought at Rs {_f(c['entry'])}" for c in ss]
     if wait:
