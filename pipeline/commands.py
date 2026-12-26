@@ -43,6 +43,7 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "<b>/plan</b>: an investment plan for your goal, time and risk (send /plan to get the questions)\n"
         "<b>/broker</b>: what the brokers called before and what happened; <b>/broker JS</b> for one broker, <b>/broker FFC</b> "
         "for one stock. Send a broker's research PDF here and its calls are read, saved and scored\n"
+        "<b>/calls</b>: every swing call we made, running with live prices and closed with the result\n"
         "<b>/levels</b>: last night's Research Lab levels with live prices\n"
         "<b>/bought FFC 100 @ 560</b>: save a purchase (quantity and price optional); the bot reminds you when the "
         "two-engine model sells it. <b>/sold FFC @ 610</b> closes it, <b>/positions</b> lists them\n"
@@ -52,7 +53,7 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "<b>/help</b>: this list")
 
 
-MENU = [("trade", "Trade card for a stock: /trade MLCF"), ("predict", "Prediction card: /predict SYS"),
+MENU = [("calls", "Our swing calls and how they did"), ("trade", "Trade card for a stock: /trade MLCF"), ("predict", "Prediction card: /predict SYS"),
         ("analyse", "Research Lab card: /analyse STCL"), ("report", "Full research report: /report SYS"),
         ("levels", "Latest levels with live prices"), ("myreport", "My portfolio report now"),
         ("myportfolio", "My saved portfolio"), ("positions", "Stocks I bought and when to sell"),
@@ -172,6 +173,25 @@ def handle(state, sender, cfg: dict, now: datetime) -> int:
         n += 1
     _OFFSET["next"] = state.data.get("tg_offset") or 0
     return n
+
+
+def swing_calls() -> str:
+    from . import callwatch, swingcall
+    d = callwatch.load(force=True)
+    bk = (d or {}).get("swing_book")
+    if bk is None and d:      # a calls file written before the full book was added: the running calls are there
+        bk = [swingcall.levels({k: v for k, v in c.items() if v is not None}) for c in d.get("calls") or [] if c["kind"] == "swing" and c["status"] == "waiting"]
+    if bk is None:
+        return "The calls file is not readable right now. Try again in a few minutes."
+    px = {}
+    try:
+        from .levelwatch import live_prices
+        from .sources import scs
+        need = {c["sym"] for c in bk if c["status"] in ("waiting", "open", "selling")}
+        px, _ = live_prices(scs.kse100_view_cached(), need) if need else ({}, "")
+    except Exception:  # noqa: BLE001
+        log.exception("swing calls: live prices failed, last closes used")
+    return swingcall.book_text(bk, px)
 
 
 def _dispatch_room(state, cfg: dict, now: datetime) -> dict | None:
@@ -341,6 +361,8 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         return HELP
     if cmd in ("status", "health"):
         return status(state, now)
+    if cmd in ("calls", "ourcalls", "swingcalls", "scoreboard"):
+        return swing_calls()
     if cmd in ("levels", "level", "zones"):
         return levels(now)
     if cmd in ("mytrades", "tradelog", "taken", "log"):

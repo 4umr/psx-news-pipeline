@@ -1924,3 +1924,5 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 - `swingcall._send`: one BUY / SELL card per call with a WhatsApp text (flags `carded` / `sell_carded`, retried when a send fails); Fridays or
   `swing --calls`: scoreboard (winners AND losers) + stay-away list (profit down 30%+, below 200-day; a warning, not a sell call). Bot chat only:
   he forwards them. Numbers on the cards = callcards.TEST / AVOID: change only with a new test.
+- `/calls` in the bot chat (`commands.swing_calls`, `swingcall.book_text`): every call ever made, running ones with live prices, closed ones with
+  results, KSE-100 over the same days (`mark_index`: k0 / k1 from official closes). Full book travels in the encrypted calls file (`swing_book`).
