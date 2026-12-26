@@ -2747,6 +2747,76 @@ def ipowatch_tests() -> list[str]:
         bad.append("same stage sent twice")
     return bad
 
+def mywatch_tests() -> list[str]:
+    """What happens at the companies you own (mywatch.py): announcements, results, moves, week against the index."""
+    from datetime import datetime
+    from unittest import mock
+
+    from . import mywatch as W
+    bad: list[str] = []
+
+    class S:
+        data: dict = {"my_pos": {"AAAA": {"qty": 100, "px": 90.0}, "BBBB": {"qty": 10, "px": 50.0}}}
+
+    def ok(what, cond):
+        if not cond:
+            bad.append(what)
+    t = lambda h, m, d=29: datetime(2026, 12, d, h, m)
+    page = {"AAAA": [{"kind": "other", "date": "2026-12-28", "title": "Old notice", "url": "u0"}], "BBBB": []}
+    fetch = lambda s: {"symbol": s, "filings": page[s]}
+    ok("first look must be silent", W.filings(t(10, 0), S, {}, fetch) is None)
+    page["AAAA"] += [{"kind": "other", "date": "2026-12-29", "title": "Material Information", "url": "https://x/1"},
+                     {"kind": "other", "date": "2026-12-29", "title": "Credit of Final Cash Dividend", "url": "u2"},
+                     {"kind": "results", "date": "2026-11-01", "title": "Financial Results for the Quarter", "url": "u3"}]
+    ok("asked again too soon", W.filings(t(10, 2), S, {}, fetch) is None)
+    m = W.filings(t(10, 6), S, {}, fetch) or ""
+    ok(f"new notice: {m!r}", "Material Information" in m and "https://x/1" in m and "Credit of" not in m and "Quarter" not in m)
+    ok("same notice twice", W.filings(t(10, 12), S, {}, fetch) is None)
+    row = {"company_code": "AAAA", "bm_year": 2026, "bm_quarter_number": "2Q27", "date": t(9, 0), "bm_dividend": "25%"}
+    up = {"label": "HY27", "annual": False, "eps": 5.0, "eps_ly": 4.0, "eps_q": 5.0, "eps_q_ly": 4.0, "yoy_q": .25, "yoy": .25, "div": 25}
+    ok("result without figures must wait", W.results(t(11, 0), S, {}, [row], lambda s, q: None) is None)
+    m = W.results(t(11, 5), S, {}, [row, dict(row, company_code="ZZZZ")], lambda s, q: up) or ""
+    ok(f"result: {m!r}", "5.00 vs 4.00" in m and "25%" in m and "reason to hold stands" in m and "ZZZZ" not in m)
+    ok("same result twice", W.results(t(11, 9), S, {}, [row], lambda s, q: up) is None)
+    for g, w in ((.05, "Nothing to change"), (-.1, "do not add until"), (-.4, "fell sharply")):
+        ok(f"verdict {g}", w in W.verdict({"yoy_q": g}))
+    ok("verdict still losing", "more than a year ago" in W.verdict({"eps": -10.1, "eps_ly": -9.3}) and "less than" in W.verdict({"eps": -1, "eps_ly": -9.3}))
+    import io
+    import logging
+    buf = io.StringIO()
+    hd = logging.StreamHandler(buf)
+    root = logging.getLogger()
+    keep, dis = root.level, logging.root.manager.disable
+    logging.disable(logging.NOTSET)
+    root.addHandler(hd)
+    try:
+        with W.masked({"AAAA": 1}):
+            logging.getLogger("psx").error("PSX page AAAA failed: /company/AAAA (retry)")
+    finally:
+        root.removeHandler(hd)
+        root.setLevel(keep)
+        logging.disable(dis)
+    ok(f"holding named in the log: {buf.getvalue()!r}", "AAAA" not in buf.getvalue() and "***" in buf.getvalue())
+    ok("verdict loss", "turned to a loss" in W.verdict({"yoy_q": -2, "to_loss": True}))
+    px = {"AAAA": 96.0, "BBBB": 50.5}
+    view = [{"company_code": "AAAA", "LDCP": 100.0, "CurrentIndex": 99.0, "PreIndex": 100.0}, {"company_code": "BBBB", "LDCP": 50.0}]
+    with mock.patch("pipeline.levelwatch.live_prices", lambda v, syms: (dict(px), "t")), mock.patch("pipeline.watchers.trading_started", lambda n, v: True), \
+         mock.patch("pipeline.watchers.view_session", lambda v, st, n: "today"):
+        go = lambda h, mi: W.moves(t(h, mi), S, {}, view, lambda c, n, st, now: {})
+        a, b = go(11, 0) or "", go(11, 1)
+        px["AAAA"] = 91.5
+        c = go(12, 0) or ""
+    ok(f"move: {a!r}", "-4.0%" in a and "Rs -400 for you" in a and "KSE-100 -1.0%" in a and "BBBB" not in a)
+    ok("move repeated", b is None)
+    ok(f"next step: {c!r}", "-8.5%" in c)
+    for d, x, y in ((21, .10, .05), (28, .01, .02), (29, -.02, .01)):
+        W.record_day(S, f"2026-12-{d}", x, y)
+    w = W.score(S, "2026-12-28")
+    ok(f"week score {w}", w is not None and abs(w[0] + .0102) < 1e-9 and abs(w[1] - .0302) < 1e-9 and w[2] == 2)
+    ok("score lines", len(W.score_lines(S, t(17, 0))) == 2 and "behind by 4.0 points" in W.score_lines(S, t(17, 0))[0])
+    return bad
+
+
 def myportfolio_tests() -> list[str]:
     """Your portfolio with your own plan (myportfolio.py): parsing, alerts once, exit on the close, report."""
     from datetime import datetime
@@ -3218,7 +3288,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

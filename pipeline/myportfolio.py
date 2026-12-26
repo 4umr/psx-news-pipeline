@@ -88,7 +88,8 @@ def set_book(state, body: str, now: datetime) -> str:
     L += [esc(_plan_line(s, p)) for s, p in sorted(pos.items(), key=lambda kv: -kv[1]["qty"] * kv[1]["px"])]
     if bad:
         L.append("Skipped (could not read): " + esc("; ".join(bad[:4])))
-    L.append("I message you when a level is reached, and send a report after every close.")
+    L.append("From now on I tell you: a sell, buy or exit level reached; every announcement and result of these companies; a move of 4% "
+             "or more; bad news; a dividend coming. Report after every close, week against the KSE-100 on Fridays.")
     return "\n".join(L)
 
 
@@ -294,6 +295,9 @@ def report(now: datetime, state, cfg: dict, view: list[dict] | None, force: bool
     if today:
         k = next((r for r in view or [] if r.get("CurrentIndex")), None)
         kse = (k["CurrentIndex"] / k["PreIndex"] - 1) if k and k.get("PreIndex") else None
+        if not force and word == "today" and kse is not None:
+            from . import mywatch
+            mywatch.record_day(state, day, today / max(val - today, 1), kse)
         head += f"\n{word.capitalize()} Rs {today:+,.0f} ({today / max(val - today, 1):+.1%})" + (f", KSE-100 {kse:+.1%}" if kse is not None else "")
     out = [head, ""] + rows
     out += ["", "<b>What to do</b>"] + (todo or ["Nothing today: hold. You get a message the moment a level is reached."])
@@ -303,6 +307,10 @@ def report(now: datetime, state, cfg: dict, view: list[dict] | None, force: bool
             mix[secs.get(s) or "Other"] = mix.get(secs.get(s) or "Other", 0) + (p.get("qty") or 0) * (px.get(s) or p.get("px") or 0)
         tot = sum(mix.values()) or 1
         top = sorted(mix.items(), key=lambda kv: -kv[1])
+        from . import mywatch
+        sc = mywatch.score_lines(state, now)
+        if sc:
+            out += ["", "<b>Against the market</b>"] + [esc(x) for x in sc]
         out += ["", "<b>Mix</b> " + ", ".join(f"{esc(k)} {v / tot:.0%}" for k, v in top[:5])]
         over = [f"{k} {v / tot:.0%}" for k, v in top if v / tot > CAP_SECTOR]
         if over:
