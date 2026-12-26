@@ -21,6 +21,13 @@ GROWTH engine (the live prediction model, its 8 inputs ranked among KSE-100 memb
   sell  at a month end when it is no longer in the top 20
   size  equal; 10% of the engine each (5% when more than 10 are kept)
 
+SAFETY RULES (26 Dec 2026, research/why_calls_fail/three_rules.py; first used at the 31 Dec 2026 decision):
+  1 at most 10% of the whole money in one stock, both engines together (what is cut waits in T-bills)
+  2 new buys only in stocks trading Rs 5m+ a day (median of the last 45 days)
+  3 new income buys only when the last quarter's profit is not below a year ago (result at most 150 days old)
+  2 and 3 are checks at the purchase: a stock already held is not sold because of them. Together 26.3% a year vs 25.2%
+  without them, worst fall -26.4% vs -28.6% (2015-26; the gain is not statistically certain, t 0.6: they are for safety).
+
 Dividends: a cash ex-date is seen in PSX's reference price (close - change) and matched to a cash dividend announced
 in the 75 days before (no bonus in that announcement) and to a face value; bonus / split ex-dates snap to the
 announced bonus or a split ratio and scale earlier dividends to today's share count (same code idea as the study).
@@ -40,6 +47,8 @@ from .common import ROOT, esc, log
 PATH = ROOT / "state" / "engines.json"
 COST = 0.0025            # a side, as tested
 CAP = 0.20
+STOCK_CAP = 0.10       # of the whole money in one stock, both engines together (config two_engine.stock_cap)
+MIN_ADTV = 5e6         # Rs a day, new buys only (config two_engine.min_adtv)
 RULES = "2026-12-15"   # date of the current income rules; change it when they change -> income re-decides once
 TRIM_BAND = 0.05   # top-ups / trims only when a holding is 5% of the whole portfolio off its target (config two_engine.trim_band)
 Y_BUY, Y_SELL = 0.10, 0.08
@@ -50,8 +59,8 @@ SPLITS = (2, 2.5, 3, 4, 5, 10)
 TOP_N, KEEP_N = 10, 20
 ENG = {"inc": "Income", "gro": "Growth"}
 LAST: dict = {}
-TESTED = ("Tested Feb 2015 - Nov 2026 inside the KSE-100, bought at the next open, 0.5% cost a side: 25.0% a year, worst fall "
-          "-29% (KSE-100 stocks by size 16.3%, worst -46%). 2015-20 gave 11.5% a year, 2021-26 40.2%: expect less than the average.")
+TESTED = ("Tested Feb 2015 - Nov 2026 inside the KSE-100, bought at the next open, 0.5% cost a side: 26.3% a year, worst fall "
+          "-26% (KSE-100 stocks by size 16.3%, worst -46%). 2015-20 gave 13.3% a year, 2021-26 40.8%: expect less than the average.")
 CALLS_TESTED = {"inc": "income calls 2012-26: 71% made money, median hold 4 months (1 in 4 held over 13)",
                 "gro": "growth calls 2015-26: 54% made money, median hold 2 months; the gain comes from the winners"}
 LIMITS = ("Back-test on stocks listed today (flatters it); 2015, 2017, 2021 and 2022 were weak. A paper record, "
@@ -256,8 +265,71 @@ def weights(names: list[str], ys: dict | None = None) -> dict[str, float]:
     return {s: min(CAP, base * v / tot) for s, v in y.items()}
 
 
-def decide_income(inc: pd.DataFrame, mem: list[str], held: list[str]) -> tuple[list[str], dict, dict]:
-    """(target list, {sym: why sold}, {sym: why bought}) as in study5.run without a score."""
+def buy_block(s: str, prof: dict | None, liq: dict | None, min_adtv: float = MIN_ADTV) -> str:
+    """Why a stock may not be BOUGHT now (safety rules 2 and 3), '' when it may. None = that check is not available."""
+    if liq is not None and (liq.get(s) or 0) < min_adtv:
+        return f"trades under Rs {min_adtv / 1e6:.0f}m a day"
+    if prof is not None:
+        q = prof.get(s)
+        if not q:
+            return "no result in the last 150 days to compare with a year ago"
+        if not q["yoy"] >= 0:
+            return "last quarter's profit is lower than a year ago"
+    return ""
+
+
+def safety(df: pd.DataFrame, res: pd.DataFrame, sess, mem: list[str], profit_check: bool = True) -> tuple[dict | None, dict | None]:
+    """(median Rs traded a day over 45 days, latest quarter against a year ago) for the purchase checks. A table that covers
+    too few KSE-100 members is a data problem, not a reason to stop buying: that check is skipped and logged."""
+    from .swingcall import profit
+    d = pd.to_datetime(df["date"])
+    t = df[(d > pd.Timestamp(sess) - pd.Timedelta(days=45)) & (d <= pd.Timestamp(sess))]
+    liq = (t["c"] * t["v"]).groupby(t["sym"]).median().to_dict() if "v" in t else {}
+    try:
+        prof = profit(res, sess) if profit_check else None
+    except Exception:  # noqa: BLE001
+        log.exception("engines: profit check table failed")
+        prof = {}
+    out = []
+    for name, x in (("trading value", liq), ("last quarter's profit", prof)):
+        n = len(set(x or {}) & set(mem))
+        if x is not None and n < 0.5 * len(mem):
+            log.warning("engines: %s known for only %d of %d members, that safety check is skipped today", name, n, len(mem))
+            x = None
+        out.append(x)
+    return out[0], out[1]
+
+
+def targets(p: dict, cap: float | None = None) -> dict[str, dict[str, float]]:
+    """Weights of each half for a decision, with at most `cap` of the WHOLE money in one stock over both halves; what is
+    cut stays in that half's T-bills."""
+    cap = STOCK_CAP if cap is None else cap
+    w = {"inc": weights(p.get("inc") or [], p.get("inc_y")), "gro": weights(p.get("gro") or [])}
+    if cap:
+        for s in set(w["inc"]) & set(w["gro"]) | {s for x in w.values() for s, v in x.items() if v / 2 > cap}:
+            tot = sum(x.get(s, 0.0) for x in w.values()) / 2
+            if tot > cap:
+                for x in w.values():
+                    if s in x:
+                        x[s] *= cap / tot
+    return w
+
+
+def over_cap(books: dict, px: dict, cap: float | None = None) -> dict[str, float]:
+    """{stock: share of the whole money} for paper holdings above the cap at these prices."""
+    cap = STOCK_CAP if cap is None else cap
+    tot = sum(_nav(b, px) for b in books.values())
+    v: dict[str, float] = {}
+    for b in books.values():
+        for s, u in (b.get("units") or {}).items():
+            v[s] = v.get(s, 0.0) + u * (px.get(s) or b["last_px"].get(s, 0.0))
+    return {s: x / tot for s, x in v.items() if tot and cap and x / tot > cap + 0.0005}
+
+
+def decide_income(inc: pd.DataFrame, mem: list[str], held: list[str], prof: dict | None = None,
+                  liq: dict | None = None, min_adtv: float = MIN_ADTV) -> tuple[list[str], dict, dict]:
+    """(target list, {sym: why sold}, {sym: why bought}) as in study5.run without a score. `prof` (swingcall.profit) and
+    `liq` (Rs traded a day) switch on the safety checks at the purchase."""
     memset = set(mem)
     sells, buys = {}, {}
     for s in held:
@@ -273,6 +345,7 @@ def decide_income(inc: pd.DataFrame, mem: list[str], held: list[str]) -> tuple[l
         elif bool(inc.at[s, "at_peak"]) and not bool(inc.at[s, "raised"]):
             sells[s] = "at last year's peak and the dividend was not raised"
     ok = inc[inc.index.isin(memset) & inc["v2"]]
+    ok = ok[[not buy_block(s, prof, liq, min_adtv) for s in ok.index]]
     for s in list(sells):          # as tested: a stock still qualifying the same month is bought back = kept
         if s in ok.index and s in inc.index and inc.at[s, "cons"] and inc.at[s, "y"] > Y_SELL:
             sells.pop(s)
@@ -281,14 +354,17 @@ def decide_income(inc: pd.DataFrame, mem: list[str], held: list[str]) -> tuple[l
         if s not in keep:
             x = ok.loc[s]
             buys[s] = (f"yield {x['y'] * 100:.1f}% (Rs {x['dps12']:,.2f} a share in 12 months) = "
-                       f"{1 / x['y']:.1f}x the dividend, paid both years" + (", raised" if x["raised"] else ""))
+                       f"{1 / x['y']:.1f}x the dividend, paid both years" + (", raised" if x["raised"] else "")
+                       + (f", {prof[s]['label']} profit not below a year ago" if prof is not None else ""))
     return sorted(set(keep) | set(buys)), sells, buys
 
 
-def decide_growth(gro: pd.DataFrame, held: list[str]) -> tuple[list[str], dict, dict]:
+def decide_growth(gro: pd.DataFrame, held: list[str], liq: dict | None = None, min_adtv: float = MIN_ADTV) -> tuple[list[str], dict, dict]:
     if gro.empty:
         return list(held), {}, {}
     top = list(gro.index[gro["rank"] <= TOP_N])
+    if liq is not None:      # the best 10 inside the top 20 that trade enough to be sold again
+        top = [s for s in gro.sort_values("rank").index if gro.at[s, "rank"] <= KEEP_N and not buy_block(s, None, liq, min_adtv)][:TOP_N]
     keep = set(gro.index[gro["rank"] <= KEEP_N])
     new = {s for s in held if s in keep} | set(top)
     if len(new) > KEEP_N:
@@ -296,7 +372,7 @@ def decide_growth(gro: pd.DataFrame, held: list[str]) -> tuple[list[str], dict, 
     n = gro.attrs.get("n", len(gro))
     sells = {s: (f"out of the top {KEEP_N} (rank now #{gro.at[s, 'rank']} of {n})" if s in gro.index
                  else "no longer scored (left the KSE-100 or too little trading)") for s in held if s not in new}
-    buys = {s: f"rank #{gro.at[s, 'rank']} of {n} KSE-100 stocks (top {TOP_N})"
+    buys = {s: f"rank #{gro.at[s, 'rank']} of {n} KSE-100 stocks"
                + (f", {int(gro.at[s, 'k'])} of 6 checks agree" if "k" in gro else "") for s in new if s not in held}
     return sorted(new), sells, buys
 
@@ -315,16 +391,16 @@ def _nav(book: dict, px: dict) -> float:
     return v + book.get("cash", 0.0)
 
 
-def _trade(book: dict, px: dict, w: dict[str, float], band: float | None = None) -> float:
+def _trade(book: dict, px: dict, w: dict[str, float], band: float | None = None, force=()) -> float:
     """Trade one half (engine) to its target weights. `band` (share of the WHOLE portfolio, default TRIM_BAND): a stock
     already held is only trimmed / topped up when it is that far off its target (study15: 1,124 -> 408 trades in 3 years
-    for about -1%/yr); new buys and full sells always trade. Each half is half the portfolio, so the band is doubled."""
+    for about -1%/yr); new buys, full sells and `force` (stocks above the 10% limit) always trade. Each half is half the portfolio, so the band is doubled."""
     band = TRIM_BAND if band is None else band
     nav = _nav(book, px)
     old = {s: u * (px.get(s) or book["last_px"].get(s, 0)) / nav for s, u in (book.get("units") or {}).items()} if nav else {}
     w = {s: v for s, v in w.items() if px.get(s) and px[s] == px[s]}
     if band:
-        w = {s: (old[s] if old.get(s, 0) > 0 and abs(v - old[s]) < 2 * band else v) for s, v in w.items()}
+        w = {s: (old[s] if old.get(s, 0) > 0 and s not in force and abs(v - old[s]) < 2 * band else v) for s, v in w.items()}
     traded = sum(abs(w.get(s, 0) - old.get(s, 0)) for s in set(w) | set(old))
     nav2 = nav * (1 - COST * traded)
     book["units"] = {s: nav2 * v / px[s] for s, v in w.items()}
@@ -386,7 +462,11 @@ def _execute(st: dict, d: pd.Timestamp, ao: dict, o: dict, kse_open: float | Non
     tot = sum(navs.values())
     for k in books:                      # back to 50 / 50 (moving cash between the halves costs nothing)
         books[k]["cash"] = books[k].get("cash", 0.0) + tot / 2 - navs[k]
-    turn = _trade(books["inc"], ao, weights(p["inc"], p.get("inc_y"))) + _trade(books["gro"], ao, weights(p["gro"]))
+    w, big = targets(p), over_cap(books, ao)
+    for s in set(w["inc"]) & set(w["gro"]):      # one half buys, the other holds: the pair must not pass the limit either
+        if sum(max(w[k][s], books[k]["units"].get(s, 0) * (ao.get(s) or 0) / (_nav(books[k], ao) or 1)) for k in w) / 2 > STOCK_CAP:
+            big[s] = STOCK_CAP
+    turn = sum(_trade(books[k], ao, w[k], force=big) for k in ("inc", "gro"))
     for c in st.get("calls") or []:
         if c["status"] == "buy":
             if ao.get(c["sym"]):
@@ -496,8 +576,10 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
     ec = (cfg or {}).get("two_engine") or {}
     if not ec.get("enabled", True):
         return {}
-    global TRIM_BAND
+    global TRIM_BAND, STOCK_CAP
     TRIM_BAND = float(ec.get("trim_band", TRIM_BAND))
+    STOCK_CAP = float(ec.get("stock_cap", STOCK_CAP))
+    min_adtv = float(ec.get("min_adtv", MIN_ADTV))
     from . import earnings
     from .moneysys import month_end_session
     st = load()
@@ -532,13 +614,15 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
     except Exception:  # noqa: BLE001
         log.exception("engines: agreement score failed, the model's own order is used")
     LAST["agree"] = ag
+    liq, prof = safety(df, res, sess, mem, bool(ec.get("profit_check", True)))
+    LAST["block"] = {s: b for s in inc_tab.index[inc_tab["v2"]] if s in set(mem) and (b := buy_block(s, prof, liq, min_adtv))}
     close = _px(df, "c", sess)
     days = _sessions(df)
     rf = (1 + _policy(cfg)) ** (1 / 250) - 1
 
     def decide_now(d: pd.Timestamp, income_only: bool = False) -> None:
-        inc_t, inc_s, inc_b = decide_income(inc_tab, mem, held(st, "inc"))
-        gro_t, gro_s, gro_b = (held(st, "gro"), {}, {}) if income_only else decide_growth(gro_tab, held(st, "gro"))
+        inc_t, inc_s, inc_b = decide_income(inc_tab, mem, held(st, "inc"), prof, liq, min_adtv)
+        gro_t, gro_s, gro_b = (held(st, "gro"), {}, {}) if income_only else decide_growth(gro_tab, held(st, "gro"), liq, min_adtv)
         if not income_only and "mrank" in gro_tab:   # the old order, logged to compare both live
             st.setdefault("shadow", []).append({"d": f"{d:%Y-%m-%d}", "model_only": list(gro_tab.index[gro_tab["mrank"] <= TOP_N]),
                                                 "used": list(gro_tab.index[gro_tab["rank"] <= TOP_N])})
@@ -652,8 +736,8 @@ def view(st: dict, sess: pd.Timestamp, inc_tab: pd.DataFrame, gro_tab: pd.DataFr
     # share of the whole portfolio after the next open (half per engine, max 20% of an engine per stock)
     p = st.get("pending") or {}
     size: dict[str, float] = {}
-    for eng in ("inc", "gro"):
-        for sym, w in weights(p.get(eng) or [], p.get("inc_y") if eng == "inc" else None).items():
+    for tw in targets(p).values():
+        for sym, w in tw.items():
             size[sym] = size.get(sym, 0.0) + 0.5 * w
     acts, by = [], {}
     for c in st.get("calls") or []:
@@ -691,7 +775,9 @@ def view(st: dict, sess: pd.Timestamp, inc_tab: pd.DataFrame, gro_tab: pd.DataFr
             row["out"] = row["rank"] is None or row["rank"] > KEEP_N
             gro_rows.append(row)
     held_now = {c["sym"] for c in open_calls(st)}
-    cand_inc = [s for s in inc_tab.index if s in set(mem) and inc_tab.at[s, "v2"] and s not in held_now]
+    trims = {s: x for s, x in over_cap(st.get("books") or {}, {}).items() if s in size} if p else {}
+    cand_inc = [s for s in inc_tab.index if s in set(mem) and inc_tab.at[s, "v2"] and s not in held_now
+                and s not in (LAST.get("block") or {})]
     v2_below = []                  # the 200-day check is no longer part of the income rule (study17)
     cand_gro = [s for s in gro_tab.index[gro_tab["rank"] <= TOP_N] if s not in held_now] if not gro_tab.empty else []
     strong: list[str] = []
@@ -707,7 +793,7 @@ def view(st: dict, sess: pd.Timestamp, inc_tab: pd.DataFrame, gro_tab: pd.DataFr
     else:
         invested = None
     return {"next": nxt, "me": me, "acts": acts, "invested": invested, "inc": inc_rows, "gro": gro_rows, "cand_inc": cand_inc,
-            "v2_below": v2_below, "cand_gro": cand_gro, "avoid": avoid, "strong": strong, "agree": "k" in gro_tab, "n": gro_tab.attrs.get("n", len(gro_tab)),
+            "v2_below": v2_below, "cand_gro": cand_gro, "trims": trims, "blocked": {s: b for s, b in (LAST.get("block") or {}).items() if s not in held_now}, "avoid": avoid, "strong": strong, "agree": "k" in gro_tab, "n": gro_tab.attrs.get("n", len(gro_tab)),
             "decision_today": st.get("last_dec") == f"{sess:%Y-%m-%d}"}
 
 
@@ -733,10 +819,15 @@ def _act_line(a: dict) -> str:
             f"{_d(c.get('entry_d'))} at Rs {_rs(c.get('entry_o'))}, now Rs {_rs(c.get('now'))} ({_pct(r)}).")
 
 
+def trim_line(s: str, x: float) -> str:
+    return f"TRIM {s} at the next open: it is {x * 100:.1f}% of the money, the limit is {STOCK_CAP * 100:.0f}% in one stock."
+
+
 def text(st: dict, v: dict, sess: pd.Timestamp, started: bool = False) -> str:
     L = [f"<b>Two-engine portfolio</b> · {'start · ' if started else ''}{sess:%a %d %b %Y}"]
-    if v["acts"]:
+    if v["acts"] or v.get("trims"):
         L += ["", f"<b>Act at the open on {v['next']:%a %d %b}</b>"] + [esc(_act_line(a)) for a in v["acts"]]
+        L += [esc(trim_line(s, x)) for s, x in v.get("trims", {}).items()]
         if v.get("invested") is not None:
             L.append(esc(f"After the open: {v['invested'] * 100:.0f}% of the money in shares, the rest "
                          f"({100 - v['invested'] * 100:.0f}%) in T-bills or a money-market fund."))
@@ -774,6 +865,9 @@ def text(st: dict, v: dict, sess: pd.Timestamp, started: bool = False) -> str:
         watch.append(f"Out of the growth top {KEEP_N} today: {', '.join(out)}; sold at the month end if still out.")
     if v["cand_inc"]:
         watch.append(f"Would join the income engine at the month end if still qualifying: {', '.join(v['cand_inc'][:8])}.")
+    if v.get("blocked"):
+        watch.append("Cheap against the dividend but not bought (safety checks): "
+                     + "; ".join(f"{s} {b}" for s, b in list(v["blocked"].items())[:6]) + ".")
     if v["v2_below"]:
         watch.append(f"High-yield payers waiting for a close above their 200-day average: {', '.join(v['v2_below'][:8])}.")
     if v["cand_gro"]:
@@ -818,6 +912,8 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
         watch.append(f"Out of the growth top {KEEP_N}: {', '.join(out)} (sold at the month end if still out).")
     if v["cand_inc"]:
         watch.append(f"Qualify for income now: {', '.join(v['cand_inc'][:6])}.")
+    if v.get("trims"):
+        watch.insert(0, " ".join(trim_line(s, x) for s, x in v["trims"].items()))
     if v["v2_below"]:
         watch.append(f"High yield, below the 200-day average: {', '.join(v['v2_below'][:6])}.")
     if v["avoid"]:
@@ -830,7 +926,8 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
               "(or a money-market fund)."] if v.get("invested") is not None else []) + [
              f"Next decision: close of {v['me']:%a %d %b}; trades at the next open.",
              "Income (teacher's rules): buy at 10x the dividend (yield 10%+, paid 2 years), higher yield = bigger share; sell at last year's peak if the dividend was not raised, at yield 8% (the anchor) or a dividend stop.",
-             f"Growth: top {TOP_N} of the KSE-100 by checks that agree (0-6), then model score; sell when out of the top {KEEP_N}. Max 20% a stock.",
+             f"Growth: top {TOP_N} of the KSE-100 by checks that agree (0-6), then model score; sell when out of the top {KEEP_N}.",
+             f"Safety: max {STOCK_CAP * 100:.0f}% of your money in one stock; new buys only at Rs 5m+ traded a day; income buys only if the last quarter's profit is not below a year ago.",
              f"Already hold it? At a month end, top up or trim only if it is {TRIM_BAND * 100:.0f}% of your money away from its size.",
              TESTED]
     H = 175 + 260 + 206 + (110 + 44 * len(acts) if acts else 120) + (110 + 42 * len(inc) if inc else 0) \
@@ -852,7 +949,7 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
     p = st.get("pending") or {}
     n_inc = len(p["inc"]) if p else len([c for c in open_calls(st, "inc") if c["status"] == "open"])
     n_gro = len(p["gro"]) if p else len([c for c in open_calls(st, "gro") if c["status"] == "open"])
-    sh = (sum(weights(p["inc"], p.get("inc_y")).values()) if p else sum(weights(["x"] * n_inc).values())) if n_inc else 0.0
+    sh = (sum(targets(p)["inc"].values()) if p else sum(weights(["x"] * n_inc).values())) if n_inc else 0.0
     tiles = [("Since start", _pct(r.get("nav")) if r.get("n", 0) >= 2 else "new", r.get("nav"),
               f"KSE-100 {_pct(r.get('kse'))}" if r.get("n", 0) >= 2 else f"from {pd.Timestamp(st['start']):%d %b}"),
              ("Income engine", f"{n_inc} stock{'s' if n_inc != 1 else ''}", None,
@@ -912,7 +1009,7 @@ def card(cfg: dict, st: dict, v: dict, sess: pd.Timestamp, started: bool = False
         y = c.highlights(y, ["No holdings yet."], title="Holdings")
     if watch:
         y = c.highlights(y, watch, title="Watch", max_lines=7)
-    y = c.highlights(y, rules, title="How it works", max_lines=8)
+    y = c.highlights(y, rules, title="How it works", max_lines=18)
     c.text(c.L, y + 20, "Gain: from the entry open, dividends included; KSE-100 from the same open. * = you hold it.",
            12, c.t["muted"], italic=True)
     c.text(c.L, y + 44, "Sources: PSX, scstrade; our own back-test (study13). Paper record. Not investment advice.",

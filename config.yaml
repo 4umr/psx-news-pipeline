@@ -750,6 +750,9 @@ two_engine:            # two-engine portfolio (engines.py, docs/two-engine.md): 
   reminders: true      # sell reminders for positions saved with /bought or the 'Bought' button
   agreement_rank: true # growth order = checks that agree (agree.py, 0-6), then model score; false = model score only
   trim_band: 0.05      # top-up / trim a held stock only when 5% of the whole portfolio off its size (study15)
+  stock_cap: 0.10      # safety (26 Dec 2026, first used 31 Dec): at most 10% of the whole money in one stock, both halves
+  min_adtv: 5000000    # safety: new buys only in stocks trading Rs 5m+ a day (median of 45 days)
+  profit_check: true   # safety: new income buys only if the last quarter's profit is not below a year ago
 my_portfolio:          # myportfolio.py: /myportfolio list with your sell / add / exit levels, alerts + report
   enabled: true
   report_at: "16:45"   # after-close report every trading day (Friday adds the sector mix)
