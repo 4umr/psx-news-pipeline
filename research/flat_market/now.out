@@ -1,0 +1,29 @@
+['2026-09', '2026-10', '2026-11']
+2014-12 KSE 32131 members' middle P/E 10.5 | P/E under 6: 9% | middle yield 3.3% | yield 6%+: 25% | profit growing 67%
+2017-05 KSE 50592 members' middle P/E 13.8 | P/E under 6: 5% | middle yield 3.2% | yield 6%+: 22% | profit growing 50%
+2019-08 KSE 29672 members' middle P/E 7.5 | P/E under 6: 30% | middle yield 4.0% | yield 6%+: 34% | profit growing 49%
+2021-06 KSE 47356 members' middle P/E 13.7 | P/E under 6: 14% | middle yield 1.2% | yield 6%+: 15% | profit growing 81%
+2023-06 KSE 41453 members' middle P/E 4.0 | P/E under 6: 50% | middle yield 5.3% | yield 6%+: 36% | profit growing 52%
+2025-12 KSE 174054 members' middle P/E 8.3 | P/E under 6: 29% | middle yield 3.3% | yield 6%+: 30% | profit growing 61%
+2026-04 KSE 162994 members' middle P/E 8.3 | P/E under 6: 28% | middle yield 3.3% | yield 6%+: 30% | profit growing 64%
+        core    sym                           sector     dy     pe     eg    roe5  above200
+10468   True   MARI  OIL & GAS EXPLORATION COMPANIES  0.375  1.067  0.331  30.543       0.0
+9342    True  KAPCO  POWER GENERATION & DISTRIBUTION  0.277  6.259  0.500  16.437       0.0
+3003    True    BOP                 COMMERCIAL BANKS  0.186  2.369  1.655  16.225       1.0
+4971    True   FABL                 COMMERCIAL BANKS  0.145  3.185  0.003  16.544       1.0
+152     True    ABL                 COMMERCIAL BANKS  0.119  3.580  0.008  16.654       0.0
+2439    True   BAFL                 COMMERCIAL BANKS  0.117  2.982  0.583  18.375       1.0
+5804    True    FFC                       FERTILIZER  0.104  7.736  0.114  46.305       0.0
+10817   True   MEBL                 COMMERCIAL BANKS  0.102  4.825  0.059  38.124       1.0
+8276   False    ILP                TEXTILE COMPOSITE  0.081  4.915  1.305  31.571       1.0
+8767   False    ISL                      ENGINEERING  0.079  8.263  0.896  20.093       0.0
+1559   False    APL    OIL & GAS MARKETING COMPANIES  0.064  3.873  2.240  25.811       1.0
+2008-04-18 new high 2012-10-04
+2017-05-24 new high 2023-11-06
+            age  below  next12
+2009-02-28  316  -0.62    0.69
+2009-03-31  347  -0.55    0.48
+2018-03-31  311  -0.10   -0.15
+2018-04-30  341  -0.10   -0.19
+2026-11-30  311  -0.04     NaN
+2026-12-31  342  -0.09     NaN

@@ -259,3 +259,9 @@ through cycles (study18b, 2-8 slots, policy rate when idle) compounded only 8-19
 held with dividends and 32% for the Income engine (study17). Best variant: banks, buy 5 sessions after the ex-date,
 19.4%/yr (money idle half the time: ~16 bank ex-dates a year). => useful as ENTRY timing and a "value it returns to"
 line, not as the money-maker.
+
+## A shared "dividend cycle" write-up checked (27 Dec 2026, `research/cycle_claim/`)
+2,088 cash ex-dates 2011-2026 in shares trading Rs 2m+ a day; 15% dividend tax, 15% CGT, 0.2% a side.
+- **Ex-date drop / dividend** (market-adjusted median): payout under 2% 0.85, 2-4% 0.92, 4-7% 1.02, 7-10% 1.02, 10%+ 1.03. One payout a year 0.98, three or more 0.96: the size matters a little, the number of payouts does not.
+- **Buy 10 sessions after an ex-date, sell before the next:** one payout a year of 7%+ : +17.0% avg, 65% won, only 49% beat T-bills, +0.6% vs the KSE-100 (n 89); holding through +17.6%. No edge over holding.
+- **Holder in profit, sell the day before and buy back 5 sessions later, all taxes and costs:** payout under 4% -0.7%, 7%+ +0.5% (t 1.9), **10%+ +1.5%, 63% won (n 103, 2011-19 +2.0%, n 20; 2020-26 +1.3%)**; after 10 sessions +0.6% (t 1.1), so the buy-back must be quick. Best of three waiting times: treat as a candidate. Live since 27 Dec 2026 as a private alert on the owner's own holdings (`myportfolio.ex_check`, `swing_back`).
