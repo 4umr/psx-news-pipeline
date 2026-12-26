@@ -71,3 +71,9 @@ Same 241 calls since 2012, only the exit changed (tested, not live):
 - Target and exit scaled to the stock's own 60-session swing (7.5% to 30%): 77%, +12.6%, +2.8%, worst tenth -12%. 2012-19 +9.2% against +9.4%: the gain is all after 2020.
 - Last year's high as the target: 78%, +9.2%. Price at an 8% yield: 73%, +18.6%, but half the calls run the full 120 sessions.
 - 120 sessions is the limit, not the plan: half of the calls end within 56 sessions, the middle half between 26 and 97.
+
+## Targets at the old high, and swings between events (26 Dec 2026, `research/public_calls/event_swings.py`)
+- A +15% target at or above the highest close since 2010 is not harder to reach: 68% hit (79 calls), 64% when about at it (25), 60% when the old high is further away (137).
+- Lower targets: +10% hit by 72% (middle 29 sessions, +7.4% a call), +15% by 63% (42 sessions, +10.9%).
+- Ex-date to ex-date: +11.8% in 97 sessions, only +0.8% over the KSE-100 (nothing since 2019). Last 20 sessions before an ex-date: 49% won.
+- Result to result, any member: -0.5% against the KSE-100. After a 3%+ rise on the result: 60% won, +8.9% in 66 sessions, +2.9% over it (both halves, t 2.5). Buying 10 sessions before a result: 43% won, -0.7%.
