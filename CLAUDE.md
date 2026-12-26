@@ -1892,3 +1892,13 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   RULES date left unchanged on purpose: nothing re-decides before the month end. Config two_engine.stock_cap / min_adtv / profit_check.
 - Test `research/why_calls_fail/three_rules.py`: all three 26.3% a year, worst -26.4%, vs 25.2% / -28.6% (t 0.6). The cap costs 0.3% a
   year, not zero; the +2.7% of the profit check is for the income half alone (+1.3% on the whole plan).
+
+## Quieter chats (26 Dec 2026, Umer: "Yep do it")
+- Bot chat: stories kept off the channel (`runner.hold`, about 31 single messages a day) now join `admin_feed` = the two-hourly
+  "Headlines" message, important ones first with their reason (`editor.KEPT`). Nothing 23:00-07:00; one last message at 22:00
+  (flag `feed_night:`). `raw_news_admin_digest_minutes: 0` = single messages again.
+- Channel: `editor.max_per_story_day` 2 posts per 24 h on one story (`story_count`: same topic + same amount or 3 same title words; the
+  whole topic for `story_topics` = conflicts, unless the titles name different countries); score 10 and real turns (`_MAJOR`: ceasefire,
+  declared war, airspace closed, nuclear) exempt, because conflict news always scores 9. Replay of 14-26 Dec: only the third Afghan strikes post is held.
+- Channel: material / results notices of companies outside the KSE-100 trading under `filings_channel_min_value` (Rs 10m a day)
+  go to the owner's 17:30 list (`watchers._rarely_traded`); the results card with EPS still posts for every company.

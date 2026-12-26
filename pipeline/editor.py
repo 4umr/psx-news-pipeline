@@ -103,6 +103,31 @@ def topic_count(state, topic: str, hours: float = 24) -> int:
     return sum(1 for p in recent_posts(state, hours) if p["topic"] == topic and p["kind"] == "news")
 
 
+_SIDES = {"india": r"\bindian?\b|new delhi|modi\b", "afghanistan": r"afghan|taliban|kabul|\bttp\b", "iran": r"\biran|tehran",
+          "israel": r"israel|gaza", "us": r"\bu\.?s\.?\b|trump|washington"}
+# a real turn in a conflict: always worth another post, whatever was posted before
+_MAJOR = re.compile(r"\b(declares? war|full[- ]scale|war breaks out|cease-?fire|truce|nuclear|airspace (closed|closure|shut)|"
+                    r"closes? (its )?airspace|state of emergency|trading (halted|suspended)|peace (deal|agreement))\b", re.I)
+
+
+def _sides(t: str) -> set[str]:
+    return {k for k, rx in _SIDES.items() if re.search(rx, t, re.I if k != "us" else 0)}
+
+
+def _same_conflict(a: str, b: str) -> bool:
+    """Two conflict headlines are one story unless they name different countries (India after Afghanistan)."""
+    x, y = _sides(a), _sides(b)
+    return not x or not y or bool(x & y)
+
+
+def story_count(state, it: NewsItem, running: set[str]) -> int:
+    """News posts of the last 24 hours on the same STORY: the same topic, and either a topic that is one running story
+    (`editor.story_topics`: a conflict) or the same amount or three of the same words in the title."""
+    w, a = _words(it.title), _amounts(it.title)
+    return sum(1 for p in recent_posts(state) if p["kind"] == "news" and p["topic"] == it.topic
+               and ((it.topic in running and _same_conflict(it.title, p["t"])) or a & _amounts(p["t"]) or len(w & _words(p["t"])) >= 3))
+
+
 def topic_gap_ok(state, topic: str, hours: float) -> bool:
     return not any(p["topic"] == topic for p in recent_posts(state, hours))
 
@@ -117,6 +142,12 @@ def _words(t: str) -> set[str]:
 
 
 _AMOUNT = re.compile(r"\$?\d[\d,]*(?:\.\d+)?\s?(?:bn|billion|mn|million|tr|trillion|b|m|%|pc)?\b%?", re.I)
+
+
+def _amounts(t: str) -> set[str]:
+    """Money amounts in one form: '$1.2bn' = 'US$1.2 billion'."""
+    return {f"{float(n.replace(',', '')):g}{u[0].lower()}"
+            for n, u in re.findall(r"(\d[\d,]*(?:\.\d+)?)\s?(bn|billion|mn|mln|million|m|tr|trillion)\b", t, re.I)}
 
 
 def corroborate_queries(title: str) -> list[str]:
@@ -267,8 +298,12 @@ def before_ai(it: NewsItem, state, cfg: dict, view: list[dict]) -> str:
     if r := index_conflict(it, index_levels(state, view), float(ed.get("index_tolerance", 0.10))):
         return r
     cap = int(ed.get("max_per_topic_day", 3))
-    if not it.official and it.score < 10 and topic_count(state, it.topic) >= cap:
+    major = it.topic in set(ed.get("story_topics") or []) and bool(_MAJOR.search(it.title))
+    if not it.official and not major and it.score < 10 and topic_count(state, it.topic) >= cap:
         return f"already {cap} posts on this topic today"
+    cap = int(ed.get("max_per_story_day", 2))
+    if not it.official and not major and it.score < 10 and story_count(state, it, set(ed.get("story_topics") or [])) >= cap:
+        return f"already {cap} posts on this story today"
     return ""
 
 
@@ -344,8 +379,11 @@ def log_decision(state, it: NewsItem, decision: str, reason: str = "", ai: dict 
     log.info("editor: %s%s | %s | %s", decision, f" ({reason})" if reason else "", it.source[:25], it.title[:90])
 
 
+KEPT = "<i>Kept off the main channel: "
+
+
 def admin_note(reason: str) -> str:
-    return f"<i>Kept off the main channel: {esc(reason)}</i>\n"
+    return f"{KEPT}{esc(reason)}</i>\n"
 
 
 BUCKETS = (("source not on", "weak source"), ("index level", "wrong index level"), ("already", "topic cap"),
