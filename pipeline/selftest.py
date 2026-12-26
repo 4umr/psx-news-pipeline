@@ -2830,6 +2830,28 @@ def myportfolio_tests() -> list[str]:
         bad.append(f"ex check once: {e1!r} / {e2!r}")
     if not e3 or "LAST DAY" not in e3 or e4:
         bad.append(f"ex check last day: {e3!r} / {e4!r}")
+    # --- one dividend of 10%+: sell the session before the ex-date (Friday for a Monday), buy back 5 sessions after it
+    class S3:
+        data: dict = {}
+    S3.data = {"my_pos": {"BIGD": {"qty": 100, "px": 80.0}, "SMALL": {"qty": 100, "px": 80.0}}}
+    mon = datetime(2027, 1, 11)
+    r3 = [{"company_code": "BIGD", "bm_dividend": "120%", "date": mon}, {"company_code": "SMALL", "bm_dividend": "90%", "date": mon}]
+    px3 = {"BIGD": 100.0, "SMALL": 100.0}
+    fc = {"BIGD": 10.0, "SMALL": 10.0}
+    with mock.patch("pipeline.levelwatch.live_prices", lambda v, syms: (dict(px3), "t")), mock.patch("pipeline.callwatch.load", lambda: {}):
+        run = lambda *a: mp.ex_check(datetime(2027, 1, *a), S3, {}, view, r3, fc)
+        g1, g2, g3 = run(6, 10, 0), run(7, 10, 0), run(8, 10, 0)
+        px3["BIGD"] = 102.0
+        g4 = run(8, 15, 0)
+        S3.data["my_pos"].pop("BIGD")           # sold
+        px3["BIGD"] = 88.0
+        g5, g6, g7, g8 = run(15, 15, 0), run(18, 10, 0), run(18, 14, 5), run(19, 14, 5)
+    if not g1 or g1.count("BIG DIVIDEND") != 1 or "HOLD and take the dividend" not in g1 or "LAST DAY" in g1 or g2:
+        bad.append(f"big dividend first note: {g1!r} / {g2!r}")
+    if not g3 or "LAST DAY" not in g3 or "SMALL" in g3 or g4:
+        bad.append(f"big dividend last day: {g3!r} / {g4!r}")
+    if g5 or g6 or not g7 or "Rs 89.52" not in g7 or "it worked" not in g7 or g8:   # 102 - 12 - 102 x 0.004 / 0.85
+        bad.append(f"buy back: {g5!r} / {g6!r} / {g7!r} / {g8!r}")
     return bad
 
 def brokercalls_tests() -> list[str]:

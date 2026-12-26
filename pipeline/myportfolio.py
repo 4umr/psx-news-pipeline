@@ -23,12 +23,14 @@ Messages (bot chat only, once each):
   the price is already at your next sell level (or the system's 12.5x / last-year-peak level, dividend not raised),
   else HOLD and take the dividend; a SELL gets a last-day reminder the session before. Tested: the ex-date close
   falls only ~0.89x the dividend, and selling before to buy back the dip lost money on average (docs/dividend-swing.md).
+  one dividend of 10%+ of the price (27 Dec 2026): sell the session before the ex-date, reminder that day, and a
+  buy-back reminder 5 sessions after it with the price that still beats holding (state ex_swing, PRIVATE).
 Stored in state my_pos (state.PRIVATE: sealed in the public state branch); log lines never name the stocks.
 """
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .common import count, esc, in_window, log
 
@@ -312,6 +314,9 @@ def report(now: datetime, state, cfg: dict, view: list[dict] | None, force: bool
 
 
 # ---------------------------------------------------------------- ex-date check (keep the dividend or sell first?)
+BIG_DIV = 0.10    # one dividend of 10%+ of the price: selling the day before the ex-date and buying back 5 sessions after it beat
+#                   holding by +1.5% after taxes and costs (63% of 103 cases 2011-26, research/cycle_claim); smaller ones did not
+BACK_AFTER = 5    # sessions after the ex-date; after 10 the gain was +0.6%
 EX_DROP = 0.89   # ex-date close fell 0.89x the dividend on average (862 KSE-100 ex-dates 2012-26, dividend study)
 
 
@@ -320,8 +325,59 @@ def _div_pct(v) -> float | None:
     return float(m.group(1)) if m else None
 
 
+def _trading_day(d) -> bool:
+    from . import marketcal
+    return d.weekday() < 5 and not marketcal.holiday(d)
+
+
+def _step(d, n: int):
+    """The n-th trading day after (n > 0) or before (n < 0) d."""
+    k = 1 if n > 0 else -1
+    while n:
+        d += timedelta(days=k)
+        if _trading_day(d):
+            n -= k
+    return d
+
+
+def back_limit(cum: float, div_rs: float) -> float:
+    """Highest buy-back price that still beats holding, for a filer in profit: 15% CGT on the extra sale price against
+    15% dividend tax, 0.4% trading cost for the sale and the buy-back."""
+    return cum - div_rs - cum * 0.004 / 0.85
+
+
+def swing_back(now: datetime, state, view: list[dict] | None) -> str | None:
+    """The buy-back reminder, from 14:00 on the 5th session after the ex-date (or the next trading day)."""
+    book = state.data.get("ex_swing") or {}
+    if not book or not _trading_day(now.date()):
+        return None
+    from .levelwatch import live_prices
+    lines = []
+    for s, e in sorted(book.items()):
+        due = _step(datetime.strptime(e["ex"], "%Y-%m-%d").date(), BACK_AFTER)
+        if now.date() < due or (now.date() == due and not in_window(now, "14:00", "17:30")):
+            continue
+        price = None
+        try:
+            price = live_prices(view or [], {s})[0].get(s)
+        except Exception:  # noqa: BLE001
+            pass
+        lim = back_limit(e["cum"], e["div"])
+        txt = f"if you sold it before the ex-date, buy it back today. The swing beats holding below about Rs {lim:,.2f}"
+        if price:
+            txt += f"; now Rs {price:,.2f}" + (": it worked." if price < lim else
+                   ": it did not work this time. If you still want to own it, buy back anyway; do not wait for a lower price.")
+        lines.append(f"<b>{esc(s)}</b>: {esc(txt)}" + ("" if (txt.endswith(".")) else "."))
+        book.pop(s)
+    if not lines:
+        return None
+    log.info("my portfolio: %d buy-back reminders", len(lines))
+    return ("<b>Your portfolio: buy back after the dividend</b>\n" + "\n".join(lines)
+            + "\nThen send /bought with the new shares and price.\n<i>Private. Not investment advice.</i>")
+
+
 def ex_advice(sym: str, p: dict, lv: dict | None, price: float, div_rs: float, exd: datetime) -> tuple[str, str]:
-    """('sell' | 'hold', text) for one holding with a cash ex-date coming. Pure (self-tested)."""
+    """('sell' | 'swing' | 'hold', text) for one holding with a cash ex-date coming. Pure (self-tested)."""
     lv = lv or {}
     left = [x for i, x in enumerate(p.get("sells") or []) if i not in (p.get("done") or [])]
     level, why = None, ""
@@ -341,6 +397,11 @@ def ex_advice(sym: str, p: dict, lv: dict | None, price: float, div_rs: float, e
         n = _share(p) if left else max(1, round((p.get("qty") or 0) / 3)) if p.get("qty") else None
         return "sell", (f"SELL before the ex-date{f' (about {n:,} shares)' if n else ''}: Rs {price:,.2f} is already at "
                         f"{why} (Rs {level:,.2f}). Selling now banks more than the dividend. " + head)
+    if price and div_rs / price >= BIG_DIV:
+        return "swing", (f"BIG DIVIDEND ({div_rs / price:.0%} of the price): sell near the close of the session before the ex-date and buy "
+                         f"back {BACK_AFTER} trading days after it, if the price is under about Rs {back_limit(price, div_rs):,.2f} by then. In our test this beat "
+                         "holding by 1.5% after taxes and costs, in 63% of 103 cases, so it is a small bonus and not a sure thing. "
+                         "Prefer no extra work? Hold and take the dividend. " + head)
     if lv.get("raised"):
         return "hold", "HOLD and take the dividend: the dividend was raised, so the value keeps rising. " + head
     gap = f" Rs {price:,.2f} is {level / price - 1:.1%} below {why} (Rs {level:,.2f})." if level else ""
@@ -354,8 +415,11 @@ def ex_check(now: datetime, state, cfg: dict, view: list[dict] | None, rows=None
     if not (cfg.get("my_portfolio") or {}).get("ex_check", True):
         return None
     pos = state.data.get("my_pos") or {}
-    if not pos or now.weekday() > 4 or not in_window(now, "09:00", "17:30"):
+    if now.weekday() > 4 or not in_window(now, "09:00", "17:30"):
         return None
+    back = swing_back(now, state, view)      # also when the stock was sold and is no longer in the list
+    if back or not pos:
+        return back
     if rows is None:
         try:
             from .sources import scs
@@ -366,7 +430,7 @@ def ex_check(now: datetime, state, cfg: dict, view: list[dict] | None, rows=None
     soon = {}
     for r in rows:
         s, d, pct = r.get("company_code"), r.get("date"), _div_pct(r.get("bm_dividend"))
-        if s in pos and d and pct and 0 <= (d.date() - now.date()).days <= 7:
+        if s in pos and d and pct and 1 <= (d.date() - now.date()).days <= 7:
             soon[s] = (d, pct)
     if not soon:
         return None
@@ -387,7 +451,10 @@ def ex_check(now: datetime, state, cfg: dict, view: list[dict] | None, rows=None
     lines = []
     for s, (d, pct) in sorted(soon.items()):
         key = f"mp:{s}:ex:{d:%Y-%m-%d}"
-        last_day = (d.date() - now.date()).days <= (3 if now.weekday() == 4 else 1)
+        last_day = now.date() >= _step(d.date(), -1) and now.date() < d.date()
+        sw = (state.data.get("ex_swing") or {}).get(s)
+        if sw and sw["ex"] == f"{d:%Y-%m-%d}" and now.date() < d.date() and px.get(s):
+            sw["cum"] = px[s]     # the last price before the ex-date is the sale price of the swing
         if key in done and not (last_day and done.get(key + ":sell") and key + ":last" not in done):
             continue
         price = px.get(s) or (lvs.get(s) or {}).get("c") or (pos[s].get("px"))
@@ -404,12 +471,14 @@ def ex_check(now: datetime, state, cfg: dict, view: list[dict] | None, rows=None
         act, txt = ex_advice(s, pos[s], lvs.get(s), float(price), div_rs, d)
         if key in done:   # last-day reminder for a SELL
             done[key + ":last"] = now.timestamp()
-            if act != "sell":
+            if act == "hold":
                 continue
             txt = "LAST DAY to sell before the ex-date. " + txt
         else:
             done[key] = now.timestamp()
-            if act == "sell":
+            if act == "swing" and now.date() < d.date():
+                state.data.setdefault("ex_swing", {})[s] = {"ex": f"{d:%Y-%m-%d}", "cum": float(price), "div": div_rs}
+            if act != "hold" and now.date() < d.date():
                 done[key + ":sell"] = now.timestamp()
                 if last_day:
                     done[key + ":last"] = now.timestamp()

@@ -1938,3 +1938,11 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   runs about 1 point a year above the index. Public swing calls: KSE-100 same days +6.8% (was +7.5%).
 - Fixed: portfolio review (beta, alpha, capture, stress, charts now total return), broker scoring (dividends in: 2026 Buy lists -7 / -8%, not
   -13%), docs. Known small gap: Lab / scan / level scores over 5-20 sessions use stock prices without dividends (slightly too strict).
+
+## Big-dividend swing alert (27 Dec 2026) - `myportfolio.ex_advice` / `swing_back`, `research/cycle_claim/`, `research/flat_market/`
+- One dividend of 10%+ of the price on a stock in /myportfolio: note within 7 days, LAST DAY note the session before the ex-date, buy-back note at
+  14:00 on the 5th session after it with the price that still beats holding (`back_limit`: 15% CGT against 15% dividend tax, 0.4% cost). Tested
+  +1.5% over holding, 63% of 103 cases; smaller payouts did not pay. State `ex_swing` (PRIVATE).
+- Buying after one ex-date and selling before the next was no better than holding (docs/dividend-swing.md). How PSX moves and what wins in flat
+  markets: docs/flat-market.md (whole market 32% of a share's monthly move, sector 3%, company 65%).
+- 27 Dec check: no /myportfolio list had ever been saved (the bot is silent then). Ask for the message before assuming alerts run.
