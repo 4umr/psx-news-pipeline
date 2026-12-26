@@ -64,3 +64,10 @@ call-day close (+15% / -15% on a close); 120 sessions; at most 8 open and 3 in o
 - Limits as above (dividend rule found on this history, failed companies missing). Live calls from 28 Dec 2026 are the real test.
 
 Cards (`pipeline/callcards.py`, bot chat, he shares them): BUY per call, SELL per call, Friday scoreboard with every call, Friday stay-away list.
+
+## One target for every stock, or its own? (26 Dec 2026, `research/public_calls/own_targets.py`)
+Same 241 calls since 2012, only the exit changed (tested, not live):
+- Same +15% / -15% / 120 sessions (live): 76% won, +10.9% a call, +2.0% over the KSE-100, worst tenth -15%.
+- Target and exit scaled to the stock's own 60-session swing (7.5% to 30%): 77%, +12.6%, +2.8%, worst tenth -12%. 2012-19 +9.2% against +9.4%: the gain is all after 2020.
+- Last year's high as the target: 78%, +9.2%. Price at an 8% yield: 73%, +18.6%, but half the calls run the full 120 sessions.
+- 120 sessions is the limit, not the plan: half of the calls end within 56 sessions, the middle half between 26 and 97.
