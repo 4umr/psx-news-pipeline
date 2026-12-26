@@ -1,0 +1,31 @@
+1) after tax: 2012-26 | 2012-19 | 2020-26
+cement + autos, only while SBP cuts                        +24.6% worst -40% | +25.6% | +23.5% | 40 trades
+cement + autos, always held                                +23.1% worst -67% | +25.0% | +22.2% | 0 trades
+cement only, while cutting                                 +24.4% worst -51% | +24.0% | +24.7% | 40 trades
+autos only, while cutting                                  +16.1% worst -35% | +14.3% | +18.3% | 30 trades
+banks, while cutting                                       +21.4% worst -23% | +15.8% | +28.1% | 40 trades
+largest shares of any sector, while cutting                +20.8% worst -36% | +20.0% | +21.6% | 40 trades
+cement + autos, acting 20 sessions late                    +23.0% worst -38% | +23.9% | +21.9% | 40 trades
+cement + autos, acting 60 sessions late                    +23.4% worst -40% | +25.3% | +21.2% | 40 trades
+cement + autos, acting 120 sessions late                   +14.1% worst -58% | +20.7% | +7.0% | 40 trades
+cement + autos while cutting, picked by lowest price in range +25.6% worst -37% | +26.2% | +24.8% | 40 trades
+KSE-100 only while cutting, T-bills otherwise, before tax +22.5%
+
+2) phase by phase: average cement + auto share against the KSE-100 (before tax)
+  2010-06-01 to 2010-08-02 CUTTING cement+autos +19% (median +15%, 4 shares), KSE-100 +12%
+  2010-08-02 to 2011-08-01 HIKING  cement+autos +19% (median +7%, 3 shares), KSE-100 +10%
+  2011-08-01 to 2013-09-13 CUTTING cement+autos +188% (median +250%, 3 shares), KSE-100 +88%
+  2013-09-13 to 2014-11-17 HIKING  cement+autos +95% (median +60%, 13 shares), KSE-100 +38%
+  2014-11-17 to 2018-01-26 CUTTING cement+autos +106% (median +125%, 12 shares), KSE-100 +43%
+  2018-01-26 to 2020-03-17 HIKING  cement+autos -49% (median -49%, 15 shares), KSE-100 -31%
+  2020-03-17 to 2021-09-20 CUTTING cement+autos +72% (median +51%, 13 shares), KSE-100 +45%
+  2021-09-20 to 2024-06-10 HIKING  cement+autos +24% (median +8%, 12 shares), KSE-100 +66%
+  2024-06-10 to 2026-04-27 CUTTING cement+autos +106% (median +121%, 13 shares), KSE-100 +146%
+  2026-04-27 to 2026-12-15 HIKING  cement+autos +10% (median +10%, 17 shares), KSE-100 +0%
+last rate changes: {'2025-01-27': -1.0, '2025-05-05': -1.0, '2025-12-15': -0.5, '2026-04-27': 1.0, '2026-10-26': 0.5}
+
+3) how long after the first cut does the money come? cement + autos minus KSE-100
+  sessions 0-60: -5%, +19%, +8%, -12% | starts ['2011-08-01', '2014-11-17', '2020-03-17', '2024-06-10']
+  sessions 60-120: +8%, +4%, +24%, -11% | starts 
+  sessions 120-250: +39%, +14%, +8%, +16% | starts 
+  sessions 250-500: +35%, +36%, -25%, -14% | starts 

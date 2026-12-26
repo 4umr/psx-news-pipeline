@@ -759,7 +759,10 @@ two_engine:            # two-engine portfolio (engines.py, docs/two-engine.md): 
   profit_check: true   # safety: new income buys only if the last quarter's profit is not below a year ago
 my_portfolio:          # myportfolio.py: /myportfolio list with your sell / add / exit levels, alerts + report
   enabled: true
-  report_at: "16:45"   # after-close report every trading day (Friday adds the sector mix)
+  report_at: "16:45"   # after-close report every trading day (Friday adds the week against the KSE-100 and the sector mix)
+  watch: true          # mywatch.py: announcements, results and sharp moves of your companies, private
+  filings_minutes: 5   # how often your companies' PSX pages are read (weekdays 08:30-20:30)
+  move_pct: 4          # a holding up or down this much in a session, and again at each further step
   ex_check: true          # cash ex-date within 7 days: sell first (price at a sell level), hold, or swing (one dividend of 10%+ of the price)
 position_levels:       # positions.levels_check: alerts at each level for stocks you hold (/bought), sell in thirds
   enabled: true

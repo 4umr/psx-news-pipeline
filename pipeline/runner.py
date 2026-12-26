@@ -956,11 +956,15 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         msg = S("position levels", positions.levels_check, now, state, cfg, view_now)
         if msg:
             sender.send_admin(msg)
-        from . import myportfolio   # your own plan: sell / add / exit levels + the after-close report
-        for name, fn in (("my portfolio", lambda: myportfolio.check(now, state, cfg, view_now)),
+        from . import myportfolio, mywatch   # your own plan: sell / add / exit levels + the after-close report
+        for name, fn in (("my announcements", lambda: mywatch.filings(now, state, cfg)),   # what your companies publish
+                         ("my results", lambda: mywatch.results(now, state, cfg, res_rows)),
+                         ("my moves", lambda: mywatch.moves(now, state, cfg, view_now)),
+                         ("my portfolio", lambda: myportfolio.check(now, state, cfg, view_now)),
                          ("my ex-dates", lambda: myportfolio.ex_check(now, state, cfg, view_now)),
                          ("my report", lambda: myportfolio.report(now, state, cfg, view_now))):
-            msg = S(name, fn)
+            with mywatch.masked(state.data.get("my_pos") or {}):   # the run log is public
+                msg = S(name, fn)
             if msg:
                 sender.send_admin(msg)
         from . import ipowatch   # named upcoming IPOs (LSE SPAC-III): approval / subscription / ballot / listing

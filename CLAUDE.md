@@ -1946,3 +1946,10 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 - Buying after one ex-date and selling before the next was no better than holding (docs/dividend-swing.md). How PSX moves and what wins in flat
   markets: docs/flat-market.md (whole market 32% of a share's monthly move, sector 3%, company 65%).
 - 27 Dec check: no /myportfolio list had ever been saved (the bot is silent then). Ask for the message before assuming alerts run.
+
+## Holdings watch (27 Dec 2026) - `mywatch.py`, private, bot chat (Umer: "monitoring system and announcements and everything")
+- For the /myportfolio list, every pass: `filings` (PSX pages of the holdings every 5 min, weekdays 08:30-20:30, one plain line on what the notice
+  is, first look silent), `results` (scstrade rows + `earnings.assess`, `verdict` for a holder), `moves` (4% steps in the session, reason, rupees,
+  KSE-100), `record_day` / `score_lines` (daily changes of the book against the KSE-100, shown in the Friday report). State `my_watch` (PRIVATE).
+- `runner` wraps every portfolio function in `mywatch.masked`: holdings never appear in the public run log. `holdwatch` now uses the /myportfolio
+  list first, the old /portfolio file only when there is none. Config my_portfolio.watch / filings_minutes / move_pct. Self-test `mywatch_tests`.
