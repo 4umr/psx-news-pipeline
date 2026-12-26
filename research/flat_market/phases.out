@@ -1,0 +1,49 @@
+== 1. what moves a share in a month (liquid shares, Rs 5m+ a day), share of all variation
+  all 2011-26        market 32%  sector 3%  company 65%
+  2017-05..2023-06   market 40%  sector 4%  company 56%
+  2023-07..2025-12   market 22%  sector 4%  company 75%
+  2026               market 31%  sector 0%  company 69%
+
+== 2. phases: total return, dividends in
+
+flat 2017-05-24..2023-06-23: KSE-100 -24% (6.1 yrs); shares 136, median -56%, made money 19%, beat KSE 32%, +50% or more 11%
+  best sectors : TECHNOLOGY & COMMUNICATION +17% (7); OIL & GAS EXPLORATION COMP +0% (4); CHEMICAL -1% (10); COMMERCIAL BANKS -14% (14); POWER GENERATION & DISTRIB -23% (6); PAPER, BOARD & PACKAGING -47% (4)
+  worst sectors: OIL & GAS MARKETING COMPAN -72% (7); ENGINEERING -73% (8); REFINERY -77% (4); AUTOMOBILE PARTS & ACCESSO -80% (4); CABLE & ELECTRICAL GOODS -87% (3)
+  best shares  : SYS +1036%, NOVENTRA +295%, EFERT +288%, AVN +203%, EPCL +168%, MEBL +148%, FFC +98%, POL +91%, ZIL +87%, EPQL +79%, MTL +77%, DYNO +74%, TGL +74%, TRG +64%
+  DCR +142%
+
+flat A 2017-05..2019-08: KSE-100 -46% (2.2 yrs); shares 136, median -63%, made money 6%, beat KSE 28%, +50% or more 0%
+  best sectors : COMMERCIAL BANKS -26% (14); OIL & GAS EXPLORATION COMP -31% (4); CHEMICAL -34% (10); TEXTILE COMPOSITE -44% (5); TECHNOLOGY & COMMUNICATION -48% (7); POWER GENERATION & DISTRIB -49% (6)
+  worst sectors: FOOD & PERSONAL CARE PRODU -75% (6); CEMENT -77% (13); SUGAR & ALLIED INDUSTRIES -78% (5); ENGINEERING -79% (8); REFINERY -82% (4)
+  best shares  : NOVENTRA +44%, AVN +41%, SAZEW +38%, EFERT +33%, MEBL +23%, FFC +14%, BAHL +13%, SYS +4%, ABL -3%, PPP -5%, WAHN -5%, BAFL -8%, POL -8%, ENGROH -9%
+  DCR +14%
+
+flat B 2021-06..2023-06: KSE-100 -18% (2.0 yrs); shares 147, median -49%, made money 14%, beat KSE 22%, +50% or more 3%
+  best sectors : FERTILIZER +19% (3); POWER GENERATION & DISTRIB +9% (4); OIL & GAS EXPLORATION COMP +3% (4); PROPERTY -0% (3); COMMERCIAL BANKS -10% (12); CHEMICAL -27% (9)
+  worst sectors: INV. BANKS / INV. COS. / S -62% (7); AUTOMOBILE ASSEMBLER -67% (7); AUTOMOBILE PARTS & ACCESSO -67% (4); ENGINEERING -68% (9); CABLE & ELECTRICAL GOODS -73% (3)
+  best shares  : NOVENTRA +134%, FABL +62%, EFERT +58%, SYS +53%, DFML +47%, POL +43%, APL +40%, NPL +39%, EPCL +34%, MTL +33%, HUBC +33%, ICL +28%, UBL +21%, SNGP +20%
+  DCR +55%
+
+boom 2023-06..2026-01: KSE-100 +372% (2.6 yrs); shares 70, median +257%, made money 96%, beat KSE 39%, +50% or more 87%
+  best sectors : COMMERCIAL BANKS +576% (8); POWER GENERATION & DISTRIB +431% (5); OIL & GAS EXPLORATION COMP +417% (4); CEMENT +381% (7); OIL & GAS MARKETING COMPAN +309% (5); REFINERY +219% (4)
+  worst sectors: TEXTILE COMPOSITE +177% (3); ENGINEERING +162% (4); AUTOMOBILE ASSEMBLER +149% (3); TECHNOLOGY & COMMUNICATION +83% (7); CHEMICAL +68% (4)
+  best shares  : UBL +1249%, AIRLINK +1165%, PNSC +868%, NPL +867%, FFC +822%, MEBL +680%, BAHL +652%, FABL +589%, PAEL +584%, HBL +563%, BAFL +539%, ATRL +496%, PIBTL +485%, MCB +463%
+  DCR +286%
+
+now 2026-01..2026-12: KSE-100 -12% (0.9 yrs); shares 234, median -19%, made money 21%, beat KSE 37%, +50% or more 5%
+  best sectors : REFINERY +20% (4); MODARABAS +1% (3); PROPERTY -1% (3); INSURANCE -3% (8); OIL & GAS EXPLORATION COMP -4% (4); AUTOMOBILE ASSEMBLER -5% (9)
+  worst sectors: TECHNOLOGY & COMMUNICATION -29% (17); OIL & GAS MARKETING COMPAN -29% (8); AUTOMOBILE PARTS & ACCESSO -31% (8); FOOD & PERSONAL CARE PRODU -33% (14); CABLE & ELECTRICAL GOODS -43% (5)
+  best shares  : DSIL +414%, TPLT +223%, CRTM +165%, TPL +143%, PASL +106%, PRL +105%, LSEVL +104%, ZUMA +88%, FCEPL +83%, CWHC +82%, SSOM +54%, CNERGY +42%, DNCC +35%, ILP +29%
+  DCR +7%
+
+2015: KSE-100 +2% (1.0 yrs); shares 103, median +4%, made money 54%, beat KSE 52%, +50% or more 19%
+  best sectors : PHARMACEUTICALS +51% (6); GLASS & CERAMICS +48% (3); INV. BANKS / INV. COS. / S +38% (5); CEMENT +34% (10); TECHNOLOGY & COMMUNICATION +28% (5); REFINERY +26% (3)
+  worst sectors: OIL & GAS MARKETING COMPAN -5% (6); COMMERCIAL BANKS -9% (13); PAPER, BOARD & PACKAGING -9% (4); TEXTILE COMPOSITE -21% (6); OIL & GAS EXPLORATION COMP -24% (4)
+  best shares  : GAL +264%, HINOON +200%, TRG +175%, CSAP +169%, HASCOL +162%, CNERGY +136%, GHGL +127%, KTML +115%, SEARL +105%, AHCL +101%, FEROZ +99%, CPPL +98%, MARI +78%, NETSOL +74%
+  DCR not listed
+
+== 3. sector rotation: does the best sector keep leading? (12-month winners, next 12 months)
+  top third last year  next 12m vs average sector +0.5% (beat 53%, n 576)
+  middle               next 12m vs average sector -3.6% (beat 42%, n 513)
+  bottom third         next 12m vs average sector -3.8% (beat 42%, n 319)
+  gap between best and worst sectors in a year (median) 64%
