@@ -1,0 +1,16 @@
+RANDOM members, same days, same targets, 60 tries: won, avg, won 12-19, won 20-26, worst tenth, lost 20%+: [ 0.774  0.06   0.775  0.774 -0.167  0.078] best try [0.82  0.075]
+any member with profit up and above its 200-day: n  1890 won 76% hit 70% avg +5.2% vs KSE -0.8% (t -0.9) worst10 -18% days 45
+buyer pays 1% more: won 86% avg +8.4%
+buyer pays 2% more: won 84% avg +7.3%
+buyer pays 3% more: won 83% avg +6.3%
+ROE 12%                                        n    66 won 85% hit 77% avg +7.6% vs KSE +1.2% (t +1.0) worst10 -11% days 70
+                                               n   322 won 87% hit 74% avg +9.8% vs KSE +0.9% (t +1.7) worst10 -3% days 50 | worst -36% lost 20%+ 2.3%
+ROE 20%                                        n    27 won 78% hit 70% avg +5.3% vs KSE +0.2% (t +0.4) worst10 -16% days 95
+                                               n   155 won 88% hit 74% avg +10.2% vs KSE +0.5% (t +1.4) worst10 -3% days 47 | worst -34% lost 20%+ 1.6%
+P/E under 7                                    n    35 won 83% hit 74% avg +7.0% vs KSE -0.7% (t -0.1) worst10 -12% days 71
+                                               n   227 won 88% hit 75% avg +10.3% vs KSE +1.3% (t +2.9) worst10 -3% days 47 | worst -36% lost 20%+ 1.5%
+P/E under 10                                   n    81 won 79% hit 72% avg +5.4% vs KSE +0.2% (t +0.2) worst10 -13% days 71
+                                               n   290 won 85% hit 73% avg +9.3% vs KSE +0.9% (t +1.5) worst10 -4% days 46 | worst -54% lost 20%+ 3.5%
+
+by sector: {'COMMERCIAL BANKS': '91 90% +10.6%', 'FERTILIZER': '49 88% +9.8%', 'OIL & GAS EXPLORATION COMPANIES': '43 84% +9.1%', 'OIL & GAS MARKETING COMPANIES': '21 81% +8.4%', 'POWER GENERATION & DISTRIBUTION': '46 89% +10.4%'}
+stocks 46 share of the five most called 0.27

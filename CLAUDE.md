@@ -1916,6 +1916,9 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   Self-test `notecard_tests`. Switch back: `brand.style: v2`.
 
 ## Community calls (26 Dec 2026) - `callcards.py`, `swingcall.py`, `research/public_calls/`, docs/swing-calls.md (public version)
+- **EXITS CHANGED 26 Dec 2026 (`research/full_method/`, docs/swing-calls.md)**: same picks, target = just under the nearest old high (`near_target`, 5.5-14.5%),
+  exit 20% down (`NEW_STOP`), 120 sessions: 84% won (was 75%), +9.1% a call, same yearly return. `checklist` = grade A label (all company checks, 2+ dividend, 5+
+  chart: 88% in the test). Calls store `tg` / `st`; calls without them keep +15% / -15%. Numbers on cards: research/full_method/card_numbers.out.
 - Umer: "communities love getting calls... design a system, stress test on short windows, then give me those cards"; no mention of a licence on
   the cards (his wish; he says they are licensed). SECP's Jan 2026 research analyst rules cover social media: he must check what a recommendation
   has to show. Cards say "We may hold shares in the companies named here" (never reveal his holdings) and "For information only".

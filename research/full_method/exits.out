@@ -1,0 +1,10 @@
+FINAL: exit -20%                               n    52 won 81% hit 75% avg +6.2% vs KSE +0.2% (t +0.3) worst10 -15% days 64
+                                               n   262 won 84% hit 72% avg +8.6% vs KSE +0.8% (t +1.7) worst10 -10% days 42 | worst -28% lost 20%+ 6.7%
+live rule                                      n    44 won 75% hit 59% avg +8.6% vs KSE +0.6% (t +0.4) worst10 -12% days 76
+                                               n   175 won 77% hit 61% avg +10.6% vs KSE +1.7% (t +1.0) worst10 -16% days 51 | worst -26% lost 20%+ 2.7%
+ends {'target': 0.72, 'time': 0.17, 'stop': 0.11} {'stop': np.float32(-0.18), 'target': np.float32(0.133), 'time': np.float32(0.026)}
+reached by session: {10: np.float64(0.15), 21: np.float64(0.31), 42: np.float64(0.44), 63: np.float64(0.54), 84: np.float64(0.63), 120: np.float64(0.72)} calls a year 20.9 2020-26 37.4
+longest losing run 5 | win avg 0.127 loss avg -0.139 | months without a call 0.42
+random, same days / targets / exit: won, avg, over KSE [ 0.722  0.044 -0.018]
+ours over KSE 0.0068
+by year {'2012': '8 88% +6.7%', '2013': '10 80% +7.8%', '2014': '10 80% +5.4%', '2015': '5 80% +4.3%', '2016': '4 100% +8.6%', '2017': '6 67% +4.4%', '2018': '3 67% +4.1%', '2019': '6 83% +7.4%', '2020': '21 90% +10.3%', '2021': '17 71% +4.0%', '2022': '30 53% +0.6%', '2023': '65 89% +10.2%', '2024': '68 94% +12.2%', '2025': '38 100% +13.2%', '2026': '23 52% -2.0%'}

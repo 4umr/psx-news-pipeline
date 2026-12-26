@@ -6,12 +6,18 @@ BUY at the next open when a KSE-100 stock passes all three at the close:
   2 the last quarter's profit a share is not below the same quarter a year earlier (result at most 150 days old)
   3 price above its own 200-day average
   Not above the buying limit (2% over the close of the call day): opens higher = call withdrawn.
-SELL at the next open after a close 15% above or 15% below the close of the call day (fixed in rupees, the same for every
-follower), or after 120 sessions. At most 8 open calls and 3 in one sector, one eighth of the swing money each; the rest
+SELL at the next open after a close at the target or 20% below the close of the call day (both fixed in rupees, the same for
+every follower), or after 120 sessions. TARGET = just under the nearest old high (60-session, else one-year closing high that is
+6%+ away), 5.5% to 14.5% above the close; no old high within reach = 9.5%. (Calls up to 24 Dec 2026 already bought keep theirs.) At most 8 open calls and 3 in one sector, one eighth of the swing money each; the rest
 waits in T-bills. Highest yield first. Cards for the community: callcards.py (BUY, SELL, Friday scoreboard, stay-away list).
 
-PUBLIC VERSION TESTED 26 Dec 2026 (research/public_calls/): last 10 years 152 calls, 75% made money, +10.1% a call after costs,
-losers -12%, never more than 4 losers in a row; KSE-100 (dividends in) over the same days +6.8%. Paying 5% more: 61% win.
+GRADE A = the call also passes the full checklist (`checklist`): 4 company checks (profit not falling, 5-year ROE 15%+, no loss
+year, P/E under 8), 2+ of the teacher's 5 and 5+ of 8 chart checks. It is a label, not a gate.
+
+TESTED AS CALLED 26 Dec 2026 (research/full_method/, docs/swing-calls.md): last 10 years 167 calls, 84% made money, +9.1% a call
+after costs, winners +14%, losers -15%; grade A 106 calls, 88%, +10.6%. Same picks with the old +15% / -15%: 75%, +10.1%, the same
+yearly return (22%). Random members above their 200-day with these exits: 65%, +2.1%. 2022: 63%.
+OLD EXITS (research/public_calls/): 152 calls, 75%, +10.1%; KSE-100 (dividends in) over the same days +6.8%. Paying 5% more: 61% win.
 Holds of 5 to 20 sessions do not work. 45% of months have no call.
 
 TESTED (research/swing_finder/, docs/swing-calls.md): chosen among 16 setups x 10 exits on 2012-2019 only, then read on
@@ -27,6 +33,7 @@ import pandas as pd
 
 from .common import esc, log
 
+NEW_STOP = 0.20                         # exit line of calls made from 26 Dec 2026; their target comes from `near_target`
 TARGET, STOP, HOLD, SLOTS, FRESH, SIDE = 0.15, 0.15, 120, 8, 150, 0.005
 LIMIT, SECTOR = 0.02, 3
 
@@ -76,7 +83,67 @@ def _split(inc, s: str, since: str) -> float:
 def levels(c: dict) -> dict:
     """Buying limit, target and exit in rupees, fixed from the close of the call day."""
     if not c.get("limit"):
-        c.update(limit=round(c["close"] * (1 + LIMIT), 2), target=round(c["close"] * (1 + TARGET), 2), stop=round(c["close"] * (1 - STOP), 2))
+        c.update(limit=round(c["close"] * (1 + LIMIT), 2), target=round(c["close"] * (1 + c.get("tg", TARGET)), 2), stop=round(c["close"] * (1 - c.get("st", STOP)), 2))
+    return c
+
+
+def _closes(df: pd.DataFrame, inc: pd.DataFrame, sym: str, n: int = 320) -> pd.Series:
+    """Last n closes on today's share count (splits and bonus out, dividends left in), as in the test."""
+    g = df[(df["sym"] == sym) & (df["c"] > 0)].sort_values("date").tail(n)
+    return pd.Series([float(c) * _split(inc, sym, str(pd.Timestamp(d).date())) for d, c in zip(g["date"], g["c"])], dtype=float)
+
+
+def near_target(p: pd.Series) -> float:
+    """Just under the nearest old high that is 6%+ away (60 sessions, else 250), 5.5% to 14.5%; none = 9.5%."""
+    now = float(p.iloc[-1])
+    a, b = float(p.tail(60).max()) / now - 1, float(p.tail(250).max()) / now - 1
+    return min(max(a if a >= 0.06 else b if b >= 0.06 and len(p) >= 200 else 0.10, 0.06), 0.15) - 0.005
+
+
+def chart_checks(p: pd.Series, sector_top: bool, calm: bool) -> list[bool]:
+    d = p.diff()
+    rsi = 100 - 100 / (1 + d.clip(lower=0).ewm(alpha=1 / 14).mean().iloc[-1] / max((-d.clip(upper=0)).ewm(alpha=1 / 14).mean().iloc[-1], 1e-9))
+    m = p.ewm(span=12).mean() - p.ewm(span=26).mean()
+    now, a20, a50, a200 = p.iloc[-1], p.tail(20).mean(), p.tail(50).mean(), p.tail(200).mean()
+    return [bool(x) for x in (now > a200, now > a50, a20 > a50, 45 <= rsi <= 65, m.iloc[-1] > m.ewm(span=9).mean().iloc[-1], sector_top, calm,
+                              now / p.tail(60).min() - 1 <= 0.08)]
+
+
+def market(df: pd.DataFrame, inc: pd.DataFrame, mem: list[str]) -> dict:
+    """Sector rank (median 3-month return) and the usual 60-session swing of KSE-100 members."""
+    w = df[df["sym"].isin(set(mem)) & (df["c"] > 0)].pivot_table(index="date", columns="sym", values="ac").sort_index().ffill().tail(64)
+    r = (w.iloc[-1] / w.iloc[0] - 1).groupby(inc["sector"].reindex(w.columns).astype(str)).median().rank(pct=True)
+    vol = w.pct_change(fill_method=None).std()
+    return {"sector": r.to_dict(), "vol": vol.to_dict(), "mid": float(vol.median())}
+
+
+def checklist(c: dict, p: pd.Series, x, res: pd.DataFrame, mk: dict, stm: dict | None, sess, inc=None) -> dict:
+    """The full method on one call: passed / total per family, and grade A. stm: longterm.features (None = statements not available)."""
+    q = res[(res["sym"] == c["sym"]) & res["eps_q"].notna() & (pd.to_datetime(res["date"]) <= pd.Timestamp(sess))].sort_values("date").tail(4)
+    # quarters announced before a split or bonus are put on today's share count
+    ttm = sum(float(e) * (_split(inc, c["sym"], str(d)[:10]) if inc is not None else 1.0) for e, d in zip(q["eps_q"], q["date"])) if len(q) == 4 else 0.0
+    pe = c["close"] / ttm if ttm > 0 else None
+    comp = [c["yoy"] >= 0, bool(stm) and stm["roe5"] >= 0.15, bool(stm) and stm["loss_yrs5"] == 0, pe is not None and pe < 8]
+    room = float(p.tail(250).max()) / float(p.iloc[-1]) - 1
+    ex = x.get("last_div")
+    ex = (pd.Timestamp(sess) - pd.Timestamp(ex[0])).days if isinstance(ex, (tuple, list)) and ex else 999
+    div = [True, bool(x.get("cons")), 0.08 <= room <= 0.35, ex <= 43, bool(x.get("raised"))]     # 43 days = 30 sessions
+    ch = chart_checks(p, mk["sector"].get(str(x.get("sector")), 0) > 0.5, mk["vol"].get(c["sym"], 9) < mk["mid"])
+    return {"company": sum(comp), "dividend": sum(div), "chart": sum(ch), "pe": pe, "roe5": stm["roe5"] if stm else None, "statements": bool(stm),
+            "grade": "A" if sum(comp) == 4 and sum(div) >= 2 and sum(ch) >= 5 else "B"}
+
+
+def _finish(c: dict, df, inc, res, mk, sess) -> dict:
+    """Target, exit and checklist of a new call."""
+    p = _closes(df, inc, c["sym"])
+    c.update(tg=round(near_target(p), 4), st=NEW_STOP)
+    c.pop("limit", None)
+    levels(c)
+    try:
+        from . import longterm
+        c["check"] = checklist(c, p, inc.loc[c["sym"]], res, mk, longterm.for_stock(c["sym"], c["close"], c.get("sector")), sess, inc)
+    except Exception:  # noqa: BLE001
+        log.exception("swing call: checklist %s", c["sym"])
     return c
 
 
@@ -119,10 +186,11 @@ def follow(st: dict, df: pd.DataFrame, inc: pd.DataFrame, sess) -> list[str]:
             f = _split(inc, c["sym"], c["entry_d"]) / _split(inc, c["sym"], day)
             fc = _split(inc, c["sym"], c["date"]) / _split(inc, c["sym"], day)
             chg = float(x["c"]) / (c["entry"] * f) - 1
-            c.update(last=float(x["c"]), now=chg, days=k + 1, target=round(c["close"] * fc * (1 + TARGET), 2), stop=round(c["close"] * fc * (1 - STOP), 2))
+            c.update(last=float(x["c"]), now=chg, days=k + 1, target=round(c["close"] * fc * (1 + c.get("tg", TARGET)), 2),
+                     stop=round(c["close"] * fc * (1 - c.get("st", STOP)), 2))
             if c["status"] != "open":
                 continue
-            why = "target reached" if x["c"] >= c["target"] else "15% stop" if x["c"] <= c["stop"] else "120 sessions are over" if k + 1 >= HOLD else None
+            why = "target reached" if x["c"] >= c["target"] else f"{c.get('st', STOP):.0%} stop" if x["c"] <= c["stop"] else "120 sessions are over" if k + 1 >= HOLD else None
             if why:
                 c.update(status="selling", why=why, sell_d=day)
         if c["status"] == "selling":
@@ -161,7 +229,7 @@ def book_text(calls: list[dict], px: dict[str, float] | None = None) -> str:
     L = [f"<b>Our swing calls</b>: {len(calls)} made, {len(run)} running, {len(cl)} closed"]
     if cl:
         w = sum(c["ret"] > 0 for c in cl)
-        L.append(f"Closed: {w} of {len(cl)} made money ({w / len(cl):.0%}; back-test 75%), average {sum(c['ret'] for c in cl) / len(cl) * 100:+.1f}% after costs (back-test +10.1%)")
+        L.append(f"Closed: {w} of {len(cl)} made money ({w / len(cl):.0%}; back-test 84%), average {sum(c['ret'] for c in cl) / len(cl) * 100:+.1f}% after costs (back-test +9.1%)")
         k = [(c["ret"], c["k1"] / c["k0"] - 1) for c in cl if c.get("k0") and c.get("k1")]
         if k:
             L.append(f"KSE-100 over the same days: {sum(b for _, b in k) / len(k) * 100:+.1f}%; our call did better in {sum(a > b for a, b in k)} of {len(k)}")
@@ -183,7 +251,7 @@ def book_text(calls: list[dict], px: dict[str, float] | None = None) -> str:
     if miss:
         L += ["", "Withdrawn, never bought: " + ", ".join(f"{esc(c['sym'])} ({pd.Timestamp(c['date']):%-d %b}, {esc(c.get('why') or '')})" for c in miss[-8:])]
     if not cl:
-        L += ["", "No call has closed yet. They usually need 2 to 4 months."]
+        L += ["", "No call has closed yet. They usually need 1 to 3 months."]
     return "\n".join(L)
 
 
@@ -200,7 +268,7 @@ def record_line(st: dict) -> str:
         return "Live record: starts with the first call."
     s = f"Live record: {r['closed']} closed"
     if r["closed"]:
-        s += f", {r['won']} made money ({r['won'] / r['closed']:.0%}; test 75%), average {r['avg'] * 100:+.1f}% (test +10.1%)"
+        s += f", {r['won']} made money ({r['won'] / r['closed']:.0%}; test 84%), average {r['avg'] * 100:+.1f}% (test +9.1%)"
     return s + f"; {r['open']} open" + (f", average {r['now'] * 100:+.1f}% so far" if r["now"] is not None else "") + "."
 
 
@@ -249,6 +317,13 @@ def scan(cfg: dict, df: pd.DataFrame, sess, sender, st: dict, force: bool = Fals
     day, new = str(pd.Timestamp(sess).date()), []
     busy = {c["sym"] for c in _live(st)}
     again = {c["sym"] for c in _book(st) if c.get("exit_d") == day or c.get("date") == day}   # sold or called today: not again tonight
+    mk = market(df, inc, mem)
+    for c in _book(st):   # not bought yet and no session since the call: give it the new exits (and a new card)
+        if c["status"] == "waiting" and "tg" not in c and c["date"] == day and c["sym"] in inc.index:
+            c.setdefault("sector", str(inc.at[c["sym"], "sector"]))
+            _finish(c, df, inc, res, mk, sess)
+            c.update(carded=False, revised=True)
+            log.info("swing calls: %s levels revised before the first session", c["sym"])
     cand = candidates(inc, mem, profit(res, sess), liq, float(cc.get("min_adtv", 5e6)))
     log.info("swing calls: %d stocks pass, %d calls running", len(cand), len(busy))
     for c in cand:
@@ -261,8 +336,8 @@ def scan(cfg: dict, df: pd.DataFrame, sess, sender, st: dict, force: bool = Fals
             log.info("swing calls: %s passes but its sector is full", c["sym"])
             continue
         c["news"] = _news(c)
-        new.append(levels(c))
-        _book(st).append({**{k: c[k] for k in ("sym", "close", "y", "yoy", "label", "news", "limit", "target", "stop")}, "date": day, "status": "waiting"})
+        new.append(_finish(c, df, inc, res, mk, sess))
+        _book(st).append({**{k: c[k] for k in ("sym", "close", "y", "yoy", "label", "news", "limit", "target", "stop", "tg", "st", "check") if k in c}, "date": day, "status": "waiting"})
     friday = pd.Timestamp(sess).weekday() == 4
     _send(cfg, df, inc, mem, res, liq, sess, sender, st, new, notes, friday or force)
     return new

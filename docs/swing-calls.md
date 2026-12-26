@@ -77,3 +77,15 @@ Same 241 calls since 2012, only the exit changed (tested, not live):
 - Lower targets: +10% hit by 72% (middle 29 sessions, +7.4% a call), +15% by 63% (42 sessions, +10.9%).
 - Ex-date to ex-date: +11.8% in 97 sessions, only +0.8% over the KSE-100 (nothing since 2019). Last 20 sessions before an ex-date: 49% won.
 - Result to result, any member: -0.5% against the KSE-100. After a 3%+ rise on the result: 60% won, +8.9% in 66 sessions, +2.9% over it (both halves, t 2.5). Buying 10 sessions before a result: 43% won, -0.7%.
+
+## Full method study (26 Dec 2026, `research/full_method/`) - new exits live
+Company checks (profit not falling, 5-year ROE 15%+, no loss year, P/E under 8), the teacher's checks (10x dividend, pays every year, 8-35% below last
+year's peak, recent ex-date, dividend raised) and eight chart checks, on every KSE-100 member. 3,556 versions chosen on 2012-19, read on 2020-26.
+- More checks passed = better, in both halves; company and dividend checks carry it, the chart adds little.
+- As called (daily, limit +2%, 8 open, 3 a sector), last 10 years: old rule +15/-15 75% won, +10.1%. Full method as a gate 82%, +8.2%, and LESS money a
+  year (19.2% against 22.1%): not used as a gate. **Old picks with the target just under the nearest old high (5.5-14.5%) and the exit 20% down: 84%, +9.1%,
+  21.8% a year, worst fall -10%** (2012-19 81% against 76%; 2020-26 84% against 74%). Live since 26 Dec 2026.
+- Grade A = the call also passes the full checklist: 106 calls, 88%, +10.6%. A label on the card, not a gate.
+- Random members above their 200-day average with the same exits: 65%, +2.1%. A nearer target alone raises the win rate, so judge it against this.
+- Weak years: 2022 63%, 2026 67%. An exit costs about 1.7 wins. The 2020-26 half was looked at more than once; judge it on live calls.
+- Trap found on the way: `roe5` in the model2 panel is in percent (15, not .15).

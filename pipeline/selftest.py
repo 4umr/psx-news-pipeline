@@ -2450,6 +2450,37 @@ def swingcall_tests() -> list[str]:
         bad.append("live alerts")
     if ex[0]["status"] != "selling":
         bad.append(f"export {ex}")
+    # targets by hand: 60-session high 10% away -> 9.5%; one-year high 40% away -> capped 14.5%; at the high -> 9.5%; high 6.5% away -> 6%
+    P_ = lambda hi, at, n=260: pd.Series([90.0] * at + [hi] + [100.0] * (n - at - 1))  # noqa: E731
+    got = [round(W.near_target(q), 4) for q in (P_(110.0, 240), P_(140.0, 100), P_(100.0, 100), P_(106.5, 240), P_(103.0, 240))]
+    if got != [.095, .145, .095, .06, .095]:
+        bad.append(f"near target {got}")
+    lv = W.levels({"close": 200.0, "tg": .095, "st": .2})
+    if (lv["limit"], lv["target"], lv["stop"]) != (204.0, 219.0, 160.0):
+        bad.append(f"new levels {lv}")
+    st = {"swing_calls": [{"sym": "OK", "date": "2026-12-24", "close": 100.0, "status": "waiting", "tg": .095, "st": .2}]}
+    W.follow(st, mk([100.0, 82.0, 110.0]), inc, d[2])
+    if st["swing_calls"][0].get("why") != "target reached" or st["swing_calls"][0]["target"] != 109.5 or st["swing_calls"][0]["stop"] != 80.0:
+        bad.append(f"new exits {st}")
+    q4 = pd.DataFrame({"sym": "OK", "date": ["2026-02-01", "2026-04-20", "2026-08-01", "2026-10-20"], "eps_q": [4.0, 4.0, 4.0, 4.0]})
+    up = pd.Series([80 + i * .1 + (i % 7) * .3 for i in range(260)])
+    ck = W.checklist({"sym": "OK", "close": 100.0, "yoy": .2}, up, {"cons": True, "raised": True, "sector": "X", "last_div": ("2026-12-10", 2.0)}, q4,
+                     {"sector": {"X": .9}, "vol": {"OK": .01}, "mid": .02}, {"roe5": .2, "loss_yrs5": 0}, "2026-12-24")
+    if (ck["company"], ck["dividend"], ck["pe"]) != (4, 4, 6.25) or ck["chart"] < 5 or ck["grade"] != "A":
+        bad.append(f"checklist {ck}")
+    half = inc.copy()
+    half.at["OK", "shares"] = [("2026-05-01", 0.5)]     # 2-for-1 split: 4 + 4 before it count as 2 + 2 -> EPS 12
+    pe = W.checklist({"sym": "OK", "close": 120.0, "yoy": .2}, up, {}, q4, {"sector": {}, "vol": {}, "mid": .02}, None, "2026-12-24", half)["pe"]
+    if abs(pe - 10.0) > 1e-9:
+        bad.append(f"P/E after a split {pe}")
+    if W.checklist({"sym": "OK", "close": 100.0, "yoy": .2}, up, {}, q4, {"sector": {}, "vol": {}, "mid": .02}, None, "2026-12-24")["grade"] != "B":
+        bad.append("grade A without yearly accounts")
+    try:
+        g_ = {**sk, "check": ck, "revised": True}
+        if K.buy_card({}, g_, hist, d[0])[:4] != b"\x89PNG" or "88%" not in K.buy_text(g_, d[0]) or "New levels" not in K.buy_text(g_, d[0]) or len(K.buy_text({**g_, "news": "x" * 110}, d[0])) > 1000:
+            bad.append("grade A card or text")
+    except Exception as e2:  # noqa: BLE001
+        bad.append(f"grade A card: {type(e2).__name__} {e2}")
     return bad
 
 

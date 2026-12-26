@@ -1,0 +1,48 @@
+CHOSEN: no stop, 120 sessions                  n    51 won 84% hit 76% avg +7.3% vs KSE +0.4% (t +0.5) worst10 -9% days 74
+                                               n   254 won 87% hit 74% avg +9.9% vs KSE +1.2% (t +1.9) worst10 -3% days 47 | worst -36% lost 20%+ 2.0%
+stop -10%                                      n    55 won 71% hit 67% avg +5.2% vs KSE +0.5% (t +0.8) worst10 -11% days 38
+                                               n   319 won 67% hit 61% avg +5.0% vs KSE +0.1% (t +0.4) worst10 -12% days 26 | worst -22% lost 20%+ 0.3%
+stop -12%                                      n    55 won 71% hit 67% avg +4.7% vs KSE +0.5% (t +0.8) worst10 -14% days 43
+                                               n   304 won 72% hit 64% avg +6.0% vs KSE +0.3% (t +0.7) worst10 -13% days 28 | worst -22% lost 20%+ 0.6%
+stop -15%                                      n    54 won 78% hit 72% avg +5.6% vs KSE +0.7% (t +0.6) worst10 -15% days 50
+                                               n   287 won 78% hit 68% avg +7.0% vs KSE +0.5% (t +0.9) worst10 -16% days 33 | worst -26% lost 20%+ 2.3%
+stop -20%                                      n    52 won 81% hit 75% avg +6.2% vs KSE +0.2% (t +0.3) worst10 -15% days 64
+                                               n   262 won 84% hit 72% avg +8.6% vs KSE +0.8% (t +1.7) worst10 -10% days 42 | worst -28% lost 20%+ 6.7%
+stop -25%                                      n    51 won 84% hit 76% avg +7.0% vs KSE +0.4% (t +0.4) worst10 -13% days 73
+                                               n   258 won 85% hit 72% avg +8.8% vs KSE +0.8% (t +1.5) worst10 -5% days 45 | worst -34% lost 20%+ 6.5%
+250... half time: 60 sessions                  n    58 won 72% hit 48% avg +4.5% vs KSE -0.4% (t +0.0) worst10 -6% days 60
+                                               n   313 won 74% hit 54% avg +5.8% vs KSE +0.4% (t +1.1) worst10 -7% days 51 | worst -37% lost 20%+ 2.7%
+without the chart                              n    58 won 79% hit 71% avg +7.2% vs KSE +0.6% (t +0.9) worst10 -8% days 78
+                                               n   292 won 87% hit 75% avg +10.0% vs KSE +1.5% (t +3.1) worst10 -4% days 46 | worst -44% lost 20%+ 2.3%
+without sir's rules                            n    86 won 80% hit 71% avg +6.3% vs KSE +0.4% (t +0.1) worst10 -10% days 78
+                                               n   306 won 86% hit 75% avg +9.8% vs KSE +1.1% (t +2.1) worst10 -4% days 45 | worst -49% lost 20%+ 2.6%
+without fundamentals                           n  1047 won 72% hit 66% avg +3.6% vs KSE +0.5% (t +0.2) worst10 -22% days 52
+                                               n  1025 won 76% hit 68% avg +6.4% vs KSE -2.2% (t -1.9) worst10 -14% days 55 | worst -66% lost 20%+ 8.3%
+chart 4+                                       n    56 won 75% hit 68% avg +5.7% vs KSE -0.8% (t +0.0) worst10 -11% days 82
+                                               n   278 won 86% hit 75% avg +9.7% vs KSE +1.2% (t +2.7) worst10 -4% days 45 | worst -41% lost 20%+ 3.0%
+chart 6+                                       n    42 won 81% hit 71% avg +5.8% vs KSE +0.6% (t +0.5) worst10 -13% days 51
+                                               n   181 won 87% hit 76% avg +10.1% vs KSE +1.6% (t +2.8) worst10 -2% days 45 | worst -35% lost 20%+ 1.8%
+sir 3+                                         n    30 won 97% hit 87% avg +11.3% vs KSE +2.8% (t +1.7) worst10 +7% days 43
+                                               n   184 won 88% hit 72% avg +9.3% vs KSE +0.9% (t +2.0) worst10 -4% days 50 | worst -36% lost 20%+ 1.4%
+same + yield 8%+                               n    28 won 89% hit 79% avg +9.2% vs KSE +0.9% (t +0.2) worst10 +0% days 78
+                                               n   157 won 89% hit 76% avg +10.6% vs KSE +1.9% (t +3.0) worst10 -1% days 47 | worst -36% lost 20%+ 2.2%
+LIVE rule today (+15/-15/120)                  n    44 won 75% hit 59% avg +8.6% vs KSE +0.6% (t +0.4) worst10 -12% days 76
+                                               n   175 won 77% hit 61% avg +10.6% vs KSE +1.7% (t +1.0) worst10 -16% days 51 | worst -26% lost 20%+ 2.7%
+live picks with the new exit                   n    52 won 81% hit 75% avg +7.7% vs KSE +1.1% (t +0.4) worst10 -11% days 54
+                                               n   185 won 88% hit 75% avg +10.2% vs KSE +1.4% (t +0.5) worst10 -4% days 54 | worst -31% lost 20%+ 4.6%
+
+by year: {'2012': '7: 100% +9.2% (KSE +11.7%)', '2013': '10: 90% +12.6% (KSE +17.8%)', '2014': '10: 80% +5.2% (KSE +0.9%)', '2015': '5: 80% +4.7% (KSE +5.7%)', '2016': '4: 100% +8.6% (KSE +7.3%)', '2017': '6: 67% +4.0% (KSE +1.8%)', '2018': '3: 67% +4.1% (KSE -5.6%)', '2019': '6: 83% +5.8% (KSE +5.4%)', '2020': '21: 95% +12.0% (KSE +8.4%)', '2021': '16: 75% +3.6% (KSE +0.5%)', '2022': '29: 55% +0.4% (KSE -2.4%)', '2023': '65: 94% +12.0% (KSE +12.3%)', '2024': '66: 95% +13.0% (KSE +13.2%)', '2025': '37: 100% +13.4% (KSE +9.6%)', '2026': '20: 60% +3.5% (KSE +4.0%)'}
+ends: {'target': 0.75, 'time': 0.25} | target size [0.075 0.095 0.145] | days to target [13.0, 27.5, 64.0]
+ended by time: 77 avg -0.022 
+worst 8:
+          d     s     r    cw   k
+2022-08-10   NCL -0.36 -0.10 120
+2014-11-17  ARPL -0.34 -0.03 120
+2022-06-01  EPCL -0.31  0.02 120
+2019-01-23 KAPCO -0.31 -0.24 120
+2021-04-09  INIL -0.29  0.02 120
+2020-01-14  OGDC -0.24 -0.15 120
+2022-09-14  MEBL -0.20 -0.05 120
+2022-03-01  BAHL -0.19 -0.05 120
+dip on the way: middle -0.054 1 in 10 over -0.198
+bootstrap by month 90%: won, average, over KSE [[0.816, 0.081, -0.004], [0.903, 0.109, 0.024]]

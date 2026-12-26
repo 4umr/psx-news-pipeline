@@ -2,7 +2,8 @@
 
 Drawn in the research-note style (notecard.Note), sent to the owner's bot chat with a WhatsApp-ready text; he shares them.
 Levels are fixed in rupees on the day of the call (swingcall.py), so every follower has the same target and exit.
-Numbers in TEST / AVOID come from research/public_calls/final.out and avoid.out: change them only with a new test."""
+Numbers in TEST / GRADE_A come from research/full_method/card_numbers.out, AVOID from research/public_calls/avoid.out: change them
+only with a new test."""
 from __future__ import annotations
 
 
@@ -10,7 +11,8 @@ import pandas as pd
 
 from .notecard import Note, _date, _day_labels, _strip, pct
 
-TEST = {"n": 152, "win": 0.75, "avg": 0.101, "win_avg": 0.17, "loss_avg": -0.12, "days": 58, "run": 4}
+TEST = {"n": 167, "win": 0.84, "avg": 0.091, "win_avg": 0.14, "loss_avg": -0.15, "days": 47, "run": 2}
+GRADE_A = {"n": 106, "win": 0.88, "avg": 0.106}
 AVOID = {"d60": -0.022, "behind": 0.55, "weeks": 0.67}
 HOLDING = "We may hold shares in the companies named here."
 RISK = "Tested on past prices; the next calls can do worse. " + HOLDING
@@ -27,7 +29,7 @@ def _yoy(v: float) -> str:
 def _test_strip(c: Note):
     c.exhibit("Back-test of this rule, last 10 years", "after costs")
     _strip(c, [("Calls", f"{TEST['n']}", 14), ("Made money", f"{TEST['win']:.0%}", 19), ("Average call", f"{TEST['avg'] * 100:+.0f}%", 21),
-               ("Average loser", f"{TEST['loss_avg'] * 100:+.0f}%", 22), ("Usual time", "2 to 4 months", 24)])
+               ("Average loser", f"{TEST['loss_avg'] * 100:+.0f}%", 22), ("Usual time", "1 to 3 months", 24)])
 
 
 def buy_card(cfg: dict, c: dict, px: pd.DataFrame, sess) -> bytes:
@@ -37,8 +39,8 @@ def buy_card(cfg: dict, c: dict, px: pd.DataFrame, sess) -> bytes:
     n.para(f"{c.get('name') or c['sym']} closed at {rs(c['close'])}. It paid {rs(c['dps'])} a share in dividends over the last year, "
            f"{c['y'] * 100:.1f}% of the price, its latest quarterly profit was {_yoy(c['yoy'])}, and the price is above its 200-day average.")
     from .notecard import _stats
-    _stats(n, [("Buy up to", rs(c["limit"]), None, "do not pay more"), ("Target", rs(c["target"]), 1, "+15% from the close"),
-               ("Exit below", rs(c["stop"]), -1, "on a closing price"), ("Longest hold", "120 days", None, "trading days")])
+    _stats(n, [("Buy up to", rs(c["limit"]), None, "do not pay more"), ("Target", rs(c["target"]), 1, f"{(c['target'] / c['close'] - 1) * 100:+.0f}% from the close"),
+               ("Exit below", rs(c["stop"]), -1, "on a closing price"), ("Longest hold", "6 months", None, "usually 1 to 3")])
     p = px.tail(120)
     if len(p) >= 30:
         n.exhibit(f"{c['sym']} closing price, last {len(p)} trading days", "Rupees")
@@ -48,7 +50,9 @@ def buy_card(cfg: dict, c: dict, px: pd.DataFrame, sess) -> bytes:
     n.exhibit("Why this stock")
     n.table(["", "", ""], [("Dividend", "last 12 months, against the price", f"{c['y'] * 100:.1f}% a year"),
                            ("Profit", f"{c['label']}, a share, against a year ago", "more than 4x" if c["yoy"] >= 3 else pct(c["yoy"] * 100, 0)),
-                           ("Trend", "above its 200-day average", rs(c["m200"]))], [20, 52, 28], "llr", fs=24)
+                           ("Trend", "above its 200-day average", rs(c["m200"])), *_check_rows(c)], [20, 52, 28], "llr", fs=24)
+    if _grade(c):
+        n.para(_grade(c))
     if c.get("news"):
         n.points("News to know", [c["news"]])
     n.points("How to follow it", ["Use about one eighth of your swing money, never all of it in one call.",
@@ -58,11 +62,25 @@ def buy_card(cfg: dict, c: dict, px: pd.DataFrame, sess) -> bytes:
     return n.png("", True)
 
 
+def _check_rows(c: dict) -> list[tuple]:
+    k = c.get("check") or {}
+    if not k:
+        return []
+    comp = "profit, return on equity, no losses, P/E" if k.get("statements") else "yearly accounts not available today"
+    return [("Company", comp, f"{k['company']} of 4 checks"), ("Payout", "10x rule, steady, raised, room to rise, ex-date", f"{k['dividend']} of 5 checks"),
+            ("Chart", "averages, RSI, MACD, sector, support", f"{k['chart']} of 8 checks")]
+
+
+def _grade(c: dict) -> str | None:
+    return f"Passes our full checklist. In the test, {GRADE_A['win']:.0%} of such calls made money." if (c.get("check") or {}).get("grade") == "A" else None
+
+
 def buy_text(c: dict, sess) -> str:
     return "\n".join([f"<b>SWING CALL: BUY {c['sym']}</b> ({pd.Timestamp(sess):%-d %b %Y})", "",
-                      f"Buy up to: {rs(c['limit'])} (last close {rs(c['close'])})", f"Target: {rs(c['target'])}",
-                      f"Exit: a close at or below {rs(c['stop'])}", "Longest hold: 120 trading days (about 6 months)", "",
+                      *(["New levels. They replace our earlier card for this stock.", ""] if c.get("revised") else []), f"Buy up to: {rs(c['limit'])} (last close {rs(c['close'])})", f"Target: {rs(c['target'])}",
+                      f"Exit: a close at or below {rs(c['stop'])}", "Usual time: 1 to 3 months, 6 months at most", "",
                       f"Why: dividend {c['y'] * 100:.1f}% of the price, {c['label']} profit {_yoy(c['yoy'])}, price above its 200-day average.",
+                      *([_grade(c)] if _grade(c) else []),
                       *([f"News to know: {c['news']}"] if c.get("news") else []),
                       "Size: about one eighth of your swing money. If it opens above the buying limit, do not chase it.", "",
                       f"Back-test of this rule over 10 years: {TEST['n']} calls, {TEST['win']:.0%} made money, losers lost {-TEST['loss_avg']:.0%} on average. "

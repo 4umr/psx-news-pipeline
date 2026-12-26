@@ -742,7 +742,7 @@ predict:
 # Live alerts for our open trade cards + Conviction calls (callwatch.py; bot chat): 'Today's plan' at plan_at,
 # then buy range / stop / target / buy-day messages during the session.
 swing_calls:               # value swing calls (swingcall.py, docs/swing-calls.md): 10x dividend + profit not falling + above 200-day;
-  enabled: true            # sell at +15% / -15% / 120 sessions; at most 8 open; bot chat only
+  enabled: true            # sell just under the nearest old high / -20% / 120 sessions; at most 8 open; bot chat only
   min_adtv: 5000000
 dividend_cycle:            # teacher's cycle cards (cycle.py, study18): buy after the ex-date drop, sell back at the pre-dividend price
   enabled: true

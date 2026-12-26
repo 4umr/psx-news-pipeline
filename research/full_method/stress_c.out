@@ -1,0 +1,15 @@
+stop 900% 2012-01..2019-12: +12.6%/yr fall -7% calls 50 won 82% | KSE +17.6% -50% | T-bills +8.8% | Rs 2 lac -> 5.16 vs 7.30
+stop 900% 2020-01..2026-12: +37.4%/yr fall -24% calls 186 won 87% | KSE +24.4% -40% | T-bills +13.8% | Rs 2 lac -> 18.23 vs 9.10
+stop 900% 2023-12..2026-12: +50.2%/yr fall -24% calls 98 won 90% | KSE +41.7% -22% | T-bills +15.1% | Rs 2 lac -> 6.76 vs 5.68
+stop 900% 2012-01..2026-12: +23.6%/yr fall -24% calls 237 won 86% | KSE +20.8% -51% | T-bills +11.1% | Rs 2 lac -> 47.56 vs 33.57
+  account lost money over 1/3/6/12 months (share, worst): {1: (np.float64(0.25), np.float64(-0.22)), 3: (np.float64(0.13), np.float64(-0.19)), 6: (np.float64(0.06), np.float64(-0.09)), 12: (np.float64(0.0), np.float64(-0.05))}
+stop 20% 2012-01..2019-12: +12.4%/yr fall -6% calls 52 won 79% | KSE +17.6% -50% | T-bills +8.8% | Rs 2 lac -> 5.08 vs 7.30
+stop 20% 2020-01..2026-12: +36.4%/yr fall -20% calls 199 won 86% | KSE +24.4% -40% | T-bills +13.8% | Rs 2 lac -> 17.28 vs 9.10
+stop 20% 2023-12..2026-12: +44.5%/yr fall -20% calls 102 won 87% | KSE +41.7% -22% | T-bills +15.1% | Rs 2 lac -> 6.02 vs 5.68
+stop 20% 2012-01..2026-12: +23.1%/yr fall -20% calls 252 won 85% | KSE +20.8% -51% | T-bills +11.1% | Rs 2 lac -> 44.39 vs 33.57
+stop 15% 2012-01..2019-12: +11.8%/yr fall -5% calls 53 won 75% | KSE +17.6% -50% | T-bills +8.8% | Rs 2 lac -> 4.87 vs 7.30
+stop 15% 2020-01..2026-12: +31.0%/yr fall -18% calls 216 won 79% | KSE +24.4% -40% | T-bills +13.8% | Rs 2 lac -> 13.08 vs 9.10
+stop 15% 2023-12..2026-12: +44.3%/yr fall -18% calls 107 won 84% | KSE +41.7% -22% | T-bills +15.1% | Rs 2 lac -> 5.99 vs 5.68
+stop 15% 2012-01..2026-12: +20.5%/yr fall -18% calls 270 won 78% | KSE +20.8% -51% | T-bills +11.1% | Rs 2 lac -> 32.26 vs 33.57
+
+TODAY 2026-12-15 inputs last seen: roe 2026-12-15 ep 2026-08-31 eg 2026-12-15
