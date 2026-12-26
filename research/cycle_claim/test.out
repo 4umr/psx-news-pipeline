@@ -1,0 +1,78 @@
+
+1) drop on the ex-date / dividend (market-adjusted median; pooled = total drop / total dividend), 2088 ex-dates, Rs 2m+ a day
+  this payout 0.5-2%  n  675 median 0.85 pooled 0.77 | drop bigger than dividend 44% | 20 sessions later vs market, dividend counted +0.1%
+  this payout 2-4%    n  722 median 0.92 pooled 0.91 | drop bigger than dividend 44% | 20 sessions later vs market, dividend counted +0.6%
+  this payout 4-7%    n  415 median 1.02 pooled 1.02 | drop bigger than dividend 53% | 20 sessions later vs market, dividend counted +0.4%
+  this payout 7-10%   n  148 median 1.02 pooled 1.01 | drop bigger than dividend 53% | 20 sessions later vs market, dividend counted -0.6%
+  this payout 10%+    n  102 median 1.03 pooled 1.05 | drop bigger than dividend 61% | 20 sessions later vs market, dividend counted -2.2%
+  one payout a year  n  343 median 0.98 pooled 0.97 | drop bigger than dividend 48% | 20 sessions later vs market, dividend counted +2.5%
+  three or more      n 1159 median 0.96 pooled 0.97 | drop bigger than dividend 47% | 20 sessions later vs market, dividend counted -0.3%
+  two                n  560 median 0.97 pooled 0.96 | drop bigger than dividend 48% | 20 sessions later vs market, dividend counted -0.4%
+
+2) buy 10 sessions after an ex-date, then: A sell at the close before the next ex-date; B hold through it and sell 20 sessions later
+  all                         n 1654 days 94 | sell before: won 64% avg +9.5% median +4.9%, beat T-bills 54%, vs KSE after tax +0.6% | hold through: avg +10.5% | selling before was better 49% of times, by -1.1%
+  one payout a year           n  358 days 237 | sell before: won 58% avg +16.3% median +6.2%, beat T-bills 48%, vs KSE after tax -1.5% | hold through: avg +16.7% | selling before was better 53% of times, by -0.4%
+  one payout, yield 7%+       n   89 days 238 | sell before: won 65% avg +17.0% median +9.2%, beat T-bills 49%, vs KSE after tax +0.6% | hold through: avg +17.6% | selling before was better 52% of times, by -0.6%
+  one payout, yield 10%+      n   21 days 238 | sell before: won 76% avg +26.1% median +18.0%, beat T-bills 62%, vs KSE after tax +3.9% | hold through: avg +23.3% | selling before was better 57% of times, by +2.8%
+  one payout, yield under 4%  n  161 days 237 | sell before: won 58% avg +19.8% median +8.5%, beat T-bills 49%, vs KSE after tax -0.5% | hold through: avg +20.0% | selling before was better 50% of times, by -0.3%
+  several payouts             n 1296 days 83 | sell before: won 65% avg +7.6% median +4.7%, beat T-bills 56%, vs KSE after tax +1.2% | hold through: avg +8.8% | selling before was better 48% of times, by -1.2%
+  one payout 7%+, 2011-19     n   48 days 238 | sell before: won 60% avg +13.6% median +5.8%, beat T-bills 46%, vs KSE after tax +3.5% | hold through: avg +14.6% | selling before was better 52% of times, by -1.0%
+  one payout 7%+, 2020-26     n   41 days 236 | sell before: won 71% avg +21.0% median +9.9%, beat T-bills 54%, vs KSE after tax -2.9% | hold through: avg +21.2% | selling before was better 51% of times, by -0.2%
+
+3) sell the day before the ex-date and buy back later, against simply holding (gain on the shares, after 15% dividend tax and 0.4% trading cost)
+  buy back  0 sessions after: all -0.0% (won 49%, n 2088); payout 7%+ +1.5% (won 76%, n 250); payout 10%+ +2.4% (won 86%, n 103); one payout a year 7%+ +1.4% (won 76%, n 54)
+  buy back  5 sessions after: all +0.1% (won 55%, n 2080); payout 7%+ +2.3% (won 73%, n 249); payout 10%+ +4.0% (won 84%, n 103); one payout a year 7%+ +3.0% (won 77%, n 53)
+  buy back 10 sessions after: all -0.3% (won 54%, n 2076); payout 7%+ +1.6% (won 65%, n 249); payout 10%+ +3.0% (won 72%, n 103); one payout a year 7%+ +1.4% (won 63%, n 54)
+  buy back 20 sessions after: all -2.1% (won 48%, n 2074); payout 7%+ -0.6% (won 50%, n 249); payout 10%+ +1.1% (won 55%, n 103); one payout a year 7%+ -0.5% (won 46%, n 54)
+
+market over GRR's windows {('2024-12-30', '2025-08-11'): '+26%', ('2025-10-10', '2026-07-29'): '+8%'}
+
+4) the same, for a holder already in profit: selling brings 15% CGT on the extra price, holding brings 15% dividend tax, so both are taxed alike
+   0 sessions, payout under 4%     -0.6% median -0.6% won 34% n 1422 t -13.0 worst tenth -2.9%
+   0 sessions, payout 4-7%         -0.5% median -0.4% won 39% n 416 t -4.9 worst tenth -2.5%
+   0 sessions, payout 7%+          -0.2% median -0.3% won 46% n 250 t -1.3 worst tenth -2.9%
+   0 sessions, payout 10%+         +0.1% median -0.2% won 48% n 103 t 0.5 worst tenth -2.4%
+   0 sessions, payout 7%+ 2011-19  -0.4% median -0.3% won 46% n 81 t -1.7 worst tenth -3.7%
+   0 sessions, payout 7%+ 2020-26  -0.1% median -0.3% won 46% n 169 t -0.4 worst tenth -2.5%
+   0 sessions, payout 10%+ 2011-19 -0.2% median -0.6% won 45% n 20 t -0.3 worst tenth -3.6%
+   0 sessions, payout 10%+ 2020-26 +0.2% median -0.2% won 48% n 83 t 0.7 worst tenth -1.8%
+   5 sessions, payout under 4%     -0.7% median -0.4% won 45% n 1415 t -4.9 worst tenth -6.3%
+   5 sessions, payout 4-7%         -0.4% median +0.3% won 53% n 416 t -1.3 worst tenth -5.9%
+   5 sessions, payout 7%+          +0.5% median +0.5% won 58% n 249 t 1.9 worst tenth -4.6%
+   5 sessions, payout 10%+         +1.5% median +1.4% won 63% n 103 t 4.2 worst tenth -2.7%
+   5 sessions, payout 7%+ 2011-19  +0.3% median +0.3% won 59% n 81 t 0.5 worst tenth -5.7%
+   5 sessions, payout 7%+ 2020-26  +0.6% median +0.6% won 57% n 168 t 2.0 worst tenth -3.9%
+   5 sessions, payout 10%+ 2011-19 +2.0% median +1.9% won 65% n 20 t 2.4 worst tenth -1.5%
+   5 sessions, payout 10%+ 2020-26 +1.3% median +1.3% won 63% n 83 t 3.5 worst tenth -3.3%
+  10 sessions, payout under 4%     -0.9% median -0.3% won 48% n 1412 t -4.7 worst tenth -8.3%
+  10 sessions, payout 4-7%         -0.9% median +0.3% won 51% n 415 t -2.1 worst tenth -8.8%
+  10 sessions, payout 7%+          -0.1% median +0.6% won 56% n 249 t -0.4 worst tenth -7.3%
+  10 sessions, payout 10%+         +0.6% median +1.4% won 61% n 103 t 1.1 worst tenth -5.8%
+  10 sessions, payout 7%+ 2011-19  -0.8% median +0.8% won 57% n 80 t -1.1 worst tenth -9.5%
+  10 sessions, payout 7%+ 2020-26  +0.2% median +0.6% won 55% n 169 t 0.4 worst tenth -6.6%
+  10 sessions, payout 10%+ 2011-19 +0.8% median +1.9% won 60% n 20 t 0.6 worst tenth -5.0%
+  10 sessions, payout 10%+ 2020-26 +0.6% median +1.3% won 61% n 83 t 1.0 worst tenth -5.8%
+ sym       date     pc      c   dps  pdr  mapdr          liq
+ POL 2023-03-09 442.72 424.17 20.00 0.93   1.15  76104652.38
+BAFL 2023-03-10  32.02  30.34  2.50 0.67   0.72  12070089.63
+BAFL 2023-08-21  43.14  40.06  2.98 1.03   0.83  86060178.45
+ POL 2023-09-28 439.49 389.76 60.00 0.83   0.82  98832158.84
+ POL 2024-02-15 441.16 416.38 25.00 0.99   0.61  77897748.42
+BAFL 2024-03-13  57.80  52.12  5.00 1.14   0.93  49438864.06
+BAFL 2024-05-03  60.74  59.10  2.00 0.82   1.47  49300655.96
+BAFL 2024-08-09  61.46  60.40  2.00 0.53   1.51  30377872.16
+ POL 2024-10-09 692.88 607.26 70.00 1.22   1.26 149560745.82
+BAFL 2024-10-29  68.46  67.04  2.00 0.71   0.89  37970006.04
+ POL 2025-02-06 635.77 592.16 25.00 1.74   1.42 117887074.02
+BAFL 2025-03-10  77.78  76.02  2.52 0.70   0.65  36081906.40
+BAFL 2025-04-28  74.14  71.18  2.48 1.19   0.74 233030359.72
+BAFL 2025-08-08  91.30  88.56  2.50 1.10   1.05 251129577.36
+ POL 2025-10-17 711.26 645.70 50.00 1.31   1.24 261062911.68
+BAFL 2025-11-03 111.22 108.10  2.48 1.26   1.49 322515880.72
+ POL 2026-03-06 678.52 636.72 27.50 1.52   1.01 192026911.92
+BAFL 2026-03-16 113.72 106.38  3.00 2.45   1.33 334001966.23
+BAFL 2026-05-05  59.95  58.26  3.00 0.56   0.68 286827552.14
+BAFL 2026-08-12  59.73  58.16  1.50 1.05   1.13 152302052.68
+ GRR 2026-10-05  22.18  17.07  4.00 1.28   1.20  14020491.75
+ POL 2026-10-12 764.29 673.03 72.50 1.26   1.15 151802652.48
+BAFL 2026-11-04  58.12  57.80  1.50 0.21   1.09  72989864.40
