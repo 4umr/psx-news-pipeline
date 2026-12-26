@@ -8,7 +8,7 @@ timezone: Asia/Karachi
 # Branding shown on every message and image card
 brand:
   name: "PAKISTAN INVESTORS"
-  style: v2                # card look: v2 = Inter type, flat paper, compact masthead and footer (v1 = the old look)
+  style: v3                # card look: v3 = broker research note + poster for big moments (notecard.py); v2 = the look before 26 Dec 2026
   author: "Umer"
   title: "Financial Analyst"
   instagram: "pakistaninvestor"   # footer of every card: Instagram mark, handle and scan code
