@@ -550,7 +550,7 @@ channel 24/7. Runs on **GitHub Actions** (public repo `4umr/psx-news-pipeline`, 
   chunks; 5000-row limit), KSE-100 index since 2008 (`clean_index` drops weekend rows and one-day spikes: 7 Jan
   2024 Sunday 78,824), payouts with ex-dates (`bm_bc_exp`) -> `split_series`: TOTAL return (prices.adjust 'ac')
   and PRICE return (dividend factors matched to announced DPS = div% x face value removed; unmatched >= 0.95 =
-  dividend). Price return is what is compared with the KSE-100 (a price index). Risk-free = SBP policy rate in
+  dividend). The KSE-100 is a total return index: it is compared with the TOTAL return (corrected 26 Dec 2026). Risk-free = SBP policy rate in
   force each day (`POLICY` table 2007-2026 + state snap sbp.policy_rate; 26 Oct 2026 hike to 12%). Macro factors
   USD/PKR + Brent from yfinance (monthly). KMI All Share members (psx.index_members KMIALLSHR), tier
   (ta.universe), KSE-100 weights (IndexWeightCur).
@@ -901,7 +901,7 @@ for any stock from Telegram; and automatically find which stocks can be traded a
 ## Money System study (6 Dec 2026) - `docs/money-system.md`, scripts `research/money_study/`
 - Umer: "deeper study, I want to make actual money, design how". Whole system run as money 2010-2026 (costs,
   idle cash at the policy rate, position <= 10% of 20-day value traded, Rs 1m-200m): T-bills 10.8%/yr,
-  KSE-100 + dividends 24.3% (worst fall -42%), Core growth 28.0% (-45%), + results signals (10% slots funded
+  KSE-100 (dividends in) 18.8% (worst fall -48%; first written 24.3%, dividends counted twice), Core growth 28.0% (-45%), + results signals (10% slots funded
   from the base, 60 sessions) 30.6% (-49%), + trend filter (base to T-bills while KSE-100 below its average)
   30.7% (-33%); every average 100-250 days halves the worst fall; 10-month month-end rule chosen (25 switches
   in 17 yrs, worst year -5.6%); 2008: index -57%, filter +12%. After ~15% CGT: system ~26% vs index fund ~23%.
@@ -1926,3 +1926,12 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   he forwards them. Numbers on the cards = callcards.TEST / AVOID: change only with a new test.
 - `/calls` in the bot chat (`commands.swing_calls`, `swingcall.book_text`): every call ever made, running ones with live prices, closed ones with
   results, KSE-100 over the same days (`mark_index`: k0 / k1 from official closes). Full book travels in the encrypted calls file (`swing_book`).
+
+## The KSE-100 already includes dividends (found and corrected 26 Dec 2026) - `research/index_check.py`
+- PSX adjusts the KSE-100 for cash dividends (total return); the price-only version is KSE100PR (since 30 June 2025). Proof in our data: member
+  basket with dividends 17.5% a year in 2012-19, the index 17.4%. NEVER add dividends to it, never call it a price index, and compare it only
+  with returns that count dividends. Older notes above that say "price" for the KSE-100 mean the index as published.
+- Right yardsticks to Dec 2026: 10 years 13.9% a year, since 2010 18.8%, since 2008 14.1%, 3 years 37.0%. Our member basket (`lev`, `uni_cw`)
+  runs about 1 point a year above the index. Public swing calls: KSE-100 same days +6.8% (was +7.5%).
+- Fixed: portfolio review (beta, alpha, capture, stress, charts now total return), broker scoring (dividends in: 2026 Buy lists -7 / -8%, not
+  -13%), docs. Known small gap: Lab / scan / level scores over 5-20 sessions use stock prices without dividends (slightly too strict).

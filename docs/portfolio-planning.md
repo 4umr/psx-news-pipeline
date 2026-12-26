@@ -39,7 +39,7 @@ Companion to `docs/portfolio-review.md`, which covers the analysis of an existin
 
 | Asset class | Return a year | Volatility | Worst fall | Worst 12 months | Avg in the KSE-100's worst 15% of months |
 |---|---|---|---|---|---|
-| KSE-100 (price index) | 14.3% | 22.8% | -64% | -62% | -9.1% |
+| KSE-100 (dividends in) | 14.3% | 22.8% | -64% | -62% | -9.1% |
 | Gold in PKR (Comex x USD/PKR) | 16.8% | 20.4% | -34% | -21% | +3.2% |
 | US dollar in PKR | 8.2% | 9.6% | -11% | -8% | +1.6% |
 | T-bills (policy rate proxy) | 11.2% | 1.1% | 0% | +6% | +0.9% |

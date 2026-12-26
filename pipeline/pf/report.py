@@ -92,7 +92,7 @@ def page1(R: dict, meta: dict) -> Page:
         rows.append(["Unrealised gain", f"Rs {rs(R['pnl']['gain'])} ({pc(R['pnl']['pct'], 0, True)})"])
     rows += [["Beta (3 years)", nm(rel3.get("beta"))],
              ["Volatility, 1 year", pc(one.get("vol"))], ["KSE-100 volatility", pc(one.get("k_vol"))],
-             ["Return, 3 years a year", pc(three.get("cagr"))], ["KSE-100 (price)", pc(three.get("k_cagr"))],
+             ["Return, 3 years a year", pc(three.get("cagr"))], ["KSE-100, 3 years a year", pc(three.get("k_cagr"))],
              ["Sharpe ratio, 3 years", nm(three.get("sharpe"))], ["Sortino ratio, 3 years", nm(three.get("sortino"))],
              ["Worst fall since " + f"{R['start']:%Y}", pc((R['win'].get('all') or {}).get('dd', {}).get('depth'), 0)],
              ["1-day VaR 95%", f"{pc((v.get(95) or {}).get('hist'))}"],
@@ -113,16 +113,16 @@ def page1(R: dict, meta: dict) -> Page:
     cols = [[None, None, STATUS[r["status"]][1]] for r in rr]
     y = p.table(x, y, [mw - 360, 260, 100], rows, header=["Check", "Your portfolio", "Status"], size=8,
                 colors=cols, max_y=1400)
-    # growth chart (price only both sides)
-    rp, rm = R["rp_px"], R["rm"]
+    # growth chart (dividends in on both sides: the KSE-100 is a total return index)
+    rp, rm = R["rp_tr"], R["rm"]
     n = min(len(rp), int(3 * R["A"]))
     if n > 60 and y < BOTTOM - 180:
         a = (1 + rp.iloc[-n:].fillna(0)).cumprod()
         b = (1 + rm.reindex(a.index).fillna(0)).cumprod()
-        yy = p.section(x, y + 4, mw, f"Growth of Rs 100, {'3 years' if n >= 3 * R['A'] * 0.98 else 'since ' + format(a.index[0], '%b %Y')} (price only)")
+        yy = p.section(x, y + 4, mw, f"Growth of Rs 100, {'3 years' if n >= 3 * R['A'] * 0.98 else 'since ' + format(a.index[0], '%b %Y')} (with dividends)")
         h = min(380, BOTTOM - yy - 60)
         p.chart(x, yy, mw, h, a.values, b.values, "Your portfolio (today's weights)", "KSE-100")
-        p.text(x, yy + h + 44, "Both lines exclude dividends so they compare like with like; dividends are on page 7.",
+        p.text(x, yy + h + 44, "Both lines include dividends: the KSE-100 is a total return index. Dividend income is on page 7.",
                7.3, MUTED)
         if R.get("proxied"):
             px_ = R["proxied"]
@@ -205,12 +205,12 @@ def page2(R: dict, meta: dict) -> Page:
         y = p.section(M, y, CW, "Calendar-year returns (today's holdings at today's weights)")
         rows, cols = [], []
         for e in yrs[-12:]:
-            d = e["px"] - e["kse"] if e["px"] is not None and e["kse"] is not None else None
+            d = e["tr"] - e["kse"] if e["tr"] is not None and e["kse"] is not None else None
             rows.append([f"{e['year']}" + (f" ({e['partial']})" if e["partial"] else ""), pc(e["tr"], 1, True),
                          pc(e["px"], 1, True), pc(e["kse"], 1, True), pc(d, 1, True)])
             cols.append([None, _col(e["tr"]), _col(e["px"]), _col(e["kse"]), _col(d)])
         p.table(M, y, [CW - 4 * 190, 190, 190, 190, 190], rows,
-                header=["Year", "Yours, with dividends", "Yours, price only", "KSE-100", "Difference (price)"],
+                header=["Year", "Yours, with dividends", "Yours, price only", "KSE-100, with dividends", "Difference"],
                 size=7.8, colors=cols, max_y=BOTTOM)
     return p
 
@@ -246,7 +246,7 @@ def page3(R: dict, meta: dict) -> Page:
         row("Calmar ratio", lambda s: nm(s["calmar"])),
         row("Martin ratio", lambda s: nm(s["martin"])),
         row("Omega ratio (vs risk-free)", lambda s: nm(s["omega"])),
-        ["AGAINST THE KSE-100 (price only on both sides)"] + [""] * len(keys),
+        ["AGAINST THE KSE-100 (dividends in on both sides)"] + [""] * len(keys),
         row("Beta", lambda s: nm(s["rel"].get("beta"))),
         row("Jensen's alpha a year", lambda s: pc(s["rel"].get("alpha"), 1, True)),
         row("Correlation / R squared", lambda s: f"{nm(s['rel'].get('corr'))} / {nm(s['rel'].get('r2'))}"),
@@ -256,7 +256,7 @@ def page3(R: dict, meta: dict) -> Page:
         row("Up capture / down capture", lambda s: f"{nm(s['cap'].get('up'), 0)} / {nm(s['cap'].get('down'), 0)}"),
         row("Months beating the index", lambda s: pc(s["cap"].get("batting"), 0)),
         ["KSE-100 OVER THE SAME PERIOD"] + [""] * len(keys),
-        row("Return a year (price index)", lambda s: pc(s["k_cagr"], 1, True)),
+        row("Return a year (dividends in)", lambda s: pc(s["k_cagr"], 1, True)),
         row("Volatility a year", lambda s: pc(s["k_vol"])),
         row("Worst fall", lambda s: pc(s["k_dd"], 1)),
         row("Sharpe ratio", lambda s: nm(s["k_sharpe"])),
@@ -268,12 +268,12 @@ def page3(R: dict, meta: dict) -> Page:
     cols = [[GREEN] * len(r) if i in heads else None for i, r in enumerate(rows)]
     y = p.table(M, y + 8, wd, rows, header=["Measure"] + [lab[k] for k in keys], size=7.6, colors=cols, max_y=1420)
     # drawdown chart since the start
-    a = R["rp_px"]
+    a = R["rp_tr"]
     dd = (1 + a.fillna(0)).cumprod()
     dd = dd / dd.cummax() - 1
     m = (1 + R["rm"].reindex(a.index).fillna(0)).cumprod()
     md = m / m.cummax() - 1
-    yy = p.section(M, y + 6, CW, f"Falls from the previous high since {R['start']:%b %Y} (price only)")
+    yy = p.section(M, y + 6, CW, f"Falls from the previous high since {R['start']:%b %Y} (with dividends)")
     yy = _legend(p, M, yy, [("Your portfolio", GREEN), ("KSE-100", GOLD)])
     h = BOTTOM - yy - 40
     if h > 90:
@@ -595,7 +595,7 @@ METHODS = ("Methods. Weights are today's market values; history = today's holdin
            "Petajisto 2009), Blume (1971) adjusted betas for proxies and scenarios. Stress: KSE-100 falls of 15%+ found in "
            "the data since 2008, plus named crises inside longer falls; macro scenarios from a monthly 3-factor regression "
            "with correlated shocks (conditional expectation); Monte Carlo: stationary bootstrap (Politis-Romano 1994), "
-           "10,000 paths. Limits: past relationships can break; the KSE-100 is a price index; free data, checked but not "
+           "10,000 paths. Limits: past relationships can break; the KSE-100 is a total return index (dividends in); free data, checked but not "
            "audited.")
 
 

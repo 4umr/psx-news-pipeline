@@ -43,7 +43,7 @@ LESSONS = [
      "Earnings momentum is real: the last result tells you something about the next one, but far from all."),
     ("Gold as a cushion for PSX investors",
      [("Gold in PKR, a year", "16.8%", None), ("Worst fall, gold", "-34%", -34)],
-     [("KSE-100", "Price index, 2008-2026, a year; worst fall -64%", "14.3%", None),
+     [("KSE-100", "With dividends, 2008-2026, a year; worst fall -64%", "14.3%", None),
       ("Gold (PKR)", "2008-2026, a year; worst fall -34%", "16.8%", None),
       ("T-bills", "2008-2026, a year", "11.2%", None),
       ("Bad months", "Gold in the KSE-100's worst 15% of months, on average", "+3.2%", 3.2)],

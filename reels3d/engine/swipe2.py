@@ -3,7 +3,7 @@ W,H=K.W,K.H=1080,1350; import txt; O='/home/user/psx-news-pipeline/out/reel/swip
 d=pd.read_csv(B+'kse.csv'); d.columns=['d','c'][:len(d.columns)] if len(d.columns)==2 else d.columns; s=pd.Series(d.iloc[:,1].values,pd.to_datetime(d.iloc[:,0])); s=s[s.index>='2007-12-01']; m=s.groupby(s.index.to_period('M')).last(); R={}
 for y in (1,2,3,5,7): r=(m.shift(-12*y)/m-1).dropna(); R[y]=(int((r<0).sum()),len(r),r.min(),r.median()); print(y,R[y][:2],f'{(r<0).mean():.1%} worst {r.min():.0%} median {r.median():.0%}')
 assert R[1][:2]==(58,217) and R[5][:2]==(17,169) and R[7][0]==0
-SRC='KSE-100 month ends, Dec 2007 to 24 Dec 2026. Index only, dividends not included.'
+SRC='KSE-100 month ends, Dec 2007 to 24 Dec 2026. Dividends included in the index.'
 def base(n,blur=5,dark=0):
     im=SET.filter(ImageFilter.GaussianBlur(blur)).crop((60,620,1236,2090)).resize((W,H),Image.LANCZOS).convert('RGBA')
     if n<6: put(im,box(150,64,32,WH,G,4,sh=False),105,108); put(im,text(f'{n}/6',34,G,'b'),105,73)

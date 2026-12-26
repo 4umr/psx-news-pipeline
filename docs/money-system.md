@@ -6,13 +6,16 @@ from January 2010 to 4 December 2026, with costs, idle cash earning T-bill inter
 filter, tax and three sizes of capital. Scripts: `research/money_study/` (m_core.py, m_results.py, m_combo.py,
 m_robust.py, now.py).
 
+> Corrected 26 Dec 2026: the KSE-100 is a total return index. The first version added dividends to it a second time (24.3% a year);
+> the index really made 18.8%. The bigger gap to our systems is not a bigger proven edge: the stock lists leave out failed companies.
+
 ## 1. The answer in one paragraph
 
-Most of the money on PSX comes from simply OWNING good shares for years: the KSE-100 with dividends returned
-24.3% a year since 2010 against 10.8% for T-bills. Our tested edges add a few points on top: a better list of
-20 stocks (+3.7%/yr), results signals (+2.6%/yr) and, most importantly, a trend filter that steps out of
+Most of the money on PSX comes from simply OWNING good shares for years: the KSE-100 (dividends in) returned
+18.8% a year since 2010 against 10.8% for T-bills. Our tested edges add a few points on top: a better list of
+20 stocks (+9%/yr, flattered: see limits), results signals (+2.6%/yr) and, most importantly, a trend filter that steps out of
 the market in long falls (the worst fall shrinks from -49% to -33%; in 2008 the index lost 57% while the
-filter made +12%). Together: about 30.7% a year before tax and ~26% after, against ~23% for an index fund,
+filter made +12%). Together: about 30.7% a year before tax and ~26% after, against ~18% for an index fund,
 with smaller falls. Expect less in the future: 2023-2025 was a once-in-a-decade rerating.
 
 ## 2. What was run (Rs 10m unless stated, 2010-01-04 to 2026-12-04)
@@ -20,7 +23,7 @@ with smaller falls. Expect less in the future: 2023-2025 was a once-in-a-decade 
 | System | % a year | Worst fall | Worst year | Worst 3 years (a year) | Rs 1m became |
 |---|---|---|---|---|---|
 | T-bills only | 10.8 | 0 | +5.7 | +5.9 | 5.7m |
-| KSE-100 with dividends (index fund) | 24.3 | -42.0 | -11.8 | -11.7 | 39.2m |
+| KSE-100, dividends in (index fund) | 18.8 | -48.5 | -15.3 | -17.8 | 18.4m |
 | Equal-weight liquid stocks | 16.3 | -61.5 | -23.7 | -22.5 | 12.8m |
 | Core growth alone (20 stocks) | 28.0 | -45.4 | -13.6 | -12.9 | 63.9m |
 | Results signals only, cash in T-bills | 17.1 | -18.1 | +1.1 | +1.3 | 14.4m |
@@ -58,14 +61,14 @@ Every length roughly halves the worst fall; the return stays about the same. The
 fewest decisions (fewer costs and taxes), so it is the one chosen. 100-day looks best but trades 8 times a year
 (likely luck).
 
-Start year (to Dec 2026): from 2010 30.7% vs index 24.3; 2012 33.0 vs 25.6; 2014 27.4 vs 21.2; 2016 26.2 vs
-21.9; 2018 27.9 vs 23.1; 2020 35.4 vs 28.8; 2022 44.0 vs 39.4. Ahead from every start.
+Start year (to Dec 2026): from 2010 30.7% vs index 18.8; 2012 33.0 vs 20.1; 2014 27.4 vs 16.1; 2016 26.2 vs
+16.5; 2018 27.9 vs 17.7; 2020 35.4 vs 23.3; 2022 44.0 vs 31.8. Ahead from every start.
 
 The 2008 crash (KSE-100 only, data from 2008): buy and hold 14.4%/yr, worst fall -69%, 2008 -57%; with the
 200-day filter 16.5%/yr, worst fall -35%, 2008 +12%.
 
 Tax (approximate: 15% capital gains tax on each year's gain for the active systems, the index fund taxed once
-at the end, T-bill profit 15%): T-bills 9.2%, index fund 23.2%, Core growth 23.9%, system 26.3%. Tax eats
+at the end, T-bill profit 15%): T-bills 9.2%, index fund 17.7%, Core growth 23.9%, system 26.3%. Tax eats
 about half of the stock-picking edge; the trend filter's protection stays.
 
 ## 4. Honest limits

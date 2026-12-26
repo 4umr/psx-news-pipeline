@@ -10,11 +10,11 @@ today, which flatters the results a little.
 |---|---|---|---|---|
 | **Core 20 + trend filter** | **26.0%** | **-26%** | -17% | 2 of 11 |
 | Core 20 without the filter | 17.6% | -63% | -43% | 4 of 11 |
-| KSE-100 (price only) | 14.2% | -56% | -40% | 5 of 11 |
+| KSE-100 (dividends in) | 14.2% | -56% | -40% | 5 of 11 |
 | T-bills | 11.8% | 0% | +6% | 0 of 11 |
 
 2016-2026, on years the model never saw (walk-forward). Halves: 2016-20 16.5%, 2021-26 34.0% a year. At double
-costs (0.8% a side) 22.4%. The KSE-100 figure leaves out dividends (about 4-6% a year).
+costs (0.8% a side) 22.4%. The KSE-100 figure already includes dividends (it is a total return index).
 
 Rules (`pipeline/core20.py`, bot chat on the last trading day of every month):
 1. The prediction model's 20 highest-scored stocks among the 150 most traded, at most 3 from one sector.

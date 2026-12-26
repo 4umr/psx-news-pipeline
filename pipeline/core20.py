@@ -7,7 +7,7 @@ its last 10 month-end closes, the whole portfolio sits in T-bills (SBP policy ra
 Tested 2016-2026 on years the model never saw (walk-forward), adjusted closes, 0.4% cost a side:
   Core 20 + trend filter   26.0% a year, worst fall -26%, worst 12 months -17%, 2 losing years of 11
   same without the filter  17.6% a year, worst fall -63%
-  KSE-100 (price only)     14.2% a year, worst fall -56%;  T-bills 11.8%
+  KSE-100 (dividends in)   14.2% a year, worst fall -56%;  T-bills 11.8%
   2016-20 16.5% / 2021-26 34.0% a year; at double costs (0.8% a side) 22.4%.
 Limits said on every message: the test uses stocks listed today (flatters), the filter costs in quick V-shaped
 recoveries (2020 -4.8% vs KSE +7.4%), and a model record needs years, not months.
@@ -197,7 +197,7 @@ def trend_spec(kse: pd.Series, d: pd.Timestamp) -> tuple[dict, str] | None:
             "rows": rows[::-1],
             "why": ("Trend is up: the rule stays in shares. " if up else
                     "Trend is down: the rule holds T-bills until a month-end close is back above it. ") + TREND_TESTED,
-            "source": "PSX / scstrade index history (price index); our own back-test, 29 switches in 19 years"}
+            "source": "PSX / scstrade index history (the KSE-100 counts dividends); our own back-test, 29 switches in 19 years"}
     cap = (f"<b>KSE-100 trend check, {d:%B %Y}</b>\n"
            f"Month-end close {t['close']:,.0f} vs 10-month average {t['avg']:,.0f} ({t['gap'] * 100:+.1f}%): "
            + ("the trend is up." if up else "the trend is down.") + "\n" + TREND_TESTED + " " + TREND_CAPTION

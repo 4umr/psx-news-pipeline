@@ -6,7 +6,7 @@ Per-signal averages hide overlap, idle cash and losing streaks. This simulates a
 - the full round-trip cost of the stock's size group is paid at entry
 - each position is held for its rule's period (or until an optional stop-loss at a close)
 - idle cash earns nothing here (in reality it would earn T-bill interest, which only helps)
-Benchmarks: KSE-100 (price index, dividends NOT included) and an equal-weight basket of all liquid
+Benchmarks: KSE-100 (a total return index: dividends included) and an equal-weight basket of all liquid
 stocks (dividends included), both over the same days.
 """
 from __future__ import annotations
@@ -117,7 +117,7 @@ def run(cfg: dict) -> dict:
         t = v["trades"]
         rows.append({"plan": name, **s, "trades": len(t), "win": (t["ret"] > 0).mean() if len(t) else np.nan,
                      "invested": (v["curve"]["n"] > 0).mean(), "avg_slots": v["curve"]["n"].mean() / v["slots"]})
-    for name, c in (("KSE-100 (no dividends)", out["kse"]), ("All liquid stocks, equal weight", out["ew"])):
+    for name, c in (("KSE-100", out["kse"]), ("All liquid stocks, equal weight", out["ew"])):
         rows.append({"plan": name, **stats(c.dropna())})
     out["table"] = pd.DataFrame(rows)
     yearly = {}

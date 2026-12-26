@@ -41,10 +41,10 @@ or when the yield falls to 8%.
 | Banks only, yield >= 10% (avg 2.6 names) | 25.0% | 16.6% | -18.8% | Rs 27m |
 | All consistent payers, no rule | 21.0% | 24.0% | -59.8% | Rs 17m |
 | Liquid market, equal weight, total return | 19.5% | 27.6% | -59.8% | Rs 14m |
-| KSE-100, price only (add ~5% a year for dividends) | 20.0% | 20.3% | -42.2% | Rs 15m |
+| KSE-100 (dividends in) | 20.0% | 20.3% | -42.2% | Rs 15m |
 | T-bills | 11.3% | | | Rs 5m |
 
-By period: 2012-18 the rule made 21.3% vs liquid market 24.5% and KSE-100 17.9% (price): it LAGGED the market there
+By period: 2012-18 the rule made 21.3% vs liquid market 24.5% and KSE-100 17.9%: it LAGGED the market there
 (banks only 11.7%). 2019-26: 33.3% vs 15.3% / 21.8% (banks only 38.0%). The edge is mostly from the high-rate years and the
 2023-25 re-rating of cheap dividend stocks. Rule as single trades: yield >= 10% +16.6% vs the market per trade (t 4.4,
 9 months), entries 2011-18 +2.9%, 2019-26 +23.2%.
@@ -58,7 +58,7 @@ Dividend cuts: yields of 15%+ were cut by 20%+ within a year in 44% of cases (st
 ## Limits
 - Regime: weak 2011-18. Survivorship: only stocks listed today. Overlapping 12-month windows (fewer independent tests).
 - Tranches and "buy more on bad news" were NOT tested.
-- KSE-100 comparison is price only.
+- The KSE-100 is a total return index, so the comparison is like for like (corrected 26 Dec 2026).
 
 ## Today (panel 7 Dec 2026, trailing 12-month cash dividend per share of today)
 Yield >= 10%: NBP 19.9% (profit covers 0.92x), POL 15.0%, BAFL 13.2%, KAPCO 11.1% (not raised), INDU 10.9%, APL 10.6%,
@@ -78,7 +78,7 @@ cover test summed only two quarters).
 |---|---|---|---|---|---|---|---|
 | 10x rule (V0) | 27.7% | 20.0% | -32.6% | 0.80 | 7% | 21.6% | 33.3% |
 | 30 most traded stocks, WITH dividends | 21.3% | 28.6% | -57.0% | 0.44 | 29% | 21.0% | 21.5% |
-| KSE-100, price only | 20.0% | 20.3% | -42.2% | 0.48 | 27% | 17.9% | 21.8% |
+| KSE-100 (dividends in) | 20.0% | 20.3% | -42.2% | 0.48 | 27% | 17.9% | 21.8% |
 | T-bills | 11.3% | 1.3% | 0 | | 0% | 8.4% | 13.9% |
 
 Excess over the 30 most traded stocks with dividends: +3.3%/yr, 90% range -3.0 .. +13.1, P(>0) 85% (block bootstrap).

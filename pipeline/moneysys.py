@@ -1,5 +1,5 @@
 """The Money System, live (docs/money-system.md): the design that tested best as real money 2010-2026
-(30.7% a year before tax, worst fall -33%, vs the KSE-100 with dividends 24.3%, -42%), run every evening as a
+(30.7% a year before tax, worst fall -33%, vs the KSE-100 18.8%, -48%), run every evening as a
 paper portfolio of Rs 1m and turned into plain instructions for the owner.
 
   Base     Core growth: 20 liquid stocks (top 120 by value traded), best mix of earnings growth, 12-1 month
@@ -33,7 +33,7 @@ START_CAPITAL = 1_000_000.0
 TIER_COST = {"Large": 0.005, "Mid": 0.006, "Small": 0.009, "Micro": 0.013}
 QUARTER_ENDS = (3, 6, 9, 12)
 TESTED = ("Tested as money 2010-2026 (costs, T-bill cash, liquidity limits): 30.7% a year before tax, worst fall "
-          "-33%; KSE-100 with dividends 24.3%, worst fall -42%; T-bills 10.8%. After ~15% capital gains tax about "
+          "-33%; KSE-100 (dividends in) 18.8%, worst fall -48%; T-bills 10.8%. After ~15% capital gains tax about "
           "26% vs 23%. Our price file lacks delisted companies, which flatters stock lists: expect less.")
 
 
@@ -241,7 +241,7 @@ def record_line(st: dict) -> str:
     mdd = float(min(np.array(nav) / np.maximum.accumulate(nav) - 1))
     return (f"Since {h[0][0]} ({len(h) - 1} sessions): system {_pct(nav[-1] / nav[0] - 1)} (Rs 1m paper = "
             f"Rs {START_CAPITAL * nav[-1] / nav[0]:,.0f}), KSE-100 {_pct(k1 / k0 - 1 if k0 and k1 else None)} "
-            f"(price only), T-bills {_pct(t)}; worst fall so far {_pct(mdd)}.")
+            f"(dividends in), T-bills {_pct(t)}; worst fall so far {_pct(mdd)}.")
 
 
 def month_text(st: dict, d: pd.Timestamp, changed: bool, rebuild: dict | None) -> str:

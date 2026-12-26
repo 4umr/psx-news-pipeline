@@ -59,7 +59,7 @@ Portfolios, 2015-2026, inside the KSE-100:
 | Earnings growth, top 10 | 21.2% | -38.9% | +4.9% (-2.0 to +12.2) | 89% |
 | Income + all-in-one + sector (three engines) | 25.4% | -33.4% | +8.1% (+5.1 to +11.8) | 100% |
 | Income engine + the KSE-100 trend rule | 18.3% | -26.1% | +0.3% (-9.5 to +10.0) | 56% |
-| **KSE-100** (total return) | 16.3% | -46.3% | | |
+| **KSE-100** (our basket of its members; the index itself made 14.4%, -49%) | 16.3% | -46.3% | | |
 | **T-bills** | 11.4% | 0% | | |
 
 How to read it:
@@ -227,8 +227,8 @@ dividends, 15% capital gains tax on each year's net realised gain (`research/div
 | Broker allows only 100-share blocks | 11.67 lac | 32.2% | -17.2% |
 | Non-filer (30% / 30% tax) | 13.42 lac | 38.4% | -26.9% |
 | Trim / top-up only when off by 5% (408 trades, not 1,124) | 15.08 lac | 43.8% | -22.0% |
-| KSE-100 index, price only | 13.79 lac | | -22.6% |
-| KSE-100 with dividends, no costs or tax | 15.95 lac | | -22.3% |
+| KSE-100 index (dividends in) | 13.79 lac | | -22.6% |
+| Our basket of its members, no costs or tax | 15.95 lac | | -22.3% |
 | T-bills, before tax | 7.69 lac | | |
 
 Years: 2024 +86.3% (index +84.3%), 2025 +67.4% (+51.2%), 2026 to 15 Dec -4.2% (-2.2%). Later starts (Jun 2024, Dec 2024,
@@ -236,7 +236,7 @@ Jun 2025, Dec 2025) beat the KSE-100 index by +7, +14, +11 and +4 points. Costs 
 gains tax Rs 124k over the 3 years. 1,124 trades (about 31 a month, mostly small top-ups at each 50 / 50 re-balance).
 
 Blind spots to keep testing: these 3 years were a large-cap boom (hard for any stock picker; the ideal edge over the
-index with dividends was eaten by costs and tax); stocks that left the market are missing; the proxy is not the exact
+member basket was eaten by costs and tax); stocks that left the market are missing; the proxy is not the exact
 KSE-100 list; the live prediction weights were fitted on data including these years (this test uses walk-forward
 scores); dividends are counted on the ex-date, paid weeks later; big orders at the open can move small stocks.
 

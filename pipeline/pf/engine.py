@@ -46,7 +46,7 @@ def young_proxy(Rtr: pd.DataFrame, Rpx: pd.DataFrame, rm: pd.Series, first: pd.S
         return Rtr, Rpx, []
     Ptr, Ppx, out = Rtr.copy(), Rpx.copy(), []
     for s in young:
-        own = pd.concat([Rpx[s], rm], axis=1, keys=["s", "m"]).dropna()
+        own = pd.concat([Rtr[s], rm], axis=1, keys=["s", "m"]).dropna()
         b = 1.0
         if len(own) >= 60 and own["m"].var(ddof=1) > 0:
             b = mt.blume(float(own["s"].cov(own["m"]) / own["m"].var(ddof=1)))
@@ -147,7 +147,7 @@ def analyse(hold: list[dict], cash, mode: str, D: dict, cfg: dict, prof: dict | 
               "martin": mt.martin(a, float(((1 + f).prod()) ** (A / len(f)) - 1), A), "omega": mt.omega(a, f),
               **mt.shape(a), "best_m": float(mo.max()) if len(mo) else None, "worst_m": float(mo.min()) if len(mo) else None,
               "pos_m": float((mo > 0).mean()) if len(mo) else None,
-              "rel": mt.relative(b, m, f, A), "cap": mt.capture(b, m),
+              "rel": mt.relative(a, m, f, A), "cap": mt.capture(a, m),
               "k_cagr": mt.cagr(m, A), "k_vol": mt.vol(m, A), "k_dd": mt.max_drawdown(m).get("depth"),
               "k_sharpe": mt.sharpe(m, f, A), "rf": float(((1 + f).prod()) ** (A / len(f)) - 1)}
         wins[key] = st
@@ -188,7 +188,7 @@ def analyse(hold: list[dict], cash, mode: str, D: dict, cfg: dict, prof: dict | 
     X = win2[inc].dropna()
     betas, betas_adj, r2 = {}, {}, {}
     for s in syms:
-        rel = mt.relative(Rpx[s].iloc[-int(3 * A):], rm.iloc[-int(3 * A):], rf.iloc[-int(3 * A):], A)
+        rel = mt.relative(Rtr[s].iloc[-int(3 * A):], rm.iloc[-int(3 * A):], rf.iloc[-int(3 * A):], A)
         if rel:
             betas[s], betas_adj[s], r2[s] = rel["beta"], mt.blume(rel["beta"]), rel["r2"]
     R["betas"], R["betas_adj"], R["r2"] = betas, betas_adj, r2
@@ -212,7 +212,7 @@ def analyse(hold: list[dict], cash, mode: str, D: dict, cfg: dict, prof: dict | 
         R["pairs"] = sorted(pairs, key=lambda t: -t[2])
         tri = corr.values[np.triu_indices(len(inc), 1)]
         risk["avg_corr"] = float(tri.mean()) if len(tri) else None
-        # systematic share of the portfolio's variance (from the 3-year regression on price returns)
+        # systematic share of the portfolio's variance (from the 3-year regression on total returns)
         rel3 = (wins.get("3y") or wins.get("1y") or {}).get("rel") or {}
         risk["systematic"] = rel3.get("r2")
         # the alternatives (same stocks, other weights)
@@ -266,23 +266,23 @@ def analyse(hold: list[dict], cash, mode: str, D: dict, cfg: dict, prof: dict | 
     ep_res = []
     for e in eps:
         rft = float((1 + rf.loc[e["peak"]:e["trough"]]).prod() - 1)
-        res = stress.window(D["px"], w, betas_adj, idx, e["peak"], e["trough"], cw, rft)
+        res = stress.window(D["tr"], w, betas_adj, idx, e["peak"], e["trough"], cw, rft)
         if res:
             ep_res.append({**e, **res})
     R["episodes"] = ep_res
     if ep_res:
         R["stress_worst"] = min(ep_res, key=lambda e: e["ret"])
-    R["worst_days"] = stress.worst_days(idx, D["px"], w, betas_adj)
+    R["worst_days"] = stress.worst_days(idx, D["tr"], w, betas_adj)
     cyc = []
     for c in policy_cycles(D["sched"]):
         if pd.Timestamp(c["start"]) < idx.index[0]:
             continue
         rft = float((1 + rf.loc[c["start"]:c["end"]]).prod() - 1)
-        res = stress.window(D["px"], w, betas_adj, idx, pd.Timestamp(c["start"]), pd.Timestamp(c["end"]), cw, rft)
+        res = stress.window(D["tr"], w, betas_adj, idx, pd.Timestamp(c["start"]), pd.Timestamp(c["end"]), cw, rft)
         if res:
             cyc.append({**c, **res})
     R["cycles"] = cyc
-    fm = stress.factor_model(D["px"], idx, D["factors"])
+    fm = stress.factor_model(D["tr"], idx, D["factors"])
     R["fm"] = {"keys": fm["keys"], "n": fm["n"], "start": fm["start"], "B": fm["B"]}
     scen = []
     for name, shocks, desc in stress.SCENARIOS:
@@ -368,7 +368,7 @@ def findings(R: dict) -> list[str]:
     if st.get("cagr") is not None:
         out.append(f"Held at today's weights, these stocks returned {_p(st['cagr'])} a year over the last "
                    f"{'3 years' if three else 'year'} with dividends ({_p(st.get('cagr_px'))} on price alone) vs "
-                   f"{_p(st.get('k_cagr'))} for the KSE-100 price index; the risk-free rate averaged {_p(st.get('rf'))}.")
+                   f"{_p(st.get('k_cagr'))} for the KSE-100, which also counts dividends; the risk-free rate averaged {_p(st.get('rf'))}.")
     rk = R["risk"].get("pct") or {}
     if rk:
         s, p = max(rk.items(), key=lambda kv: kv[1])

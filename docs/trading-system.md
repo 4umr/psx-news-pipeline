@@ -7,9 +7,9 @@ Model plan for study, not personal investment advice (SECP licenses investment a
 
 ## 1. What the checks found (plain version)
 
-1. **The biggest, most reliable effect is simply owning PSX shares with a safety switch.** The KSE-100 with
-   dividends returned 24.3% a year since 2010 against 10.8% for T-bills. A 10-month trend filter cut the worst fall
-   from -42% to -34% (all average lengths from 100 to 250 days halve it; 2008: index -57%, filter +12%).
+1. **The biggest, most reliable effect is simply owning PSX shares with a safety switch.** The KSE-100 (dividends in)
+   returned 18.8% a year since 2010 against 10.8% for T-bills. A 10-month trend filter cut the worst fall
+   from -48% to about -34% (all average lengths from 100 to 250 days halve it; 2008: index -57%, filter +12%).
 2. **Stock picking adds a few points, not a lot, and it is regime-dependent.**
    - Momentum 8 + filter: 33.9% a year, but 2010-17 44.2%, **2018-22 only 10.6% (T-bills made 9.6%)**, 2023-26 47.3%.
      Two booms carry it. Survivorship (delisted losers missing from our price file) flatters it further.
