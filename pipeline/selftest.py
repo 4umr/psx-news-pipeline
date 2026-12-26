@@ -2414,6 +2414,13 @@ def swingcall_tests() -> list[str]:
                 bad.append("card is not a PNG")
     except Exception as e:  # noqa: BLE001
         bad.append(f"call cards: {type(e).__name__} {e}")
+    tr = {"swing_calls": [{**done, "sym": "WON", "ret": .16, "exit": 118.0}, {**done, "exit": 85.0}, {**sk, "sym": "NEW"},
+                          {**sk, "sym": "RUN", "status": "open", "entry": 100.0, "entry_d": "2026-12-28", "last": 104.0, "now": .04, "days": 3}, {**sk, "sym": "OUT", "status": "missed", "why": "x"}]}
+    W.mark_index(tr, {"2026-12-28": 100.0, "2027-02-01": 104.0, "2027-02-02": 105.0})
+    tx = W.book_text(W.book(tr), {"RUN": 110.0})
+    for want in ("5 made, 2 running, 2 closed", "1 of 2 made money (50%", "average +2.0%", "same days: +4.0%", "better in 1 of 2", "now Rs 110.00 (<b>+10.0%</b>)", "OUT"):
+        if want not in tx:
+            bad.append(f"/calls lacks '{want}'")
     if len(K.buy_text(sk, d[0])) > 1000 or "Rs 102.00" not in K.buy_text(sk, d[0]):
         bad.append("buy text")
     av = K.avoid(inc.assign(above200=[True, False, False, True, False]), ["OK", "FALL", "BELOW"], {s: {"yoy": -.5, "label": "x"} for s in inc.index}, None)

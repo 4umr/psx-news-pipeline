@@ -130,6 +130,63 @@ def follow(st: dict, df: pd.DataFrame, inc: pd.DataFrame, sess) -> list[str]:
     return notes
 
 
+def mark_index(st: dict, closes: dict[str, float]) -> None:
+    """KSE-100 beside every call: its close on the entry day and on the latest (or exit) day. closes: 'YYYY-MM-DD' -> close."""
+    if not closes:
+        return
+    last = max(closes)
+    for c in _book(st):
+        if not c.get("entry_d") or c.get("k_done"):
+            continue
+        c.setdefault("k0", closes.get(c["entry_d"]))
+        if not c["k0"]:
+            del c["k0"]
+            continue
+        end = c.get("exit_d") or last
+        if end in closes:
+            c.update(k1=closes[end], k_done=c["status"] == "closed")
+
+
+def book(st: dict) -> list[dict]:
+    """Every call ever made, for the owner's /calls command (goes into the encrypted calls file)."""
+    keep = ("sym", "date", "status", "close", "limit", "target", "stop", "entry", "entry_d", "last", "now", "days", "exit", "exit_d", "ret", "why", "k0", "k1")
+    return [{k: c[k] for k in keep if c.get(k) is not None} for c in _book(st)]
+
+
+def book_text(calls: list[dict], px: dict[str, float] | None = None) -> str:
+    """/calls: running calls with the live price, closed calls, and the total against the KSE-100."""
+    px, rs = px or {}, lambda v: f"Rs {v:,.2f}"  # noqa: E731
+    run, cl = [c for c in calls if c["status"] in ("waiting", "open", "selling")], [c for c in calls if c["status"] == "closed"]
+    miss = [c for c in calls if c["status"] == "missed"]
+    L = [f"<b>Our swing calls</b>: {len(calls)} made, {len(run)} running, {len(cl)} closed"]
+    if cl:
+        w = sum(c["ret"] > 0 for c in cl)
+        L.append(f"Closed: {w} of {len(cl)} made money ({w / len(cl):.0%}; back-test 75%), average {sum(c['ret'] for c in cl) / len(cl) * 100:+.1f}% after costs (back-test +10.1%)")
+        k = [(c["ret"], c["k1"] / c["k0"] - 1) for c in cl if c.get("k0") and c.get("k1")]
+        if k:
+            L.append(f"KSE-100 over the same days: {sum(b for _, b in k) / len(k) * 100:+.1f}%; our call did better in {sum(a > b for a, b in k)} of {len(k)}")
+    if run:
+        L += ["", "<b>Running</b>"]
+    for c in run:
+        p = px.get(c["sym"])
+        if c["status"] == "waiting":
+            L.append(f"{esc(c['sym'])}: called {pd.Timestamp(c['date']):%-d %b}, buy up to {rs(c['limit'])}" + (f", now {rs(p)}" if p else ""))
+            continue
+        p = p or c["last"]
+        chg = (p / c["entry"] - 1) if c["last"] > c["entry"] * 0.6 or c["now"] < -0.35 else c["now"]     # after a split the stored change is right
+        L.append(f"{esc(c['sym'])}: bought {pd.Timestamp(c['entry_d']):%-d %b} at {rs(c['entry'])}, now {rs(p)} (<b>{chg * 100:+.1f}%</b>), "
+                 f"target {rs(c['target'])}, exit {rs(c['stop'])}, day {c['days']} of {HOLD}" + (f". SELL at the next open: {esc(c['why'])}" if c["status"] == "selling" else ""))
+    if cl:
+        L += ["", "<b>Closed, newest first</b>"]
+    for c in sorted(cl, key=lambda c: c["exit_d"], reverse=True)[:15]:
+        L.append(f"{esc(c['sym'])}: {pd.Timestamp(c['entry_d']):%-d %b} at {rs(c['entry'])}, sold {pd.Timestamp(c['exit_d']):%-d %b %Y} at {rs(c['exit'])}, <b>{c['ret'] * 100:+.1f}%</b> ({esc(c['why'])})")
+    if miss:
+        L += ["", "Withdrawn, never bought: " + ", ".join(f"{esc(c['sym'])} ({pd.Timestamp(c['date']):%-d %b}, {esc(c.get('why') or '')})" for c in miss[-8:])]
+    if not cl:
+        L += ["", "No call has closed yet. They usually need 2 to 4 months."]
+    return "\n".join(L)
+
+
 def record(st: dict) -> dict:
     cl = [c for c in _book(st) if c["status"] == "closed"]
     op = [c for c in _book(st) if c["status"] in ("open", "selling")]
@@ -182,6 +239,11 @@ def scan(cfg: dict, df: pd.DataFrame, sess, sender, st: dict, force: bool = Fals
         log.warning("swing calls: dividend table or member list missing, nothing done")
         return []
     notes = follow(st, df, inc, sess)
+    try:
+        from . import watchers
+        mark_index(st, {str(d)[:10]: float(v) for d, v in dict(watchers.official_closes()).items()})
+    except Exception:  # noqa: BLE001
+        log.exception("swing calls: KSE-100 closes not added")
     t = df[pd.to_datetime(df["date"]) > pd.Timestamp(sess) - pd.Timedelta(days=45)]
     liq = (t["c"] * t["v"]).groupby(t["sym"]).median().to_dict()
     day, new = str(pd.Timestamp(sess).date()), []

@@ -34,7 +34,7 @@ REFRESH = 600
 
 # ---------------------------------------------------------------- export (swing job)
 def build(st: dict, sess: str) -> dict:
-    calls = []
+    calls, sbook = [], []
     for c in st.get("trade_cards") or []:
         if c.get("status") in ("waiting", "open") and not c.get("quiet"):
             calls.append({"kind": "trade", "sym": c["sym"], "date": c["date"], "status": c["status"],
@@ -47,6 +47,7 @@ def build(st: dict, sess: str) -> dict:
     try:
         from . import swingcall
         calls += swingcall.export_calls(st)
+        sbook = swingcall.book(st)
     except Exception:  # noqa: BLE001
         log.exception("call watch: swing calls not added")
     nxt = None
@@ -63,7 +64,7 @@ def build(st: dict, sess: str) -> dict:
         lv = positions.levels_export(sess)
     except Exception:  # noqa: BLE001
         log.exception("call watch: position levels not added")
-    return {"session": sess, "made": int(time.time()), "calls": calls, "engine_next": nxt, "levels": lv}
+    return {"session": sess, "made": int(time.time()), "calls": calls, "engine_next": nxt, "levels": lv, "swing_book": sbook}
 
 
 def export(st: dict, sess) -> int:
