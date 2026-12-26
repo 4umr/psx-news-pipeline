@@ -6,6 +6,8 @@ system and announcements and everything"). Private, bot chat. Works on the /mypo
   results   the figures when a holding reports: EPS vs a year ago, payout, and what it means for holding it.
   moves     a holding up or down `my_portfolio.move_pct` (4%) in the session, once per step, with the public reason, the
             rupees it means and the KSE-100 beside it.
+  lock      sell half into strength and buy it back lower: ONLY in the one situation where that beat holding (lock_kind).
+  order     which holding to sell first when you need cash (Friday report and /myreport).
   record    each day's change of the whole book and the KSE-100, so the Friday report can say who won the week. Built from
             daily changes, so buying or selling shares does not distort it.
 Sell levels, exit lines, dividends and the daily report: myportfolio.py. News and coming events: holdwatch.py.
@@ -224,6 +226,132 @@ def moves(now, state, cfg: dict, view: list[dict] | None, reasons=None) -> str |
         lines.append(line)
     log.info("my watch: %d sharp moves", len(lines))
     return ("<b>Your holdings: sharp move</b>" + (f" (KSE-100 {k:+.1%})" if k is not None else "") + "\n\n" + "\n\n".join(lines) + "\n" + FOOT)
+
+
+# ---------------------------------------------------------------- lock in a gain, buy back cheaper (research/lock_gains)
+DROP, WRONG, WAIT = 0.08, 0.08, 40   # buy back 8% lower; or when it closes 8% above the sale; or after 40 sessions
+
+
+def lock_kind(lv: dict | None) -> str | None:
+    """'bounce' = up 10%+ in 20 sessions, still under the 200-day average, last quarter's profit below a year ago. KSE-100 only.
+    Selling a stock that merely ran up (20%+ in a month, 25%+ over its 50-day average, back at last year's high, RSI 70+)
+    and buying it back lower did NOT beat holding (-2.1% to +0.2%), so there is no alert for that."""
+    lv = lv or {}
+    c, m200, r20, yq = (lv.get(k) for k in ("c", "m200", "r20", "yq"))
+    if not lv.get("in") or not c or yq is None or yq >= 0 or r20 is None:
+        return None
+    return "bounce" if m200 and c < m200 and r20 >= 0.10 else None
+
+
+def lock_new(now, state, cfg: dict, levels: dict) -> str | None:
+    """The evening after the signal, or the next morning before the open."""
+    from .myportfolio import _step
+    pos = state.data.get("my_pos") or {}
+    if not _on(cfg) or not pos or not levels:
+        return None
+    eve, morn = in_window(now, "17:30", "22:30"), in_window(now, "08:15", "09:25")
+    if not (eve or morn):
+        return None
+    from datetime import date
+    st = _st(state)
+    seen, book, lines = st.setdefault("lock_seen", {}), st.setdefault("lock", {}), []
+    for s, p in sorted(pos.items()):
+        lv = levels.get(s) or {}
+        kind = lock_kind(lv)
+        if not kind or s in book or now.timestamp() - seen.get(s, 0) < 28 * 86400:
+            continue
+        sess = date.fromisoformat(lv["sess"])
+        day = _step(sess, 1)
+        if not ((eve and sess == now.date()) or (morn and day == now.date())):
+            continue
+        if p.get("stop") and lv["c"] < p["stop"]:
+            continue        # your exit line decides, not this
+        q = p.get("qty") or 0
+        half = f"about {max(1, round(q / 2)):,.0f} of your {q:,.0f} shares" if q >= 2 else "half"
+        why = f"it bounced {lv['r20']:.0%} in a month but is still under its 200-day average"
+        lines.append(f"<b>{esc(s)}</b> closed at Rs {lv['c']:,.2f}: {esc(why)}, and last quarter's profit is {abs(lv['yq']):.0%} below a year ago.\n"
+                     f"Sell {esc(half)} at the open on {day:%a %d %b}. Buy back near Rs {lv['c'] * (1 - DROP):,.2f} (8% lower)."
+                     + (f"\nYour buying price was Rs {p['px']:,.2f}" + (", so this half would be sold at a loss." if p["px"] > lv["c"] else ".") if p.get("px") else ""))
+        book[s] = {"day": f"{day:%Y-%m-%d}", "c": lv["c"], "ref": None}
+        seen[s] = now.timestamp()
+    if not lines:
+        return None
+    log.info("my watch: %d lock-in alerts", len(lines))
+    return ("<b>Your holdings: lock in the gain on half</b>\n\n" + "\n\n".join(lines)
+            + "\n\nI tell you when to buy back, also if it goes the wrong way. " + LOCK_TEST + "\nAfter selling, send /sold." + FOOT)
+
+
+LOCK_TEST = ("In our test of 505 such cases this left you better off 62% of the time, +1.3% on average on the part sold, about -8% when "
+             "it went wrong. That is a small edge, so sell half, not all.")
+
+
+def lock_watch(now, state, cfg: dict, view: list[dict] | None) -> str | None:
+    """The buy-back message. The reference is the first live price of the selling day."""
+    st = _st(state)
+    book = st.get("lock") or {}
+    if not _on(cfg) or not book or not view or now.weekday() > 4:
+        return None
+    from datetime import date
+
+    from . import watchers
+    from .levelwatch import live_prices
+    from .myportfolio import _step
+    live = in_window(now, "09:32", "15:35") and watchers.trading_started(now, view)
+    after = in_window(now, "15:40", "18:30") and watchers.view_session(view, state, now) == "today"
+    if not (live or after):
+        return None
+    px, _ = live_prices(view, set(book))
+    lines = []
+    for s, b in sorted(book.items()):
+        day, c = date.fromisoformat(b["day"]), px.get(s)
+        if now.date() < day or not c:
+            continue
+        if not b.get("ref"):
+            b["ref"] = c if now.date() == day else b["c"]
+            continue
+        lim, up = b["ref"] * (1 - DROP), b["ref"] * (1 + WRONG)
+        if c <= lim:
+            t = f"now Rs {c:,.2f}, 8% or more under the selling price of about Rs {b['ref']:,.2f}. If you sold, buy the shares back now."
+        elif after and c >= up:
+            t = f"closed at Rs {c:,.2f}, 8% above the selling price. It went the wrong way: if you sold and still want it, buy back at the next open. Do not wait for a lower price."
+        elif after and now.date() >= _step(day, WAIT):
+            t = f"40 sessions are over and it did not fall enough (Rs {c:,.2f}). If you sold and still want it, buy back at the next open."
+        else:
+            continue
+        book.pop(s)
+        lines.append(f"<b>{esc(s)}</b>: {esc(t)}")
+    if not lines:
+        return None
+    log.info("my watch: %d buy-back alerts", len(lines))
+    return "<b>Your holdings: buy back</b>\n\n" + "\n\n".join(lines) + "\n\nThen send /bought with the shares and price." + FOOT
+
+
+# share of cases that beat the middle KSE-100 stock over the next 3 months, 2012-26 (research/lock_gains/final.py)
+ORDER = {1: ("profit down and under its 200-day average", 42), 2: ("profit down, price trend still up", 51), 3: ("profit up, price trend down", 51),
+         4: ("profit up and trend up", 53), 5: ("pays 10%+ in dividends, but profit or trend is weak", 61), 6: ("pays 10%+ in dividends, profit and trend up", 70)}
+
+
+def order_group(lv: dict | None) -> int | None:
+    lv = lv or {}
+    if not lv.get("in") or lv.get("yq") is None or not lv.get("c") or not lv.get("m200"):
+        return None
+    up, trend = lv["yq"] >= 0, lv["c"] >= lv["m200"]
+    if lv.get("v2"):
+        return 6 if up and trend else 5
+    return {(False, False): 1, (False, True): 2, (True, False): 3, (True, True): 4}[(up, trend)]
+
+
+def order_lines(pos: dict, levels: dict) -> list[str]:
+    """Weakest first. Within a group the bigger holding comes first."""
+    got = [(ORDER[g][1], -(p.get("qty") or 0) * ((levels.get(s) or {}).get("c") or 0), s, g) for s, p in pos.items() if (g := order_group(levels.get(s)))]
+    if not got:
+        return []
+    out = [f"{i}. {s}: {ORDER[g][0]} ({ORDER[g][1]}%)" for i, (_, _, s, g) in enumerate(sorted(got), 1)]
+    rest = sorted(set(pos) - {x[2] for x in got})
+    if rest:
+        out.append("Not ranked: " + ", ".join(rest) + " (outside the KSE-100, or no recent result to compare)")
+    out.append("The % is how often such stocks beat the middle KSE-100 stock over the next 3 months. Not a signal to sell on its own.")
+    return out
 
 
 # ---------------------------------------------------------------- the book against the market

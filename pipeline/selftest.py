@@ -2809,6 +2809,31 @@ def mywatch_tests() -> list[str]:
     ok(f"move: {a!r}", "-4.0%" in a and "Rs -400 for you" in a and "KSE-100 -1.0%" in a and "BBBB" not in a)
     ok("move repeated", b is None)
     ok(f"next step: {c!r}", "-8.5%" in c)
+    # lock in the gain on half: falling profit + bounce under the 200-day only; then the buy-back, both ways
+    weak = {"in": True, "c": 100.0, "m200": 120.0, "r20": .12, "yq": -.3, "sess": "2026-12-29", "v2": False}
+    for nm, ch, want in (("weak bounce", {}, "bounce"), ("profit up", {"yq": .1}, None), ("small bounce", {"r20": .05}, None), ("over 200-day", {"m200": 90.0}, None),
+                         ("outside KSE-100", {"in": False}, None), ("no result", {"yq": None}, None)):
+        ok(f"lock kind {nm}", W.lock_kind({**weak, **ch}) == want)
+    lv = {"AAAA": weak, "BBBB": {**weak, "yq": .2, "m200": 80.0, "v2": True}}
+    ok("lock at midday", W.lock_new(t(13, 0), S, {}, lv) is None)
+    m = W.lock_new(t(18, 0), S, {}, lv) or ""
+    ok(f"lock text {m!r}", "about 50 of your 100 shares" in m and "Wed 30 Dec" in m and "92.00" in m and "BBBB" not in m)
+    ok("lock repeated", W.lock_new(t(18, 10), S, {}, lv) is None and W.lock_new(t(8, 30, 30), S, {}, lv) is None)
+    px["AAAA"] = 102.0
+    with mock.patch("pipeline.levelwatch.live_prices", lambda v, syms: (dict(px), "t")), mock.patch("pipeline.watchers.trading_started", lambda n, v: True), \
+         mock.patch("pipeline.watchers.view_session", lambda v, st, n: "today"):
+        a = W.lock_watch(t(9, 35, 30), S, {}, view)
+        ref = S.data["my_watch"]["lock"]["AAAA"]["ref"]
+        px["AAAA"] = 110.5
+        b = W.lock_watch(t(11, 0, 31), S, {}, view)       # 8% higher counts on the close only
+        c = W.lock_watch(t(15, 45, 31), S, {}, view) or ""
+        S.data["my_watch"]["lock"]["AAAA"] = {"day": "2026-12-30", "c": 100.0, "ref": 102.0}
+        px["AAAA"] = 93.5
+        d = W.lock_watch(t(11, 0, 31), S, {}, view) or ""
+        e = W.lock_watch(t(11, 5, 31), S, {}, view)
+    ok(f"buy-back {a!r} {ref} {b!r} {c!r} {d!r}", a is None and ref == 102.0 and b is None and "wrong way" in c and "buy the shares back now" in d and e is None)
+    o = W.order_lines({**S.data["my_pos"], "CCCC": {"qty": 1, "px": 1.0}}, lv)
+    ok(f"order {o}", o[0].startswith("1. AAAA") and "42%" in o[0] and o[1].startswith("2. BBBB") and "70%" in o[1] and "CCCC" in o[2])
     for d, x, y in ((21, .10, .05), (28, .01, .02), (29, -.02, .01)):
         W.record_day(S, f"2026-12-{d}", x, y)
     w = W.score(S, "2026-12-28")
