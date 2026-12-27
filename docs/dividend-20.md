@@ -45,3 +45,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   the Rs 3.00 in scstrade's reference price; Yahoo's PKR=X was wrong in late December 2026 (267 against SBP 276).
 - Audit before locking (`audit.py`, `lock_mix.py`): prices and last-12-month dividends of all shares match PSX and the ex-date drops (except BAFL's 5 May). DCR replaced by HUBC on fundamentals (HUBC 8.9% net, P/E 5.3,
   fair value 227 to 261; DCR 5.7% + 3.5% growth is below T-bills), though DCR was steadier in slumps. Plan: POL 7, BAFL 7, HUBC 6, APL 6, FFC 5, OLPL 5, gold 4 = 9.6% net now, 10% at about 4% lower prices.
+- Why 5-year periods lost to inflation (`why_failed.py`, final six, starts 2011 to 2021): every failure started between 2015 and early 2019, at high prices and low yields, and most ran into 2021-23 inflation.
+  Starting yield under 6%: beat inflation 0% of the time (11 starts); 6 to 7.5%: 50%; 7.5 to 9%: 63%; 9%+: 100% (70 starts, but overlapping, really 2 or 3 separate periods, and names picked with hindsight).
