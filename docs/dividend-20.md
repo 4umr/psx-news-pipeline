@@ -5,3 +5,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - Karachi Stocks shows 0 for some paid years (APL 2023, SPEL 2023, SNGP 2023-25, NPL 2021): check results announcements and PSX's ex-date price adjustment before calling a year skipped.
 - NICL is Nimir Industrial Chemicals, not an insurer. NATF's Rs 18 (Oct 2025) included about Rs 15 one-time.
 - Splits in 2025-26: LCI and SYS 5:1, UBL 2:1, MTL 2:1, SRVI 10:1, NATF 5:1.
+- Ten-year total return, 15% dividend tax, reinvested (`total_return.py`, checked by `total_return2.py`): FFC 30.7% a year, UBL 22.1%, HMB 22.2%; the three equally 25.6% against
+  13.6% for the KSE-100 and 11.3% inflation. Past 5-year winners did NOT repeat (rank link -0.12 and -0.07 on liquid stocks): never project past returns forward.
