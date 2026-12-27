@@ -499,6 +499,8 @@ def caption(r: dict) -> str:
     if r["ai"].get("own_view"):
         L += [esc(f"AI's own read (on trial, not counted): {r['ai']['own_view']} over 3 months, confidence "
                   f"{r['ai']['own_conf']}/5."), ""]
+    if r.get("house"):
+        L += [f"<b>{esc(r['house'])}</b>", ""]
     L.append(esc(f"Prices to {r['asof']}. Odds, not promises. For information only, not investment advice."))
     return "\n".join(L)
 
@@ -594,6 +596,8 @@ def run(cfg: dict, syms: list[str], dry: bool = False) -> None:
         sym = sym.strip().upper()
         try:
             r = predict(cfg, sym, data)
+            from . import houseview
+            r["house"] = houseview.line_for(sym)
         except Exception as e:  # noqa: BLE001
             log.exception("prediction for %s failed", sym)
             s.send_admin(f"<b>Prediction {esc(sym)}</b>\nCould not be made: {esc(str(e))[:200]}")
@@ -668,6 +672,16 @@ def monthly(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, s, force: bool = Fa
                  "(11 of 11 years); the bottom 20 lagged by 10.6%. Each name is a 1-in-20 slice: hold the group, not one "
                  "stock. Refreshed on the first evening of each month. ") + esc(rec)
            + "\n" + esc("For information only, not investment advice."))
+    if not (cfg.get("predict") or {}).get("send_top", True):   # 28 Dec 2026 (houseview.py): the Top 20 is logged and scored only
+        from . import houseview
+        careful, ours = houseview.split(avoid, houseview.load())
+        s.send_admin("\n".join([f"<b>Avoid list for {sess:%B %Y}</b>", *([esc(head.strip())] if head else []), esc(", ".join(careful)), "",
+                                esc("The lowest odds among the 150 most traded shares over the next 1 to 3 months. Tested 2016-2026 on years the "
+                                    "model never saw: such a list lagged other liquid shares by 10.6% a year."),
+                                *([esc(houseview.ours_line(ours))] if ours else []), "",
+                                esc("A warning, not a sell call. For information only, not investment advice.")]))
+        log.info("monthly avoid list %s sent (%d names, top list logged only)", month, len(avoid))
+        return
     s.send_admin(txt)
     log.info("monthly prediction list %s sent (%d top, %d avoid)", month, len(top), len(avoid))
     try:

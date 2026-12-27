@@ -611,6 +611,18 @@ NO_CALL = {"view": "No view", "confidence": 0, "thesis": [], "risks": [], "catal
 PAUSED_CALL = dict(NO_CALL, headline="AI view paused: its live record has not separated winners from losers; "
                                      "the levels and the tested checks on this card are rule-based.")
 AI_GUARD_MIN = 40   # calls scored at 20 sessions before the guard may pause an AI family
+AI_GUARD_GAP = 10   # points below the weaker free yardstick that also pause it
+
+
+def ai_votes(rows: list[dict], h: int = 20) -> bool:
+    """May an AI view count as a vote in the setup? Only once its live record earned it (28 Dec 2026): 100+ calls scored
+    on 15+ stocks, its Outperform calls ahead of its Underperform calls, and right more often than both free yardsticks."""
+    done = [c for c in rows if f"r{h}" in c]
+    if len(done) < 100 or len({c.get("sym") for c in done}) < 15:
+        return False
+    sb = scoreboard({"calls": rows}, h)
+    free = [sb[k] for k in ("scs", "momentum") if sb.get(k) is not None]
+    return (sb.get("spread") or 0) > 0 and bool(free) and (sb.get("ai") or 0) > max(free)
 
 
 def ai_guard(rows: list[dict], h: int = 20, min_n: int = AI_GUARD_MIN) -> str:
@@ -622,7 +634,14 @@ def ai_guard(rows: list[dict], h: int = 20, min_n: int = AI_GUARD_MIN) -> str:
     done = [c for c in rows if f"r{h}" in c]
     ow = sum(c.get("view") == "Outperform" for c in done)
     uw = sum(c.get("view") == "Underperform" for c in done)
-    if sb["n"] < min_n or ow < 8 or uw < 8 or sb.get("spread") is None:
+    if sb["n"] < min_n:
+        return ""
+    # second reason (28 Dec 2026): right far less often than BOTH free yardsticks. The first reason alone could never
+    # fire: the blue-chip AI had made 2 Underperform calls in 60 (right 27% against 78% and 53%)
+    free = [sb[k] for k in ("scs", "momentum") if sb.get(k) is not None]
+    if len(free) == 2 and sb.get("ai") is not None and sb["ai"] <= min(free) - AI_GUARD_GAP:
+        return f"over {sb['n']} calls scored at {h} sessions it was right {sb['ai']}%, the free yardsticks {' and '.join(f'{x}%' for x in free)}"
+    if ow < 8 or uw < 8 or sb.get("spread") is None:
         return ""
     if sb["spread"] <= 0 and (sb.get("momentum") is None or (sb.get("ai") or 0) <= sb["momentum"]):
         return (f"over {sb['n']} calls scored at {h} sessions its Outperform calls did {sb['spread']:+.1f}% vs its "
@@ -903,221 +922,126 @@ TIMING_TURN = ("Next session is in the turn of the month (last trading day and t
                "stretch since 2007 (average +0.23% a day, up 61%, both halves). A planned sell can wait for it.")
 
 
-def _sessions_since(day: str, target: datetime) -> int:
-    """Weekdays from `day` (exclusive) to `target` (inclusive): session count of an open call."""
-    try:
-        d = datetime.strptime(day, "%Y-%m-%d")
-    except (TypeError, ValueError):
-        return 0
-    n = 0
-    t = target.replace(tzinfo=None)
-    while d.date() < t.date():
-        d += timedelta(days=1)
-        if d.weekday() < 5:
-            n += 1
-    return n
-
-
-def night_extras(target: datetime, rep_: dict | None = None) -> list[str]:
-    """Extra sections for the 22:00 levels message (plan 14 Dec 2026): the tested calls that are open, the
-    tested warnings, and a timing note. Reads the evening scan's files (the Lab job restores them read only);
-    a missing file just leaves its line out."""
+def _timing(target: datetime) -> list[str]:
     from .moneysys import month_end_session
-
-    def _j(path):
-        try:
-            return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        except (OSError, ValueError):
-            return {}
-    sw, pr, c20 = (_j(ROOT / "state" / "swing.json"), _j(ROOT / "state" / "predict.json"),
-                   _j(ROOT / "state" / "core20.json"))
-    buys, warns = [], []
-    if c20.get("filter"):
-        f = c20["filter"]
-        state_ = "invested" if c20.get("in") else "in T-bills"
-        buys.append(f"Core 20: {state_} (KSE-100 month-end {f.get('close', 0):,.0f} vs its 10-month average "
-                    f"{f.get('avg', 0):,.0f}); next check on the last session of the month")
-    for e in sorted(sw.get("conviction") or [], key=lambda x: x.get("date", ""), reverse=True):
-        if e.get("grade") == "A" and e.get("status") == "open":
-            n = _sessions_since(e.get("date"), target)
-            note = "; market-trend exit given" if e.get("mx") else ""
-            buys.append(f"Conviction A {e['sym']} (called {e['date']}): day {n} of 60{note}")
-    res = [e for e in sw.get("log") or [] if e.get("status") == "open" and e.get("sig") in
-           ("results_momentum", "results_reaction", "earn_accel") and e.get("chart") != "weak"]
-    res.sort(key=lambda x: x.get("date", ""), reverse=True)
-    names = {"results_momentum": "good results + up 3%", "results_reaction": "up 5% on results",
-             "earn_accel": "profit growth speeding up"}
-    for e in res[:6]:
-        buys.append(f"{e['sym']}: {names[e['sig']]} ({e['date']}), day {_sessions_since(e['date'], target)} of "
-                    f"{e.get('h', 60)}")
-    if len(res) > 6:
-        buys.append(f"... and {len(res) - 6} more open results ideas")
-    for it in (rep_ or {}).get("items") or []:
-        if it.get("side") == "sell":
-            warns.append(f"{it['sym']}: sell setup ({it.get('label') or 'sell side'}); sell-zone alerts lagged the "
-                         "KSE-100 by about 15% over 5 sessions live (78% right)")
-    cut = (target - timedelta(days=16)).strftime("%Y-%m-%d")
-    locks = sorted({e["sym"] for e in sw.get("log") or [] if e.get("sig") == "lower_lock" and e.get("date", "") >= cut})
-    if locks:
-        warns.append(f"Closed at the lower limit in the last 2 weeks: {', '.join(locks[:10])} (lagged similar "
-                     "stocks over the next 2 weeks in 72% of live cases: do not buy the drop)")
-    smart = sorted({e["sym"] for e in sw.get("smart") or [] if e.get("date", "") >= cut})
-    if smart:
-        warns.append(f"Rally on rising futures positions: {', '.join(smart[:8])} (tested -1.3% over 3 months, "
-                     "a weak warning)")
-    lists = pr.get("lists") or []
-    if lists and not lists[-1].get("paused"):
-        L = lists[-1]
-        warns.append(f"Avoid 20 ({L['date'][:7]}): {', '.join(L['avoid'])} (the model's bottom group beat the market "
-                     "only 36% of the time over 3 months in tests)")
-    timing = []
-    if target.weekday() == 0:
-        timing.append(TIMING_MONDAY)
+    timing = [TIMING_MONDAY] if target.weekday() == 0 else []
     d = target.date()
-    first3 = 0
-    k = d.replace(day=1)
+    first3, k = 0, d.replace(day=1)
     while k <= d:
-        if k.weekday() < 5:
-            first3 += 1
+        first3 += k.weekday() < 5
         k += timedelta(days=1)
     if month_end_session(d) or first3 <= 3:
         timing.append(TIMING_TURN)
-    out = []
-    if buys:
-        out += ["<b>Tested calls open</b> (hold to the end of the period; no target exit)"] + [esc(x) for x in buys]
-    if warns:
-        out += ["", "<b>Warnings (tested)</b>"] + [esc(x) for x in warns]
-    if timing:
-        out += ["", "<b>Timing</b>"] + [esc(x) for x in timing]
-    return out
+    return timing
 
 
-def morning(cfg: dict, dry: bool = False, force: bool = False, night: bool = False) -> None:
-    """Pre-open levels for every stock researched + what is new since the close: PSX filings, headlines, board
-    meetings and ex-dates. No AI call, nothing is re-valued: the evening report stays the analysis.
+def _since_close(cfg: dict, sym: str, name: str, session: str, meetings: dict, xdates: dict, night: bool) -> list[str]:
+    """What is new for one share since the close: PSX filings, headlines, board meeting, ex-date (plain lines)."""
+    from .sources import psx
+    new: list[str] = []
+    try:
+        new += [f"PSX filing {f['date']}: {f['title'][:90]}" for f in (psx.company(sym) or {}).get("filings", [])
+                if str(f.get("date", "")) > session][:2]
+    except Exception:  # noqa: BLE001
+        pass
+    core = " ".join(w for w in re.sub(r"\b(Ltd|Limited|Company|Co|Corporation|Corp)\b\.?", "", name or "").split()[:2])
+    terms = (_cfg(cfg).get("news_terms") or {}).get(sym) or (f'"{core}"' if core else f'"{sym}"')
+    for n in _news(terms + " Pakistan", days=1, n=4):
+        words = [w.lower() for w in re.findall(r"[A-Za-z]{4,}", core)]
+        seen = {re.sub(r"[^a-z]", "", x.lower())[:30] for x in new}
+        key = re.sub(r"[^a-z]", "", n["title"].lower())[:30]
+        if n["date"] >= session and key not in seen and not any(
+                len(set(n["title"].lower().split()) & set(x.lower().split())) >= 4 for x in new) and (
+                sym in n["title"] or (words and all(w in n["title"].lower() for w in words))):
+            new.append(f"News {n['date']}: {n['title'][:100]} ({n['source']}, unverified)")
+    if sym in meetings:
+        b = meetings[sym]
+        new.append(("Board meeting tomorrow" if night else "Board meeting today")
+                   + (f" ({b.get('bm_quarter_number')})" if b.get("bm_quarter_number") else "")
+                   + ": results can move the price; the levels were set before them")
+    if sym in xdates:
+        new.append(f"Ex-date {xdates[sym]['date']:%d %b}: the price drops by about the payout; levels are before it")
+    return new
 
-    night=True (22:00, Umer 9 Dec 2026: he often misses 08:40): the full message for the NEXT session (card +
-    levels + news so far). The 08:40 run then only sends what is new since that night message (overnight filings
-    or headlines, board meeting / ex-date of the day already listed at night are not repeated); quiet if nothing."""
+
+def night(cfg: dict, dry: bool = False, force: bool = False, today_: bool = False) -> None:
+    """22:00 on the evening before a session: what to do at the open, our open calls, the tested warnings and what is
+    new for those shares (houseview.py). Replaced the chart buy zones on 28 Dec 2026: 39 live zone alerts were
+    right 46% of the time and earned nothing, and chart levels alone had no edge in the 2012-2026 test."""
     import os
 
-    from .sources import psx
+    from . import houseview
     from .telegram import Sender
-    from .underdogcard import preopen_card
     st = _load()
-    rep_ = st.get("report") or {}
-    today = now_pkt().strftime("%Y-%m-%d")
-    target = _next_session(now_pkt()) if night else now_pkt()
-    tday = target.strftime("%Y-%m-%d")
-    sent_key = "night_sent" if night else "morning_sent"
-    followup = (not night) and st.get("night_for") == today   # last night's message already covered this session
-    if not rep_.get("items"):
-        # never stay silent: say why there are no levels this morning (13 Nov 2026 the owner got nothing and no reason)
-        log.info("morning: no evening report to follow up")
-        if not dry and not followup and st.get(sent_key) != today:
-            s0 = Sender(dry)
-            chat0 = os.environ.get("TELEGRAM_RESEARCH_CHAT_ID", "").strip() or s0.admin
-            if chat0:
-                s0._post(chat0, f"<b>Pre-open · {target:%a %d %b}</b>\nNo levels for this session: the evening Research Lab "
-                                "run did not save a levels report. The next full research arrives after the close (about 18:20).",
-                         False)
-                st[sent_key] = today
-                _save(st)
+    now = now_pkt()
+    today, target = now.strftime("%Y-%m-%d"), now if today_ else _next_session(now)   # today_: by hand on the morning itself
+    force = force or today_
+    if st.get("night_sent") == today and not force:
+        log.info("night: already sent today")
         return
-    if rep_["session"] < (now_pkt() - timedelta(days=5)).strftime("%Y-%m-%d"):
-        log.info("morning: the last report (%s) is too old", rep_["session"])
+    if not force and not night_due(now):
+        log.info("night: the next session is %s; its plan goes out the evening before it", f"{target:%a %d %b}")
         return
-    if st.get(sent_key) == today and not force:
-        log.info("%s: already sent today", "night" if night else "morning")
-        return
-    if night and not force and not night_due(now_pkt()):
-        log.info("night: the next session is %s; its levels go out the evening before it", f"{target:%a %d %b}")
-        return
-    meetings = {(b.get("company_code") or "").strip(): b for b in scs.board_meetings()
-                if b.get("date") and f"{b['date']:%Y-%m-%d}" == tday}
-    xdates = {(x.get("company_code") or "").strip(): x for x in scs.book_closures()
-              if x.get("date") and tday <= f"{x['date']:%Y-%m-%d}" <= (target + timedelta(days=1)).strftime("%Y-%m-%d")}
-    told = set(st.get("night_items") or []) if followup else set()
-    news_lines: list[str] = []
-    for it in rep_["items"]:
-        sym, new = it["sym"], []
-        try:
-            new += [f"PSX filing {f['date']}: {f['title'][:90]}" for f in (psx.company(sym) or {}).get("filings", [])
-                    if str(f.get("date", "")) > rep_["session"]][:2]
-        except Exception:  # noqa: BLE001
-            pass
-        core = " ".join(w for w in re.sub(r"\b(Ltd|Limited|Company|Co|Corporation|Corp)\b\.?", "", it.get("name") or "").split()[:2])
-        terms = (_cfg(cfg).get("news_terms") or {}).get(sym) or (f'"{core}"' if core else f'"{sym}"')
-        for n in _news(terms + " Pakistan", days=1, n=4):
-            words = [w.lower() for w in re.findall(r"[A-Za-z]{4,}", core)]
-            seen = {re.sub(r"[^a-z]", "", x.lower())[:30] for x in new}
-            key = re.sub(r"[^a-z]", "", n["title"].lower())[:30]
-            if n["date"] >= rep_["session"] and key not in seen and not any(
-                    len(set(n["title"].lower().split()) & set(x.lower().split())) >= 4 for x in new) and (
-                    sym in n["title"] or (words and all(w in n["title"].lower() for w in words))):
-                new.append(f"News {n['date']}: {n['title'][:100]} ({n['source']}, unverified)")
-        if sym in meetings:
-            b = meetings[sym]
-            new.append(("Board meeting tomorrow" if night else "Board meeting today")
-                       + (f" ({b.get('bm_quarter_number')})" if b.get("bm_quarter_number") else "")
-                       + ": results can move the price; the levels were set before them")
-        if sym in xdates:
-            new.append(f"Ex-date {xdates[sym]['date']:%d %b}: the price drops by about the payout; levels are before it")
-        it["new"] = new[:3]
-        if night:
-            st.setdefault("_told", []).extend(f"{sym}|{x[:60]}" for x in new)
-        new = [x for x in new if f"{sym}|{x[:60]}" not in told and not (followup and x.startswith(("Board meeting", "Ex-date")))]
-        if new:
-            news_lines.append(f"<b>{sym}</b>: " + "; ".join(esc(x) for x in new[:3]))
-    if followup:  # 08:40 after the night message: only what is new overnight, else nothing at all
-        s = Sender(dry)
-        chat = os.environ.get("TELEGRAM_RESEARCH_CHAT_ID", "").strip() or s.admin
-        if news_lines and chat and not dry:
-            s._post(chat, f"<b>Pre-open update · {now_pkt():%a %d %b}</b>\nNew since last night's levels message:\n"
-                    + "\n".join(news_lines) + "\n\n<i>The levels themselves have not changed. Not investment advice.</i>", False)
-        st["morning_sent"] = today
-        _save(st)
-        log.info("morning: follow-up of last night's message, %d stocks with something new", len(news_lines))
-        return
-    told_now = st.pop("_told", [])
-    head = (f"<b>Levels for {target:%a %d %b}</b> (sent the night before)\nFrom this evening's research (close of {rep_['session']}):"
-            if night else f"<b>Pre-open · {now_pkt():%a %d %b}</b>\nLevels from last night's research (close of {rep_['session']}):")
-    rows = []
-    for it in rep_["items"]:
-        lv = (f"sell zone {it['sell_zone'][0]:,.2f} to {it['sell_zone'][1]:,.2f}, breaks below {it['exit']:,.2f}"
-              if it.get("side") == "sell" and it.get("sell_zone") and it.get("exit") else
-              (f"buy {it['zone'][0]:,.2f} to {it['zone'][1]:,.2f}, fails below {it['risk']:,.2f}"
-               + (f", target {it['r1']:,.2f}" if it.get("r1") else "") if it.get("zone") and it.get("risk") else "no levels"))
-        rows.append(f"<b>{it['sym']}</b> {it.get('label') or ''} (closed {it['close']:,.2f}): {lv}")
-    extra = []
-    if night:
-        try:
-            extra = night_extras(target, rep_)
-        except Exception:  # noqa: BLE001
-            log.exception("night: extra sections failed")
-    text = (head + "\n" + "\n".join(rows) + "\n\n<b>New since the close</b>\n"
-            + ("\n".join(news_lines) if news_lines else "No new PSX filing, headline, board meeting or ex-date for these stocks.")
-            + ("\n\n" + "\n".join(extra) if extra else "")
-            + "\n\n<i>Levels are from chart support and resistance (not tested); the setup comes from tested signals. "
-              "Not investment advice.</i>")
-    card = preopen_card(cfg, rep_, tday)
+    try:
+        sw = json.loads((ROOT / "state" / "swing.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        sw = {}
+    session = str(sw.get("last_scan") or "")
     s = Sender(dry)
     chat = os.environ.get("TELEGRAM_RESEARCH_CHAT_ID", "").strip() or s.admin
+    if session < (now - timedelta(days=5)).strftime("%Y-%m-%d"):
+        log.warning("night: the evening scan is missing or old (%s)", session or "none")
+        if not dry and chat:   # never stay silent: say why there is no plan
+            s._post(chat, f"<b>Plan for {target:%a %d %b}</b>\nNo plan tonight: the evening scan after the close did not "
+                          "finish, so there is nothing new to act on. Open calls keep their targets and exits.", False)
+            st["night_sent"] = today
+            _save(st)
+        return
+    rep_ = st.get("report") or {}
+    items = [it for it in rep_.get("items") or [] if it.get("side") == "sell"] if rep_.get("session") == session else []
+    hv = houseview.load(items, root=ROOT)
+    secs = houseview.night_sections(hv, items)
+    names = {it["sym"]: it.get("name") or "" for it in items}
+    tday = target.strftime("%Y-%m-%d")
+    meetings = {(b.get("company_code") or "").strip(): b for b in _try(scs.board_meetings) or []
+                if b.get("date") and f"{b['date']:%Y-%m-%d}" == tday}
+    xdates = {(x.get("company_code") or "").strip(): x for x in _try(scs.book_closures) or []
+              if x.get("date") and tday <= f"{x['date']:%Y-%m-%d}" <= (target + timedelta(days=1)).strftime("%Y-%m-%d")}
+
+    def one(sym):
+        nm = names.get(sym) or ""
+        if not nm:
+            try:
+                from .sources import scs_deep
+                nm = str((scs_deep.snapshot(sym) or {}).get("name") or "")
+            except Exception:  # noqa: BLE001
+                nm = ""
+        try:
+            return [f"{sym}: {x}" for x in _since_close(cfg, sym, nm, session, meetings, xdates, True)[:2]]
+        except Exception:  # noqa: BLE001
+            log.exception("night: news for one share failed")
+            return []
+    mine = [x for x, h in sorted(hv.items()) if h["calls"]] + [it["sym"] for it in items if not (hv.get(it["sym"]) or {}).get("calls")]
+    with ThreadPoolExecutor(3) as ex:
+        new = [x for part in ex.map(one, mine[:30]) for x in part]
+    when, close = f"{target:%a %d %b}", f"{datetime.strptime(session, '%Y-%m-%d'):%a %d %b}"
+    text = houseview.text(secs, new, _timing(target), when, close)
+    card = _try(houseview.card, cfg, secs, new, f"{target:%a %d %b %Y}", close)
     if dry or not chat:
         out = ROOT / "out" / "lab"
         out.mkdir(parents=True, exist_ok=True)
-        (out / "preopen.png").write_bytes(card)
-        (out / "preopen.txt").write_text(text, encoding="utf-8")
-        log.info("morning (dry run): written to %s", out)
-    else:
-        s._photo(chat, card, f"{'Levels for' if night else 'Pre-open levels ·'} {target:%a %d %b}", "lab_preopen")
-        for part in chunks(text):
-            s._post(chat, part, False)
-        st[sent_key] = today
-        if night:
-            st["night_for"], st["night_items"] = tday, told_now
-        _save(st)
-    log.info("morning: %d stocks, %d with news since the close", len(rows), len(news_lines))
+        if card:
+            (out / "night.png").write_bytes(card)
+        (out / "night.txt").write_text(text, encoding="utf-8")
+        log.info("night (dry run): written to %s", out)
+        return
+    if card:
+        s._photo(chat, card, f"Plan for {when}", "night_plan")
+    for part in chunks(text):
+        s._post(chat, part, False)
+    st["night_sent"] = today
+    _save(st)
+    log.info("night: %d shares with an open call, %d with something new", len(mine), len(new))
 
 
 def wide_universe(n: int = 30, skip: list[str] | None = None) -> list[str]:
@@ -1305,6 +1229,11 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
     else:
         g_bc, _, gnotes = _guard_notes(st)
         notes += gnotes
+    # quiet evening (config lab.evening_ideas, 28 Dec 2026): ideas and AI views are worked out, logged and scored, and only
+    # warnings and the owner's own checks are sent; one stock on request always gets its card
+    quiet = not only and not force and not conf.get("evening_ideas", True)
+    vote = ai_votes(st.get("calls") or [])
+    important: list[str] = list(gnotes) if quiet else []
     for sym in syms:
         d = dossiers.get(sym)
         if not d:
@@ -1313,6 +1242,13 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
         c = _call_retry(d, cfg)
         if not c:
             notes.append(f"{sym}: no view (AI unavailable or its text failed the number check)")
+            if not only:   # the setup needs no AI view: its sell zone still feeds the warnings and the 22:00 plan
+                try:
+                    from .scan import _last_result
+                    d["setup"] = levels.setup(d, None, None, _last_result(sym, session))
+                    report.append(_report_item(d, None, None))
+                except Exception:  # noqa: BLE001
+                    log.exception("lab setup %s failed", sym)
             if only:  # on request the card still goes out, with every rule-based part
                 try:
                     from .scan import _last_result
@@ -1333,12 +1269,12 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
         views.append(f"<b>{sym}</b>: {c['view']} ({c['confidence']}/5). {esc(c['headline'])}")
         try:
             from .scan import _last_result
-            d["setup"] = levels.setup(d, None if g_bc else c, None, _last_result(sym, session))
+            d["setup"] = levels.setup(d, None if g_bc else {**c, "votes": vote}, None, _last_result(sym, session))
             _size(d)
             report.append(_report_item(d, None if g_bc else c, None))
         except Exception:  # noqa: BLE001
             log.exception("lab setup %s failed", sym)
-        why = ["on request"] if only else _bluechip_reasons(d, c, sent.get(sym), session)
+        why = ["on request"] if only else [] if quiet else _bluechip_reasons(d, c, sent.get(sym), session)
         if g_bc:   # a paused view is not a reason to send a card (events still are)
             why = [w for w in why if not w.startswith(("first view", "view changed", "confidence"))]
         if not why or not d.get("setup"):
@@ -1374,10 +1310,10 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                                                           "price": w["price"], "view": "Outperform", "pb": w["fv"].get("pb")})
                 if not only:
                     ud[w["sym"]] = {"zone": underdog.zone_state(w), "ttm": w.get("ttm"), "date": session}
-                if why:
+                if why and not quiet:
                     out_cards.append((f"ud_{w['sym']}", watch_card(cfg, w, session), f"{w['sym']} · {'; '.join(why)}"))
                     notes.append(f"<b>{w['sym']}</b> (underdog): {'; '.join(why)}")
-            if (friday or force) and not only:
+            if (friday or force) and not only and not quiet:
                 out_cards.append(("radar", radar_card(cfg, r), "Underdog radar · weekly"))
             dconf = conf.get("distress") or {}
             if (not only and dconf.get("enabled", True)
@@ -1389,7 +1325,7 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                     dr = distress.scan(cfg, r, st, session)
                     if dr["list"]:
                         out_cards.append(("distress", distress_card(cfg, dr), f"Distressed asset-heavy watch · {session}"))
-                        notes.append(distress.text(dr))
+                        (important if quiet else notes).append(distress.text(dr))
                 except Exception:  # noqa: BLE001
                     log.exception("distressed asset watch failed")
             if not only:
@@ -1400,10 +1336,10 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                         card_, text_ = made
                         if card_:
                             out_cards.append(("buffett10", card_, f"Buffett 10 · {session[:4]}"))
-                        notes.append(text_)
+                        (important if quiet else notes).append(text_)
                     hc = longterm.holdings_check(cfg, session, force=force)
                     if hc:
-                        notes.append(hc)
+                        (important if quiet else notes).append(hc)
                 except Exception:  # noqa: BLE001
                     log.exception("long-term checks failed")
             if not only:
@@ -1424,9 +1360,14 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                 lvl = _try(level_record, idx)
                 if lvl:
                     sc["record"] += " " + lvl
-                out_cards.insert(0, ("scan", scan_card(cfg, sc), f"Daily stock scan · {session}"))
-                scan_text = scan.text(sc) + f"\n\n<i>{esc(sc['record'])}</i>"
-                picks = _scan_picks(sc, st, sorted(idx), syms, int(ud_conf.get("research_max", 6)))
+                if quiet:   # only the tested warnings go out; every flag stays in the record
+                    from . import houseview
+                    scan_text = scan.warning_text(sc, houseview.load(root=ROOT))
+                else:
+                    out_cards.insert(0, ("scan", scan_card(cfg, sc), f"Daily stock scan · {session}"))
+                    scan_text = scan.text(sc) + f"\n\n<i>{esc(sc['record'])}</i>"
+                picks = _scan_picks({**sc, **({"breakouts": [], "backed": [], "volume": []} if quiet else {})}, st, sorted(idx), syms,
+                                    int(ud_conf.get("research_max", 6)))
                 g_sc = ai_guard(st.get("calls_scan_ai") or [])   # after today's scoring of open scan calls
                 if bool(g_sc) != bool((st.get("ai_guard") or {}).get("scan")):
                     notes.append(f"<b>AI views on scan stocks paused</b> (still logged): {g_sc}." if g_sc else
@@ -1453,6 +1394,10 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                         d["kicker"], d["fv_rank"] = "Research Lab · daily scan", None
                         d["setup"] = levels.setup(d, shown, it, scan._last_result(sym, session))
                         _size(d)
+                        if quiet:   # its sell zone feeds the level alerts and the 22:00 message
+                            st["scan_research"][sym] = {"date": session, "kind": it["kind"]}
+                            report.append(_report_item(d, shown, it))
+                            continue
                         try:
                             card = lab_card(cfg, d, shown or (PAUSED_CALL if c else NO_CALL), sb, session)
                         except Exception:  # noqa: BLE001
@@ -1470,7 +1415,7 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                         rlines.append(f"<b>{sym}</b> ({levels.SECTION.get(it['kind'])}): "
                                       + ("AI view logged, not shown; " if c and not shown else f"AI {c['view']} {c['confidence']}/5; " if c else "no AI view; ")
                                       + _levels_line(d["setup"]))
-                    if rlines:
+                    if rlines and not quiet:
                         scan_text += "\n\n<b>Full research on today's scan stocks</b> (one card each)\n" + "\n".join(rlines)
             open_ud = [x for x in st.get("underdog", []) if not all(f"r{h}" in x for h in HORIZONS)]
             if open_ud and not only:
@@ -1485,13 +1430,19 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
         st["report"] = {"session": session, "made": now_pkt().strftime("%Y-%m-%d %H:%M"), "items": report}
     # ---- what goes out: only the cards that matter; Friday adds the roundup
     head = f"<b>Research Lab · {session}</b>" + (" · on request" if only else "")
-    if (friday or force) and not only:
+    if quiet:
+        text = "\n\n".join([head] + important) if important else None
+    elif (friday or force) and not only:
         text = (head + " · weekly roundup\nOne-month views versus the KSE-100 (made every day, sent when they change):\n\n"
                 + ("\n\n".join(views) or "No views could be made today (the AI was unavailable).")
                 + f"\n\n<i>{record_line(sb)}</i>"
                 + ("\n\nToday: " + "\n".join(notes) if notes else ""))
     elif out_cards or only:
         text = head + "\n" + "\n".join(notes) if notes else head
+        from . import houseview
+        for x in syms if only else []:
+            if hv := houseview.line_for(x, ROOT):
+                text += f"\n\n<b>{esc(x)}. {esc(hv)}</b>"
     else:
         text = None
     if scan_text:  # the daily scan goes out every trading day; other cards only when something matters

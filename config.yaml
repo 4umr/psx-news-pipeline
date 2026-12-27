@@ -169,6 +169,7 @@ official_data:
 # 20 sessions, scored automatically. Goes ONLY to the test chat (secret TELEGRAM_RESEARCH_CHAT_ID, or the
 # admin chat until that is set). news_terms = Google News search words per symbol.
 lab:
+  evening_ideas: false    # 28 Dec 2026 (houseview.py): ideas and AI views are logged and scored; the evening sends only warnings. true = all cards again
   news_read: true            # "News and what it means" panel on Lab cards (stocknews.py; one AI request per card drawn)
   symbols: [FFC, UBL, MEBL, ENGROH, OGDC]
   wide:                     # AI views on trial for the rest of the top 30 KSE-100 (lab --wide, 19:30): logged, never sent
@@ -208,7 +209,7 @@ fair_value:
 # buy zone reached, fails-below line broken, targets reached; sell zone / support for warnings.
 level_alerts:
   enabled: true
-  events_off: [in_zone]     # buy-zone alerts on their own: 47% right live, chart levels alone no edge (14 Dec 2026)
+  events_off: [in_zone, failed, target1, target2]   # logged and scored, not sent (28 Dec 2026): only sell-zone and broken-support warnings go out
 
 # News watch on the owner's saved portfolio (holdwatch.py): morning summary + fresh negative news at once (bot chat)
 hold_watch:
@@ -275,6 +276,7 @@ brokers:            # brokercalls.py: brokers' earlier calls and what happened t
 conviction:         # conviction.py: results calls only when all four tested checks pass (+14.6% vs similar, 2010-2026)
   enabled: true     # evening, inside the swing scan; every A and B call is logged and followed for 60 sessions
   chat: admin       # admin = the bot chat (private); channel = the main channel
+  near_misses: false  # shares that passed some of the checks are logged, no message of their own (28 Dec 2026)
 
 # Google Sheets mirror (pipeline/sheets.py, workflow sheets.yml, nightly 23:50): Umer's Drive folder
 # "PSX research data", shared with the service account in secret GOOGLE_SERVICE_ACCOUNT.
@@ -299,7 +301,7 @@ start_workflows:
   - {workflow: stock.yml, command: "sotd", time: "21:30", grace: 60}  # last try (23 Dec 2026: PSX was down at 18:00 and 20:00)
   - {workflow: lab.yml, command: "lab", time: "18:20", days: [0, 1, 2, 3, 4]}
   - {workflow: lab.yml, command: "lab --wide", time: "19:30", days: [0, 1, 2, 3, 4], grace: 120}   # AI trial, top 30 (logged)
-  - {workflow: lab.yml, command: "lab --night", time: "22:00", days: [0, 1, 2, 3, 6], grace: 90}   # levels for the next session: Sunday-Thursday nights (a night before a holiday skips itself: lab.night_due)
+  - {workflow: lab.yml, command: "lab --night", time: "22:00", days: [0, 1, 2, 3, 6], grace: 90}   # plan for the next session (houseview.py): Sunday-Thursday nights (a night before a holiday skips itself: lab.night_due)
   # 08:40 "lab --morning" removed (Umer, 10 Dec 2026): levels come only at 22:00 the night before
   - {workflow: swing.yml, command: "swing --weekly", time: "18:00", days: [6]}
   - {workflow: swing.yml, command: "backtest --notify-changes", time: "10:00", days: [5]}
@@ -311,6 +313,7 @@ start_workflows:
 # ---------------------------------------------------------------------
 swing:
   enabled: true
+  send_ideas: false           # 28 Dec 2026 (houseview.py): ideas are logged and followed; only warnings are sent
   min_adtv: 10000000          # only stocks trading Rs 10m+ a day on average (20 sessions)
   plan_slots: 10              # the tested plan: equal amounts, up to this many ideas at once
   history_start: "2018-01-01" # backtest start
@@ -740,6 +743,7 @@ topic_meta:
 predict:
   ai: true
   monthly: true
+  send_top: false     # 28 Dec 2026: the Avoid 20 is sent as a warning, the Top 20 is logged and scored only
 
 # Live alerts for our open trade cards + Conviction calls (callwatch.py; bot chat): 'Today's plan' at plan_at,
 # then buy range / stop / target / buy-day messages during the session.
@@ -748,6 +752,7 @@ swing_calls:               # value swing calls (swingcall.py, docs/swing-calls.m
   min_adtv: 5000000
 dividend_cycle:            # teacher's cycle cards (cycle.py, study18): buy after the ex-date drop, sell back at the pre-dividend price
   enabled: true
+  send: false                # 28 Dec 2026 (one voice, houseview.py): logged and followed silently; calls sent before still get their SELL
   min_adtv: 10000000
   max_cards: 6
 two_engine:            # two-engine portfolio (engines.py, docs/two-engine.md): income (dividend v2 + 200-day) + growth

@@ -21,6 +21,7 @@ on:
           - brokers
           - lab --morning
           - lab --night
+          - lab --night --force
           - lab --record
           - lab --wide
           - lab --value --preview

@@ -1217,6 +1217,17 @@ def results_due(now, state: State) -> list[str]:
     return syms
 
 
+def filings_gap(now, holiday_: bool = False) -> int | None:
+    """Minutes between looks at PSX's company pages; 0 = every pass, None = not now. Until 28 Dec 2026 the loop read ~28
+    pages every pass day and night (3,920 on a Sunday) and PSX refused most of them, also in the session after."""
+    m = now.hour * 60 + now.minute
+    if now.weekday() > 4 or holiday_:
+        return 180 if 10 * 60 <= m < 22 * 60 else None
+    if 8 * 60 + 30 <= m < 18 * 60 + 45:
+        return 0
+    return 30 if 18 * 60 + 45 <= m < 22 * 60 else 60 if 7 * 60 + 30 <= m < 8 * 60 + 30 else None
+
+
 def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = False) -> list[Alert]:
     """New company filings on PSX (material information, results, corporate actions).
 
@@ -1226,8 +1237,15 @@ def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = Fa
     """
     from concurrent.futures import ThreadPoolExecutor
 
+    from .marketcal import holiday
     from .sources import psx
 
+    gap = filings_gap(now, bool(holiday(now.date())))
+    look = gap == 0 or (gap is not None and now.timestamp() - state.data.get("psx_look", 0) >= gap * 60 - 30)
+    if not look and not state.data.get("filings_pending"):
+        return []
+    if look:
+        state.data["psx_look"] = int(now.timestamp())
     wl = [s.upper() for s in (cfg.get("watchlist") or {})]
     ranked = [r["company_code"] for r in sorted(view, key=lambda r: -(r.get("IndexWeightCur") or 0))]
     if not ranked:
@@ -1243,7 +1261,7 @@ def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = Fa
     except Exception as e:  # noqa: BLE001  KSE-100 rotation still works without it
         log.warning("liquid stock list for filings failed: %s", e)
     try:
-        due = results_due(now, state)
+        due = results_due(now, state) if look else []
     except Exception as e:  # noqa: BLE001
         log.warning("board meeting list failed: %s", e)
         due = (state.snap("bm_due") or {}).get("syms", [])
@@ -1261,7 +1279,7 @@ def psx_filings(now, state: State, cfg: dict, view: list[dict], light: bool = Fa
     small = [s for s in due if s not in set(ranked)]
     if light and len(small) > 4:
         due = [s for s in due if s in set(ranked)] + small[now.minute % 3::3]
-    symbols = list(dict.fromkeys(wl + due + top + batch))
+    symbols = list(dict.fromkeys(wl + due + top + batch)) if look else []   # not now: only the waiting list is handled
     kse_set = {r["company_code"] for r in view}
     with ThreadPoolExecutor(max_workers=3) as ex:
         pages = [p for p in ex.map(psx.company, symbols) if p]

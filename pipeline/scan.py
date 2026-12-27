@@ -197,3 +197,20 @@ def text(sc: dict) -> str:
                      + ("" if f["held"] is None else (", holding near its high" if f["held"] else ", slipped from its high")))
     L += [f"\n<i>{n}</i>" for n in sc["notes"]]
     return "\n".join(L)
+
+
+def warning_text(sc: dict, hv: dict | None = None) -> str | None:
+    """Quiet evenings: only the tested warnings of the scan. A share with an open call of ours says so (houseview.py)."""
+    from . import houseview
+    from .common import esc
+    if not sc.get("warnings"):
+        return None
+    L = [f"<b>Be careful: heavy buying after weak results · {sc['session']}</b>", ""]
+    for x in sc["warnings"]:
+        mv = f" ({x['move']:+.1f}% today)" if x.get("move") is not None else ""
+        L.append(f"{x['sym']} Rs {x['price']:,.2f}{mv}: {esc(x['why'])}")
+    ours = houseview.split([x["sym"] for x in sc["warnings"]], hv or {})[1]
+    if ours:
+        L += ["", esc(houseview.ours_line(ours))]
+    return "\n".join(L + ["", "Such jumps lagged similar shares by 3.9% over the next 3 months (tested 2010-2026). A warning about chasing, "
+                           "not a sell call. For information only, not investment advice."])

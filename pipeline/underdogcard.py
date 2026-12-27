@@ -248,47 +248,6 @@ def scan_card(cfg: dict, sc: dict) -> bytes:
 
 
 # ---------------------------------------------------------------- pre-open levels (morning)
-def _preopen(c: Card, rep: dict, today: str) -> int:
-    t = c.t
-    y = _head(c, "Research Lab · pre-open", today)
-    c.text(c.L, y + 40, "PRE-OPEN LEVELS", 48, CREAM, bold=True, serif=True)
-    c.text(c.L + 2, y + 90, f"From the research after the close of {datetime.strptime(rep['session'], '%Y-%m-%d'):%d %b}",
-           22, t["title2"], bold=True, serif=True)
-    y += 120
-    rows = []
-    for it in rep["items"]:
-        sell = it.get("side") == "sell"
-        col = ("#b8862a" if (it.get("label") or "").startswith("MIXED") else UP if (it.get("score") or 0) >= 1
-               else DOWN if (it.get("score") or 0) <= -1 else "#b8862a")
-        if sell:
-            z = it.get("sell_zone")
-            zone = (f"sell {z[0]:,.2f}-{z[1]:,.2f}", DOWN) if z else ("at a high", DOWN)
-            line = (f"{it['exit']:,.2f}", DOWN) if it.get("exit") else "n/a"
-            tgt = "n/a"
-        else:
-            z = it.get("zone")
-            zone = f"{z[0]:,.2f}-{z[1]:,.2f}" if z else "n/a"
-            line = (f"{it['risk']:,.2f}", DOWN) if it.get("risk") else "n/a"
-            tgt = (f"{it['r1']:,.2f}", UP) if it.get("r1") else "at a high"
-        rows.append([it["sym"], ((it.get("label") or "n/a").title(), col), zone, line, tgt, f"{it['close']:,.2f}"])
-    y = c.grid(y, "Levels to watch at the open (Rs)", ["Stock", "Setup", "Zone", "Fails below", "Target", "Closed"],
-               rows, [30, 170, 400, 700, 845, 970], ["left", "left", "left", "right", "right", "right"], row_h=42, max_rows=14)
-    new = [f"{it['sym']}: {x}" for it in rep["items"] for x in it.get("new", [])]
-    y = c.highlights(y, new or ["No new PSX filing, headline, board meeting or ex-date for these stocks since the close."],
-                     title="New since the close", max_lines=9)
-    y = c.highlights(y, ["Setup comes from tested signals (results, value, AI view); zones and targets come from chart "
-                         "support and resistance and are not tested. Buying near support keeps the loss small if the "
-                         "setup fails.", "For a results breakout the tested entry is the open itself."],
-                     title="How to use", max_lines=6)
-    c.text(c.L, y + 8, "Experiment: fixed formulas on public data, scored against the market. Not investment advice.",
-           10.5, t["muted"], italic=True)
-    return y + 30
-
-
-def preopen_card(cfg: dict, rep: dict, today: str) -> bytes:
-    return _two_pass(cfg, _preopen, rep, today)
-
-
 # ---------------------------------------------------------------- distressed asset-heavy watch (one page)
 def _distress(c: Card, r: dict) -> int:
     from .distress import FLAG_WORDS, TESTED, stock_lines

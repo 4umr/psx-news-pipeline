@@ -109,8 +109,6 @@ def check(now, state, cfg: dict, view: list[dict]) -> str | None:
         if not p:
             continue
         for ev, txt in fresh_events(it, p):
-            if ev in off:
-                continue  # switched off in config (level_alerts.events_off)
             key = f"{rep['session']}:{it['sym']}:{ev}"
             if key in done:
                 continue
@@ -121,6 +119,8 @@ def check(now, state, cfg: dict, view: list[dict]) -> str | None:
                        "label": it.get("label"), "kind": it.get("kind"),
                        "kse": (view[0].get("CurrentIndex") if view else None)})  # index at the same moment, for scoring
             state.data["level_log"] = lg[-600:]
+            if ev in off:
+                continue  # switched off in config (level_alerts.events_off): logged and scored, not sent
             from .watchers import log_price
             log_price(state, it["sym"], p, "level alert")
             chg = f" ({(p / it['close'] - 1) * 100:+.1f}% since the close)" if it.get("close") else ""
@@ -133,6 +133,16 @@ def check(now, state, cfg: dict, view: list[dict]) -> str | None:
         return None
     sess = datetime.strptime(rep["session"], "%Y-%m-%d")
     log.info("level alerts: %d", len(lines))
+    try:  # one house view (houseview.py): a warning about a share we have an open call on says so
+        from . import callwatch
+        house = (callwatch.load() or {}).get("house") or {}
+        ours = [it["sym"] for it in items if str(house.get(it["sym"], "")).startswith(("Our view: buy", "Our view: hold"))
+                and any(f"<b>{esc(it['sym'])}</b>" in x for x in lines)]
+        if ours:
+            from .houseview import ours_line
+            lines.append(esc(ours_line(ours)))
+    except Exception:  # noqa: BLE001
+        log.exception("level alerts: house view failed")
     return (f"<b>Level alert · {now:%H:%M}</b>\n" + "\n".join(lines)
             + f"\n\n<i>Levels from the research after the close of {sess:%d %b}; {src}. Zones and targets are chart "
               "levels (not tested); the setup comes from tested signals. Not investment advice.</i>")
