@@ -38,7 +38,7 @@ add(fx,at(1,5)-.2,lp(np.tanh(3*np.sin(2*np.pi*np.cumsum(62+30*np.minimum(1,T(1.0
 for a,b in((6,7),(9,10),(12,13),(15,16),(18,20)):
     add(fx,at(a)-.05,boom(),.45); [add(fx,at(a)+j*.045,tick(),.25) for j in range(14)]; add(fx,at(a)+.4,marker(),.8); add(fx,at(b)-.1,low(),.55)
 p=T(max(.3,q1-q0-.1)); add(fx,q0+.05,(.35*np.sin(2*np.pi*np.cumsum(180+500*(p/p[-1])**2)/SR)+.6*lp(rng.normal(size=len(p)),10))*(p/p[-1])**1.7,.7); add(fx,q1,boom(),1.0)
-[add(fx,at(19,5)+j*.035,coin(),.16) for j in range(14)]; add(fx,at(21,5),marker(),.8); [add(fx,st[11]+.2+j*.1,tick(),.4) for j in range(5)]; add(fx,at(22,5),pl(660,.4),.5)
+[add(fx,at(19,8)+j*.035,coin(),.16) for j in range(14)]; add(fx,at(21,4),marker(),.8); [add(fx,st[11]+.2+j*.1,tick(),.4) for j in range(5)]; add(fx,at(22,5),pl(660,.4),.5)
 add(fx,at(23,6)-.1,boom(),.6); add(fx,at(23,6),coin(),.6)
-e=np.sqrt(np.maximum(lp(v**2,4800),0)); m*=(1-.5*np.clip(e/.06,0,1))*np.minimum(1,(END-np.arange(N)/SR)/.9); vr=np.sqrt(np.mean(v[np.abs(v)>.01]**2)); m*=vr/np.sqrt(np.mean(m**2))*10**(-13.5/20); fx*=vr*.95/np.percentile(np.abs(fx[np.abs(fx)>1e-4]),99.5)
+e=np.sqrt(np.maximum(lp(v**2,4800),0)); m*=(1-.5*np.clip(e/.06,0,1))*np.minimum(1,(END-np.arange(N)/SR)/.9); vr=np.sqrt(np.mean(v[np.abs(v)>.01]**2)); m*=vr/np.sqrt(np.mean(m**2))*10**(-16/20); fx*=vr*.75/np.percentile(np.abs(fx[np.abs(fx)>1e-4]),99.5)
 o=v+m+np.tanh(fx); o=np.tanh(o*1.05)/1.05; o*=.92/np.abs(o).max(); sf.write('mix.wav',np.stack([o,o],1),SR); print('voice/music dB',round(20*np.log10(vr/np.sqrt(np.mean(m**2))),1),END)

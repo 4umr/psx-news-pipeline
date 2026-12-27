@@ -85,3 +85,5 @@ The first cut of the 2027 reel had only true numbers and still misled in four pl
 
 - English version of the 2027 reel (27 Dec): own English voice (Algieba, `reels/watch2027en.json`), all screens in English, files in `watch2027/en/`. Growth labels now
   say "vs last year" in both languages. Do not post both languages on the page in the same week.
+- English voice (Umer: the first one "looks so bad"): no <short pause> tags, connected sentences with contractions, style without an accent request, no speed-up, pauses
+  only shortened above 0.4 s, music 16 dB under the voice. Voice Charon (Algieba is for Urdu). Avoid "isn't" for key facts: three of four voices made it sound like "is in".
