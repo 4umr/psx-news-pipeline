@@ -1987,4 +1987,5 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 - `watchers.filings_gap`: company pages every pass only 08:30-18:45 on trading days, every 30 min to 22:00, every 3 h by day at weekends
   and holidays, none at night. `lab.ai_votes`, second reason in `lab.ai_guard`. `check.yml` also runs on `claude/**` branches.
 - Silent from now on (still logged and scored): blue-chip and scan AI cards, daily scan ideas, underdog watch and radar, Swing Radar ideas,
-  Top 20 + same-month list, dividend cycle calls. Calls sent earlier still get their exit message. `swing.QUIET_FROM`.
+  Top 20 + same-month list. (Dividend cycle cards were off for a few hours; Umer wanted them back the same night: `dividend_cycle.send`
+  true, part of the house view and the 22:00 plan, menu `swing --cycle` = that card now.) Calls sent earlier still get their exit message. `swing.QUIET_FROM`.

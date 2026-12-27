@@ -142,11 +142,23 @@ def spec(new: list[dict], st: dict, sess: pd.Timestamp, soon: list[str]) -> dict
             "source": f"PSX closing prices {sess:%d %b %Y}, dividends from PSX reference prices, own calculation"}
 
 
+def cautions(new: list[dict], st: dict, sess) -> list[str]:
+    """What our own warnings say about today's new calls (houseview.py): told beside the call, they do not block it."""
+    try:
+        from . import houseview, predict
+        hv = houseview.build(st, {}, predict._read(predict.LIST_FILE), today=pd.Timestamp(sess).to_pydatetime())
+        return [f"Caution on {c['sym']}: {'; '.join(hv[c['sym']]['warn'])}." for c in new if (hv.get(c["sym"]) or {}).get("warn")]
+    except Exception:  # noqa: BLE001
+        log.exception("cycle: cautions failed")
+        return []
+
+
 def caption(new: list[dict], notes: list[str], st: dict, sess: pd.Timestamp) -> str:
     lines = [f"<b>Dividend cycle</b> · {sess:%a %d %b}"]
     for c in new:
         lines.append(f"BUY {esc(c['sym'])} at the open near Rs {c['close']:,.2f}, sell at Rs {c['target']:,.2f} "
                      f"(+{c['gap'] * 100:.1f}%); back {c['back'] * 100:.0f}% of {c['n']} times, ~{c['med']:.0f} sessions")
+    lines += [esc(x) for x in cautions(new, st, sess)]
     lines += [esc(n) for n in notes]
     lines += [esc(record_line(st)), "<i>Info only, not investment advice.</i>"]
     return "\n".join(lines)

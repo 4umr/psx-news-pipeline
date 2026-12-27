@@ -40,9 +40,10 @@ Keep THIS file under 25,000 characters: it is loaded into every chat. New detail
   GOOGLE_SERVICE_ACCOUNT (Sheets), HEARTBEAT_URL (healthchecks.io).
 
 ## One voice (28 Dec 2026, `houseview.py`)
-Only these SPEAK about shares: the two-engine plan, value swing calls, Conviction results calls, and warnings (lower-limit closes,
+Only these SPEAK about shares: the two-engine plan, value swing calls, Conviction results calls, the teacher's dividend cycle
+(kept on his request, private), and warnings (lower-limit closes,
 futures rallies, Avoid 20, stay-away list, sell setups, heavy buying after weak results). Everything else is worked out, logged and
-scored but sends nothing: trade cards, Core 20, dividend cycle, Top 20, daily-scan ideas, AI views, underdog watch, model
+scored but sends nothing: trade cards, Core 20, Top 20, daily-scan ideas, AI views, underdog watch, model
 portfolios, Money System. Switches: `lab.evening_ideas`, `swing.send_ideas`, `dividend_cycle.send`, `predict.send_top`,
 `trade_cards.send`, `core20.chat`, `level_alerts.events_off`, `conviction.near_misses`.
 - A call and a warning on one share: the CALL STANDS until its own exit and the message says both (tested: warnings did not

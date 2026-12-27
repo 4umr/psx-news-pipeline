@@ -54,6 +54,7 @@ def main() -> None:
     sw.add_argument("--force", action="store_true", help="scan again even if this session was already scanned")
     sw.add_argument("--weekly", action="store_true", help="Sunday public cards: mid & small caps + results week ahead")
     sw.add_argument("--calls", action="store_true", help="only the value swing calls + the calls file")
+    sw.add_argument("--cycle", action="store_true", help="only the teacher's dividend cycle card + the calls file")
     sw.add_argument("--engines", action="store_true", help="only the two-engine portfolio card + the calls file")
     sub.add_parser("site", help="build the data hub website into out/site")
     lb = sub.add_parser("lab", help="Research Lab experiment: AI one-month views on the top blue chips")
@@ -213,8 +214,10 @@ def main() -> None:
             from .site import build
             build(cfg)  # raises on bad data: the workflow then keeps the previous site online
         elif args.cmd == "swing":
-            from .swing import calls_only, engines_only, scan, weekly
-            if args.calls:
+            from .swing import calls_only, cycle_only, engines_only, scan, weekly
+            if args.cycle:
+                cycle_only(cfg, args.dry_run)
+            elif args.calls:
                 calls_only(cfg, args.dry_run)
             elif args.engines:
                 engines_only(cfg, args.dry_run)

@@ -752,7 +752,7 @@ swing_calls:               # value swing calls (swingcall.py, docs/swing-calls.m
   min_adtv: 5000000
 dividend_cycle:            # teacher's cycle cards (cycle.py, study18): buy after the ex-date drop, sell back at the pre-dividend price
   enabled: true
-  send: false                # 28 Dec 2026 (one voice, houseview.py): logged and followed silently; calls sent before still get their SELL
+  send: true                 # Umer, 28 Dec 2026: he wants these cards. false = logged and followed silently
   min_adtv: 10000000
   max_cards: 6
 two_engine:            # two-engine portfolio (engines.py, docs/two-engine.md): income (dividend v2 + 200-day) + growth

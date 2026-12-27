@@ -2,11 +2,12 @@
 another warned about it. Now only these speak:
 
   calls     the two-engine plan (engines.py), the value swing calls (swingcall.py) and the Conviction results calls
-            (conviction.py), the third being the results version of a swing call
+            (conviction.py), the third being the results version of a swing call; plus the teacher's dividend cycle
+            (cycle.py), kept because the owner asked for it (28 Dec 2026)
   warnings  lower-limit closes, rallies on futures money (smartmoney.py), the monthly Avoid 20 (predict.py), the
             stay-away list (callcards.py) and sell setups of the evening research
 
-Everything else (trade cards, Core 20, dividend cycle, Top 20, daily-scan ideas, AI views, underdog watch) is still
+Everything else (trade cards, Core 20, Top 20, daily-scan ideas, AI views, underdog watch) is still
 worked out, logged and scored, but sends nothing until its live record earns it a place (review: end of March 2027).
 
 WHEN A CALL AND A WARNING MEET, THE CALL STANDS until its own exit, and the message says both. Tested 28 Dec 2026
@@ -61,6 +62,10 @@ def build(swing: dict, eng: dict, pred: dict, items: list[dict] | None = None, t
         if e.get("status") == "open" and e.get("grade", "A") == "A":
             act = "SELL" if e.get("mx") else "BUY" if e.get("date") == last else "HOLD"
             add(e["sym"], "calls", (act, f"results call of {_day(e.get('date'))}, held 60 sessions"))
+    for c in swing.get("cycle") or []:
+        if c.get("status") in ("waiting", "open") and not c.get("quiet"):
+            t = f"dividend cycle call of {_day(c.get('date'))}, sell at {_rs(c['target'])}"
+            add(c["sym"], "calls", ("BUY", t) if c["status"] == "waiting" else ("HOLD", t + (", stuck: hold for the next dividend" if c.get("stuck") else "")))
     seen: set[tuple] = set()
 
     def warn(sym, text):

@@ -584,6 +584,22 @@ def calls_only(cfg: dict, dry: bool = False) -> None:
     callwatch.export(st, sess)
 
 
+def cycle_only(cfg: dict, dry: bool = False) -> None:
+    """Only the teacher's dividend cycle card + the calls file (menu 'swing --cycle')."""
+    from . import callwatch, cycle
+    from .telegram import Sender
+    s = Sender(dry)
+    raw = prices.update_live(now_pkt())
+    if raw.empty or raw.attrs.get("stale"):
+        s.send_admin("<b>Dividend cycle</b>\nPrices could not be loaded completely; nothing decided. It retries.")
+        return
+    sess, st = raw["date"].max(), _load()
+    cycle.scan(cfg, prices.adjust(raw), sess, s, st, True)
+    if not dry:
+        _save(st)
+    callwatch.export(st, sess)
+
+
 def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     from .telegram import Sender
     sw = cfg.get("swing", {})
