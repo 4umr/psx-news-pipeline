@@ -20,3 +20,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   BAFL skipped 2016, then raised steadily. APL and INDU grew slower than inflation (11.3%). HMB: profit down on a year ago in each of the last six quarters.
 - Five years only (`five_years.py`, `old_companies.py`): 70 / 15 / 15 beat inflation in 69% of 5-year windows with the KSE-100, 88% with the rule since 2015. Moving shares to T-bills in the last
   18 months, or locking in gains early, did not improve the odds. Of 25 old companies only MEBL beat inflation in every 5-year window; 13 did so less than 60% of the time.
+- How often to review (`review_often.py`, 2015 to 2026): monthly 27.4% a year with 44 new names a year, every 3 months 25.1% / 28, every 6 months 22.8% / 18, yearly 19.7% / 11.
+- Umer, 27 Dec 2026: "Why our shares keep changing": his split is frozen (12 dividend, 14 growth, 6 PIB, 2 T-bills, 6 gold), list reviewed every 3 months. Do not change amounts between reviews.
