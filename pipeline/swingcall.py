@@ -344,11 +344,11 @@ def scan(cfg: dict, df: pd.DataFrame, sess, sender, st: dict, force: bool = Fals
 
 
 def _own_calls(st: dict, syms: list[str]) -> tuple[list[str], list[str]]:
-    """Shares of a public list we have an open call on: (calls shared with members, two-engine plan only = private)."""
+    """Shares of a public list we have an open call on: (calls shared with members, two-engine plan or dividend cycle only = private)."""
     from . import engines, houseview
     hv = houseview.build(st, engines.load(), {})
     ours = {s: [t for _, t in hv[s]["calls"]] for s in syms if (hv.get(s) or {}).get("calls")}
-    shared = [s for s, t in ours.items() if any(not x.startswith("two-engine") for x in t)]
+    shared = [s for s, t in ours.items() if any(not x.startswith(("two-engine", "dividend cycle")) for x in t)]
     return shared, [s for s in ours if s not in shared]
 
 
@@ -405,5 +405,5 @@ def _send(cfg, df, inc, mem, res, liq, sess, sender, st, new, notes, weekly: boo
         if len(rows) >= 3:
             out("stay_away", lambda: K.avoid_card(cfg, rows, sess), K.avoid_text(rows, sess, shared))
             if private:
-                sender.send_admin(f"<b>For you only</b>\n{esc(', '.join(private))} on the stay-away list is held by the two-engine plan. "
-                                  "The plan's call stands until its own exit.")
+                sender.send_admin(f"<b>For you only</b>\n{esc(', '.join(private))} on the stay-away list has an open call of ours that members do "
+                                  "not see (two-engine plan or dividend cycle). The call stands until its own exit.")

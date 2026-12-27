@@ -3486,6 +3486,9 @@ def houseview_tests() -> list[str]:
                     {"sym": "EEE", "eng": "growth", "status": "sell"}, {"sym": "GGG", "eng": "growth", "status": "buy"}]}
     pr = {"lists": [{"date": "2026-12-01", "avoid": ["AAA", "ZZZ"], "top": ["IDEA"]}]}
     items = [{"sym": "ZZZ", "side": "sell", "sell_zone": (97.0, 100.0), "exit": 88.0}, {"sym": "YYY", "side": "buy", "zone": (10, 11)}]
+    cy = H.build({"cycle": [{"sym": "BOP", "status": "open", "date": "2026-12-22", "target": 34.0}, {"sym": "HMB", "status": "waiting", "date": "2026-12-28", "target": 120.0},
+                            {"sym": "HUSH", "status": "open", "date": "2026-12-22", "target": 9.0, "quiet": True}]}, {}, {}, None, now)
+    ok("dividend cycle is part of the view", H.line(cy.get("BOP")) == "Our view: hold (dividend cycle call of 22 Dec, sell at Rs 34.00)." and cy["HMB"]["side"] == "BUY" and "HUSH" not in cy)
     hv = H.build(sw, en, pr, items, now)
     ok("sides", {k: v["side"] for k, v in hv.items()} == {"AAA": "HOLD", "BBB": "BUY", "CCC": "BUY", "DDD": "CAREFUL", "EEE": "HOLD", "FFF": "SELL", "GGG": "BUY", "ZZZ": "CAREFUL"})
     ok("a call with warnings: both told, the call stands", H.line(hv["AAA"]) == "Our view: hold (swing call of 24 Dec, target Rs 110.00, exit Rs 80.00). Caution: closed at its "
@@ -3544,6 +3547,11 @@ def houseview_tests() -> list[str]:
     with mock.patch("pipeline.engines.LAST", {"sess": day, "inc": inc, "mem": ["M"] * 90}), mock.patch.object(cycle, "candidates", lambda *a: [ap]), \
             mock.patch.object(cycle, "follow", lambda *a: ["SENT: back. Sell.", "HUSH: back. Sell."]):
         cycle.scan({"dividend_cycle": {"send": False}}, pd.DataFrame({"sym": []}), day, mock.Mock(send_admin=sent.append, send_admin_photo=lambda *a, **k: sent.append("card")), st)
+    with mock.patch("pipeline.predict._read", lambda p: pr):
+        ok("cycle: our own warning is told beside the call", cycle.cautions([{"sym": "ZZZ"}, {"sym": "OK"}], {}, day) == ["Caution on ZZZ: on this month's Avoid 20."])
+        own2 = __import__("pipeline.swingcall", fromlist=["x"])
+        with mock.patch("pipeline.engines.load", lambda: {}):
+            ok("cycle calls stay private on the members' stay-away list", own2._own_calls({"cycle": [{"sym": "BOP", "status": "open", "date": "d", "target": 1.0}]}, ["BOP"]) == ([], ["BOP"]))
     ok("cycle: new call logged quietly, earlier call still gets its SELL", len(sent) == 1 and "SENT" in sent[0] and "HUSH" not in sent[0] and st["cycle"][-1].get("quiet"))
     from . import callcards, swingcall
     with mock.patch("pipeline.engines.load", lambda: en):
