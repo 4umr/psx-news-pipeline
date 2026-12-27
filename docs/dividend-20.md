@@ -57,5 +57,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - Run as a portfolio (`plan_as_run.py`, max 20% a share, sell on no dividend, loss or two weaker quarters): 21.7% a year against KSE-100 18.5%, worst quarter-end fall -48%, beat inflation in 55% of 5-year periods; max 10%: 18.2%, -20%, 57%.
   It did not beat the swing rule (23%, -11%). `final_mix.py` takes the weights on the command line: never store the owner's amounts here.
 - Two outside reviews of the plan (`review_points.py`, same engine, 2012-2026): max 15% a share and cut back above 22.5% = 20.0% a year, worst quarter-end fall -29%, 57% of 5-year periods beat inflation (20% limit: 21.7%, -48%, 55%); 10%: 18.2%, -20%, 57%;
-  sector caps of 30 to 40% lowered the return without lowering the fall; 15% tax on gains costs about 1.8 points a year. Before 2019 only 8 of 15 passing cases beat inflation.
+  a 35% sector cap on top of 15% lowered the return (20.3 to 18.6%) without lowering the fall (30% cap on the 20% version: 18.6%, -42%); 15% tax on gains costs about 1.8 points a year. Before 2019 only 8 of 15 passing cases beat inflation.
 - INDU: the 2026 annual report shows possible customs duty of Rs 73.3bn in all (13.7 + 12 + 19.7 + 27.9, no provision; about Rs 930 a share). The Rs 19.7bn quoted earlier was one year. IPP dividend tax 7.5% confirmed (FBR rate card 2027).
