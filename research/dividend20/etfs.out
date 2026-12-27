@@ -1,0 +1,63 @@
+UBLPETF 2020-03-31 traded value Rs m a day 4.3 dividends [('2021-02-25', 0.15), ('2021-06-24', 0.72), ('2022-06-27', 0.9), ('2023-07-04', 1.4), ('2024-07-03', 1.7), ('2025-07-02', 0.88), ('2026-06-29', 12.91)]
+     before tax 1/2/3 years ['-1%', '+74%', '+212%'] published (2, 87, 227)
+NITGETF 2020-03-31 traded value Rs m a day 0.6 dividends [('2021-02-25', 0.15), ('2021-07-08', 0.9), ('2023-07-11', 0.93), ('2024-06-24', 1.75), ('2025-06-25', 2.33), ('2026-06-24', 4.25)]
+     before tax 1/2/3 years ['-2%', '+63%', '+189%'] published (None, 63, 196)
+MZNPETF 2020-10-06 traded value Rs m a day 15.4 dividends [('2021-06-24', 1.25), ('2024-06-26', 1.0), ('2025-06-26', 2.25), ('2026-06-29', 3.5)]
+     before tax 1/2/3 years ['+1%', '+27%', '+115%'] published None
+NBPGETF 2020-10-06 traded value Rs m a day 0.5 dividends [('2021-06-21', 0.8), ('2023-07-11', 0.14), ('2023-10-02', 0.34), ('2024-07-01', 1.76), ('2025-06-27', 2.98), ('2026-06-29', 5.37)]
+     before tax 1/2/3 years ['-4%', '+53%', '+170%'] published (None, 61, 180)
+JSMFETF 2022-01-07 traded value Rs m a day 8.3 dividends [('2024-08-09', 5.36), ('2024-08-28', 5.0), ('2025-01-08', 2.5), ('2025-04-10', 2.0), ('2025-06-24', 1.0), ('2025-10-02', 1.0), ('2026-01-08', 1.0)]
+     before tax 1/2/3 years ['-17%', '-5%', '+146%'] published (None, 4, 164)
+ACIETF 2022-01-17 traded value Rs m a day 0.2 dividends [('2024-06-26', 0.76), ('2025-06-25', 0.6), ('2026-06-30', 0.16)]
+     before tax 1/2/3 years ['-13%', '+16%', '+71%'] published (None, 13, 73)
+HBLTETF 2022-09-12 traded value Rs m a day 1.7 dividends [('2023-07-05', 1.4), ('2023-12-22', 'units merged'), ('2024-06-25', 20.0), ('2025-06-25', 16.0), ('2026-07-06', 9.75)]
+     before tax 1/2/3 years ['+10%', '+23%', '+49%'] published None
+JSGBETF 2023-09-12 traded value Rs m a day 0.8 dividends [('2024-02-21', 1.11), ('2024-08-23', 2.1), ('2025-01-09', 2.73), ('2026-02-25', 5.5)]
+     before tax 1/2/3 years ['-3%', '+128%', '+314%'] published None
+MIIETF 2024-03-11 traded value Rs m a day 8.2 dividends [('2024-06-24', 0.5), ('2025-06-20', 2.25), ('2026-06-22', 0.75)]
+     before tax 1/2/3 years ['-2%', '+33%', None] published None
+JSKSE100ETF 2026-12-14 traded value Rs m a day 22.2 dividends []
+     before tax 1/2/3 years [None, None, None] published None
+
+WHOLE LIFE (a year)
+UBLPETF      2020-03-31  6.7y ETF +417% 27.7% | rules 37.9% | five 27.8% shares 32.4% | KSE 29.6% | TB 11.9% CPI 13.2% | worst fall ETF -29% rules -20% KSE -23%
+NITGETF      2020-03-31  6.7y ETF +455% 29.0% | rules 37.9% | five 27.8% shares 32.4% | KSE 29.6% | TB 11.9% CPI 13.2% | worst fall ETF -22% rules -20% KSE -23%
+MZNPETF      2020-10-06  6.2y ETF +158% 16.5% | rules 38.5% | five 26.4% shares 30.9% | KSE 26.3% | TB 12.3% CPI 13.5% | worst fall ETF -40% rules -20% KSE -23%
+NBPGETF      2020-10-06  6.2y ETF +288% 24.4% | rules 38.5% | five 26.4% shares 30.9% | KSE 26.3% | TB 12.3% CPI 13.5% | worst fall ETF -23% rules -20% KSE -23%
+JSMFETF      2022-01-07  5.0y ETF +173% 22.5% | rules 42.0% | five 31.3% shares 36.7% | KSE 30.1% | TB 13.9% CPI 13.5% | worst fall ETF -29% rules -20% KSE -23%
+ACIETF       2022-01-17  4.9y ETF +78% 12.3% | rules 41.6% | five 30.9% shares 36.2% | KSE 30.1% | TB 13.9% CPI 13.4% | worst fall ETF -46% rules -20% KSE -23%
+HBLTETF      2022-09-12  4.3y ETF +65% 12.5% | rules 49.8% | five 35.2% shares 42.2% | KSE 38.2% | TB 14.3% CPI 12.0% | worst fall ETF -9% rules -19% KSE -23%
+JSGBETF      2023-09-12  3.3y ETF +445% 67.6% | rules 54.9% | five 35.2% shares 43.7% | KSE 48.7% | TB 13.5% CPI 7.8% | worst fall ETF -26% rules -17% KSE -23%
+MIIETF       2024-03-11  2.8y ETF +101% 28.4% | rules 45.9% | five 28.5% shares 35.0% | KSE 39.8% | TB 12.2% CPI 7.0% | worst fall ETF -23% rules -17% KSE -23%
+JSKSE100ETF  2026-12-14  0.0y ETF -2% -1.8% | rules -1.3% | five 0.5% shares 0.4% | KSE -1.7% | TB 0.3% CPI 0.2% | worst fall ETF -2% rules -1% KSE -2%
+
+PHASES
+Recovery after COVID      {'UBLPETF': '+41%', 'NITGETF': '+44%'} | rules +53% five +28% shares +38% KSE +67% TB +8% gold +10% CPI +12%
+Slide and dollar crisis   {'UBLPETF': '-23%', 'NITGETF': '-12%', 'MZNPETF': '-34%', 'NBPGETF': '-16%'} | rules -0% five +18% shares +13% KSE -21% TB +17% gold +50% CPI +39%
+Bull run                  {'UBLPETF': '+425%', 'NITGETF': '+378%', 'MZNPETF': '+268%', 'NBPGETF': '+351%', 'JSMFETF': '+385%', 'ACIETF': '+235%', 'HBLTETF': '+50%'} | rules +491% five +265% shares +352% KSE +393% TB +55% gold +220% CPI +36%
+2026 fall                 {'UBLPETF': '-14%', 'NITGETF': '-12%', 'MZNPETF': '-13%', 'NBPGETF': '-15%', 'JSMFETF': '-26%', 'ACIETF': '-18%', 'HBLTETF': '+5%', 'JSGBETF': '-16%', 'MIIETF': '-11%'} | rules -3% five +2% shares +3% KSE -12% TB +9% gold -28% CPI +9%
+
+YEARS
+2020 {'UBLP': '+28%', 'NITG': '+33%'} | rules +27% five +27% KSE +50% TB +5% CPI +7%
+2021 {'UBLP': '-2%', 'NITG': '+1%', 'MZNP': '-10%', 'NBPG': '-1%'} | rules +19% five +3% KSE +2% TB +6% CPI +15%
+2022 {'UBLP': '-16%', 'NITG': '-8%', 'MZNP': '-11%', 'NBPG': '-3%'} | rules +2% five +16% KSE -9% TB +12% CPI +25%
+2023 {'UBLP': '+60%', 'NITG': '+55%', 'MZNP': '+50%', 'NBPG': '+44%', 'JSMF': '+66%', 'ACI': '+63%', 'HBLT': '+18%'} | rules +92% five +54% KSE +55% TB +19% CPI +21%
+2024 {'UBLP': '+77%', 'NITG': '+82%', 'MZNP': '+68%', 'NBPG': '+78%', 'JSMF': '+137%', 'ACI': '+45%', 'HBLT': '+16%', 'JSGB': '+92%'} | rules +57% five +50% KSE +84% TB +18% CPI +8%
+2025 {'UBLP': '+76%', 'NITG': '+62%', 'MZNP': '+25%', 'NBPG': '+57%', 'JSMF': '+12%', 'ACI': '+30%', 'HBLT': '+8%', 'JSGB': '+119%', 'MII': '+34%'} | rules +83% five +34% KSE +51% TB +10% CPI +5%
+2026 {'UBLP': '-7%', 'NITG': '-6%', 'MZNP': '-5%', 'NBPG': '-9%', 'JSMF': '-22%', 'ACI': '-14%', 'HBLT': '+7%', 'JSGB': '-6%', 'MII': '-5%'} | rules +1% five +10% KSE -4% TB +10% CPI +9%
+
+RULES vs KSE before ETFs existed
+2012-17 bull   rules +181% KSE +284% five +224% TB +44% CPI +30% | a year 22.2% 29.9%
+2017-19 bust   rules -37% KSE -46% five -7% TB +16% CPI +18% | a year -18.5% -23.9%
+2019 rebound   rules +18% KSE +50% five +37% TB +5% CPI +4% | a year 50.9% 169.5%
+COVID crash    rules -22% KSE -37% five -25% TB +2% CPI +2% | a year -71.7% -90.4%
+all 2012-26    rules +1420% KSE +1115% five +1381% TB +283% CPI +276% | a year 20.3% 18.5%
+
+HELD 3 YEARS, every month since April 2020 (beat inflation, beat T-bills, worst, middle)
+rules                    n 45 beat CPI 87% T-bills 100% worst +39% middle +211% | rules ahead 0% | since Apr 2020 37.8% a year, worst fall -20%
+KSE-100                  n 45 beat CPI 60% T-bills 80% worst +10% middle +150% | rules ahead 100% | since Apr 2020 29.4% a year, worst fall -23%
+UBLPETF                  n 45 beat CPI 60% T-bills 69% worst +6% middle +144% | rules ahead 100% | since Apr 2020 26.4% a year, worst fall -29%
+NITGETF                  n 45 beat CPI 64% T-bills 76% worst +8% middle +162% | rules ahead 100% | since Apr 2020 27.5% a year, worst fall -22%
+half rules half NIT ETF  n 45 beat CPI 82% T-bills 98% worst +28% middle +191% | rules ahead 98% | since Apr 2020 33.9% a year, worst fall -18%
+share of money in stocks under the rules, 2020-26: 0.89
+names held by the rules {'2020-12-31': ['AKBL', 'KAPCO', 'LPL', 'NCPL', 'PAKRI', 'UBL'], '2021-09-30': ['AKBL', 'BAFL', 'HMB', 'LPL', 'NCPL', 'PAKRI', 'PICT', 'UBL'], '2022-06-30': ['AKBL', 'BAFL', 'HMB', 'LPL', 'NCPL', 'PAKRI', 'PICT', 'UBL'], '2023-03-31': ['AKBL', 'BAFL', 'HMB', 'LPL', 'NCPL', 'NPL', 'PAKRI', 'PICT'], '2023-12-29': ['BAFL', 'BAHL', 'FABL', 'HMB', 'LPL', 'NPL', 'PAKRI'], '2024-09-30': ['BAFL', 'BAHL', 'FABL', 'HMB', 'LPL', 'NPL', 'PAKRI'], '2025-06-30': ['BAHL', 'BOP', 'HMB', 'PAKRI'], '2026-03-31': ['BOP', 'INDU', 'POL']}

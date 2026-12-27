@@ -74,3 +74,8 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   132 / 159 / 185 at price growth 3 / 8 / 12%, plot built and rented 124 / 151 / 175, empty plot 106 / 130 / 153, inflation at 8% 147. Zameen asking prices since Dec 2010: Karachi 10.8%,
   Islamabad 11.3%, Lahore 11.6% a year (asking prices, not sales). Rent about 5.7% of price before costs (Global Property Guide, Lahore Q1 2026).
 - Live tracker: `pipeline/longplan.py`, `/lp` in the bot chat.
+- Every PSX ETF since its first trading day (`etfs.py`, `etfs.out`, 27 Dec 2026; Karachi Stocks daily prices, dividends from the exchange's reference price after 15% tax, duplicates and a unit merger repaired;
+  before-tax 3-year returns sit 2 to 18 points under the funds' published NAV returns because units trade away from NAV). A year since listing, ETF / the rules / KSE-100: UBL 27.7 / 37.9 / 29.6, NIT 29.0 / 37.9 / 29.6,
+  Meezan 16.5 / 38.5 / 26.3, NBP 24.4 / 38.5 / 26.3, JS Momentum 22.5 / 42.0 / 30.1, Alfalah Consumer 12.3 / 41.6 / 30.1, HBL Treasury 12.5, JS Banking 67.6 / 54.9 / 48.7, Mahaana 28.4 / 45.9 / 39.8.
+  By phase (UBL, NIT / rules / five chosen shares with T-bills and gold / KSE): recovery 2020-21 +41, +44 / +53 / +28 / +67; slide 2021-23 -23, -12 / 0 / +18 / -21; bull +425, +378 / +491 / +265 / +393; 2026 fall
+  -14, -12 / -3 / +2 / -12. Before ETFs: 2012-17 bull rules +181 vs KSE +284, 2017-19 bust -37 vs -46, COVID crash -22 vs -37. The rules were written after seeing this history and use only shares still listed.
