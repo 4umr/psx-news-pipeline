@@ -87,3 +87,6 @@ The first cut of the 2027 reel had only true numbers and still misled in four pl
   say "vs last year" in both languages. Do not post both languages on the page in the same week.
 - English voice (Umer: the first one "looks so bad"): no <short pause> tags, connected sentences with contractions, style without an accent request, no speed-up, pauses
   only shortened above 0.4 s, music 16 dB under the voice. Voice Charon (Algieba is for Urdu). Avoid "isn't" for key facts: three of four voices made it sound like "is in".
+
+- Returns table post, 2026 (27 Dec, `reels3d/motion/returns2026/`): nine assets against inflation. Property is shown as a range because brokers differ (homes 15-22%). PIBs left
+  out: 12.1% at one broker, 6% (3-year) at another. Own calculation to 24 Dec: S&P 500 with dividends +8.2% in rupees, dollar -1.4%, KSE-100 -3.9%, gold -17.1%, silver -39.8%.
