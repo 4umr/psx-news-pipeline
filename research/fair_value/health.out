@@ -1,0 +1,47 @@
+
+ APL 2026 to 2017 passes 7 of 9 bad []
+    ok  ROE 15%+ (5y avg) 28%
+    ok  profit every year 10/10
+    ok  dividend every year [60.0, 25.5, 27.5, 27.5, 45.0, 24.75, 9.0, 20.0, 40.0, 42.5]
+    ok  equity up 5y +232%
+    NO  profit up 5y vs inflation +17%
+    NO  cash 80%+ of profit (5y) 68%
+    ok  debt under 50% of equity 15%
+    ok  profit 5x interest 14.6x
+    ok  current ratio 1+ 2.19
+
+ POL 2026 to 2017 passes 8 of 9 bad []
+    ok  ROE 15%+ (5y avg) 44%
+    ok  profit every year 10/10
+    ok  dividend every year [100.0, 75.0, 95.0, 80.0, 70.0, 50.0, 50.0, 50.0, 42.5, 40.0]
+    ok  equity up 5y +128%
+    NO  profit up 5y vs inflation +43%
+    ok  cash 80%+ of profit (5y) 95%
+    ok  debt under 50% of equity 0%
+    ok  profit 5x interest 17.5x
+    ok  current ratio 1+ 2.34
+
+ BAFL 2025 to 2016 passes 4 of 5 bad []
+    ok  ROE 15%+ (5y avg) 19%
+    ok  profit every year 10/10
+    NO  dividend every year [10.5, 8.5, 8.0, 5.0, 4.0, 4.0, 4.0, 2.5, 1.5, 0.0]
+    ok  equity up 5y +117%
+    ok  profit up 5y vs inflation +170%
+
+ HUBC 2026 to 2017 passes 5 of 9 bad []
+    ok  ROE 15%+ (5y avg) 38%
+    ok  profit every year 10/10
+    NO  dividend every year [20.0, 15.0, 20.0, 30.0, 6.5, 12.0, 0.0, 0.0, 7.4, 7.5]
+    NO  equity up 5y +22%
+    NO  profit up 5y vs inflation +2%
+    ok  cash 80%+ of profit (5y) 84%
+    ok  debt under 50% of equity 8%
+    ok  profit 5x interest 51.3x
+    NO  current ratio 1+ 0.99
+
+ OLPL 2026 to 2017 passes 1 of 5 bad []
+    NO  ROE 15%+ (5y avg) 12%
+    ok  profit every year 10/10
+    NO  dividend every year []
+    NO  equity up 5y +34%
+    NO  profit up 5y vs inflation +42%
