@@ -3518,6 +3518,15 @@ def houseview_tests() -> list[str]:
                 mock.patch.object(lab.scs, "book_closures", lambda: []), mock.patch("pipeline.telegram.Sender", lambda dry: snd), \
                 mock.patch("pipeline.sources.scs_deep.snapshot", lambda s: {}):
             lab.night({"brand": {}}, force=True)
+            book = {"report": {"session": "2026-12-28", "items": items}}
+            with mock.patch.object(lab, "_load", lambda: book):   # by hand in the morning, then 22:00, then 22:00 again
+                n0 = len(got)
+                with mock.patch.object(lab, "now_pkt", lambda: datetime(2026, 12, 28, 2)):
+                    lab.night({"brand": {}}, today_=True)
+                lab.night({"brand": {}})
+                lab.night({"brand": {}})
+                ok("a plan sent by hand in the morning does not stop the 22:00 one, which goes out once", len(got) - n0 == 2 and "Tue 29 Dec" in got[-1])
+                del got[n0:]
         ok("night message sent with the news of our own shares", len(got) == 1 and "Plan for Tue 29 Dec" in got[0] and "AAA: News x" in got[0])
     # quiet systems
     risk = {"sym": "DDD", "sig": "lower_lock", "kind": "risk", "detail": "x", "date": "2026-12-28"}
