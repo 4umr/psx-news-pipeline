@@ -1964,3 +1964,10 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 - Runner hook `longplan.run`: facts after 18:05 (and right after /lp), results re-check, buy alerts 09:40-15:25 (daily while due; near = 3%), dates (parts, T-bill auctions, maturities, ex-dates, dividends
   that should have arrived, board meetings, MPC, reviews, gold, tax return), warnings (reserves, rupee, policy rate), announcements / moves / bad news through `_View`, report on Fridays 17:15.
 - Fair value here = the plan's own two formulas (`fair`), information only. Self-test `longplan_tests`. Comparison with funds, bonds and property: research/dividend20/alternatives.py.
+
+## Value Watch (28 Dec 2026) - `valuewatch.py`, PUBLIC, main channel (Umer: "not for me, we run a community so we need all kind of updates")
+- Large shares (top 110 by market value, Rs 5m+ a day) 25%+ below OUR fair value (docs/fair-value-formula.md), each with the reason it is cheap: profit direction, 200-day trend, normal year's profit, dividend cover, refinery note.
+  Weekly from the Friday Lab run (or after 7 days without a post), and at once when a share newly passes every check. Reuses `underdog.radar` snapshots; state `state/lab/value.json` (listed, left, last, weekly).
+- Post says what is new, what left and why, and the price move since listing against the KSE-100. Fixed wording, no buy / sell words, holding disclosure in every post. Manual: `lab --value [--preview]`. Self-test `valuewatch_tests`.
+- Numbers quoted in the post (81%, 91% of 64 cases) come from research/fair_value: change them only with a new test. The "normal year" check is a caution, not proven.
+- Never mention the owner's holdings or the long plan in public posts.

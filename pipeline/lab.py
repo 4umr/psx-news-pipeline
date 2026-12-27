@@ -1406,6 +1406,12 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                         notes.append(hc)
                 except Exception:  # noqa: BLE001
                     log.exception("long-term checks failed")
+            if not only:
+                try:  # Value Watch for the community: weekly on the channel, and when a share newly passes every check
+                    from . import valuewatch
+                    valuewatch.run(cfg, r, session, sbp_snap.get("policy_rate") if sbp_snap else None, idx.get(session), s)
+                except Exception:  # noqa: BLE001
+                    log.exception("value watch failed")
             if not only and ud_conf.get("daily_scan", True):
                 from . import scan
                 from .underdogcard import scan_card
