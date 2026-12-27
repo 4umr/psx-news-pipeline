@@ -32,3 +32,6 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - All in dividend shares against 15% gold: typical 5 years Rs 79 lakh against 85, worst 53 against 59 (3-month review).
 - Plan POL 7, BAFL 7, HUBC 6, MCB 6, APL 5, FFC 5, gold 4 through every phase (`final_phases.py`, names picked with hindsight): yield 10.6% before tax, 9.1% after (8.2% on the whole). Beat inflation in 4 of
   7 phases and 76% of 5-year windows; worst 5 years Rs 40 -> 50 lakh, typical 86. Lost years 2017-23: +52% against inflation of +119%.
+- Wide screen (`wide_yield.py`) and swaps (`swaps.py`): OLPL yields 11.2% net, paid every year, profit up 3 quarters, but trades only Rs 1.3m a day (hidden by the Rs 5m filter). HUBC, MCB and APL dragged in
+  slumps. Plan: POL 7, BAFL 7, DCR 7, FFC 6, APL 5, OLPL 4, gold 4 (MCB and HUBC out: neither passes the 10% rule; APL does).
+- 2017-19 bust (`bust.py`): only 6 of 81 liquid shares rose; EFERT +28%, FFC +10%, BAHL +12%; refineries -82%, steel -79%, cement -77%. STPL's series is broken.
