@@ -30,3 +30,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - Do high-dividend shares keep paying in a crash? (`crash_income.py`, `five_income.py`): shares yielding 10%+ paid LESS over the next 12 months in 13 of 14 years since 2012 (-76% into the covid year). But
   POL, APL, BAFL, MCB and FFC together (chosen with hindsight) paid more every year from May 2017 to May 2023 (5.2% of the price rising to 9.8%) while their price fell 28%.
 - All in dividend shares against 15% gold: typical 5 years Rs 79 lakh against 85, worst 53 against 59 (3-month review).
+- Plan POL 7, BAFL 7, HUBC 6, MCB 6, APL 5, FFC 5, gold 4 through every phase (`final_phases.py`, names picked with hindsight): yield 10.6% before tax, 9.1% after (8.2% on the whole). Beat inflation in 4 of
+  7 phases and 76% of 5-year windows; worst 5 years Rs 40 -> 50 lakh, typical 86. Lost years 2017-23: +52% against inflation of +119%.
