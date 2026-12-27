@@ -974,10 +974,11 @@ def night(cfg: dict, dry: bool = False, force: bool = False, today_: bool = Fals
     from .telegram import Sender
     st = _load()
     now = now_pkt()
-    today, target = now.strftime("%Y-%m-%d"), now if today_ else _next_session(now)   # today_: by hand on the morning itself
+    target = now if today_ else _next_session(now)   # today_: by hand on the morning itself
     force = force or today_
-    if st.get("night_sent") == today and not force:
-        log.info("night: already sent today")
+    tday = target.strftime("%Y-%m-%d")
+    if st.get("plan_for") == tday and not force:   # by SESSION, not by day: a plan sent by hand in the morning must not
+        log.info("night: the plan for %s is already sent", tday)   # stop the one for the next session the same evening
         return
     if not force and not night_due(now):
         log.info("night: the next session is %s; its plan goes out the evening before it", f"{target:%a %d %b}")
@@ -994,7 +995,7 @@ def night(cfg: dict, dry: bool = False, force: bool = False, today_: bool = Fals
         if not dry and chat:   # never stay silent: say why there is no plan
             s._post(chat, f"<b>Plan for {target:%a %d %b}</b>\nNo plan tonight: the evening scan after the close did not "
                           "finish, so there is nothing new to act on. Open calls keep their targets and exits.", False)
-            st["night_sent"] = today
+            st["plan_for"] = tday
             _save(st)
         return
     rep_ = st.get("report") or {}
@@ -1002,7 +1003,6 @@ def night(cfg: dict, dry: bool = False, force: bool = False, today_: bool = Fals
     hv = houseview.load(items, root=ROOT)
     secs = houseview.night_sections(hv, items)
     names = {it["sym"]: it.get("name") or "" for it in items}
-    tday = target.strftime("%Y-%m-%d")
     meetings = {(b.get("company_code") or "").strip(): b for b in _try(scs.board_meetings) or []
                 if b.get("date") and f"{b['date']:%Y-%m-%d}" == tday}
     xdates = {(x.get("company_code") or "").strip(): x for x in _try(scs.book_closures) or []
@@ -1039,7 +1039,7 @@ def night(cfg: dict, dry: bool = False, force: bool = False, today_: bool = Fals
         s._photo(chat, card, f"Plan for {when}", "night_plan")
     for part in chunks(text):
         s._post(chat, part, False)
-    st["night_sent"] = today
+    st["plan_for"] = tday
     _save(st)
     log.info("night: %d shares with an open call, %d with something new", len(mine), len(new))
 
