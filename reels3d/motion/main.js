@@ -9,7 +9,7 @@ const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h
 const J=await(await fetch('time.json')).json(),L=J.lines,at=i=>L[i][0][1],w_=(i,k)=>L[i][k][1],END=J.dur+.55;
 const SW={0:{},1:{0:'10',7:'1'},2:{4:'29'},3:{1:'5'},4:{6:'1',9:'6'},6:{1:'5,'},7:{0:'1',5:'29'},8:{1:'4,'},10:{0:'1',3:'41'},11:{1:'3,'},13:{0:'10',4:'1',6:'20'},14:{1:'2,'},20:{1:'gaari',2:'nahi,',3:'motor',4:'cycle!'},21:{0:'1',4:'6'},22:{1:'ek,'},26:{0:'3',2:'60'},27:{1:'5',4:'4'},30:{2:'nahi,'}};
 for(const i in SW)for(const k in SW[i])L[i][k][0]=SW[i][k];
-const BR={0:[4,7],3:[3],15:[2],1:[2,5],2:[4],4:[4,8],6:[2],7:[3,5],8:[2],10:[3],13:[3],20:[3],21:[3],22:[2],24:[4],27:[4],28:[2],30:[3],32:[4,7],34:[2]};const CH=[];L.forEach(l=>{const cut=BR[L.indexOf(l)]||[];let a=0;for(const b of[...cut,l.length]){CH.push(l.slice(a,b));a=b}});CH.forEach((c,k)=>{c.a=c[0][1]-.1;c.z=Math.min(CH[k+1]?CH[k+1][0][1]-.1:1e9,c[c.length-1][2]+.75)});
+const BR={0:[4,7],3:[3],15:[2],1:[2,5,7],2:[4],4:[4,8],6:[2],7:[3,5],8:[2],10:[3],13:[3],20:[3],21:[3],22:[2],23:[3],24:[4],27:[4],28:[2],30:[3],32:[4,7],34:[2]};const CH=[];L.forEach(l=>{const cut=BR[L.indexOf(l)]||[];let a=0;for(const b of[...cut,l.length]){CH.push(l.slice(a,b));a=b}});CH.forEach((c,k)=>{c.a=c[0][1]-.1;c.z=Math.min(CH[k+1]?CH[k+1][0][1]-.1:1e9,c[c.length-1][2]+.75)});
 await Promise.all(['BC','LF','LX'].map(f=>document.fonts.load(`50px ${f}`)));
 const font=new Font(await new TTFLoader().loadAsync('BarlowCondensed-ExtraBold.ttf'));
 const T3=(s,size,m,dep=.35)=>{const g=new TextGeometry(s,{font,size,depth:dep,curveSegments:10,bevelEnabled:true,bevelSize:size*.018,bevelThickness:size*.03,bevelSegments:4});g.computeBoundingBox();const b=g.boundingBox;g.translate(-(b.max.x+b.min.x)/2,-b.min.y,-dep/2);return me(g,m)};
@@ -95,4 +95,4 @@ window.END=END;window.st=st;window.draw=t=>{const i=seg(t),q=t-st[i],go=E(q/.42)
  if(i===10)l+='';$('lbs').innerHTML=l;
  let ch='';const cc=CH.find(c=>t>=c.a&&t<c.z);if(cc){const p=mix(.86,1,E((t-cc.a)/.16));cc.forEach(([w,s0,s1],k)=>{const nx=cc[k+1]?cc[k+1][1]:s1+.2,on=t>=s0-.04&&t<nx-.04;ch+=`<span style="color:${on?'#ffd23f':'#fff'};transform:scale(${on?1.04:1})">${w}</span>`});$('cap').style.transform=`scale(${p})`}$('cap').innerHTML=ch;
  $('src').innerHTML=i===8?'Honda Atlas Cars (HCAR) aur Atlas Honda (ATLH)<br>PSX results, FY17 se FY26':(i>=2&&i<=5)||i===7||i===9||i===0?'Dec 2016 se Dec 2026, dividend samait, tax se pehle.<br>Hum in shares ke malik ho sakte hain.':'Sirf maloomat ke liye, investment advice nahi';
-};window.ready=1;
+};window.CH=CH;window.ready=1;
