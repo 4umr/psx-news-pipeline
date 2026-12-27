@@ -7,3 +7,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - Splits in 2025-26: LCI and SYS 5:1, UBL 2:1, MTL 2:1, SRVI 10:1, NATF 5:1.
 - Ten-year total return, 15% dividend tax, reinvested (`total_return.py`, checked by `total_return2.py`): FFC 30.7% a year, UBL 22.1%, HMB 22.2%; the three equally 25.6% against
   13.6% for the KSE-100 and 11.3% inflation. Past 5-year winners did NOT repeat (rank link -0.12 and -0.07 on liquid stocks): never project past returns forward.
+- Stagnant test (`stagnant.py`, 24 May 2017 to 30 June 2023, KSE-100 -22% with dividends, T-bills 8.6% a year after tax): dividends alone beat T-bills at
+  EFERT 17.7%, POL 12.8%, DCR 10.1%, FFC 9.3%, MEBL 9.0% of the starting price; HMB 8.2% just missed. On 24 Dec 2026 only POL (12.1% net) beats the safe rate (11.0%).
