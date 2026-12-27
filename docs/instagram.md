@@ -52,3 +52,11 @@ Rule for news and geopolitics: only "what it did to PSX before", with numbers; n
 ## To improve next
 - The owner's own voice for Umer; reuse saved idle movements; more expressions (`portrait.py` adds a real smile);
   shorter reels (25 to 30 s); a name for the girl.
+
+## Format: brand countdown (27 Dec 2026, `reels3d/motion/`)
+- From a reference reel Umer liked (rank countdown with 3D objects). Taken: the structure (question, mystery boxes, countdown, twist, lesson, comment
+  question), one object per scene, word-by-word captions, progress bar. Not taken: its design, logo, stock-pick angle or 165-second length.
+- Reel "Honda vs Honda" (51 s): Rs 1 lakh in five household names, 23 Dec 2016 to 24 Dec 2026, dividends reinvested, before tax: Bata 29k, Honda Atlas
+  Cars 41k, Nestle about 1.2 lakh, Abbott about 1.5 lakh, Atlas Honda about 6 lakh (system 5.7, by hand 6.1); KSE-100 3.6 lakh. EPS FY17 to FY26:
+  HCAR 43.0 to 22.6, ATLH 36.3 to 170.2. Checked two ways. Colgate left out: its 2018 bonus does not show cleanly in the price data.
+- No buy or sell advice, no company logos (generic props). Status: made, not posted yet.
