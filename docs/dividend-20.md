@@ -14,3 +14,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - Mix against inflation (`beat_inflation.py`): shares 40% / T-bills 45% / gold 15%, rebalanced yearly. With the KSE-100 as the share part since 2008: 13.7% a year, worst fall -20%, beat
   inflation in 76% of 5-year windows. With the dividend rule since 2015: 83%, worst 5 years 2.4% a year below inflation. In 2021-23 (prices +57%) only gold kept up. No mix is guaranteed.
 - Tax: an INDIVIDUAL filer pays 15% on government securities (20% is for others).
+- More risk (`more_risk.py`): with the plain KSE-100 more shares hardly paid (since 2008: 40% shares 13.7% a year, 70% 14.6%, 100% 12.9%; worst fall -20 / -42 / -65%). With our monthly
+  rule-picked shares since 2015: 18.9 / 23.7 / 26.4%, but 2015-22 alone the 80% mix made 11.9% (inflation 9.7%). Best balance 70 / 15 / 15. Never quote 20%+ as an expectation.
