@@ -11,10 +11,10 @@ def split(a,pays,face):
         pf[d]=k
         if k<1: ev.append(dict(date=d,factor=k,kind='capital'))
     t=f[::-1].cumprod()[::-1].shift(-1).fillna(1.); q=pf[::-1].cumprod()[::-1].shift(-1).fillna(1.); return a.c*t,a.c*q,ev
-D='/tmp/claude-0/s/835112288022/scratchpad/div/long/'; W={k:float(v) for k,v in (x.split('=') for x in sys.argv[1:])}; SH=[s for s in W if s!='TB']; TOT=sum(W.values()); ws=sum(W[s] for s in SH)
+D='/tmp/claude-0/s/835112288022/scratchpad/div/long/'; W={k:float(v) for k,v in (x.split('=') for x in sys.argv[1:])}; SH=[s for s in W if s!='TB']; EQ=[s for s in SH if s!='GOLD']; TOT=sum(W.values()); ws=sum(W[s] for s in SH)
 NOW=dict(POL=702.34,BAFL=58.30,HUBC=207.30,APL=563.45,OLPL=45.51); FACE=dict(OLPL=10); E=pd.Timestamp('2026-12-24'); dd=pd.date_range('2008-01-02',E)
 TR,PR,FAC,EPS={}, {}, {}, {}
-for s in SH:
+for s in EQ:
     df,pay=pickle.load(open(D+s+'.pkl','rb')); a=prices.adjust(df); t,p,ev=split(a,pay,FACE.get(s,10)); rt,rp=t.pct_change().fillna(0),p.pct_change().fillna(0); tax=.075 if s=='HUBC' else .15; dv=(rt-rp).where(lambda x:x.abs()>1e-9,0)
     if s=='BAFL': dv[pd.Timestamp('2026-05-05'):pd.Timestamp('2026-05-05')]*=.5
     n=(1+rp+dv*(1-tax)).cumprod(); f=lambda x:x[~x.index.duplicated()].reindex(dd).ffill().bfill(); last=p.index[p.index<=E][-1]
@@ -26,6 +26,8 @@ for s in SH:
     c=c.dropna(subset=['ttm']); e=pd.Series(c.ttm.values,index=pd.to_datetime(c.date)); e=e[~e.index.duplicated(keep='last')].sort_index()
     EPS[s]=e; F=pickle.load(open(D+s+'_f.pkl','rb')); EPS[s+'_f']=F
     print('  first ttm',str(e.index[0])[:10],round(e.iloc[0],2))
+if 'GOLD' in W:
+    g_,u=(pd.read_pickle(D+x) for x in('GC.pkl','PK.pkl')); u[u.index>='2026-12-19']=276.11; r=(g_.reindex(dd).ffill()*u.reindex(dd).ffill()).bfill(); TR['GOLD']=PR['GOLD']=r; EPS['GOLD']=pd.Series(dtype=float); EPS['GOLD_f']={'years':[],'rows':{}}; FAC['GOLD']=r*0+1
 K=pickle.load(open(D+'idx.pkl','rb')); K.index=pd.to_datetime(K.index); K=K[~K.index.duplicated()].reindex(dd).ffill().bfill()
 sch=pd.Series({pd.Timestamp(d):r for d,r in data.POLICY}).sort_index(); pol=sch.reindex(dd,method='ffill'); TB=(1+pol/100*.85).pow(1/365.25).cumprod()
 Y={2007:64.8,2008:77.9,2009:88.5,2010:100,2011:111.9,2012:122.8,2013:132.2,2014:141.7,2015:145.3,2016:150.8,2017:156.9,2018:164.9,2019:182.3,2020:200.1,2021:219.1,2022:262.6,2023:343.4,2024:386.8,2025:400.5}
