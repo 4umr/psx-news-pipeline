@@ -32,6 +32,8 @@ _OFFSET: dict = {"next": None}   # next update id; also in state 'tg_offset' so 
 HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "<b>/myportfolio</b> + one stock per line (FFC 140 @ 538 sell 622 666 stop 543): your portfolio and plan; "
         "/myreport: today's report\n"
+        "<b>/lp</b>: the long dividend plan, kept apart from your portfolio: buying prices, checks, what to do today. "
+        "/lpbuy FFC 100 @ 500, /lpsell FFC 100 @ 600, /lpdiv FFC 2500 record what you did\n"
         "<b>/trade MLCF</b>: trade card for any stock (buy range, closing stop, targets), within a minute\n"
         "<b>STCL</b> or <b>/analyse STCL,LUCK</b>: Research Lab card for any stock, now (about 3-6 minutes)\n"
         "<b>/report SYS</b>: full research report with a short summary on top (about 6-8 minutes)\n"
@@ -56,7 +58,8 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
 MENU = [("calls", "Our swing calls and how they did"), ("trade", "Trade card for a stock: /trade MLCF"), ("predict", "Prediction card: /predict SYS"),
         ("analyse", "Research Lab card: /analyse STCL"), ("report", "Full research report: /report SYS"),
         ("levels", "Latest levels with live prices"), ("myreport", "My portfolio report now"),
-        ("myportfolio", "My saved portfolio"), ("positions", "Stocks I bought and when to sell"),
+        ("myportfolio", "My saved portfolio"), ("lp", "Long plan: prices, checks, what to do"),
+        ("lpbuy", "Long plan, save a purchase: /lpbuy FFC 100 @ 500"), ("positions", "Stocks I bought and when to sell"),
         ("bought", "Save a purchase: /bought FFC 100 @ 560"), ("sold", "Save a sale: /sold FFC @ 610"),
         ("holdings", "News check on my stocks"), ("broker", "What brokers called before: /broker JS"),
         ("portfolio", "Full portfolio review"), ("plan", "Investment plan for a goal"),
@@ -371,6 +374,20 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         from . import myportfolio
         body = re.sub(r"^/?\s*(myportfolio|myp|mypf|setpf|book)(@\w+)?", "", text.strip(), flags=re.I).strip()
         return myportfolio.set_book(state, body, now) if body else myportfolio.book_text(state)
+    if re.fullmatch(r"lp(buy|sell|div)?", cmd.split("\n")[0]):
+        from . import longplan
+        c0 = cmd.split("\n")[0]
+        body = re.sub(r"^/?\s*lp(buy|sell|div)?(@\w+)?", "", text.strip(), flags=re.I).strip()
+        if c0 != "lp":
+            return longplan.record(state, c0, body, now)
+        if body:
+            return longplan.set_plan(state, body, now, _known())
+        from .sources import scs
+        try:
+            view = scs.kse100_view_cached()
+        except Exception:  # noqa: BLE001
+            view = []
+        return longplan.report(now, state, cfg, view, force=True)
     if cmd in ("myreport", "pfreport", "today"):
         from . import myportfolio
         from .sources import scs

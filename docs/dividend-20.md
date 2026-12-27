@@ -68,3 +68,9 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - T-bill maturity (`tbill.py`, `tbill_test.py`, PKRV curve since 2006, after 15% tax, 239 monthly starts): one 12-month bill beat rolling 3-month bills in only 33% of years; 75% when SBP cut 1+ point in the next year, 16% when flat, 1% when it raised.
   A 5-year bond beat rolling 12-month bills in 89% of starts with the policy rate at 11%+ (62 overlapping starts), 43% below 11%. 24 Dec 2026: 12M minus 3M 0.41 points, outlook split (Topline 12% to June then 11%, Standard Chartered 13% by June).
   FBR card 2027: 15% on government securities for individual filers. Non-competitive bids get the weighted average (23 Dec: 12.21 / 12.40 / 12.59 / 12.80), not the cut-off.
+- Against everything else (`alternatives.py`, 27 Dec 2026). Same windows to 23 Dec 2026, 1 / 3 / 10 years: the rules run as a portfolio +2 / +197 / +482%, KSE-100 -2 / +171 / +259%,
+  T-bills after tax +10 / +44 / +171%, inflation +10 / +24 / +193%. Funds (Karachi Stocks table, 23 Dec): median of 24 equity funds -8 / +138%, only 4 of 24 beat the KSE-100 over 3 years; index ETFs
+  over 3 years UBL +227%, NIT +196%, NBP +180%. Rs 100 after 5 years, taxes and dealing costs off: bank TFC 162-166, sukuk 170, 5-year PIB 167, money market fund 149, house rented out
+  132 / 159 / 185 at price growth 3 / 8 / 12%, plot built and rented 124 / 151 / 175, empty plot 106 / 130 / 153, inflation at 8% 147. Zameen asking prices since Dec 2010: Karachi 10.8%,
+  Islamabad 11.3%, Lahore 11.6% a year (asking prices, not sales). Rent about 5.7% of price before costs (Global Property Guide, Lahore Q1 2026).
+- Live tracker: `pipeline/longplan.py`, `/lp` in the bot chat.

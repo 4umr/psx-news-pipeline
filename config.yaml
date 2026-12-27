@@ -757,6 +757,9 @@ two_engine:            # two-engine portfolio (engines.py, docs/two-engine.md): 
   stock_cap: 0.10      # safety (26 Dec 2026, first used 31 Dec): at most 10% of the whole money in one stock, both halves
   min_adtv: 5000000    # safety: new buys only in stocks trading Rs 5m+ a day (median of 45 days)
   profit_check: true   # safety: new income buys only if the last quarter's profit is not below a year ago
+long_plan:             # longplan.py: /lp, the long dividend plan with its own rules and reminders (private, bot chat)
+  enabled: true
+
 my_portfolio:          # myportfolio.py: /myportfolio list with your sell / add / exit levels, alerts + report
   enabled: true
   report_at: "16:45"   # after-close report every trading day (Friday adds the week against the KSE-100 and the sector mix)
