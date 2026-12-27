@@ -74,3 +74,11 @@ Rule for news and geopolitics: only "what it did to PSX before", with numbers; n
 - Prices are dated on screen: post within a few days or update the card. Clips are cut from the PDFs (pdftoppm), not committed.
 - Umer (27 Dec): no "Sirf maloomat ke liye / Investment advice nahi / Hum malik ho sakte hain" lines in the video; every reel ends with "Link in bio" (spoken + on
   screen) for the WhatsApp community. Price date and source line stay.
+
+## Accuracy check before every research post (Umer, 27 Dec 2026: "we are researchers, accurate at everything")
+The first cut of the 2027 reel had only true numbers and still misled in four places. Before anything is sent to him:
+1. One quarter is labelled as one quarter, and the year so far is checked too (EFERT urea share 38% in Jul-Sep, but 28% over 9 months against 30%).
+2. P/E on unusual quarters gets a note with the P/E on normal profit (APL 3.5, about 6 on its earlier 8 quarters).
+3. Say WHY profit rose: price or volume (POL +51%: crude sold 31% dearer while crude production fell 9%).
+4. Every comparison names its base (used imports against the quarter before, not a year ago).
+5. How the companies were chosen is said openly, with checks they fail (HUBC passes 2 of our 6 and trades under its 200-day average).
