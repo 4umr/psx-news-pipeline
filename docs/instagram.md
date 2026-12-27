@@ -63,3 +63,12 @@ Rule for news and geopolitics: only "what it did to PSX before", with numbers; n
 - Version 2 (same day, "texts and everything better"): captions of 3 to 5 words with the spoken word in gold (no faded words), digits instead of number
   words, result line under each number (71% nuqsan), all text above Instagram's bottom buttons, brighter gold, car and bike on a moving road, milk
   poured into the glass, camera push on every reveal. Keep these for the next reel.
+
+## Reel "2027 ki watchlist" (27 Dec 2026, `reels3d/motion/watch2027/`)
+- Umer: the brands reel was not like the one he sent. What he likes: white research card with ticker, price and P/E, REAL report lines with a highlighter,
+  a different 3D object per company, a 2027 question. Ours: deep green around a white card, gold accents, one risk ("Khatra") per company, no buy words.
+- Companies are ranked by an objective number, not opinion: cash dividend of the last 12 months / price on 24 Dec 2026: POL 14.2% (Rs 100), INDU 11.1%
+  (Rs 200), APL 10.6% (Rs 60), HUBC 9.6% (Rs 20), EFERT 5.9% (Rs 13.25). P/E on the last 4 quarters: 5.7, 5.4, 3.5, 5.3, 12.2.
+- Report lines (quarter to 30 Sep 2026): POL profit 5,429 to 8,192 mn; APL 3,811 to 6,639 mn; INDU 9,976 to 13,380 units, used imports 1,132 to 5,897
+  (against the quarter before); HUBC car plant "by the end of the current calendar year" (no news by 27 Dec that production started); EFERT urea market share 32% to 38%.
+- Prices are dated on screen: post within a few days or update the card. Clips are cut from the PDFs (pdftoppm), not committed.
