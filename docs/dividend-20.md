@@ -1,0 +1,7 @@
+# Never-skipped dividend list (27 Dec 2026)
+Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-source check, tt 12-month profit, out ranking, write files; paths point to a scratch folder).
+- 482 stocks -> 83 regular payers trading Rs 2m+ a day -> 45 paid in each of the last 10 years -> 20 in Tier A or B (Engro Powergen Qadirpur left out as a trap).
+- Tier A (never cut): MEBL, HINOON, COLG. Only POL is at its buy price (Rs 708 for 10% net); with a 6% risk premium it is Rs 655, so above.
+- Karachi Stocks shows 0 for some paid years (APL 2023, SPEL 2023, SNGP 2023-25, NPL 2021): check results announcements and PSX's ex-date price adjustment before calling a year skipped.
+- NICL is Nimir Industrial Chemicals, not an insurer. NATF's Rs 18 (Oct 2025) included about Rs 15 one-time.
+- Splits in 2025-26: LCI and SYS 5:1, UBL 2:1, MTL 2:1, SRVI 10:1, NATF 5:1.
