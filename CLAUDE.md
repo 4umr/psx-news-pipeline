@@ -1955,3 +1955,12 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   list first, the old /portfolio file only when there is none. Config my_portfolio.watch / filings_minutes / move_pct. Self-test `mywatch_tests`.
 - LOCK IN AND BUY BACK (27 Dec 2026, `research/lock_gains/`, docs/lock-gains.md): `lock_new` / `lock_watch` / `order_lines`. Only one situation beat
   holding (falling profit + 10% bounce under the 200-day: +1.3%, 62%, n 505); selling at old highs, RSI 70+, 20% run-ups did not. Never add those.
+
+## Long plan (built 27 Dec 2026) - `longplan.py`, private, bot chat (Umer: "every single notification ... so I never miss out")
+- The dividend plan of docs/dividend-20.md with its own list, separate from /myportfolio: `/lp` + lines sets or changes it, `/lp` = report, `/lpbuy`, `/lpsell`, `/lpdiv` record what was done.
+  State key `long_plan` is PRIVATE (sealed). NEVER write its names with amounts, or whose account it is, into the repo, commits or logs.
+- Buy = net yield 9%+ (price limit = dividends of the last four results x (1 - tax) / 9%), dividend in both years, quarter not below a year ago, payout under 80% (one-off quarter at its normal
+  level). Sell = no dividend 12 months, loss over four quarters, two quarters in a row below a year ago. 15% cap, trim at 22.5%. `filer no` doubles the dividend tax, so limits drop.
+- Runner hook `longplan.run`: facts after 18:05 (and right after /lp), results re-check, buy alerts 09:40-15:25 (daily while due; near = 3%), dates (parts, T-bill auctions, maturities, ex-dates, dividends
+  that should have arrived, board meetings, MPC, reviews, gold, tax return), warnings (reserves, rupee, policy rate), announcements / moves / bad news through `_View`, report on Fridays 17:15.
+- Fair value here = the plan's own two formulas (`fair`), information only. Self-test `longplan_tests`. Comparison with funds, bonds and property: research/dividend20/alternatives.py.

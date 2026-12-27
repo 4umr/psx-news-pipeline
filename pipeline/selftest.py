@@ -2842,6 +2842,101 @@ def mywatch_tests() -> list[str]:
     return bad
 
 
+def longplan_tests() -> list[str]:
+    """The long dividend plan (longplan.py). Made-up companies and amounts, worked by hand."""
+    from datetime import date, datetime, timedelta
+
+    from . import longplan as lp
+    bad: list[str] = []
+    eq = lambda n, a, b, tol=0.01: bad.append(f"{n}: {a} != {b}") if a is None or abs(a - b) > tol else None
+    t = datetime(2027, 1, 11, 11, 0)
+    p, prob = lp.parse("filer yes\nstart 11 Jan 2027\nAAA 2 lakh parts 3\nBBB 300,000\nTBILL 6M 100000\nGOLD 90000 parts 3\n???", t.date())
+    if p["items"] != {"AAA": {"tgt": 200000.0, "parts": 3}, "BBB": {"tgt": 300000.0, "parts": 1}} or p["tb"] != {"6M": 100000.0} \
+            or p["gold"] != {"tgt": 90000.0, "parts": 3} or p["start"] != "2027-01-11" or not p["filer"] or prob != ["???"]:
+        bad.append(f"parse: {p} {prob}")
+
+    class S:
+        data: dict = {}
+    S.data = {}
+    lp.set_plan(S, "filer yes\nstart 11 Jan 2027\ntotal 20 lakh\nAAA 2 lakh parts 2\nBBB 300000\nTBILL 6M 100000\nGOLD 90000 parts 3", t)
+    st = S.data["long_plan"]
+    f = {"dps": 9.0, "dps_prev": 8.0, "ttm": 15.0, "eps": 15.0, "q0": 4.0, "q1": 3.0, "nq1": 3.0, "lab": "2027 Q1", "down2": False, "no_div": False, "power": False,
+         "bv": 60.0, "stay": 100.0, "fade": 90.0, "vol": 5000.0, "face": 10.0, "c": 80.0, "probs": [], "d": "2027-01-10"}
+    eq("buying price, filer", lp.limit(f, True), 85.0)                       # 9 x 0.85 / 0.09
+    eq("buying price, not a filer", lp.limit(f, False), 70.0)                # 9 x 0.70 / 0.09
+    eq("buying price, power producer", lp.limit({**f, "power": True}, True), 92.5)
+    if not lp.passes(f) or lp.passes({**f, "eps": 11.0}) or lp.passes({**f, "q0": 2.9}) or lp.passes({**f, "dps_prev": 0}) or lp.passes({**f, "probs": ["x"]}):
+        bad.append("the three checks")
+    eq("profit needed next quarter", lp.needed({**f, "eps": 11.0}), 3.25)    # 9 / 0.8 = 11.25 less the other three quarters 8
+    if lp.sell_flags(f) or [len(lp.sell_flags({**f, k: v})) for k, v in (("ttm", -1.0), ("down2", True), ("no_div", True))] != [1, 1, 1]:
+        bad.append("sell rules")
+    a, b = lp.fair(100.0, 20.0, 0.5, 0.18)                                   # ROE 20%, g 8% cap, next year's 21.6%
+    eq("returns stay", a, 136.0)
+    if not 100 < b < a:
+        bad.append(f"returns fade: {b}")
+    rows = [{"date": datetime(2027, 1, 5) - timedelta(days=91 * i), "bm_quarter_number": f"q{i}", "bm_year": "x", "bm_dividend": "30%" if i % 2 == 0 else "",
+             "bm_bonus": "100%" if i == 2 else ""} for i in range(8)]
+    q = {f"{y} Q{n}": v for (y, n), v in {(2025, 4): 5, (2026, 1): 4, (2026, 2): 4, (2026, 3): 4, (2026, 4): 4, (2027, 1): 3}.items()}
+    g = lp.derive(rows, q, 15.0, None, {"facevalue": 10.0, "bv": 60.0, "pr": 60.0, "price": 80.0}, "POWER GENERATION & DISTRIBUTION", 0.18, t.date(), [])
+    if (g["dps"], g["dps_prev"], g["down2"], g["no_div"], g["power"], g["q0"], g["q1"], g["nq1"]) != (6.0, 3.0, True, False, True, 3, 4, 4):
+        bad.append(f"derive: {g}")                                           # 3 + 3; before the 1-for-1 bonus 1.5 + 1.5
+    if lp.derive(rows, q, 15.0, {"eps": 6.0, "typical": 3.0, "latest": False}, {"bv": 60.0}, "", 0.18, t.date(), [])["eps"] != 12.0:
+        bad.append("one-off quarter")
+    d0 = date(2027, 1, 11)
+    if [lp.due_amount(300, 3, d0, x) for x in (date(2027, 1, 10), d0, date(2027, 2, 10), date(2027, 2, 11), date(2027, 9, 1))] != [0.0, 100.0, 100.0, 200.0, 300.0]:
+        bad.append("monthly parts")
+    st["facts"] = {"AAA": f, "BBB": {**f}}
+    ev = {k: x for k, _, x in lp.buy_events(st, {"AAA": 80.0, "BBB": 86.0}, t)}
+    if set(ev) != {"buy:AAA", "near:BBB"} or "about 1,250 shares" not in ev["buy:AAA"] or "at most about 500 a day" not in ev["buy:AAA"]:
+        bad.append(f"buy events: {ev}")
+    if [k for k, _, _ in lp.buy_events(st, {"AAA": 80.0, "BBB": 95.0}, datetime(2027, 1, 8, 11, 0))]:
+        bad.append("a buy before the start day")
+    if [k for k, _, _ in lp.buy_events({**st, "facts": {"AAA": {**f, "eps": 10.0}}}, {"AAA": 80.0}, t)] != ["hold:AAA"]:
+        bad.append("a failing share must be held back")
+    lp.record(S, "lpbuy", "AAA 1,250 @ 80", t)
+    lp.record(S, "lpbuy", "TBILL 6M 100000 on 7 Jan 2027", t)
+    lp.record(S, "lpbuy", "GOLD 30000", t)
+    if st["items"]["AAA"]["qty"] != 1250 or st["bills"][0]["due"] != "2027-06-24" or st["gold"]["spent"] != 30000:
+        bad.append(f"records: {st['items']['AAA']} {st['bills']}")
+    if [k for k, _, _ in lp.buy_events(st, {"AAA": 80.0}, t)]:
+        bad.append("asked to buy again after the part was bought")
+    if "Nothing was changed" not in lp.record(S, "lpsell", "AAA 5000 @ 90", t):
+        bad.append("sold more than held")
+    kw = {"auctions": [(date(2027, 1, 20), "T-bill auction")], "meetings": [{"company_code": "BBB", "date": datetime(2027, 1, 20)}], "mpc": ["2027-01-20"],
+          "closures": [{"company_code": "AAA", "date": datetime(2027, 1, 22), "bm_dividend": "30%"}], "month_end": False}
+    st["tb"]["3M"] = 50000
+    de = dict(lp.date_events(st, datetime(2027, 1, 19, 9, 0), **kw))
+    if set(de) != {"tb:2027-01-20:False", "ex:AAA:2027-01-22", "bm:BBB:2027-01-20", "mpc:2027-01-20"} or "Rs 3,188" not in de["ex:AAA:2027-01-22"] \
+            or "Thu 21 Jan" not in de["ex:AAA:2027-01-22"]:
+        bad.append(f"dates: {de}")                                           # 1,250 x Rs 3 x 0.85
+    kw = {"auctions": [], "meetings": [], "mpc": [], "closures": [], "month_end": True}
+    if [k.split(":")[0] for k, _ in lp.date_events(st, datetime(2027, 2, 18, 9, 0), **kw)] != ["paid"]:
+        bad.append("dividend that should have arrived")
+    if [k for k, _ in lp.date_events(st, datetime(2027, 6, 24, 9, 0), **{**kw, "month_end": False})] != ["mat:6M:2027-06-24:100000:0"]:
+        bad.append("T-bill maturity")
+    if "review:2027-06" not in [k for k, _ in lp.date_events(st, datetime(2027, 6, 30, 9, 0), **kw)]:
+        bad.append("quarterly review")
+    st["px"] = {"AAA": 480.0}                                                # 600,000 of 2,500,000 = 24%
+    w = lp.warnings(st, {"reserves": {i: v for i, v in enumerate((20000, 20000, 20000, 17000))}, "usdpkr": {}}, {"policy_rate": 12}, t)
+    if [k for k, _, _ in w] != ["trim:AAA", "reserves"]:
+        bad.append(f"warnings: {[k for k, _, _ in w]}")
+    st["read"], st["px"] = "", {"AAA": 80.0}
+    st.pop("refresh", None)
+    eve = datetime(2027, 1, 12, 18, 30)
+    new = {"AAA": {**f, "down2": True, "q0": 2.0, "d": "2027-01-12"}, "BBB": {**f, "d": "2027-01-12"}}
+    m = lp.evening(eve, S, {}, get=lambda *a: new) or ""
+    if "SELL AAA: all 1,250 shares" not in m or "now FAILS" not in m or "BBB" in m:
+        bad.append(f"evening: {m}")
+    if lp.evening(eve + timedelta(days=1), S, {}, get=lambda *a: new):
+        bad.append("the sell warning must wait 3 days")
+    if "SELL AAA" not in (lp.report(eve, S, {}, force=True) or ""):
+        bad.append("report without the sell line")
+    from .state import PRIVATE
+    if "long_plan" not in PRIVATE:
+        bad.append("the plan is not sealed")
+    return bad
+
+
 def myportfolio_tests() -> list[str]:
     """Your portfolio with your own plan (myportfolio.py): parsing, alerts once, exit on the close, report."""
     from datetime import datetime
@@ -3313,7 +3408,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"longplan: {x}" for x in longplan_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

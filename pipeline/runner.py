@@ -969,6 +969,13 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
                 msg = S(name, fn)
             if msg:
                 sender.send_admin(msg)
+        from . import longplan   # the long dividend plan (/lp): its own rules, prices, reminders; separate from /myportfolio
+        for name, fn in longplan.run(now, state, cfg, view_now, res_rows):
+            with mywatch.masked(longplan.symbols(state)):
+                msg = S(name, fn)
+            for m in (msg if isinstance(msg, list) else [msg]):
+                if m:
+                    sender.send_admin(m)
         from . import ipowatch   # named upcoming IPOs (LSE SPAC-III): approval / subscription / ballot / listing
         msg = S("ipo watch", ipowatch.check, now, state, cfg)
         if msg:

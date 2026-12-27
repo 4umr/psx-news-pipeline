@@ -52,3 +52,45 @@ Rule for news and geopolitics: only "what it did to PSX before", with numbers; n
 ## To improve next
 - The owner's own voice for Umer; reuse saved idle movements; more expressions (`portrait.py` adds a real smile);
   shorter reels (25 to 30 s); a name for the girl.
+
+## Format: brand countdown (27 Dec 2026, `reels3d/motion/`)
+- From a reference reel Umer liked (rank countdown with 3D objects). Taken: the structure (question, mystery boxes, countdown, twist, lesson, comment
+  question), one object per scene, word-by-word captions, progress bar. Not taken: its design, logo, stock-pick angle or 165-second length.
+- Reel "Honda vs Honda" (51 s): Rs 1 lakh in five household names, 23 Dec 2016 to 24 Dec 2026, dividends reinvested, before tax: Bata 29k, Honda Atlas
+  Cars 41k, Nestle about 1.2 lakh, Abbott about 1.5 lakh, Atlas Honda about 6 lakh (system 5.7, by hand 6.1); KSE-100 3.6 lakh. EPS FY17 to FY26:
+  HCAR 43.0 to 22.6, ATLH 36.3 to 170.2. Checked two ways. Colgate left out: its 2018 bonus does not show cleanly in the price data.
+- No buy or sell advice, no company logos (generic props). Status: made, not posted yet.
+- Version 2 (same day, "texts and everything better"): captions of 3 to 5 words with the spoken word in gold (no faded words), digits instead of number
+  words, result line under each number (71% nuqsan), all text above Instagram's bottom buttons, brighter gold, car and bike on a moving road, milk
+  poured into the glass, camera push on every reveal. Keep these for the next reel.
+
+## Reel "2027 ki watchlist" (27 Dec 2026, `reels3d/motion/watch2027/`)
+- Umer: the brands reel was not like the one he sent. What he likes: white research card with ticker, price and P/E, REAL report lines with a highlighter,
+  a different 3D object per company, a 2027 question. Ours: deep green around a white card, gold accents, one risk ("Khatra") per company, no buy words.
+- Companies are ranked by an objective number, not opinion: cash dividend of the last 12 months / price on 24 Dec 2026: POL 14.2% (Rs 100), INDU 11.1%
+  (Rs 200), APL 10.6% (Rs 60), HUBC 9.6% (Rs 20), EFERT 5.9% (Rs 13.25). P/E on the last 4 quarters: 5.7, 5.4, 3.5, 5.3, 12.2.
+- Report lines (quarter to 30 Sep 2026): POL profit 5,429 to 8,192 mn; APL 3,811 to 6,639 mn; INDU 9,976 to 13,380 units, used imports 1,132 to 5,897
+  (against the quarter before); HUBC car plant "by the end of the current calendar year" (no news by 27 Dec that production started); EFERT urea market share 32% to 38%.
+- Prices are dated on screen: post within a few days or update the card. Clips are cut from the PDFs (pdftoppm), not committed.
+- Umer (27 Dec): no "Sirf maloomat ke liye / Investment advice nahi / Hum malik ho sakte hain" lines in the video; every reel ends with "Link in bio" (spoken + on
+  screen) for the WhatsApp community. Price date and source line stay.
+
+## Accuracy check before every research post (Umer, 27 Dec 2026: "we are researchers, accurate at everything")
+The first cut of the 2027 reel had only true numbers and still misled in four places. Before anything is sent to him:
+1. One quarter is labelled as one quarter, and the year so far is checked too (EFERT urea share 38% in Jul-Sep, but 28% over 9 months against 30%).
+2. P/E on unusual quarters gets a note with the P/E on normal profit (APL 3.5, about 6 on its earlier 8 quarters).
+3. Say WHY profit rose: price or volume (POL +51%: crude sold 31% dearer while crude production fell 9%).
+4. Every comparison names its base (used imports against the quarter before, not a year ago).
+5. How the companies were chosen is said openly, with checks they fail (HUBC passes 2 of our 6 and trades under its 200-day average).
+
+- English version of the 2027 reel (27 Dec): own English voice (Algieba, `reels/watch2027en.json`), all screens in English, files in `watch2027/en/`. Growth labels now
+  say "vs last year" in both languages. Do not post both languages on the page in the same week.
+- English voice (Umer: the first one "looks so bad"): no <short pause> tags, connected sentences with contractions, style without an accent request, no speed-up, pauses
+  only shortened above 0.4 s, music 16 dB under the voice. Voice Charon (Algieba is for Urdu). Avoid "isn't" for key facts: three of four voices made it sound like "is in".
+
+- Returns table post, 2026 (27 Dec, `reels3d/motion/returns2026/`): nine assets against inflation. Property stands apart from the ranking (Umer doubted the broker figure, rightly): Zameen.com homes, asking prices, one year: Islamabad +3%, Lahore +7%, Karachi +15%; plots 15-28%. Never rank property beside traded prices. PIBs left
+  out: 12.1% at one broker, 6% (3-year) at another. Own calculation to 24 Dec: S&P 500 with dividends +8.2% in rupees, dollar -1.4%, KSE-100 -3.9%, gold -17.1%, silver -39.8%.
+
+- Own voices (27 Dec): test passed on this machine, free. Gemini reads the Urdu, Chatterbox voice conversion (MIT licence) changes it into the speaker's voice, about 1.5 s of work
+  per second. Likeness 0.90 where the same person scores 0.95; a few consonants get softer, so check every line. Recordings and voice files are NEVER committed. Each person
+  records their own consent line. Paid step up: ElevenLabs Creator (professional clone, Urdu in v3 / v4). OmniVoice reads Urdu but its model is non-commercial.
