@@ -343,6 +343,15 @@ def scan(cfg: dict, df: pd.DataFrame, sess, sender, st: dict, force: bool = Fals
     return new
 
 
+def _own_calls(st: dict, syms: list[str]) -> tuple[list[str], list[str]]:
+    """Shares of a public list we have an open call on: (calls shared with members, two-engine plan only = private)."""
+    from . import engines, houseview
+    hv = houseview.build(st, engines.load(), {})
+    ours = {s: [t for _, t in hv[s]["calls"]] for s in syms if (hv.get(s) or {}).get("calls")}
+    shared = [s for s, t in ours.items() if any(not x.startswith("two-engine") for x in t)]
+    return shared, [s for s in ours if s not in shared]
+
+
 def _facts(c: dict, inc: pd.DataFrame, prof: dict) -> dict:
     """A stored call with the figures its card needs (calls made before 26 Dec 2026 lack some)."""
     x, p = inc.loc[c["sym"]], prof.get(c["sym"]) or {}
@@ -390,9 +399,11 @@ def _send(cfg, df, inc, mem, res, liq, sess, sender, st, new, notes, weekly: boo
     if weekly:
         live, closed = _live(st), [c for c in _book(st) if c["status"] == "closed"]
         out("swing_board", lambda: K.board_card(cfg, live, closed, sess), K.board_text(live, closed, sess))
-        from . import engines, houseview   # one house view: a share with an open call of ours is not on a list we hand out
-        hv = houseview.build(st, engines.load(), {})
-        rows = [r for r in K.avoid(inc, mem, prof, liq) if not (hv.get(r["sym"]) or {}).get("calls")]
+        rows = K.avoid(inc, mem, prof, liq)   # never shortened because of our own calls: members get this list
+        shared, private = _own_calls(st, [r["sym"] for r in rows])
         log.info("stay-away list: %d stocks", len(rows))
         if len(rows) >= 3:
-            out("stay_away", lambda: K.avoid_card(cfg, rows, sess), K.avoid_text(rows, sess))
+            out("stay_away", lambda: K.avoid_card(cfg, rows, sess), K.avoid_text(rows, sess, shared))
+            if private:
+                sender.send_admin(f"<b>For you only</b>\n{esc(', '.join(private))} on the stay-away list is held by the two-engine plan. "
+                                  "The plan's call stands until its own exit.")

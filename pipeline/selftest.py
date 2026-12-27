@@ -3536,6 +3536,11 @@ def houseview_tests() -> list[str]:
             mock.patch.object(cycle, "follow", lambda *a: ["SENT: back. Sell.", "HUSH: back. Sell."]):
         cycle.scan({"dividend_cycle": {"send": False}}, pd.DataFrame({"sym": []}), day, mock.Mock(send_admin=sent.append, send_admin_photo=lambda *a, **k: sent.append("card")), st)
     ok("cycle: new call logged quietly, earlier call still gets its SELL", len(sent) == 1 and "SENT" in sent[0] and "HUSH" not in sent[0] and st["cycle"][-1].get("quiet"))
+    from . import callcards, swingcall
+    with mock.patch("pipeline.engines.load", lambda: en):
+        own = swingcall._own_calls(sw, ["AAA", "EEE", "ZZZ"])
+    ok("stay-away list: our swing call is told to members, the two-engine plan only to the owner", own == (["AAA"], ["EEE"]) and
+       "We also have an open call on AAA" in callcards.avoid_text([{"sym": "AAA"}], "2026-12-28", own[0]) and "open call" not in callcards.avoid_text([{"sym": "ZZZ"}], "2026-12-28", []))
     # level alerts: switched-off events are logged, not sent
     S = mock.Mock(data={}, set_flag=lambda *a: None)
     rep = {"session": "2026-12-28", "items": [{"sym": "UPP", "side": "buy", "close": 95.0, "r1": 100.0, "label": "x"}, {"sym": "DWN", "side": "sell", "close": 95.0, "exit": 90.0, "label": "y"}]}

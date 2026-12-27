@@ -1982,6 +1982,7 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   buy-zone alerts 39, 46% right, 0.0%; trade cards 15 of 15 stopped; about 10 systems named shares; 177 of 400 stories held for source only.
 - `houseview.py` (see its docstring) + switches; `lab --night` = plan for the next session (what to do at the open, open calls, warnings,
   news on our own shares); `lab --morning` = the same by hand on the day; chart buy zones and the pre-open card removed.
+- The stay-away list (members get it) is never shortened because of our own calls: it says so in the text; plan-only shares are told to the owner.
 - `research/house_view/block.py`: value swing calls made against a warning did as well as the rest, so warnings never block a call.
 - `watchers.filings_gap`: company pages every pass only 08:30-18:45 on trading days, every 30 min to 22:00, every 3 h by day at weekends
   and holidays, none at night. `lab.ai_votes`, second reason in `lab.ai_guard`. `check.yml` also runs on `claude/**` branches.

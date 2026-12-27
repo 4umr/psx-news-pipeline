@@ -180,7 +180,8 @@ def avoid_card(cfg: dict, rows: list[dict], sess) -> bytes:
     return n.png("", True)
 
 
-def avoid_text(rows: list[dict], sess) -> str:
+def avoid_text(rows: list[dict], sess, ours: list[str] | None = None) -> str:
     return "\n".join([f"<b>STAY-AWAY LIST</b> ({pd.Timestamp(sess):%-d %b %Y})", "", "Profit down 30% or more and price below the 200-day average:",
                       ", ".join(c["sym"] for c in rows), "", "No new buying here until profit or price recovers. It is a warning, not a sell call.",
+                      *([f"We also have an open call on {', '.join(ours)}: it stands until its own target or exit."] if ours else []),
                       f"{HOLDING} For information only, not investment advice."])
