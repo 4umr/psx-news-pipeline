@@ -27,3 +27,6 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - Dividend payers only (`income_only.py`, `few_payers.py`): 28.7% a year with a 3-month review against 25.1% for both halves (2015-26), worst fall -26%; 2015-20 only 12.9%. Yearly review drops it to
   22.9%. Yield floor 8.5% instead of 10%: 26.6%. Umer rejected the growth shares and Indus on 27 Dec 2026: plan is now POL 6, APL 5, BAFL 6, MCB 5, FFC 4, 5-year PIB 10, gold 4 (Rs lakh).
 - Dividends since Dec 2021 as a yearly share of the price then (`cost_yield.py`): UBL 28%, FFC 25%, BAFL 23%, HUBC 23%, POL 20%, EFERT 19%, HMB 18%, MCB 18%; inflation about 14% a year.
+- Do high-dividend shares keep paying in a crash? (`crash_income.py`, `five_income.py`): shares yielding 10%+ paid LESS over the next 12 months in 13 of 14 years since 2012 (-76% into the covid year). But
+  POL, APL, BAFL, MCB and FFC together (chosen with hindsight) paid more every year from May 2017 to May 2023 (5.2% of the price rising to 9.8%) while their price fell 28%.
+- All in dividend shares against 15% gold: typical 5 years Rs 79 lakh against 85, worst 53 against 59 (3-month review).
