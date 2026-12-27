@@ -41,3 +41,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   model value is far below its price (book value Rs 38). Buy zones and fair values are from 24 Dec 2026.
 - Sideways (`sideways.py`): with prices flat but dividends growing 6 to 8% and reinvested the plan makes about 9.6 to 10% a year over 5 years (Rs 63 to 65 lakh), T-bills at a constant 11% Rs 67 lakh, T-bills
   with rates falling to 10% Rs 62 lakh. Real flat years 2017-23: plan +80%, T-bills +68%, but the shares alone +52%; gold made the difference.
+- 2026 (`year2026.py`, 31 Dec 2025 to 24 Dec 2026): KSE-100 -3.9%, the six shares +13.5% (price +4.0%, dividends 8.9% after tax), gold -17.1%, plan +10.4% (Rs 40 -> 44.16 lakh). BAFL's 5 May dividend is Rs 1.50, not
+  the Rs 3.00 in scstrade's reference price; Yahoo's PKR=X was wrong in late December 2026 (267 against SBP 276).
