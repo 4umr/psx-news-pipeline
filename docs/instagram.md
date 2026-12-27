@@ -72,3 +72,5 @@ Rule for news and geopolitics: only "what it did to PSX before", with numbers; n
 - Report lines (quarter to 30 Sep 2026): POL profit 5,429 to 8,192 mn; APL 3,811 to 6,639 mn; INDU 9,976 to 13,380 units, used imports 1,132 to 5,897
   (against the quarter before); HUBC car plant "by the end of the current calendar year" (no news by 27 Dec that production started); EFERT urea market share 32% to 38%.
 - Prices are dated on screen: post within a few days or update the card. Clips are cut from the PDFs (pdftoppm), not committed.
+- Umer (27 Dec): no "Sirf maloomat ke liye / Investment advice nahi / Hum malik ho sakte hain" lines in the video; every reel ends with "Link in bio" (spoken + on
+  screen) for the WhatsApp community. Price date and source line stay.

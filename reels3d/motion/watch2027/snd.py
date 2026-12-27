@@ -28,7 +28,7 @@ while k*B/2<END-.6:
     if k%16==0 and not quiet:
         p=T(8*B); add(m,t,sum(np.sin(2*np.pi*f*p)+.4*np.sin(2*np.pi*f*2.003*p) for f in c)*np.minimum(1,p/.4)*np.minimum(1,(8*B-p)/.5),.05)
     k+=1
-for i,t in enumerate(st[1:13]): add(fx,t-.14,whoosh(),1.5)
+for i,t in enumerate(st[1:14]): add(fx,t-.14,whoosh(),1.5)
 def marker(): p=T(.42); return (lp(rng.normal(size=len(p)),5)-lp(rng.normal(size=len(p)),40))*np.sin(np.pi*p/.42)
 def low(): p=T(.55); return np.sin(2*np.pi*(150*p-55*p*p))*np.exp(-p*6)*.9
 add(fx,.16,boom(),.8); [add(fx,.05+j*.11,pl(330*1.18**j,.25),.5) for j in range(4)]
@@ -39,5 +39,6 @@ for a,b in((6,7),(9,10),(12,13),(15,16),(18,20)):
     add(fx,at(a)-.05,boom(),.45); [add(fx,at(a)+j*.045,tick(),.25) for j in range(14)]; add(fx,at(a)+.4,marker(),.8); add(fx,at(b)-.1,low(),.55)
 p=T(max(.3,q1-q0-.1)); add(fx,q0+.05,(.35*np.sin(2*np.pi*np.cumsum(180+500*(p/p[-1])**2)/SR)+.6*lp(rng.normal(size=len(p)),10))*(p/p[-1])**1.7,.7); add(fx,q1,boom(),1.0)
 [add(fx,at(19,8)+j*.035,coin(),.16) for j in range(14)]; add(fx,at(21,3),marker(),.8); [add(fx,st[11]+.2+j*.1,tick(),.4) for j in range(5)]; add(fx,at(22,7),pl(660,.4),.5)
+add(fx,at(23,6)-.1,boom(),.6); add(fx,at(23,6),coin(),.6)
 e=np.sqrt(np.maximum(lp(v**2,4800),0)); m*=(1-.5*np.clip(e/.06,0,1))*np.minimum(1,(END-np.arange(N)/SR)/.9); vr=np.sqrt(np.mean(v[np.abs(v)>.01]**2)); m*=vr/np.sqrt(np.mean(m**2))*10**(-13.5/20); fx*=vr*.95/np.percentile(np.abs(fx[np.abs(fx)>1e-4]),99.5)
 o=v+m+np.tanh(fx); o=np.tanh(o*1.05)/1.05; o*=.92/np.abs(o).max(); sf.write('mix.wav',np.stack([o,o],1),SR); print('voice/music dB',round(20*np.log10(vr/np.sqrt(np.mean(m**2))),1),END)
