@@ -60,3 +60,6 @@ Rule for news and geopolitics: only "what it did to PSX before", with numbers; n
   Cars 41k, Nestle about 1.2 lakh, Abbott about 1.5 lakh, Atlas Honda about 6 lakh (system 5.7, by hand 6.1); KSE-100 3.6 lakh. EPS FY17 to FY26:
   HCAR 43.0 to 22.6, ATLH 36.3 to 170.2. Checked two ways. Colgate left out: its 2018 bonus does not show cleanly in the price data.
 - No buy or sell advice, no company logos (generic props). Status: made, not posted yet.
+- Version 2 (same day, "texts and everything better"): captions of 3 to 5 words with the spoken word in gold (no faded words), digits instead of number
+  words, result line under each number (71% nuqsan), all text above Instagram's bottom buttons, brighter gold, car and bike on a moving road, milk
+  poured into the glass, camera push on every reveal. Keep these for the next reel.
