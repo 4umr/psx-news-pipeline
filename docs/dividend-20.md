@@ -16,3 +16,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - Tax: an INDIVIDUAL filer pays 15% on government securities (20% is for others).
 - More risk (`more_risk.py`): with the plain KSE-100 more shares hardly paid (since 2008: 40% shares 13.7% a year, 70% 14.6%, 100% 12.9%; worst fall -20 / -42 / -65%). With our monthly
   rule-picked shares since 2015: 18.9 / 23.7 / 26.4%, but 2015-22 alone the 80% mix made 11.9% (inflation 9.7%). Best balance 70 / 15 / 15. Never quote 20%+ as an expectation.
+- The four yield picks checked (`four.py`): POL never skipped, 1 cut (2025), DPS +13.0% a year; APL never skipped, 5 cuts, +8.7%; INDU never skipped, 4 cuts, +6.0%, free cash 0.5x of dividends;
+  BAFL skipped 2016, then raised steadily. APL and INDU grew slower than inflation (11.3%). HMB: profit down on a year ago in each of the last six quarters.
