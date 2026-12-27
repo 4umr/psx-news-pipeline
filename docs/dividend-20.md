@@ -47,3 +47,8 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   fair value 227 to 261; DCR 5.7% + 3.5% growth is below T-bills), though DCR was steadier in slumps. Plan: POL 7, BAFL 7, HUBC 6, APL 6, FFC 5, OLPL 5, gold 4 = 9.6% net now, 10% at about 4% lower prices.
 - Why 5-year periods lost to inflation (`why_failed.py`, final six, starts 2011 to 2021): every failure started between 2015 and early 2019, at high prices and low yields, and most ran into 2021-23 inflation.
   Starting yield under 6%: beat inflation 0% of the time (11 starts); 6 to 7.5%: 50%; 7.5 to 9%: 63%; 9%+: 100% (70 starts, but overlapping, really 2 or 3 separate periods, and names picked with hindsight).
+- ENTRY RULE tested on every payer among KSE-100 members, not only our picks (`buy_rule.py`, 2011+, 6,853 stock-months, overlapping): net yield 9%+, paid both years, latest quarter's profit not below a year ago,
+  payout under 80% -> beat inflation over 5 years 92% (all payers 36%), over 3 years 82%, lost money over 3 years 9%. 252 cases, 31 companies, starts bunched in 2012-14 and 2020-23 (over half beat in 4 of 7 start years).
+  Yield under 4%: 30%. Payout over 100%: 48%. Yield minus T-bill rate did not help.
+- Season (`season_low.py`): KSE-100 February up in only 25% of years, March -3.8% average since 2019; April, July, November strong. Waiting for a dip from the high did not improve the next 12 months.
+- FFC fails the rule (7.4%, buy price Rs 472): its Rs 5 lakh waits in T-bills. UBL fails on profit (-13%) and has the FinCEN proposal of 2 Dec 2026; BAFL preferred.
