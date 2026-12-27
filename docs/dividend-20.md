@@ -18,3 +18,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   rule-picked shares since 2015: 18.9 / 23.7 / 26.4%, but 2015-22 alone the 80% mix made 11.9% (inflation 9.7%). Best balance 70 / 15 / 15. Never quote 20%+ as an expectation.
 - The four yield picks checked (`four.py`): POL never skipped, 1 cut (2025), DPS +13.0% a year; APL never skipped, 5 cuts, +8.7%; INDU never skipped, 4 cuts, +6.0%, free cash 0.5x of dividends;
   BAFL skipped 2016, then raised steadily. APL and INDU grew slower than inflation (11.3%). HMB: profit down on a year ago in each of the last six quarters.
+- Five years only (`five_years.py`, `old_companies.py`): 70 / 15 / 15 beat inflation in 69% of 5-year windows with the KSE-100, 88% with the rule since 2015. Moving shares to T-bills in the last
+  18 months, or locking in gains early, did not improve the odds. Of 25 old companies only MEBL beat inflation in every 5-year window; 13 did so less than 60% of the time.
