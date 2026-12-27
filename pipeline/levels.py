@@ -150,8 +150,10 @@ def setup(d: dict, call: dict | None, scan_item: dict | None, result: dict | Non
     from .patterns import verdicts as pat_verdicts
     votes += pat_verdicts(d.get("patterns") or {}, bool((d.get("chart") or {}).get("stage2")))
     if call and call.get("view") in ("Outperform", "Underperform") and call.get("confidence", 0) >= 3:
-        votes.append((1 if call["view"] == "Outperform" else -1,
-                      f"AI view {call['view']} {call['confidence']}/5 (still being scored)"))
+        if call.get("votes"):   # only once its live record earned it (lab.ai_votes)
+            votes.append((1 if call["view"] == "Outperform" else -1, f"AI view {call['view']} {call['confidence']}/5"))
+        else:
+            info.append(f"AI view {call['view']} {call['confidence']}/5: on trial, so it does not vote")
     score = sum(s for s, _ in votes)
     # BUY SIDE / SELL SIDE: results, value and the AI agree (or a tested warning plus one more against)
     label = ("BUY SIDE" if score >= 3 else "LEANING BUY" if score >= 1 else "SELL SIDE" if score <= -3

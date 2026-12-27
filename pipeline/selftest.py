@@ -2,6 +2,8 @@
 Run before each Lab run (`python -m pipeline selftest`); if anything fails, the Lab sends nothing."""
 from __future__ import annotations
 
+import json
+
 import math
 
 
@@ -176,7 +178,9 @@ def levels_tests() -> list[str]:
     d = {"snap": {"values": {"price": 100.0}}, "px": px, "atr_pct": 2.0,
          "fv": {"pb": 0.8, "fair": 150.0, "upside": 50.0, "nav": 125.0}}
     good = {"cls": "big_up", "label": "1Q27", "line": "x"}
-    su = levels.setup(d, {"view": "Outperform", "confidence": 4}, {"kind": "backed", "tested": "t"}, good)
+    trial = levels.setup(d, {"view": "Outperform", "confidence": 4}, {"kind": "backed", "tested": "t"}, good)
+    ok("an AI view on trial does not vote, it is shown as information", trial["score"] == 2 and any("does not vote" in x for x in trial["info"]))
+    su = levels.setup(d, {"view": "Outperform", "confidence": 4, "votes": True}, {"kind": "backed", "tested": "t"}, good)
     ok("setup: results + value + AI = BUY SIDE (+3)", su["score"] == 3 and su["label"] == "BUY SIDE")
     # the next support 90 is more than 8% under 98, so the risk line is 98 x 0.95 = 93.10; reward to risk (104-100)/(100-93.1)
     ok("risk line 93.10, buy zone 98 to 100.94", _close(su["risk"], 93.1) and _close(su["zone"][1], 100.94))
@@ -865,10 +869,8 @@ def longterm_tests() -> list[str]:
             "log": [{"sig": "lower_lock", "sym": "LEUL", "date": "2026-12-10", "status": "open"}]}))
         (root / "state" / "predict.json").write_text(_json.dumps({"lists": [{"date": "2026-12-01", "avoid": ["AGL"]}]}))
         with mock.patch.object(lab, "ROOT", root):
-            txt = "\n".join(lab.night_extras(datetime(2026, 12, 14), {"items": [{"sym": "UBL", "side": "sell"}]}))
-    ok("night: Conviction A day 9 of 60", "GHNI (called 2026-12-01): day 9 of 60" in txt)
-    ok("night: warnings (sell setup, lower limit, Avoid 20)", "UBL: sell setup" in txt and "LEUL" in txt and "AGL" in txt)
-    ok("night: Monday timing note", "Monday" in txt)
+            tm = lab._timing(datetime(2026, 12, 14))
+    ok("night: Monday timing note, mid-month", tm == [lab.TIMING_MONDAY])
     idx = pd.date_range("2026-01-30", periods=12, freq="ME")
     made = core20.trend_spec(pd.Series(range(100, 112), index=idx, dtype=float), idx[-1])
     ok("trend card: 111 vs 10-month average 106.5 = +4.2%, up",
@@ -1279,6 +1281,14 @@ def ai_guard_tests() -> list[str]:
     bad_rows = rows(10, -3.0, 10, 4.0)
     ok("wrong way round and no better than momentum: pause", "Outperform calls did -7.0%" in lab.ai_guard(bad_rows))
     ok("positive spread: keep", lab.ai_guard(rows(10, 4.0, 10, -3.0)) == "")
+    # the real case of 28 Dec 2026: 60 calls, 2 Underperform, right 27%, both free yardsticks far ahead
+    real = [{"view": "Neutral", "r20": -6.0, "sym": f"S{i % 5}", "date": "2026-12-01", "base": {"momentum": "Underperform", "scs": "Underperform"}} for i in range(45)] + \
+        [{"view": "Outperform", "r20": 4.0, "sym": "S1", "date": "2026-12-01", "base": {"momentum": "Outperform", "scs": "Outperform"}} for _ in range(15)]
+    ok("right 25% against 100% of the free yardsticks: pause", "it was right 25%" in lab.ai_guard(real))
+    wide = [{"view": v, "r20": r, "sym": f"S{i}", "date": "2026-12-01", "base": {"momentum": "Underperform" if v == "Outperform" else "Outperform"}}
+            for i in range(30) for v, r in (("Outperform", 5.0), ("Outperform", 4.0), ("Underperform", -5.0), ("Underperform", -4.0))]
+    ok("an AI vote needs 100 scored calls on 15 stocks that beat the yardsticks", lab.ai_votes(wide) and not lab.ai_votes(wide[:80])
+       and not lab.ai_votes(real * 3))
     st = {"calls": [], "calls_scan_ai": bad_rows}
     _, sc, notes = lab._guard_notes(st)
     ok("note when a family is paused", sc and notes and "paused" in notes[0])
@@ -3448,6 +3458,114 @@ def botfix_tests() -> list[str]:
     return bad
 
 
+def houseview_tests() -> list[str]:
+    """One house view per share: the call stands, the warning is told, quiet systems stay quiet, PSX hours."""
+    import tempfile
+    from datetime import datetime, timedelta
+    from pathlib import Path
+    from unittest import mock
+
+    import pandas as pd
+
+    from . import callwatch, cycle, houseview as H, lab, levelwatch, scan, swing, watchers
+    bad = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    now = datetime(2026, 12, 28, 22)
+    sw = {"last_scan": "2026-12-28", "cv_day": "2026-12-28",
+          "swing_calls": [{"sym": "AAA", "status": "open", "date": "2026-12-24", "limit": 102.0, "target": 110.0, "stop": 80.0},
+                          {"sym": "BBB", "status": "waiting", "date": "2026-12-28", "limit": 51.0, "target": 55.0, "stop": 40.0},
+                          {"sym": "OLD", "status": "closed", "date": "2026-10-01"}],
+          "conviction": [{"sym": "CCC", "date": "2026-12-28", "grade": "A", "status": "open"}, {"sym": "HELD", "date": "2026-12-28", "grade": "A-held", "status": "open"}],
+          "log": [{"sig": "lower_lock", "sym": "DDD", "date": "2026-12-21"}, {"sig": "lower_lock", "sym": "AAA", "date": "2026-12-22"},
+                  {"sig": "lower_lock", "sym": "PAST", "date": "2026-11-20"}, {"sig": "results_momentum", "sym": "IDEA", "date": "2026-12-28"}],
+          "smart": [{"sym": "DDD", "date": "2026-12-23"}]}
+    en = {"calls": [{"sym": "EEE", "eng": "income", "status": "open"}, {"sym": "FFF", "eng": "growth", "status": "sell"},
+                    {"sym": "EEE", "eng": "growth", "status": "sell"}, {"sym": "GGG", "eng": "growth", "status": "buy"}]}
+    pr = {"lists": [{"date": "2026-12-01", "avoid": ["AAA", "ZZZ"], "top": ["IDEA"]}]}
+    items = [{"sym": "ZZZ", "side": "sell", "sell_zone": (97.0, 100.0), "exit": 88.0}, {"sym": "YYY", "side": "buy", "zone": (10, 11)}]
+    hv = H.build(sw, en, pr, items, now)
+    ok("sides", {k: v["side"] for k, v in hv.items()} == {"AAA": "HOLD", "BBB": "BUY", "CCC": "BUY", "DDD": "CAREFUL", "EEE": "HOLD", "FFF": "SELL", "GGG": "BUY", "ZZZ": "CAREFUL"})
+    ok("a call with warnings: both told, the call stands", H.line(hv["AAA"]) == "Our view: hold (swing call of 24 Dec, target Rs 110.00, exit Rs 80.00). Caution: closed at its "
+       "lower limit in the last two weeks; on this month's Avoid 20. The call stands until its own exit.")
+    ok("no call, warnings only", H.line(hv["DDD"]).startswith("Our view: be careful, no new buying (closed at its lower limit"))
+    ok("one half sells, the other holds: hold, both named", H.line(hv["EEE"]).startswith("Our view: hold (hold: two-engine plan, income half; sell: "))
+    ok("nothing known", H.line(None) == "Our view: no open call on this share.")
+    ok("avoid list without our own calls", H.split(["AAA", "ZZZ"], hv) == (["ZZZ"], ["AAA"]))
+    secs = dict(H.night_sections(hv, items))
+    ok("night: what to do at the open", len(secs["Do at the open"]) == 5 and secs["Do at the open"][0].startswith("BUY BBB: swing call of 28 Dec, buy up to Rs 51.00"))
+    ok("night: open calls", secs["Our open calls"] == ["AAA: swing call of 24 Dec, target Rs 110.00, exit Rs 80.00", "Two-engine plan, income half: EEE"])
+    ok("night: warnings", any(x == "ZZZ: sell setup, holders can lighten at Rs 97.00 to 100.00, support breaks below Rs 88.00" for x in secs["Be careful with"])
+       and any(x.startswith("Also flagged, but we have an open call there: AAA") for x in secs["Be careful with"]))
+    txt = H.text(list(secs.items()), [], [], "Tue 29 Dec", "Mon 28 Dec")
+    ok("night: no buy zone, no silent idea", "zone" not in txt and "IDEA" not in txt and "YYY" not in txt)
+    cards_ = H.card({"brand": {"name": "PAKISTAN INVESTORS"}}, list(secs.items()), ["AAA: Board meeting tomorrow"], "Tue 29 Dec 2026", "Mon 28 Dec")
+    ok("night: card drawn", cards_[:4] == b"\x89PNG")
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "state").mkdir()
+        ok("files missing: says nothing instead of 'no open call'", H.line_for("AAA", root) == "")
+        (root / "state" / "swing.json").write_text(json.dumps(sw))
+        (root / "state" / "engines.json").write_text(json.dumps(en))
+        ok("files there", H.line_for("NEW", root) == "Our view: no open call on this share.")
+        got: list[str] = []
+        snd = mock.Mock(admin="1", _post=lambda c, t, q: got.append(t), _photo=lambda *a: True)
+        with mock.patch.object(lab, "ROOT", root), mock.patch.object(lab, "_load", lambda: {"report": {"session": "2026-12-28", "items": items}}), \
+                mock.patch.object(lab, "_save", lambda s: None), mock.patch.object(lab, "now_pkt", lambda: now), \
+                mock.patch.object(lab, "_since_close", lambda c, s, *a: ["News x"] if s == "AAA" else []), mock.patch.object(lab.scs, "board_meetings", lambda: []), \
+                mock.patch.object(lab.scs, "book_closures", lambda: []), mock.patch("pipeline.telegram.Sender", lambda dry: snd), \
+                mock.patch("pipeline.sources.scs_deep.snapshot", lambda s: {}):
+            lab.night({"brand": {}}, force=True)
+        ok("night message sent with the news of our own shares", len(got) == 1 and "Plan for Tue 29 Dec" in got[0] and "AAA: News x" in got[0])
+    # quiet systems
+    risk = {"sym": "DDD", "sig": "lower_lock", "kind": "risk", "detail": "x", "date": "2026-12-28"}
+    idea = {"sym": "OLDX", "sig": "results_momentum", "kind": "long", "ret": 0.05, "edge": 0.01, "date": "2026-10-01"}
+    t = swing._quiet_text([risk], [idea, {**idea, "sym": "NEWX", "date": "2027-01-05"}], pd.Timestamp("2026-12-28"), hv) or ""
+    ok("radar: warnings and ideas sent before, never the silent ones", "DDD" in t and "OLDX" in t and "NEWX" not in t)
+    ok("radar: nothing to say, nothing sent", swing._quiet_text([], [], pd.Timestamp("2026-12-28"), hv) is None)
+    ok("scan: only warnings", scan.warning_text({"warnings": [], "session": "s"}) is None and "AAA" in scan.warning_text(
+        {"session": "s", "warnings": [{"sym": "AAA", "price": 1.0, "move": 4.0, "why": "w"}]}, hv).split("Also flagged")[1])
+    sent: list[str] = []
+    inc = pd.DataFrame({"close": [97.0], "cons": [True], "y": [0.1], "sector": "X"}, index=["OK"])
+    ap = {"sym": "OK", "ex": "2026-12-24", "close": 97.0, "target": 100.0, "dps": 3.0, "n": 9, "back": 0.95, "ok": True, "gap": 0.03, "med": 8}
+    st = {"cycle": [{"sym": "SENT", "ex": "e", "date": "2026-12-20", "status": "open"}, {"sym": "HUSH", "ex": "e", "date": "2026-12-20", "status": "open", "quiet": True}]}
+    day = pd.Timestamp("2026-12-28")
+    with mock.patch("pipeline.engines.LAST", {"sess": day, "inc": inc, "mem": ["M"] * 90}), mock.patch.object(cycle, "candidates", lambda *a: [ap]), \
+            mock.patch.object(cycle, "follow", lambda *a: ["SENT: back. Sell.", "HUSH: back. Sell."]):
+        cycle.scan({"dividend_cycle": {"send": False}}, pd.DataFrame({"sym": []}), day, mock.Mock(send_admin=sent.append, send_admin_photo=lambda *a, **k: sent.append("card")), st)
+    ok("cycle: new call logged quietly, earlier call still gets its SELL", len(sent) == 1 and "SENT" in sent[0] and "HUSH" not in sent[0] and st["cycle"][-1].get("quiet"))
+    # level alerts: switched-off events are logged, not sent
+    S = mock.Mock(data={}, set_flag=lambda *a: None)
+    rep = {"session": "2026-12-28", "items": [{"sym": "UPP", "side": "buy", "close": 95.0, "r1": 100.0, "label": "x"}, {"sym": "DWN", "side": "sell", "close": 95.0, "exit": 90.0, "label": "y"}]}
+    vw = [{"company_code": f"K{i}", "CurrentPrice": 10.5, "LDCP": 10.0, "CurrentIndex": 1.0} for i in range(30)]
+    with mock.patch.object(levelwatch, "_report", lambda: rep), mock.patch.object(levelwatch, "live_prices", lambda v, s: ({"UPP": 101.0, "DWN": 89.0}, "t")), \
+            mock.patch.object(watchers, "view_session", lambda *a: "today"), mock.patch.object(watchers, "trading_started", lambda *a: True), \
+            mock.patch.object(watchers, "log_price", lambda *a: None), mock.patch.object(callwatch, "load", lambda: {"house": {"DWN": "Our view: hold (x)."}}):
+        m = levelwatch.check(datetime(2026, 12, 29, 11), S, {"level_alerts": {"events_off": ["in_zone", "failed", "target1", "target2"]}}, vw) or ""
+    ok("level alerts: broken support sent with our own call named, target only logged",
+       "DWN" in m and "UPP" not in m and "open call there: DWN" in m and {x["ev"] for x in S.data["level_log"]} == {"target1", "broke"})
+    # PSX pages: every pass in filing hours, rarely otherwise, never at night
+    g = watchers.filings_gap
+    ok("PSX hours", (g(datetime(2026, 12, 28, 11)), g(datetime(2026, 12, 28, 20)), g(datetime(2026, 12, 28, 23)), g(datetime(2026, 12, 28, 3)), g(datetime(2026, 12, 27, 14)),
+                     g(datetime(2026, 12, 27, 8)), g(datetime(2026, 12, 25, 11), True)) == (0, 30, None, None, 180, None, 180))
+    n = 0
+    t0 = datetime(2026, 12, 27, 0, 0)
+    last = -1e9
+    for i in range(144):   # a Sunday of full passes, one every 10 minutes
+        x = t0 + timedelta(minutes=10 * i)
+        q = g(x)
+        if q is not None and i * 10 - last >= q - .5:
+            n, last = n + 1, i * 10
+    ok(f"a Sunday: 4 looks instead of 144 ({n})", n == 4)
+    asked: list[str] = []
+    P = mock.Mock(data={"psx_look": int(datetime(2026, 12, 27, 14).timestamp())}, snap=lambda k: None)
+    with mock.patch("pipeline.sources.psx.company", lambda s: asked.append(s)):
+        ok("inside the gap no page is asked for", watchers.psx_filings(datetime(2026, 12, 27, 14, 10), P, {}, [{"company_code": "FFC", "IndexWeightCur": 5}]) == [] and not asked)
+    return bad
+
+
 def run(with_live: bool = True) -> list[str]:
     import logging
 
@@ -3457,7 +3575,7 @@ def run(with_live: bool = True) -> list[str]:
     # the public run log, so everything below ERROR is muted while the tests run
     logging.disable(logging.WARNING)
     try:
-        bad = [f"formula: {x}" for x in formulas()] + [f"scoring: {x}" for x in scoring()] + \
+        bad = [f"formula: {x}" for x in formulas()] + [f"house: {x}" for x in houseview_tests()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
             [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"longplan: {x}" for x in longplan_tests()] + [f"value: {x}" for x in valuewatch_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
     finally:

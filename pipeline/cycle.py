@@ -194,9 +194,18 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, forc
             continue
         new.append(c)
         _book(st).append({"sym": c["sym"], "ex": c["ex"], "date": str(pd.Timestamp(sess).date()), "call_px": c["close"],
-                          "target": c["target"], "dps": c["dps"], "status": "waiting", "n": c["n"], "back": c["back"]})
+                          "target": c["target"], "dps": c["dps"], "status": "waiting", "n": c["n"], "back": c["back"],
+                          **({} if cc.get("send", True) else {"quiet": True})})
         if len(new) >= int(cc.get("max_cards", MAX_CARDS)):
             break
+    if not cc.get("send", True) and not force:
+        # 28 Dec 2026 (houseview.py): new calls are logged and followed silently; calls sent before still get their SELL
+        told = {c["sym"] for c in _book(st) if not c.get("quiet")}
+        mine = [n for n in notes if n.split(":")[0] in told]
+        if mine:
+            sender.send_admin("<b>Dividend cycle: earlier calls</b>\n\n" + "\n\n".join(esc(n) for n in mine))
+        log.info("cycle: %d new calls logged, not sent; %d follow-ups sent", len(new), len(mine))
+        return new
     friday = pd.Timestamp(sess).weekday() == 4
     if not (new or notes or force or (friday and any(c["status"] == "open" for c in _book(st)))):
         log.info("cycle: nothing new")

@@ -504,6 +504,9 @@ def run(cfg: dict, sym: str, dry: bool = False) -> None:
     except OSError:
         pass
     text = summary_text(d, a)
+    from . import houseview
+    if hv := houseview.line_for(sym):
+        text += f"\n\n<b>{esc(hv)}</b>"
     first = f"<b>{esc(d['name'])} ({esc(sym)})</b>: full research report, {len(pages)} pages. Short version below."
     ok = True
     for i in range(0, len(pages), 10):

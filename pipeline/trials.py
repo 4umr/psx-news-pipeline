@@ -21,19 +21,19 @@ N_ESTIMATES = (100, 200, 400)
 
 # name, what was found, t (as recorded, None = not recorded), source note, live in the pipeline?
 REGISTER = [
-    ("Earnings growth, best fifth (factor test)", "+8.8% a year, 14 of 16 years", 3.67, "CLAUDE.md, plan factor test", True),
-    ("Momentum 12-1, best fifth", "+4.7% a year", 1.70, "CLAUDE.md, plan factor test", True),
-    ("Cheap P/E, best fifth", "+1.2% a year", 0.3, "CLAUDE.md, plan factor test (no edge)", False),
-    ("Core growth 20 stocks, quarterly", "+5.7% a year, 14 of 17 years", 1.81, "CLAUDE.md", True),
-    ("Core growth 20 stocks, monthly", "+7.0% a year", 2.30, "CLAUDE.md", False),
-    ("Core growth, top 60 liquid", "+7.3% a year", 2.85, "CLAUDE.md", False),
-    ("Dividend capture at ex-date", "+0.4% vs similar", 2.1, "CLAUDE.md research round 3 (under the cost bar)", False),
-    ("Run-up before results", "+1.6% over 60 sessions", 1.0, "CLAUDE.md research round 3 (design half)", False),
-    ("Peer spillover warning", "-0.6% over 10 sessions", -2.6, "CLAUDE.md research round 3 (weak warning)", True),
-    ("Underdog: 3-year price floor", "-2.2% over 60 sessions", -3.4, "CLAUDE.md underdog tests (warning, info only)", False),
+    ("Earnings growth, best fifth (factor test)", "+8.8% a year, 14 of 16 years", 3.67, "docs/history.md, plan factor test", True),
+    ("Momentum 12-1, best fifth", "+4.7% a year", 1.70, "docs/history.md, plan factor test", True),
+    ("Cheap P/E, best fifth", "+1.2% a year", 0.3, "docs/history.md, plan factor test (no edge)", False),
+    ("Core growth 20 stocks, quarterly", "+5.7% a year, 14 of 17 years", 1.81, "docs/history.md", True),
+    ("Core growth 20 stocks, monthly", "+7.0% a year", 2.30, "docs/history.md", False),
+    ("Core growth, top 60 liquid", "+7.3% a year", 2.85, "docs/history.md", False),
+    ("Dividend capture at ex-date", "+0.4% vs similar", 2.1, "docs/history.md research round 3 (under the cost bar)", False),
+    ("Run-up before results", "+1.6% over 60 sessions", 1.0, "docs/history.md research round 3 (design half)", False),
+    ("Peer spillover warning", "-0.6% over 10 sessions", -2.6, "docs/history.md research round 3 (weak warning)", True),
+    ("Underdog: 3-year price floor", "-2.2% over 60 sessions", -3.4, "docs/history.md underdog tests (warning, info only)", False),
     # t-statistic NOT in the notes (an estimate is given and marked): the headline live rules
     ("Conviction Stack grade A", "+14.6% over 60 sessions, n 74, 11 of 13 years", None,
-     "CLAUDE.md Conviction Stack; t estimated below from n 74 and a 19.9% spread of 60-session excess returns", True),
+     "docs/history.md Conviction Stack; t estimated below from n 74 and a 19.9% spread of 60-session excess returns", True),
     # t as stored by the 2018-2026 backtest (pipeline/swing_stats.json, daily means); re-run 9 Dec 2026 on 2011-2026
     # (research/validation/results_rules.py): 2011-17 = data the rules never saw
     ("Results momentum (EPS +50%, up 3%)", "2018-26 +5.9% (n 197); 2011-17 out of sample -4.3% (n 41)", 2.32,

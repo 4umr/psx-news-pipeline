@@ -456,6 +456,34 @@ def radar(cfg: dict, sess: pd.Timestamp, new: list[dict], st: dict, closed: list
     return cards, "\n".join(lines)
 
 
+QUIET_FROM = "2026-12-28"   # ideas found from this session on were never sent, so their end is not sent either
+
+
+def engines_state() -> dict:
+    from . import engines
+    return engines.load()
+
+
+def _quiet_text(risks: list[dict], closed: list[dict], sess, hv: dict) -> str | None:
+    from . import houseview
+    done = [e for e in closed if e["kind"] == "long" and str(e.get("date", "")) < QUIET_FROM]
+    if not risks and not done:
+        return None
+    L = []
+    if risks:
+        L += [f"<b>Be careful · {sess:%a %d %b %Y}</b>", ""]
+        by: dict[str, list[dict]] = {}
+        for e in risks:
+            by.setdefault(e["sym"], []).append(e)
+        L += [f"{x}: {' + '.join(SPECS[e['sig']]['name'] for e in es)}. {esc(es[0]['detail'])}." for x, es in by.items()]
+        ours = houseview.split(list(by), hv)[1]
+        L += ["", esc(houseview.ours_line(ours))] if ours else []
+    if done:
+        L += ([""] if L else []) + ["<b>Earlier ideas that reached the end of their holding period</b>"]
+        L += [f"{e['sym']}, {SPECS[e['sig']]['name']}: {_pct(e['ret'])} ({_pct(e['edge'])} vs similar stocks after costs)" for e in done]
+    return "\n".join(L + ["", "For information only, not investment advice."])
+
+
 # ---------------------------------------------------------------- main
 def active_rules(st: dict) -> dict[str, str]:
     """Rules the scanner may use now -> why not, for the others ('' = on).
@@ -646,7 +674,13 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     _monitor(st, notes)
     off = [f"{SPECS[k]['name']}: {why}" for k, why in on.items() if why]
     log.info("swing: %s, %d new signals, %d closed, rules off: %s", sess.date(), len(new), len(closed), off or "none")
-    if new or closed or sess.dayofweek == 4 or force:
+    if not sw.get("send_ideas", True) and not force:
+        # 28 Dec 2026 (houseview.py): ideas are logged and followed; only warnings and the end of ideas sent earlier go out
+        from . import houseview
+        text = _quiet_text([e for e in new if e["kind"] == "risk"], closed, sess, houseview.build(st, engines_state(), {}))
+        if text:
+            s.send_admin(text)
+    elif new or closed or sess.dayofweek == 4 or force:
         cards, text = radar(cfg, sess, new, st, closed)
         for i, png in enumerate(cards, 1):
             s.send_admin_photo(png, "Swing Radar" if i == 1 else "", name=f"swing_{i}")

@@ -305,7 +305,15 @@ def build(sym: str, now: datetime, state=None) -> tuple[bytes | None, str, dict 
         log.exception("trade card: agreement row failed for %s", sym)
     cfg = load_config()
     png = cards.alert_card(cfg, spec(sym, name, p, now, results, reason, news=news, more=more), now)
-    return png, caption(sym, name, p, news), p
+    cap = caption(sym, name, p, news)
+    try:  # one house view per share: what our own calls and warnings say (encrypted calls file of last evening)
+        from . import callwatch, houseview
+        f = callwatch.load() if state is not None else None
+        if f and "house" in f:
+            cap += f"\n\n<b>{esc(f['house'].get(sym) or houseview.line(None))}</b>"
+    except Exception:  # noqa: BLE001
+        log.exception("trade card: house view failed for %s", sym)
+    return png, cap, p
 
 
 def khi_rows(sym: str, live: bool) -> list[tuple]:

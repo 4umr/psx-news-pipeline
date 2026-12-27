@@ -362,7 +362,7 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, forc
             from . import newsrisk
             lines.append(f"{esc(c['sym'])} passed all four checks but is HELD BACK for fresh negative news: "
                          f"{esc(newsrisk.line(news['negative'][0]))}. Logged to learn whether the news check helps.")
-    if others:
+    if others and (lines or (cv.get("near_misses", True))):
         lines.append("Good results and up 3%+ today, not a call:")
         for c in others:
             miss = "; ".join(t for lab, ok, t in c["checks"][1:] if not ok)

@@ -128,8 +128,8 @@ def main() -> None:
         wide(load_config(), args.dry_run, args.force)
         return
     if args.cmd == "lab" and (args.morning or args.night):
-        from .lab import morning
-        morning(load_config(), args.dry_run, args.force, night=args.night)
+        from .lab import night
+        night(load_config(), args.dry_run, args.force, today_=args.morning)
         return
     if args.cmd == "lab":
         from .lab import run as lab

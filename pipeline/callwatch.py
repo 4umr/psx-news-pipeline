@@ -64,7 +64,13 @@ def build(st: dict, sess: str) -> dict:
         lv = positions.levels_export(sess)
     except Exception:  # noqa: BLE001
         log.exception("call watch: position levels not added")
-    return {"session": sess, "made": int(time.time()), "calls": calls, "engine_next": nxt, "levels": lv, "swing_book": sbook}
+    hv = {}
+    try:  # one house view per share (houseview.py) for /trade in the news loop
+        from . import engines, houseview, predict
+        hv = {s: houseview.line(h) for s, h in houseview.build(st, engines.load(), predict._read(predict.LIST_FILE)).items()}
+    except Exception:  # noqa: BLE001
+        log.exception("call watch: house view not added")
+    return {"session": sess, "made": int(time.time()), "calls": calls, "engine_next": nxt, "levels": lv, "swing_book": sbook, "house": hv}
 
 
 def export(st: dict, sess) -> int:

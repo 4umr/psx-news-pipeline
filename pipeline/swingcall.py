@@ -390,7 +390,9 @@ def _send(cfg, df, inc, mem, res, liq, sess, sender, st, new, notes, weekly: boo
     if weekly:
         live, closed = _live(st), [c for c in _book(st) if c["status"] == "closed"]
         out("swing_board", lambda: K.board_card(cfg, live, closed, sess), K.board_text(live, closed, sess))
-        rows = K.avoid(inc, mem, prof, liq)
+        from . import engines, houseview   # one house view: a share with an open call of ours is not on a list we hand out
+        hv = houseview.build(st, engines.load(), {})
+        rows = [r for r in K.avoid(inc, mem, prof, liq) if not (hv.get(r["sym"]) or {}).get("calls")]
         log.info("stay-away list: %d stocks", len(rows))
         if len(rows) >= 3:
             out("stay_away", lambda: K.avoid_card(cfg, rows, sess), K.avoid_text(rows, sess))

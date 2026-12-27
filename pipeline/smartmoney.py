@@ -192,6 +192,12 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, forc
     if hits or flows:
         text = ["<b>Trap watch: rallies with a futures build-up</b> · " + day, ""]
         text += [lines(s, r, w) for s, r, w in hits[: int(conf.get("max_per_day", 8))]] or ["No rally with a futures build-up today."]
+        try:
+            from . import houseview
+            ours = houseview.split([h[0] for h in hits], houseview.load())[1]
+            text += ["", esc(houseview.ours_line(ours))] if ours else []
+        except Exception:  # noqa: BLE001
+            log.exception("smart money: house view failed")
         text += ["", esc(TESTED["rule"]), esc(record(book))]
         if flows:
             text += ["", flows]

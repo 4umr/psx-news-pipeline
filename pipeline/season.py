@@ -12,7 +12,7 @@
    +8.1% vs +5.7% from the next open (60 sessions, before costs), which is why this comes during the session.
 3. SECTOR SCOREBOARD (`sector_lines`): the season so far by sector (reported, EPS up, median change) for the
    evening Results Tracker, from state['season'] (60 days).
-Every number shown comes from the tests named in CLAUDE.md; nothing here is advice.
+Every number shown comes from the tests named in docs/history.md; nothing here is advice.
 """
 from __future__ import annotations
 
@@ -164,7 +164,7 @@ def trigger(now: datetime, state, cfg: dict, view=None, live=None, chart=None, n
     if not out:
         return None
     return ("<b>Results rule met so far today</b> (private)\n\n" + "\n\n".join(out)
-            + f"\n\nIt counts only if the stock CLOSES 3%+ higher; tonight's Swing Radar confirms it. {TESTED_RULE}"
+            + f"\n\nIt counts only if the stock CLOSES 3%+ higher; it becomes a call only if tonight's results check sends one. {TESTED_RULE}"
             "\n\n<i>Information only, not investment advice.</i>")
 
 
