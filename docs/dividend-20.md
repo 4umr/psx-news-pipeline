@@ -39,3 +39,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   APL 8, OLPL 8) made every slump worse and the 10 years 18.4% instead of 22.8%: weights stay. Yield on cost passes 10% in year 3 if dividends grow 8% a year.
 - Formula check of the six (`six_checks.py`): yield plus fundable growth = APL 17%, BAFL 17%, POL 16%, FFC 15%, OLPL 14%, DCR 9%; plan about 14% a year. FFC is above its fair value (538 / 323), DCR's dividend
   model value is far below its price (book value Rs 38). Buy zones and fair values are from 24 Dec 2026.
+- Sideways (`sideways.py`): with prices flat but dividends growing 6 to 8% and reinvested the plan makes about 9.6 to 10% a year over 5 years (Rs 63 to 65 lakh), T-bills at a constant 11% Rs 67 lakh, T-bills
+  with rates falling to 10% Rs 62 lakh. Real flat years 2017-23: plan +80%, T-bills +68%, but the shares alone +52%; gold made the difference.
