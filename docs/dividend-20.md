@@ -9,3 +9,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   13.6% for the KSE-100 and 11.3% inflation. Past 5-year winners did NOT repeat (rank link -0.12 and -0.07 on liquid stocks): never project past returns forward.
 - Stagnant test (`stagnant.py`, 24 May 2017 to 30 June 2023, KSE-100 -22% with dividends, T-bills 8.6% a year after tax): dividends alone beat T-bills at
   EFERT 17.7%, POL 12.8%, DCR 10.1%, FFC 9.3%, MEBL 9.0% of the starting price; HMB 8.2% just missed. On 24 Dec 2026 only POL (12.1% net) beats the safe rate (11.0%).
+- All phases (`all_phases.py`, 7 market phases and rolling windows 2010 to 2026, dividends after tax, against T-bills): no stock won all 7. MEBL and POL won 6. MEBL beat T-bills in
+  every rolling 5-year window. Beating T-bills often before mid-2018 did NOT predict it afterwards (rank link about 0), so this is a record, not a forecast.
