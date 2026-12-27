@@ -90,3 +90,7 @@ The first cut of the 2027 reel had only true numbers and still misled in four pl
 
 - Returns table post, 2026 (27 Dec, `reels3d/motion/returns2026/`): nine assets against inflation. Property stands apart from the ranking (Umer doubted the broker figure, rightly): Zameen.com homes, asking prices, one year: Islamabad +3%, Lahore +7%, Karachi +15%; plots 15-28%. Never rank property beside traded prices. PIBs left
   out: 12.1% at one broker, 6% (3-year) at another. Own calculation to 24 Dec: S&P 500 with dividends +8.2% in rupees, dollar -1.4%, KSE-100 -3.9%, gold -17.1%, silver -39.8%.
+
+- Own voices (27 Dec): test passed on this machine, free. Gemini reads the Urdu, Chatterbox voice conversion (MIT licence) changes it into the speaker's voice, about 1.5 s of work
+  per second. Likeness 0.90 where the same person scores 0.95; a few consonants get softer, so check every line. Recordings and voice files are NEVER committed. Each person
+  records their own consent line. Paid step up: ElevenLabs Creator (professional clone, Urdu in v3 / v4). OmniVoice reads Urdu but its model is non-commercial.
