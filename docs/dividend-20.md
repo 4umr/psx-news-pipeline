@@ -37,3 +37,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - 2017-19 bust (`bust.py`): only 6 of 81 liquid shares rose; EFERT +28%, FFC +10%, BAHL +12%; refineries -82%, steel -79%, cement -77%. STPL's series is broken.
 - Scenarios (`scenarios.py`, starts since mid-2016, hindsight names): Rs 40 lakh after 5 years worst 58, middle 84, best 223; bull Jan 2023 to Jan 2026 +67% a year. Pushing the net yield to 10.5% (POL 12, BAFL 8,
   APL 8, OLPL 8) made every slump worse and the 10 years 18.4% instead of 22.8%: weights stay. Yield on cost passes 10% in year 3 if dividends grow 8% a year.
+- Formula check of the six (`six_checks.py`): yield plus fundable growth = APL 17%, BAFL 17%, POL 16%, FFC 15%, OLPL 14%, DCR 9%; plan about 14% a year. FFC is above its fair value (538 / 323), DCR's dividend
+  model value is far below its price (book value Rs 38). Buy zones and fair values are from 24 Dec 2026.
