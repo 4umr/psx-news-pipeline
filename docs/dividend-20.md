@@ -35,3 +35,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - Wide screen (`wide_yield.py`) and swaps (`swaps.py`): OLPL yields 11.2% net, paid every year, profit up 3 quarters, but trades only Rs 1.3m a day (hidden by the Rs 5m filter). HUBC, MCB and APL dragged in
   slumps. Plan: POL 7, BAFL 7, DCR 7, FFC 6, APL 5, OLPL 4, gold 4 (MCB and HUBC out: neither passes the 10% rule; APL does).
 - 2017-19 bust (`bust.py`): only 6 of 81 liquid shares rose; EFERT +28%, FFC +10%, BAHL +12%; refineries -82%, steel -79%, cement -77%. STPL's series is broken.
+- Scenarios (`scenarios.py`, starts since mid-2016, hindsight names): Rs 40 lakh after 5 years worst 58, middle 84, best 223; bull Jan 2023 to Jan 2026 +67% a year. Pushing the net yield to 10.5% (POL 12, BAFL 8,
+  APL 8, OLPL 8) made every slump worse and the 10 years 18.4% instead of 22.8%: weights stay. Yield on cost passes 10% in year 3 if dividends grow 8% a year.
