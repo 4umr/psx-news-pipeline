@@ -24,3 +24,6 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - Umer, 27 Dec 2026: "Why our shares keep changing": his split is frozen (12 dividend, 14 growth, 6 PIB, 2 T-bills, 6 gold), list reviewed every 3 months. Do not change amounts between reviews.
 - The plan split (`yield_growth.py`): dividends and profit about 7.1% a year after tax on Rs 40 lakh (shares alone 7.6%). Price growth of today's 13 names: about 8% a year over 10 years, 22% over
   5. Together about 13% with 8% price growth, 16% needs about 12%. Income alone does not beat 8% inflation.
+- Dividend payers only (`income_only.py`, `few_payers.py`): 28.7% a year with a 3-month review against 25.1% for both halves (2015-26), worst fall -26%; 2015-20 only 12.9%. Yearly review drops it to
+  22.9%. Yield floor 8.5% instead of 10%: 26.6%. Umer rejected the growth shares and Indus on 27 Dec 2026: plan is now POL 6, APL 5, BAFL 6, MCB 5, FFC 4, 5-year PIB 10, gold 4 (Rs lakh).
+- Dividends since Dec 2021 as a yearly share of the price then (`cost_yield.py`): UBL 28%, FFC 25%, BAFL 23%, HUBC 23%, POL 20%, EFERT 19%, HMB 18%, MCB 18%; inflation about 14% a year.
