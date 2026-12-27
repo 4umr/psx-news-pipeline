@@ -21,22 +21,22 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - Five years only (`five_years.py`, `old_companies.py`): 70 / 15 / 15 beat inflation in 69% of 5-year windows with the KSE-100, 88% with the rule since 2015. Moving shares to T-bills in the last
   18 months, or locking in gains early, did not improve the odds. Of 25 old companies only MEBL beat inflation in every 5-year window; 13 did so less than 60% of the time.
 - How often to review (`review_often.py`, 2015 to 2026): monthly 27.4% a year with 44 new names a year, every 3 months 25.1% / 28, every 6 months 22.8% / 18, yearly 19.7% / 11.
-- Umer, 27 Dec 2026: "Why our shares keep changing": his split is frozen (12 dividend, 14 growth, 6 PIB, 2 T-bills, 6 gold), list reviewed every 3 months. Do not change amounts between reviews.
+- Review frequency: a frozen split reviewed every 3 months was chosen over monthly changes.
 - The plan split (`yield_growth.py`): dividends and profit about 7.1% a year after tax on Rs 40 lakh (shares alone 7.6%). Price growth of today's 13 names: about 8% a year over 10 years, 22% over
   5. Together about 13% with 8% price growth, 16% needs about 12%. Income alone does not beat 8% inflation.
 - Dividend payers only (`income_only.py`, `few_payers.py`): 28.7% a year with a 3-month review against 25.1% for both halves (2015-26), worst fall -26%; 2015-20 only 12.9%. Yearly review drops it to
-  22.9%. Yield floor 8.5% instead of 10%: 26.6%. Umer rejected the growth shares and Indus on 27 Dec 2026: plan is now POL 6, APL 5, BAFL 6, MCB 5, FFC 4, 5-year PIB 10, gold 4 (Rs lakh).
+  22.9%. Yield floor 8.5% instead of 10%: 26.6%.
 - Dividends since Dec 2021 as a yearly share of the price then (`cost_yield.py`): UBL 28%, FFC 25%, BAFL 23%, HUBC 23%, POL 20%, EFERT 19%, HMB 18%, MCB 18%; inflation about 14% a year.
 - Do high-dividend shares keep paying in a crash? (`crash_income.py`, `five_income.py`): shares yielding 10%+ paid LESS over the next 12 months in 13 of 14 years since 2012 (-76% into the covid year). But
   POL, APL, BAFL, MCB and FFC together (chosen with hindsight) paid more every year from May 2017 to May 2023 (5.2% of the price rising to 9.8%) while their price fell 28%.
 - All in dividend shares against 15% gold: typical 5 years Rs 79 lakh against 85, worst 53 against 59 (3-month review).
-- Plan POL 7, BAFL 7, HUBC 6, MCB 6, APL 5, FFC 5, gold 4 through every phase (`final_phases.py`, names picked with hindsight): yield 10.6% before tax, 9.1% after (8.2% on the whole). Beat inflation in 4 of
+- Plan POL, BAFL, HUBC, MCB, APL, FFC, gold through every phase (`final_phases.py`, names picked with hindsight): yield 10.6% before tax, 9.1% after (8.2% on the whole). Beat inflation in 4 of
   7 phases and 76% of 5-year windows; worst 5 years Rs 40 -> 50 lakh, typical 86. Lost years 2017-23: +52% against inflation of +119%.
 - Wide screen (`wide_yield.py`) and swaps (`swaps.py`): OLPL yields 11.2% net, paid every year, profit up 3 quarters, but trades only Rs 1.3m a day (hidden by the Rs 5m filter). HUBC, MCB and APL dragged in
-  slumps. Plan: POL 7, BAFL 7, DCR 7, FFC 6, APL 5, OLPL 4, gold 4 (MCB and HUBC out: neither passes the 10% rule; APL does).
+  slumps. Mix (MCB and HUBC out: neither passes the 10% rule; APL does).
 - 2017-19 bust (`bust.py`): only 6 of 81 liquid shares rose; EFERT +28%, FFC +10%, BAHL +12%; refineries -82%, steel -79%, cement -77%. STPL's series is broken.
-- Scenarios (`scenarios.py`, starts since mid-2016, hindsight names): Rs 40 lakh after 5 years worst 58, middle 84, best 223; bull Jan 2023 to Jan 2026 +67% a year. Pushing the net yield to 10.5% (POL 12, BAFL 8,
-  APL 8, OLPL 8) made every slump worse and the 10 years 18.4% instead of 22.8%: weights stay. Yield on cost passes 10% in year 3 if dividends grow 8% a year.
+- Scenarios (`scenarios.py`, starts since mid-2016, hindsight names): Rs 40 lakh after 5 years worst 58, middle 84, best 223; bull Jan 2023 to Jan 2026 +67% a year. Pushing the net yield to 10.5% (POL, BAFL,
+  APL, OLPL) made every slump worse and the 10 years 18.4% instead of 22.8%: weights stay. Yield on cost passes 10% in year 3 if dividends grow 8% a year.
 - Formula check of the six (`six_checks.py`): yield plus fundable growth = APL 17%, BAFL 17%, POL 16%, FFC 15%, OLPL 14%, DCR 9%; plan about 14% a year. FFC is above its fair value (538 / 323), DCR's dividend
   model value is far below its price (book value Rs 38). Buy zones and fair values are from 24 Dec 2026.
 - Sideways (`sideways.py`): with prices flat but dividends growing 6 to 8% and reinvested the plan makes about 9.6 to 10% a year over 5 years (Rs 63 to 65 lakh), T-bills at a constant 11% Rs 67 lakh, T-bills
@@ -44,11 +44,15 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - 2026 (`year2026.py`, 31 Dec 2025 to 24 Dec 2026): KSE-100 -3.9%, the six shares +13.5% (price +4.0%, dividends 8.9% after tax), gold -17.1%, plan +10.4% (Rs 40 -> 44.16 lakh). BAFL's 5 May dividend is Rs 1.50, not
   the Rs 3.00 in scstrade's reference price; Yahoo's PKR=X was wrong in late December 2026 (267 against SBP 276).
 - Audit before locking (`audit.py`, `lock_mix.py`): prices and last-12-month dividends of all shares match PSX and the ex-date drops (except BAFL's 5 May). DCR replaced by HUBC on fundamentals (HUBC 8.9% net, P/E 5.3,
-  fair value 227 to 261; DCR 5.7% + 3.5% growth is below T-bills), though DCR was steadier in slumps. Plan: POL 7, BAFL 7, HUBC 6, APL 6, FFC 5, OLPL 5, gold 4 = 9.6% net now, 10% at about 4% lower prices.
+  fair value 227 to 261; DCR 5.7% + 3.5% growth is below T-bills), though DCR was steadier in slumps. Mix = 9.6% net now, 10% at about 4% lower prices.
 - Why 5-year periods lost to inflation (`why_failed.py`, final six, starts 2011 to 2021): every failure started between 2015 and early 2019, at high prices and low yields, and most ran into 2021-23 inflation.
   Starting yield under 6%: beat inflation 0% of the time (11 starts); 6 to 7.5%: 50%; 7.5 to 9%: 63%; 9%+: 100% (70 starts, but overlapping, really 2 or 3 separate periods, and names picked with hindsight).
 - ENTRY RULE tested on every payer among KSE-100 members, not only our picks (`buy_rule.py`, 2011+, 6,853 stock-months, overlapping): net yield 9%+, paid both years, latest quarter's profit not below a year ago,
   payout under 80% -> beat inflation over 5 years 92% (all payers 36%), over 3 years 82%, lost money over 3 years 9%. 252 cases, 31 companies, starts bunched in 2012-14 and 2020-23 (over half beat in 4 of 7 start years).
   Yield under 4%: 30%. Payout over 100%: 48%. Yield minus T-bill rate did not help.
 - Season (`season_low.py`): KSE-100 February up in only 25% of years, March -3.8% average since 2019; April, July, November strong. Waiting for a dip from the high did not improve the next 12 months.
-- FFC fails the rule (7.4%, buy price Rs 472): its Rs 5 lakh waits in T-bills. UBL fails on profit (-13%) and has the FinCEN proposal of 2 Dec 2026; BAFL preferred.
+- FFC fails the rule (7.4%, buy price Rs 472): it waits. UBL fails on profit (-13%) and has the FinCEN proposal of 2 Dec 2026; BAFL preferred.
+- CORRECTION: second, independent test of the entry rule (`rule_second.py`, `rule_second_read.py`: quarter ends 2012-2026, dividends from ex-date drops, every liquid payer still listed): 5 years beat inflation 76% (45 cases, 21 companies),
+  3 years 76% (95), all payers 39 / 45%. The 92% of `buy_rule.py` had 59 overlapping cases in 13 companies, starts 2015-21 only: do not quote it. 2015-18 starts 33%. Cut-offs 8-10% yield and 70-100% payout: 73 to 85% (`rule_robust.py`).
+- Run as a portfolio (`plan_as_run.py`, max 20% a share, sell on no dividend, loss or two weaker quarters): 21.7% a year against KSE-100 18.5%, worst quarter-end fall -48%, beat inflation in 55% of 5-year periods; max 10%: 18.2%, -20%, 57%.
+  It did not beat the swing rule (23%, -11%). `final_mix.py` takes the weights on the command line: never store the owner's amounts here.
