@@ -1,0 +1,12 @@
+cases 1170 of 2104
+0 checks                 n   15 ( 12) same+ 33% 80%+ 47% nothing 40% middle 0.40x | to 2019 n    1 (  1) same+ 0% 80%+ 0% nothing 100% middle 0.00x | 2020 on n   14 ( 11) same+ 36% 80%+ 50% nothing 36% middle 0.60x
+1 checks                 n   91 ( 42) same+ 42% 80%+ 47% nothing 25% middle 0.72x | to 2019 n   20 ( 10) same+ 20% 80%+ 30% nothing 25% middle 0.28x | 2020 on n   71 ( 35) same+ 48% 80%+ 52% nothing 25% middle 0.85x
+2 checks                 n  314 ( 87) same+ 50% 80%+ 60% nothing 14% middle 1.00x | to 2019 n   83 ( 36) same+ 29% 80%+ 45% nothing 22% middle 0.69x | 2020 on n  231 ( 78) same+ 58% 80%+ 65% nothing 11% middle 1.00x
+3 checks                 n  427 (101) same+ 61% 80%+ 71% nothing 7% middle 1.05x | to 2019 n  109 ( 43) same+ 38% 80%+ 53% nothing 12% middle 0.84x | 2020 on n  318 ( 88) same+ 69% 80%+ 78% nothing 6% middle 1.12x
+4 checks                 n  323 ( 72) same+ 72% 80%+ 82% nothing 5% middle 1.16x | to 2019 n   73 ( 26) same+ 56% 80%+ 70% nothing 5% middle 1.00x | 2020 on n  250 ( 64) same+ 76% 80%+ 86% nothing 5% middle 1.20x
+yield 7%+, 4 checks      n  149 ( 37) same+ 73% 80%+ 85% nothing 1% middle 1.11x | to 2019 n   21 ( 13) same+ 43% 80%+ 52% nothing 5% middle 0.81x | 2020 on n  128 ( 32) same+ 78% 80%+ 91% nothing 1% middle 1.14x
+yield 7%+, 3 checks      n  205 ( 56) same+ 50% 80%+ 62% nothing 7% middle 1.00x | to 2019 n   45 ( 23) same+ 20% 80%+ 36% nothing 16% middle 0.59x | 2020 on n  160 ( 46) same+ 59% 80%+ 70% nothing 4% middle 1.00x
+yield 7%+, 0-2 checks    n  199 ( 52) same+ 39% 80%+ 51% nothing 12% middle 0.81x | to 2019 n   43 ( 18) same+ 26% 80%+ 35% nothing 19% middle 0.50x | 2020 on n  156 ( 45) same+ 43% 80%+ 55% nothing 10% middle 0.85x
+yield 15%+               n  173 ( 31) same+ 43% 80%+ 55% nothing 6% middle 0.85x | to 2019 n   14 (  7) same+ 7% 80%+ 7% nothing 21% middle 0.49x | 2020 on n  159 ( 27) same+ 47% 80%+ 59% nothing 5% middle 0.89x
+0 to 2 checks together  n  420 ( 96) same+ 48% 80%+ 56% nothing 17% middle 0.89x
+4 checks: worst year {'2015': 1.0, '2016': 0.75, '2017': 0.79, '2018': 0.69, '2019': 0.5, '2020': 0.86, '2021': 0.79, '2022': 0.77, '2023': 0.88, '2024': 0.95, '2025': 0.85}

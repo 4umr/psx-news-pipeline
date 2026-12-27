@@ -755,6 +755,8 @@ dividend_cycle:            # teacher's cycle cards (cycle.py, study18): buy afte
   send: true                 # Umer, 28 Dec 2026: he wants these cards. false = logged and followed silently
   min_adtv: 10000000
   max_cards: 6
+dividend_watch:            # dividendwatch.py: PUBLIC weekly post after Wednesday's close: high payers with 4 safety checks, news, ex-dates
+  enabled: true
 two_engine:            # two-engine portfolio (engines.py, docs/two-engine.md): income (dividend v2 + 200-day) + growth
   enabled: true        # (prediction model top 10 of the KSE-100); month-end decisions, traded at the next open; daily card
   chat: admin          # admin = bot chat (private); channel = main channel (then add the model-portfolio wording)

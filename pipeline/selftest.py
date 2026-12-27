@@ -3458,6 +3458,66 @@ def botfix_tests() -> list[str]:
     return bad
 
 
+def dividendwatch_tests() -> list[str]:
+    """Dividend Watch (dividendwatch.py): the four checks by hand, a skipped year needs two sources, wording, dates."""
+    from datetime import date, datetime
+    from unittest import mock
+
+    import pandas as pd
+
+    from . import dividendwatch as W, divrecord
+    from .sources import khi
+    bad: list[str] = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+
+    def rows(sym, cash, q=(2.0, 2.0, 2.0, 2.0), yoy=0.1):
+        r = [{"sym": sym, "date": f"20{y}-08-20", "label": f"FY{y}", "kind": "FY", "yy": y, "eps_q": None, "eps_cum": 8.0, "div": c, "bonus": 0.0, "yoy_q": None} for y, c in cash]
+        ds = ("2026-02-10", "2026-04-20", "2026-08-21", "2026-10-25")
+        ks = (("HY", 26), ("3Q", 26), ("CY", 26), ("1Q", 27))
+        return r + [{"sym": sym, "date": d, "label": f"{k}{y}", "kind": k, "yy": y, "eps_q": e, "eps_cum": e, "div": 0.0, "bonus": 0.0, "yoy_q": yoy if k == "1Q" else None}
+                    for d, (k, y), e in zip(ds, ks, q)]
+    five = [(22, 40), (23, 40), (24, 40), (25, 40), (26, 40)]
+    sess = pd.Timestamp("2026-12-16")
+    res = pd.DataFrame(rows("AAA", five) + rows("BBB", [(22, 0), (23, 40), (24, 40), (25, 40), (26, 40)], yoy=-0.3) + rows("CCC", five, q=(1.0, 1.0, 1.0, 1.0)))
+    inc = pd.DataFrame({"dps12": [4.0, 4.0, 6.0], "prev": [4.0, 4.0, 8.0], "y": [0.10, 0.08, 0.20], "cons": True, "close": [40.0, 50.0, 30.0], "shares": [[], [], []],
+                        "sector": ["CEMENT", "POWER GENERATION & DISTRIBUTION", "BANKS"]}, index=["AAA", "BBB", "CCC"])
+    liq = {"AAA": 9e6, "BBB": 9e6, "CCC": 9e6}
+    with mock.patch.object(khi, "dividends", lambda s: [{"year": 2022, "cash_pct": 65.0}, {"year": 2023, "cash_pct": 40.0}]):
+        got = {x["sym"]: x for x in W.scan(inc, res, liq, sess)}
+    ok("all four pass, payout 4 / 8, tax 15%", got["AAA"]["score"] == 4 and abs(got["AAA"]["c"]["_pay"] - 0.5) < 1e-9 and abs(got["AAA"]["net"] - 0.085) < 1e-9)
+    ok("a year the second source shows as paid is not a skip", got["BBB"]["c"]["every"] is True and got["BBB"]["why"] == ["last quarter's profit down 30%"])
+    ok("power producer taxed at 7.5%", abs(got["BBB"]["net"] - 0.074) < 1e-9)
+    ok("payout above profit and a cut are named", got["CCC"]["score"] == 2 and got["CCC"]["why"] == ["pays out 150% of its profit", "dividend down 25% in a year"])
+    with mock.patch.object(khi, "dividends", lambda s: [{"year": 2022, "cash_pct": 0.0}, {"year": 2023, "cash_pct": 40.0}]):
+        ok("a skip both sources show", "skipped a dividend in the last 5 years" in {x["sym"]: x for x in W.scan(inc, res, liq, sess)}["BBB"]["why"])
+        ok("the dividend record says it too", divrecord.record(res[res["sym"] == "BBB"].to_dict("records")[:2], sym="BBB")["status"] == "resumed")
+    with mock.patch.object(khi, "dividends", side_effect=OSError("x")):
+        z = {x["sym"]: x for x in W.scan(inc, res, liq, sess)}["BBB"]
+        ok("second source down: said as not checked, never as skipped", z["c"]["every"] is None and z["why"][-1] == "5-year record could not be checked")
+    ok("thinly traded or under 7% is left out", not W.scan(inc.assign(y=0.05), res, liq, sess) and not W.scan(inc, res, {}, sess))
+    ok("a 2-for-1 split halves older profits", abs(W.payout("AAA", 4.0, res, [("2026-09-01", 0.5)], sess) - 4 / 5) < 1e-9)
+    ok("a loss over four quarters", W.payout("AAA", 4.0, res.assign(eps_q=-1.0), [], sess) == 9.0)
+    ann = pd.DataFrame([{"sym": s, "date": d, "label": f"1Q{y}", "kind": "1Q", "yy": y, "div": v} for s, y, d, v in
+                        (("AAA", 26, "2025-10-20", 25), ("AAA", 27, "2026-12-14", 30), ("BBB", 26, "2025-10-20", 20), ("BBB", 27, "2026-12-15", 0), ("CCC", 26, "2025-10-20", 0), ("CCC", 27, "2026-12-15", 0))])
+    n = W.announced(ann, "2026-12-09", sess, {"AAA": 5, "BBB": 10}, liq)
+    ok("raised and skipped, nothing said when neither year paid", [x["what"] for x in n] == ["raised", "skipped"] and
+       W.said(n[0]) == "AAA raised its dividend: Rs 1.50 a share against Rs 1.25 a share a year ago" and W.said(n[1]) == "BBB paid nothing this quarter, Rs 2.00 a share a year ago")
+    ok("only news since the last post", not W.announced(ann, "2026-12-15", sess, {}, liq))
+    ex = W.exdates([{"company_code": "AAA", "bm_dividend": "40%", "date": datetime(2026, 12, 21)}, {"company_code": "BBB", "bm_dividend": "20%", "date": datetime(2027, 2, 1)}], sess, {"AAA": 10}, {"AAA": 40.0}, liq)
+    ok("own it by Friday for a Monday ex-date; far dates left out", len(ex) == 1 and W.ex_line(ex[0]) == "AAA: Rs 4.00 a share (10.0% of the price). Own it by the close of Fri 18 Dec; ex-date Mon 21 Dec")
+    b = W.build(list(got.values()), n, ex, sess, 0.129)
+    t = W.text(b)
+    ok("title counts, T-bill after tax, disclosure", b["title"] == "1 of 3 high-dividend shares passes all our safety checks" and "about 11.0% after tax" in t and W.NOTE.split(".")[0] in t)
+    ok("no advice words", not any(w in t.lower() for w in (" buy ", " sell ", "guarantee", "should ")))
+    ok("post days: first Wednesday, then weekly, Thursday when Wednesday is a holiday", W.due({}, "2026-12-30") and not W.due({}, "2026-12-28") and W.due({"last": "2026-12-30"}, "2027-01-06")
+       and not W.due({"last": "2026-12-30"}, "2027-01-05") and W.due({"last": "2026-12-30"}, "2027-01-07") and not W.due({"last": "2027-01-07"}, "2027-01-08") and W.due({"last": "2027-01-07"}, "2027-01-13"))
+    ok("every known risk still has a date", all(date.fromisoformat(v[1]) for v in W.KNOWN.values()))
+    return bad
+
+
 def houseview_tests() -> list[str]:
     """One house view per share: the call stands, the warning is told, quiet systems stay quiet, PSX hours."""
     import tempfile
@@ -3597,7 +3657,7 @@ def run(with_live: bool = True) -> list[str]:
     # the public run log, so everything below ERROR is muted while the tests run
     logging.disable(logging.WARNING)
     try:
-        bad = [f"formula: {x}" for x in formulas()] + [f"house: {x}" for x in houseview_tests()] + [f"scoring: {x}" for x in scoring()] + \
+        bad = [f"formula: {x}" for x in formulas()] + [f"house: {x}" for x in houseview_tests()] + [f"dividend watch: {x}" for x in dividendwatch_tests()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
             [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"longplan: {x}" for x in longplan_tests()] + [f"value: {x}" for x in valuewatch_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
     finally:

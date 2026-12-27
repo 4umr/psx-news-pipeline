@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import pandas as pd
 
+from .common import log
+
 KINDS_ANNUAL = ("FY", "CY")
 # Tested 2010-2026 (research/dividends_magnets/divma.py), shown next to each status.
 # 60 sessions after the annual result, next open, vs same-size liquid stocks, before costs (about 0.75% a round
@@ -53,10 +55,24 @@ def years(rows: pd.DataFrame | list[dict]) -> list[dict]:
     return sorted(out, key=lambda r: r["yy"])
 
 
-def record(rows, face: float | None = None, splits: list[str] | None = None) -> dict:
+def fill(ys: list[dict], sym: str) -> tuple[list[dict], bool]:
+    """scstrade misses some interim dividends (HUBC paid Rs 6.50 in January 2022, listed as nothing for FY22): a finished
+    year is only called unpaid when Karachi Stocks shows no cash for it either. (years, False when that could not be read)."""
+    if not any(y["final"] and y["cash"] == 0 for y in ys[-7:]):
+        return ys, True
+    try:
+        from .sources import khi
+        k = {r["year"]: r["cash_pct"] for r in khi.dividends(sym)}
+    except Exception as e:  # noqa: BLE001
+        log.warning("dividend years of a company not confirmed: %s", type(e).__name__)
+        k = {}
+    return [dict(y, cash=k[y["yy"]]) if y["final"] and y["cash"] == 0 and k.get(y["yy"], 0) > 0 else y for y in ys], bool(k)
+
+
+def record(rows, face: float | None = None, splits: list[str] | None = None, sym: str = "") -> dict:
     """Status of the latest full year and the history behind it. `splits` = ISO dates of share splits (price
     events that are not bonus issues): growth is only measured after the last one."""
-    ys = years(rows)
+    ys = fill(years(rows), sym)[0] if sym else years(rows)
     full = [y for y in ys if y["final"]]
     if len(full) < 2:
         return {}

@@ -600,6 +600,18 @@ def cycle_only(cfg: dict, dry: bool = False) -> None:
     callwatch.export(st, sess)
 
 
+def dividends_only(cfg: dict, dry: bool = False, preview: bool = False) -> None:
+    """Only Dividend Watch (menu 'swing --dividends [--preview]'): the public post now, or a preview in the bot chat."""
+    from . import dividendwatch
+    from .telegram import Sender
+    s = Sender(dry)
+    raw = prices.update_live(now_pkt())
+    if raw.empty or raw.attrs.get("stale"):
+        s.send_admin("<b>Dividend Watch</b>\nPrices could not be loaded completely; nothing posted.")
+        return
+    dividendwatch.run(cfg, prices.adjust(raw), raw["date"].max(), s, force=True, preview=preview)
+
+
 def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     from .telegram import Sender
     sw = cfg.get("swing", {})
@@ -746,6 +758,12 @@ def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("swing: dividend cycle failed")
         notes.append(f"Dividend cycle cards failed today ({type(e).__name__}).")
+    try:  # Dividend Watch for the community: once a week after Wednesday's close (dividendwatch.py), main channel
+        from . import dividendwatch
+        dividendwatch.run(cfg, df, sess, s)
+    except Exception as e:  # noqa: BLE001
+        log.exception("swing: dividend watch failed")
+        notes.append(f"Dividend Watch failed today ({type(e).__name__}).")
     try:  # open trade cards + Conviction calls + two-engine calls for the news loop (callwatch.py, encrypted)
         from . import callwatch
         callwatch.export(st, sess)
@@ -924,49 +942,6 @@ def _health(cfg, df: pd.DataFrame, min_adtv: float, this_week: list, end, start)
                                     "highs": highs, "lows": lows, "notes": notes})
 
 
-def _payouts(cfg, last: pd.DataFrame, min_adtv: float, now) -> bytes | None:
-    from .cards import payouts_card
-    s0 = pd.Timestamp(now.strftime("%Y-%m-%d"))
-    rows = []
-    from .earnings import _pct
-    try:  # face value per share from PSX's company pages (prices.meta), so the payout can be shown in rupees
-        faces = {k: v.get("face_value") for k, v in json.loads(prices.META_PATH.read_text(encoding="utf-8")).items()}
-    except Exception:  # noqa: BLE001
-        faces = {}
-    n_rs = 0
-    for b in scs.book_closures():
-        sym = (b.get("company_code") or "").strip()
-        if not b.get("date") or not (s0 <= pd.Timestamp(b["date"]) < s0 + pd.Timedelta(days=15)):
-            continue
-        div = (b.get("bm_dividend") or "").strip()
-        dtxt = f"Dividend {div}" if div else ""
-        pct, fvl = _pct(div), faces.get(sym)
-        if div and pct and fvl and sym in last.index and last.at[sym, "c"]:
-            rs = pct / 100 * fvl  # % of face value -> rupees per share, and as a yield on today's price
-            dtxt = f"Dividend Rs {rs:,.2f} ({rs / last.at[sym, 'c'] * 100:.1f}%)"
-            n_rs += 1
-        pay = " ".join(x for x in (dtxt,
-                                    f"Bonus {b['bm_bonus'].strip()}" if (b.get("bm_bonus") or "").strip() else "",
-                                    f"Right {b['bm_right_per'].strip()}" if (b.get("bm_right_per") or "").strip() else "") if x)
-        if not pay:
-            continue
-        liquid = sym in last.index and last.at[sym, "adtv20"] >= min_adtv
-        price = f"Rs {last.at[sym, 'c']:,.2f}" if sym in last.index else ""
-        rows.append((not liquid, pd.Timestamp(b["date"]), sym, pay, price))
-    if not rows:
-        return None
-    rows.sort(key=lambda r: (r[0], r[1]))
-    shown = rows[:15]
-    n_more = len(rows) - len(shown)
-    notes = (["Cash dividends in rupees a share and as % of the price, from the announced % of face value and each "
-              "company's face value on PSX."] if n_rs else []) +         (["Others: % of face value as announced (face value Rs 10 for most companies, not all)."] if n_rs < len(rows) else []) +         ["On the ex-date the price usually drops by about the payout."]
-    if n_more:
-        notes.insert(0, f"{n_more} more payouts (thinly traded stocks) are not shown.")
-    return payouts_card(cfg, {"label": f"Next two weeks from {s0:%d %b %Y}",
-                              "rows": [(f"{d:%a %d %b}", s, p, pr) for _, d, s, p, pr in sorted(shown, key=lambda r: r[1])],
-                              "notes": notes})
-
-
 def _sector_results(cfg, res: pd.DataFrame, sectors: dict, now) -> bytes | None:
     from .cards import _col, _p, sector_results_card
     since = pd.Timestamp(now.strftime("%Y-%m-%d")) - pd.Timedelta(days=7)
@@ -1026,8 +1001,8 @@ def weekly_extras(cfg, df, last, this_week, end, start, now, min_adtv, sectors, 
         res = earnings.classify(earnings.load_all(sorted(df["sym"].unique())))
     except Exception as e:  # noqa: BLE001
         notes.append(f"results history unavailable ({type(e).__name__}): results and valuation cards skipped")
-    jobs = [("market health", lambda: _health(cfg, df, min_adtv, this_week, end, start)),
-            ("payouts", lambda: _payouts(cfg, last, min_adtv, now))]
+    # the "payouts coming up" card moved into the weekly Dividend Watch (dividendwatch.py, 28 Dec 2026)
+    jobs = [("market health", lambda: _health(cfg, df, min_adtv, this_week, end, start))]
     if res is not None:
         jobs.append(("results by sector", lambda: _sector_results(cfg, res, sectors, now)))
         if now.day <= 7 or force:  # first Sunday of the month
