@@ -11,3 +11,6 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   EFERT 17.7%, POL 12.8%, DCR 10.1%, FFC 9.3%, MEBL 9.0% of the starting price; HMB 8.2% just missed. On 24 Dec 2026 only POL (12.1% net) beats the safe rate (11.0%).
 - All phases (`all_phases.py`, 7 market phases and rolling windows 2010 to 2026, dividends after tax, against T-bills): no stock won all 7. MEBL and POL won 6. MEBL beat T-bills in
   every rolling 5-year window. Beating T-bills often before mid-2018 did NOT predict it afterwards (rank link about 0), so this is a record, not a forecast.
+- Mix against inflation (`beat_inflation.py`): shares 40% / T-bills 45% / gold 15%, rebalanced yearly. With the KSE-100 as the share part since 2008: 13.7% a year, worst fall -20%, beat
+  inflation in 76% of 5-year windows. With the dividend rule since 2015: 83%, worst 5 years 2.4% a year below inflation. In 2021-23 (prices +57%) only gold kept up. No mix is guaranteed.
+- Tax: an INDIVIDUAL filer pays 15% on government securities (20% is for others).
