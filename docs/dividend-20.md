@@ -43,3 +43,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   with rates falling to 10% Rs 62 lakh. Real flat years 2017-23: plan +80%, T-bills +68%, but the shares alone +52%; gold made the difference.
 - 2026 (`year2026.py`, 31 Dec 2025 to 24 Dec 2026): KSE-100 -3.9%, the six shares +13.5% (price +4.0%, dividends 8.9% after tax), gold -17.1%, plan +10.4% (Rs 40 -> 44.16 lakh). BAFL's 5 May dividend is Rs 1.50, not
   the Rs 3.00 in scstrade's reference price; Yahoo's PKR=X was wrong in late December 2026 (267 against SBP 276).
+- Audit before locking (`audit.py`, `lock_mix.py`): prices and last-12-month dividends of all shares match PSX and the ex-date drops (except BAFL's 5 May). DCR replaced by HUBC on fundamentals (HUBC 8.9% net, P/E 5.3,
+  fair value 227 to 261; DCR 5.7% + 3.5% growth is below T-bills), though DCR was steadier in slumps. Plan: POL 7, BAFL 7, HUBC 6, APL 6, FFC 5, OLPL 5, gold 4 = 9.6% net now, 10% at about 4% lower prices.
