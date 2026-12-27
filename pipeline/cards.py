@@ -1565,16 +1565,6 @@ def market_health_card(cfg: dict, ctx: dict) -> bytes:
     return c.png()
 
 
-def payouts_card(cfg: dict, ctx: dict) -> bytes:
-    c = Card(cfg, "psx")
-    y = c.title_block("Payouts", "Coming up", ctx["label"])
-    y = c.grid(y, "Ex-dates: buy before this date to receive the payout", ["Ex-date", "Stock", "Payout", "Price"],
-               ctx["rows"], [30, 190, 790, 970], ["left", "left", "right", "right"], max_rows=15, row_h=40)
-    c.highlights(y, ctx["notes"], title="Good to know", h=c.H - 172 - 16 - y)
-    c.footer()
-    return c.png()
-
-
 def sector_results_card(cfg: dict, ctx: dict) -> bytes:
     c = Card(cfg, "psx")
     y = c.title_block("Results season", "By sector", ctx["label"])

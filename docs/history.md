@@ -1989,3 +1989,15 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
 - Silent from now on (still logged and scored): blue-chip and scan AI cards, daily scan ideas, underdog watch and radar, Swing Radar ideas,
   Top 20 + same-month list. (Dividend cycle cards were off for a few hours; Umer wanted them back the same night: `dividend_cycle.send`
   true, part of the house view and the 22:00 plan, menu `swing --cycle` = that card now.) Calls sent earlier still get their exit message. `swing.QUIET_FROM`.
+
+## Dividend Watch (28 Dec 2026, `dividendwatch.py`)
+Public weekly post after Wednesday's close (Thursday if Wednesday is a holiday): well traded shares yielding 7%+ split into those passing
+all four checks and those failing one, with the reason; dividends announced since the last post against a year ago; ex-dates of two weeks.
+It replaced the Sunday "payouts coming up" card. Menu: `swing --dividends --preview` (bot chat) / `swing --dividends` (channel).
+- **Test** (`research/dividend_watch/`, quarter ends 2013 to 2025, 1,170 cases with all inputs): all four checks -> 80%+ of the dividend paid again
+  in 82% of 323 cases (70% to 2019, 86% since; worst start year 2019, 50%), nothing in 5%; three -> 71%; two or fewer -> 56%; yield 15%+ -> 55%.
+  Only shares still listed; quarters overlap, so the number of independent cases is much smaller. The test is about the dividend, not the price.
+- The test counted a paid year from scstrade alone; live a "skipped" year also needs Karachi Stocks to show nothing. Found while building: scstrade
+  has no dividend for HUBC FY22, but Rs 6.50 went ex on 31 January 2022. `divrecord.fill` now also corrects /report and Stock of the Day.
+- `KNOWN` holds large risks the checks cannot see, with an end date (INDU customs claims, 2026 annual report): review it when annual reports come out.
+- After tax: 15%, independent power producers 7.5% (tax filers). T-bill yield from the State Bank page, left out when it cannot be read.

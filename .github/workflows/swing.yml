@@ -25,6 +25,8 @@ on:
           - swing --engines
           - swing --calls
           - swing --cycle
+          - swing --dividends --preview
+          - swing --dividends
           - backtest --send
           - backtest --notify-changes
 

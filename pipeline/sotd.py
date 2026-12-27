@@ -314,7 +314,7 @@ def collect(sym: str, cfg: dict, df: pd.DataFrame, v: pd.DataFrame, res: pd.Data
         from . import divrecord  # earnings is imported at module level (a local import here shadowed it)
         h = earnings.company(sym)
         if h is not None and not h.empty:
-            divrec = divrecord.record(h, prof.get("face_value"))
+            divrec = divrecord.record(h, prof.get("face_value"), sym=sym)
     except Exception as e:  # noqa: BLE001
         log.warning("dividend record for %s failed: %s", sym, e)
     logo = LOGOS / f"{sym}.png"

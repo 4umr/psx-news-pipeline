@@ -13,7 +13,7 @@ Keep THIS file under 25,000 characters: it is loaded into every chat. New detail
   with the bot token). Never use them as examples in code, tests, docs, commits or config; log lines never name his stocks
   (`mywatch.masked`, `pf._Mask`). New private state keys must be added to `state.PRIVATE`.
 - Private calls, portfolio messages and broker records go to the bot chat only, never the main channel, without his yes.
-  Approved for the channel: news, data cards, briefs, Stock of the Day, Value Watch, monthly scorecard, trend card.
+  Approved for the channel: news, data cards, briefs, Stock of the Day, Value Watch, Dividend Watch, monthly scorecard, trend card.
 - Do not rewrite git history or change the repo's visibility without his clear yes.
 - Photos, voice recordings and documents of people are never committed. Character designs only encrypted (`reels3d/designs.enc`).
 - Commits: no Co-Authored-By or session trailers, nothing AI-sounding in outputs. No emojis or long dashes in posts; visible links.
@@ -64,6 +64,7 @@ portfolios, Money System. Switches: `lab.evening_ideas`, `swing.send_ideas`, `di
 - Calls: `engines.py`, `swingcall.py`, `conviction.py`, `callwatch.py` (09:05 plan + live alerts), `houseview.py`, `levelwatch.py`,
   `swing.py` (evening scan that runs them all), `smartmoney.py`, `smartflow.py`, `cycle.py`, `tradecard.py`, `core20.py`, `agree.py`
 - Research: `lab.py`, `levels.py`, `ta.py`, `patterns.py`, `scan.py`, `underdog.py`, `fairvalue.py`, `checks.py`, `valuewatch.py` (public, weekly),
+  `dividendwatch.py` (public, Wednesday),
   `longterm.py`, `distress.py`, `predict.py`, `sectorview.py`, `nowcast.py`, `analogs.py`, `brokercalls.py`, `record.py`, `trials.py`
 - Company reports: `sotd.py`, `reader.py`, `note.py`, `deepdive.py`, `deepreport.py`, `stocknews.py`, `newsrisk.py`, `deals.py`, `divrecord.py`
 - His money (private): `myportfolio.py` (/myportfolio), `mywatch.py`, `holdwatch.py`, `positions.py` (/bought), `longplan.py` (/lp), `pf/` (/portfolio, /plan)
@@ -88,6 +89,7 @@ ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /myportfolio
 - scstrade's all-stock table is YESTERDAY's until about 16:15 (`scs.activity_is_today`); `watchers.view_session` decides today / holiday.
 - PSX company pages: `watchers.filings_gap` (every pass only Mon-Fri 08:30-18:45). PSX refuses us when asked too often: never add
   loops over company pages; use `psx.live_screener` for prices.
+- scstrade misses some dividends (HUBC, January 2022): call a year "skipped" only after `divrecord.fill` (second source).
 - EPS mixes share counts around splits and bonuses (`earnings.share_events`); use `eps_q` / checked `trailing()` figures. Never call
   `earnings.load_all` with a few symbols (it overwrites the results file).
 - Never write `state.data["flags"]` directly: use `state.set_flag` (14 Dec crash).
@@ -105,5 +107,5 @@ ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /myportfolio
 
 ## Open items
 - From him: healthchecks.io ping address, Google Sheets key (or drop the job), logo as PNG, SECP January 2026 rules check, weekly member numbers.
-- Community posts agreed in the plan, not built: Dividend Watch, Results Watch (February), Economy Watch, Warning Watch.
+- Community posts agreed in the plan, not built: Results Watch (February), Economy Watch, Warning Watch.
 - `brokercalls.INDEX_TARGETS` needs the December 2027 targets. KSE-100 rebalancing preview stays off until the March 2027 notice.

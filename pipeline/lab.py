@@ -271,7 +271,7 @@ def dossier(sym: str, shared: dict, cfg: dict) -> dict | None:
         from . import deals, divrecord
         h = earnings.company(sym)
         if h is not None and not h.empty:
-            d["divrec"] = divrecord.record(h, _n((snap.get("values") or {}).get("facevalue")))
+            d["divrec"] = divrecord.record(h, _n((snap.get("values") or {}).get("facevalue")), sym=sym)
         d["deals"] = deals.collect(sym, snap.get("name") or sym, None, (pc or {}).get("filings") or [], cfg)
     except Exception:  # noqa: BLE001
         log.exception("dividend record / deals %s failed", sym)
