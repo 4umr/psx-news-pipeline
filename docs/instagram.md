@@ -82,3 +82,6 @@ The first cut of the 2027 reel had only true numbers and still misled in four pl
 3. Say WHY profit rose: price or volume (POL +51%: crude sold 31% dearer while crude production fell 9%).
 4. Every comparison names its base (used imports against the quarter before, not a year ago).
 5. How the companies were chosen is said openly, with checks they fail (HUBC passes 2 of our 6 and trades under its 200-day average).
+
+- English version of the 2027 reel (27 Dec): own English voice (Algieba, `reels/watch2027en.json`), all screens in English, files in `watch2027/en/`. Growth labels now
+  say "vs last year" in both languages. Do not post both languages on the page in the same week.
