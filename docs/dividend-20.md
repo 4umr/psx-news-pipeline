@@ -22,3 +22,5 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   18 months, or locking in gains early, did not improve the odds. Of 25 old companies only MEBL beat inflation in every 5-year window; 13 did so less than 60% of the time.
 - How often to review (`review_often.py`, 2015 to 2026): monthly 27.4% a year with 44 new names a year, every 3 months 25.1% / 28, every 6 months 22.8% / 18, yearly 19.7% / 11.
 - Umer, 27 Dec 2026: "Why our shares keep changing": his split is frozen (12 dividend, 14 growth, 6 PIB, 2 T-bills, 6 gold), list reviewed every 3 months. Do not change amounts between reviews.
+- The plan split (`yield_growth.py`): dividends and profit about 7.1% a year after tax on Rs 40 lakh (shares alone 7.6%). Price growth of today's 13 names: about 8% a year over 10 years, 22% over
+  5. Together about 13% with 8% price growth, 16% needs about 12%. Income alone does not beat 8% inflation.
