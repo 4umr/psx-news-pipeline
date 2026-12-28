@@ -1,0 +1,31 @@
+{'2 steady, trend up': 0.34, '1 yields falling': 0.27, '3 mixed': 0.21, '4 trend down, yields up': 0.18}
+gold rupee end 977037 dollar end 267.6
+
+next 6 months since 2008: middle (share up)
+  1 yields falling         KSE-100 +21% (89%) | gold in rupees +9% (64%) | T-bills +5% (100%) | 10-year bonds +7% (92%) | dollar +1% (64%) cases 18
+  2 steady, trend up       KSE-100 +7% (65%) | gold in rupees +6% (69%) | T-bills +5% (100%) | 10-year bonds +4% (75%) | dollar +2% (73%) cases 22
+  3 mixed                  KSE-100 +7% (68%) | gold in rupees +10% (76%) | T-bills +6% (100%) | 10-year bonds +6% (85%) | dollar +3% (69%) cases 19
+  4 trend down, yields up  KSE-100 -4% (31%) | gold in rupees +17% (95%) | T-bills +7% (100%) | 10-year bonds +3% (65%) | dollar +11% (88%) cases 11
+
+next 12 months since 2008: middle (share up)
+  1 yields falling         KSE-100 +39% (96%) | gold in rupees +11% (73%) | T-bills +11% (100%) | 10-year bonds +14% (96%) | dollar +1% (67%) cases 10
+  2 steady, trend up       KSE-100 +13% (68%) | gold in rupees +13% (65%) | T-bills +10% (100%) | 10-year bonds +7% (87%) | dollar +3% (80%) cases 14
+  3 mixed                  KSE-100 +11% (66%) | gold in rupees +23% (86%) | T-bills +13% (100%) | 10-year bonds +17% (74%) | dollar +5% (78%) cases 12
+  4 trend down, yields up  KSE-100 +0% (50%) | gold in rupees +39% (100%) | T-bills +14% (100%) | 10-year bonds +20% (80%) | dollar +16% (96%) cases 6
+
+LIVE SWING RULE n 211 won 83% target 72% avg +8.8% wins +13% losses -15% | KSE same days +6.9% | days 50 | worst -27% 
+account +21.8% fall -10%
+  1 yields falling         n  80 won 89% target 78% avg +9.7% wins +13% losses -14% | KSE same days +10.7% | days 39 | worst -27%
+  2 steady, trend up       n  62 won 84% target 73% avg +8.2% wins +13% losses -18% | KSE same days +6.5% | days 44 | worst -24%
+  3 mixed                  n  33 won 85% target 73% avg +9.9% wins +14% losses -12% | KSE same days +5.2% | days 59 | worst -21%
+  4 trend down, yields up  n  36 won 69% target 56% avg +6.8% wins +16% losses -13% | KSE same days +0.8% | days 64 | worst -22%
+    2012 2019 1 yields falling 17 won 76% avg +7.6%
+    2012 2019 2 steady, trend up 28 won 79% avg +5.9%
+    2012 2019 3 mixed 10 won 100% avg +12.5%
+    2012 2019 4 trend down, yields up 2 won 50% avg -0.6%
+    2020 2026 1 yields falling 63 won 92% avg +10.2%
+    2020 2026 2 steady, trend up 34 won 88% avg +10.1%
+    2020 2026 3 mixed 23 won 78% avg +8.7%
+    2020 2026 4 trend down, yields up 34 won 71% avg +7.3%
+no new calls in phase 4: n 191 won 84% target 72% avg +8.9% wins +14% losses -15% | KSE same days +7.4% | days 56 | worst -27% account +20.8% fall -11%
+days in phase 4 since 2012 0.19 phase 1 0.33

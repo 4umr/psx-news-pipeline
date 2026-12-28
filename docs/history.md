@@ -2001,3 +2001,10 @@ It replaced the Sunday "payouts coming up" card. Menu: `swing --dividends --prev
   has no dividend for HUBC FY22, but Rs 6.50 went ex on 31 January 2022. `divrecord.fill` now also corrects /report and Stock of the Day.
 - `KNOWN` holds large risks the checks cannot see, with an end date (INDU customs claims, 2026 annual report): review it when annual reports come out.
 - After tax: 15%, independent power producers 7.5% (tax filers). T-bill yield from the State Bank page, left out when it cannot be read.
+
+## 28 Dec 2026: Market Compass and six tested lessons
+- `marketcompass.py`: weekly post after the Sunday cards: phase of the market, what followed before, P/E and yields, index levels as a map,
+  12-month returns of the KSE-100, gold, dollar and T-bills. Bot chat only until `market_compass.public` is true. No share names.
+- Six lessons added to `learn.py` (support levels, holding periods, T-bill yields, best days, waiting for dips, 200-day average).
+- Swing call messages say it when the market is in the weak phase (69% of 36 past calls won, against 86%).
+- Tests and limits: `docs/market-compass.md`, scripts in `research/market_compass/`.

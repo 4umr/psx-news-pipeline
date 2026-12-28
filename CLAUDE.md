@@ -64,7 +64,7 @@ portfolios, Money System. Switches: `lab.evening_ideas`, `swing.send_ideas`, `di
 - Calls: `engines.py`, `swingcall.py`, `conviction.py`, `callwatch.py` (09:05 plan + live alerts), `houseview.py`, `levelwatch.py`,
   `swing.py` (evening scan that runs them all), `smartmoney.py`, `smartflow.py`, `cycle.py`, `tradecard.py`, `core20.py`, `agree.py`
 - Research: `lab.py`, `levels.py`, `ta.py`, `patterns.py`, `scan.py`, `underdog.py`, `fairvalue.py`, `checks.py`, `valuewatch.py` (public, weekly),
-  `dividendwatch.py` (public, Wednesday),
+  `dividendwatch.py` (public, Wednesday), `marketcompass.py` (Sunday; public only with `market_compass.public`),
   `longterm.py`, `distress.py`, `predict.py`, `sectorview.py`, `nowcast.py`, `analogs.py`, `brokercalls.py`, `record.py`, `trials.py`
 - Company reports: `sotd.py`, `reader.py`, `note.py`, `deepdive.py`, `deepreport.py`, `stocknews.py`, `newsrisk.py`, `deals.py`, `divrecord.py`
 - His money (private): `myportfolio.py` (/myportfolio), `mywatch.py`, `holdwatch.py`, `positions.py` (/bought), `longplan.py` (/lp), `pf/` (/portfolio, /plan)
@@ -83,6 +83,8 @@ ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /myportfolio
   foreigners, buying one ex-date and selling before the next, 45+ inputs instead of 8 in the model.
 - Reliable warnings: stage 4 downtrend, lower-limit close, heavy buying after bad results, profit down 30%+ below the 200-day.
 - Survivorship flatters every back-test (only shares still listed). About 20 independent live calls are needed even for a big edge.
+- Market phase (`docs/market-compass.md`): T-bill yields falling = KSE-100 up in 19 of 19 cases; down-trend with yields rising = beat
+  T-bills in 3 of 11. Index support and resistance: no edge. Do not stop swing calls by phase.
 - Fair value (`docs/fair-value-formula.md`): 25%+ below value = 81% made money in a year; smaller gaps mean little.
 
 ## Traps

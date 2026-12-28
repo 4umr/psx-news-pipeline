@@ -56,7 +56,8 @@ def main() -> None:
     sw.add_argument("--calls", action="store_true", help="only the value swing calls + the calls file")
     sw.add_argument("--cycle", action="store_true", help="only the teacher's dividend cycle card + the calls file")
     sw.add_argument("--dividends", action="store_true", help="only the public Dividend Watch post (dividendwatch.py)")
-    sw.add_argument("--preview", action="store_true", help="with --dividends: to the bot chat only")
+    sw.add_argument("--preview", action="store_true", help="with --dividends or --compass: to the bot chat only")
+    sw.add_argument("--compass", action="store_true", help="only the weekly Market Compass (marketcompass.py)")
     sw.add_argument("--engines", action="store_true", help="only the two-engine portfolio card + the calls file")
     sub.add_parser("site", help="build the data hub website into out/site")
     lb = sub.add_parser("lab", help="Research Lab experiment: AI one-month views on the top blue chips")
@@ -216,8 +217,10 @@ def main() -> None:
             from .site import build
             build(cfg)  # raises on bad data: the workflow then keeps the previous site online
         elif args.cmd == "swing":
-            from .swing import calls_only, cycle_only, dividends_only, engines_only, scan, weekly
-            if args.dividends:
+            from .swing import calls_only, compass_only, cycle_only, dividends_only, engines_only, scan, weekly
+            if args.compass:
+                compass_only(cfg, args.dry_run, args.preview, True)
+            elif args.dividends:
                 dividends_only(cfg, args.dry_run, args.preview)
             elif args.cycle:
                 cycle_only(cfg, args.dry_run)
@@ -227,6 +230,7 @@ def main() -> None:
                 engines_only(cfg, args.dry_run)
             elif args.weekly:
                 weekly(cfg, args.dry_run, args.force)
+                compass_only(cfg, args.dry_run)
             else:
                 scan(cfg, args.dry_run, args.force)
         else:
