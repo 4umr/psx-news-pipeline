@@ -8,10 +8,10 @@ against its level 124 sessions (about six months) earlier, half a point or more 
   hard     yields up AND index under it     mixed   everything else
 
 TESTED 28 Dec 2026 (research/market_compass/: index_rules, phase_check, phase_uses). KSE-100 total return, daily:
-  next 6 months, 2006-26: falling +21% (middle), up on 89% of days, all 19 separate starts up; hard -4%, up on 31%, ahead of
-  T-bills in 3 of 11 separate starts. Same picture with 7 other settings and in both halves. Yields moved in time by chance
-  (400 tries): 'hard' as weak in 3.5%, 'falling' as strong in none.
-  Limits: about 11 to 19 separate cases a phase, one country, chosen after looking at several rules. It describes odds.
+  next 6 months, 2006-26: falling +21% (middle), up on 89% of days, all 19 starts up (87-100% with other ways of
+  counting); hard -4%, up on 31% of days, ahead of T-bills in 4 of 12 starts (7 of 12 still ended higher). Same picture with 7 other settings and in both halves. Yields moved in time by chance
+  (400 tries): 'hard' as weak in 3.2%, 'falling' as strong in none.
+  Limits: about 12 to 19 cases a phase (hard: mainly 2008-09, 2018-19, 2021-23), one country, chosen after looking at several rules. It describes odds.
   Our swing calls (211, 2012-26) by phase at the call: falling 89% won, steady 84%, mixed 85%, hard 69% (36 calls, average
   still +6.8%). Leaving the hard phase out did not raise the account, so calls are not stopped, the odds are said.
   Old lows and highs of the index: no better than any dip or rise. They are shown as a map and the post says so.
@@ -36,13 +36,13 @@ TITLES = {"falling": "Interest rates are coming down: so far the best phase for 
 T = {"falling": (21, 89, 9, 64, 5), "steady": (7, 65, 6, 69, 5), "mixed": (7, 68, 10, 76, 6), "hard": (-4, 31, 17, 95, 7)}
 CALLS = {"falling": 89, "steady": 84, "mixed": 85, "hard": 69}
 MEANT = {
-    "falling": ["In all 19 separate cases since 2006 the KSE-100 was higher six months after T-bill yields had dropped by half a point.",
+    "falling": ["In all 19 cases since 2006, counted six months apart, the KSE-100 was higher six months after T-bill yields had dropped by half a point.",
                 "Three of those 19 cases began while the index was still under its 200-day average, before the trend had turned."],
     "steady": ["The usual phase: shares gained a little more than T-bills over six months, but were lower about one time in three.",
                "Gold in rupees rose in about two of three such periods, by about as much as shares."],
     "mixed": ["Shares did about as well as in an ordinary period. Neither rushing in nor staying out had an advantage.",
               "Gold in rupees rose in about three of four such periods."],
-    "hard": ["Since 2006 the KSE-100 beat T-bills over the next six months in only 3 of 11 separate cases like this.",
+    "hard": ["Since 2006 the KSE-100 beat T-bills over the next six months in 4 of 12 cases like this, counted six months apart. In 7 of the 12 it still ended higher.",
              "Gold in rupees did well in this phase mainly because the rupee was losing value. A steady rupee would change that.",
              "It says little about long holdings: since 2002, five-year holdings of the KSE-100 lost money in 6% of cases, seven-year holdings in none."]}
 LEVEL_NOTE = ("Use the levels as a map, not a signal. When the index came down to an old turning point it rose 4% before it fell 4% in 49% of "

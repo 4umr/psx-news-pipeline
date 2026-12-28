@@ -8,7 +8,7 @@ g=pd.Series(c.index[1:]-c.index[:-1],index=c.index[1:]); print('gaps',[(str(d.da
 bad=[d for d in r[r.abs()>.0751].index if abs(c.iloc[min(len(c)-1,c.index.get_loc(d)+1)]/c.iloc[c.index.get_loc(d)-1]-1)<.05]; c=c.drop(bad); print('dropped',[str(d.date()) for d in bad])
 raw=pd.read_pickle(sys.argv[1])['3m'].dropna()/100; tb=raw.reindex(c.index).ffill(); r=c.pct_change()
 bill=(1+tb.fillna(0)/365).pow(pd.Series(c.index,index=c.index).diff().dt.days.fillna(0)).cumprod()
-def ph(lb=124,th=.005,ma=200,t=tb): m=c.rolling(ma).mean(); d=t-t.shift(lb); return (c<m)&m.notna(), d>=th, d<=-th, d.notna()&m.notna()
+def ph(lb=124,th=.005,ma=200,t=tb): m=c.rolling(ma).mean(); d=(t-t.shift(lb)).round(8); return (c<m)&m.notna(), d>=th, d<=-th, d.notna()&m.notna()
 def fw(n): return c.shift(-n)/c-1
 def cases(m,n):
     i=-10**9;o=[]
@@ -44,4 +44,4 @@ rng=np.random.default_rng(7); base=six[dn&up&ok].median(); fb=six[fa&ok].median(
 for s in rng.integers(300,len(t0)-300,400):
     t=pd.Series(np.roll(t0.to_numpy(),s),index=t0.index).reindex(c.index); a,u,f2,k_=ph(t=t); A.append(six[a&u&k_].median()); B_.append(six[f2&k_].median()); M.append((1+money(monthly(a&u))[0][Z].fillna(0)).prod())
 print(f'\nplacebo (yields moved in time, 400 tries): bad phase as weak as {base:+.1%} in {np.mean(np.array(A)<=base):.1%}, falling as strong as {fb:+.1%} in {np.mean(np.array(B_)>=fb):.1%}, rule as good in {np.mean(np.array(M)>=xs):.1%}')
-d=(tb-tb.shift(124)); print('today',c.index[-1].date(),'under 200-day',bool(dn.iloc[-1]),'yield now',round(tb.iloc[-1]*100,2),'six months ago',round(tb.iloc[-125]*100,2),'phase since',c.index[-1] if not (dn&up).iloc[-1] else [str(q.date()) for q,z in (dn&up).tail(120).items() if z][:1],'days in it of last 60',int((dn&up).tail(60).sum()))
+d=(tb-tb.shift(124)).round(8); print('today',c.index[-1].date(),'under 200-day',bool(dn.iloc[-1]),'yield now',round(tb.iloc[-1]*100,2),'six months ago',round(tb.iloc[-125]*100,2),'phase since',c.index[-1] if not (dn&up).iloc[-1] else [str(q.date()) for q,z in (dn&up).tail(120).items() if z][:1],'days in it of last 60',int((dn&up).tail(60).sum()))

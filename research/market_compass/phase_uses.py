@@ -1,7 +1,7 @@
 """What the phases did to (1) our swing calls exactly as called today (limit, near target, -20% exit, 8 slots) and (2) other assets."""
 import sys,warnings; warnings.filterwarnings('ignore'); LONG,PK=sys.argv[1],sys.argv[2]
 import numpy as np,pandas as pd,pickle
-K=pd.read_pickle('data/kse_ohlc.pkl').drop(pd.Timestamp('2024-01-07'),errors='ignore'); c=K.c.astype(float); Y=pd.read_pickle(PK).reindex(c.index).ffill()/100; tb=Y['3m']; m=c.rolling(200).mean(); d=tb-tb.shift(124)
+K=pd.read_pickle('data/kse_ohlc.pkl').drop(pd.Timestamp('2024-01-07'),errors='ignore'); c=K.c.astype(float); Y=pd.read_pickle(PK).reindex(c.index).ffill()/100; tb=Y['3m']; m=c.rolling(200).mean(); d=(tb-tb.shift(124)).round(8)
 P=pd.Series('3 mixed',index=c.index); P[d<=-.005]='1 yields falling'; P[(d>-.005)&(d<.005)&(c>m)]='2 steady, trend up'; P[(d>=.005)&(c<m)]='4 trend down, yields up'; P[d.isna()|m.isna()]=None
 print(P.value_counts(normalize=True).round(2).to_dict())
 gc=pd.read_pickle(LONG+'/GC.pkl'); fx=pd.read_pickle(LONG+'/PK.pkl'); fx=fx[(fx/fx.rolling(41,center=True,min_periods=10).median()-1).abs()<.02]; g=(gc.reindex(c.index).ffill()*fx.reindex(c.index).ffill())['2008-01-01':]; fxs=fx.reindex(c.index).ffill()['2008-01-01':]; print('gold rupee end',round(g.iloc[-1]),'dollar end',round(fxs.iloc[-1],1))

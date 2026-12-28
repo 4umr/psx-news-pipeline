@@ -62,7 +62,7 @@ LESSONS = [
      [("Yields down", "T-bill yield half a point lower than six months before: middle KSE-100 result, next six months", "+21%", 21.0),
       ("Separate cases", "Ended higher, 19 cases since 2006", "19 of 19", None),
       ("Yields up", "Half a point higher, with the KSE-100 under its 200-day average", "-4%", -4.0),
-      ("Separate cases", "Beat T-bills over the next six months", "3 of 11", None)],
+      ("Separate cases", "Beat T-bills over the next six months", "4 of 12", None)],
      "Watch T-bill yields as closely as the index. There were few separate cases, so these are odds, not a rule."),
     ("The best days often come when things look worst",
      [("Always invested", "14.5% a yr", None), ("Without the best 20 days", "8.8% a yr", None)],

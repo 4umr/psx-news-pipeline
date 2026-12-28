@@ -78,12 +78,12 @@ d
 6 -0.0041     49     -1.4353
 
 == phases: trend x T-bill yield against six months earlier (0.5 point or more down = falling)
- up-trend, yields falling                    days  1120 | 6m: middle +19.4% up  88% worst tenth  -1.5% cases 17 | 12m: middle +36.1% up  94% worst tenth  +4.2% cases  9
- up-trend, yields flat                       days  1699 | 6m: middle  +8.1% up  69% worst tenth -12.1% cases 25 | 12m: middle +13.1% up  65% worst tenth -19.8% cases 15
+ up-trend, yields falling                    days  1123 | 6m: middle +19.4% up  88% worst tenth  -1.5% cases 17 | 12m: middle +35.9% up  94% worst tenth  +4.3% cases  9
+ up-trend, yields flat                       days  1696 | 6m: middle  +8.1% up  69% worst tenth -12.1% cases 25 | 12m: middle +13.1% up  65% worst tenth -19.9% cases 15
  up-trend, yields rising                     days   634 | 6m: middle  +5.0% up  63% worst tenth -14.9% cases 16 | 12m: middle +11.9% up  72% worst tenth -25.4% cases 10
- down-trend, yields falling                  days   255 | 6m: middle +23.8% up  98% worst tenth +11.4% cases  6 | 12m: middle +43.0% up 100% worst tenth +25.3% cases  5
- down-trend, yields flat                     days   450 | 6m: middle +12.1% up  79% worst tenth  -3.5% cases 11 | 12m: middle +20.3% up  61% worst tenth  -8.9% cases  8
- down-trend, yields rising                   days   908 | 6m: middle  -4.4% up  31% worst tenth -25.2% cases 11 | 12m: middle  +0.1% up  50% worst tenth -22.2% cases  6
+ down-trend, yields falling                  days   256 | 6m: middle +23.7% up  98% worst tenth +11.4% cases  6 | 12m: middle +43.1% up 100% worst tenth +25.4% cases  5
+ down-trend, yields flat                     days   448 | 6m: middle +12.1% up  79% worst tenth  -3.6% cases 11 | 12m: middle +17.8% up  61% worst tenth  -8.9% cases  8
+ down-trend, yields rising                   days   909 | 6m: middle  -4.4% up  31% worst tenth -25.2% cases 12 | 12m: middle  +0.1% up  50% worst tenth -22.2% cases  7
  yield change over six months now 0.74 | index 166739.28 200-day 170544 | from 1-year high -11.9%
 
 == Rs 10,000 a month since 2006: at once each month, or wait in T-bills for a 10% dip

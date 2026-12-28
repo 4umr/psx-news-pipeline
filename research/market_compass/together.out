@@ -1,0 +1,43 @@
+['1w', '2w', '1m', '2m', '3m', '4m', '6m', '9m', '12m', '2y', '3y', '4y', '5y', '6y', '7y', '8y', '9y', '10y', '15y', '20y', '30y'] 2006-01-03 00:00:00 2026-12-24 00:00:00 5384
+from 2006-01-03 to 2026-12-28 KSE x 17.07 T-bills x 9.81
+a year ['14.5%', '11.5%']
+
+rate cycles
+2006-01-03 2008-11-10 2.9y yield 8.1 -> 13.8 | KSE -6% (-2% a yr) | T-bills +31% (+10% a yr) | worst KSE fall -42%
+2008-11-10 2009-03-02 0.3y yield 13.8 -> 10.5 | KSE -38% (-79% a yr) | T-bills +4% (+14% a yr) | worst KSE fall -48%
+2009-03-02 2011-01-27 1.9y yield 10.5 -> 13.6 | KSE +120% (+51% a yr) | T-bills +26% (+13% a yr) | worst KSE fall -14%
+2011-01-27 2016-07-28 5.5y yield 13.6 -> 5.8 | KSE +216% (+23% a yr) | T-bills +70% (+10% a yr) | worst KSE fall -17%
+2016-07-28 2019-09-03 3.1y yield 5.8 -> 13.8 | KSE -24% (-9% a yr) | T-bills +27% (+8% a yr) | worst KSE fall -46%
+2019-09-03 2020-07-15 0.9y yield 13.8 -> 6.3 | KSE +23% (+27% a yr) | T-bills +11% (+12% a yr) | worst KSE fall -37%
+2020-07-15 2023-09-14 3.2y yield 6.3 -> 23.8 | KSE +24% (+7% a yr) | T-bills +49% (+13% a yr) | worst KSE fall -21%
+2023-09-14 2026-01-23 2.4y yield 23.8 -> 9.8 | KSE +314% (+83% a yr) | T-bills +44% (+17% a yr) | worst KSE fall -13%
+2026-01-23 2026-12-28 0.9y yield 9.8 -> 12.3 | KSE -12% (-13% a yr) | T-bills +11% (+12% a yr) | worst KSE fall -23%
+
+years
+2007 KSE +40.2% T-bills +9.5% yield 8.7 -> 9.4 KSE
+2008 KSE -58.3% T-bills +11.9% yield 9.4 -> 13.4 T-BILLS
+2009 KSE +60.0% T-bills +13.2% yield 13.4 -> 12.1 KSE
+2010 KSE +28.1% T-bills +13.1% yield 12.1 -> 13.2 KSE
+2011 KSE -5.6% T-bills +13.8% yield 13.2 -> 11.9 T-BILLS
+2012 KSE +49.0% T-bills +11.7% yield 11.9 -> 9.1 KSE
+2013 KSE +49.4% T-bills +9.7% yield 9.1 -> 10.1 KSE
+2014 KSE +27.2% T-bills +10.4% yield 10.1 -> 9.6 KSE
+2015 KSE +2.1% T-bills +7.5% yield 9.6 -> 6.4 T-BILLS
+2016 KSE +45.7% T-bills +6.2% yield 6.4 -> 6.0 KSE
+2017 KSE -15.3% T-bills +6.1% yield 6.0 -> 6.0 T-BILLS
+2018 KSE -8.4% T-bills +7.7% yield 6.0 -> 10.3 T-BILLS
+2019 KSE +9.9% T-bills +13.1% yield 10.3 -> 13.4 T-BILLS
+2020 KSE +7.4% T-bills +9.3% yield 13.4 -> 7.1 T-BILLS
+2021 KSE +1.9% T-bills +8.0% yield 7.1 -> 10.3 T-BILLS
+2022 KSE -9.4% T-bills +15.0% yield 10.3 -> 16.7 T-BILLS
+2023 KSE +54.5% T-bills +23.6% yield 16.7 -> 21.3 KSE
+2024 KSE +84.3% T-bills +20.5% yield 21.3 -> 11.9 KSE
+2025 KSE +51.2% T-bills +11.9% yield 11.9 -> 10.4 KSE
+2026 KSE -4.2% T-bills +12.0% yield 10.4 -> 12.3 T-BILLS
+yield fell 8 KSE won 5 mean KSE 34.5% middle 38.1% [2009, 2011, 2012, 2014, 2015, 2020, 2024, 2025]
+yield rose 10 KSE won 4 mean KSE 10.4% middle 5.9% [2007, 2008, 2010, 2013, 2018, 2019, 2021, 2022, 2023, 2026]
+flat 2 KSE won 1 mean KSE 15.2% middle 15.2% [2016, 2017]
+
+same six months: correlation -0.41 | yield change then next six months of KSE -0.3
+2006 2015 -0.32 -0.42
+2016 2026 -0.49 -0.3

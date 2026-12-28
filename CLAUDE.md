@@ -84,7 +84,7 @@ ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /myportfolio
 - Reliable warnings: stage 4 downtrend, lower-limit close, heavy buying after bad results, profit down 30%+ below the 200-day.
 - Survivorship flatters every back-test (only shares still listed). About 20 independent live calls are needed even for a big edge.
 - Market phase (`docs/market-compass.md`): T-bill yields falling = KSE-100 up in 19 of 19 cases; down-trend with yields rising = beat
-  T-bills in 3 of 11. Index support and resistance: no edge. Do not stop swing calls by phase.
+  T-bills in 4 of 12. Index support and resistance: no edge. Do not stop swing calls by phase.
 - Fair value (`docs/fair-value-formula.md`): 25%+ below value = 81% made money in a year; smaller gaps mean little.
 
 ## Traps

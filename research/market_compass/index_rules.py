@@ -75,7 +75,7 @@ for n in (0,10,20,40): y=x.drop(x.nlargest(n).index); print(' without the best',
 print('\n== months'); mr=c.groupby(c.index.to_period('M')).last().pct_change().dropna(); 
 for k,g in mr.groupby(mr.index.month): print(' ',k,f'{g.median():+.1%} up {(g>0).mean():.0%} of {len(g)} | first half up {(g[:len(g)//2]>0).mean():.0%}, second {(g[len(g)//2:]>0).mean():.0%}')
 wd=r1.groupby(r1.index.dayofweek).agg(['mean','count',lambda q:q.mean()/q.std()*len(q)**.5]); print(wd.round(4).to_string())
-print('\n== phases: trend x T-bill yield against six months earlier (0.5 point or more down = falling)'); dr=tb-tb.shift(124); fall,rise=dr<=-.005,dr>=.005; E=pd.Series(Z,index=c.index)
+print('\n== phases: trend x T-bill yield against six months earlier (0.5 point or more down = falling)'); dr=(tb-tb.shift(124)).round(8); fall,rise=dr<=-.005,dr>=.005; E=pd.Series(Z,index=c.index)
 for nm,m in ((' up-trend, yields falling',A&fall&E),(' up-trend, yields flat',A&~fall&~rise&E&dr.notna()),(' up-trend, yields rising',A&rise&E),(' down-trend, yields falling',B&fall&E),(' down-trend, yields flat',B&~fall&~rise&E&dr.notna()),(' down-trend, yields rising',B&rise&E)): row(nm,m,('6m','12m'))
 print(' yield change over six months now',round(dr.iloc[-1]*100,2),'| index',c.iloc[-1],'200-day',round(m2.iloc[-1]),'| from 1-year high',f'{dd.iloc[-1]:.1%}')
 print('\n== Rs 10,000 a month since 2006: at once each month, or wait in T-bills for a 10% dip'); d0=mm['2006-01':]; b0=bb['2006-01':]; a=sum(10000/d0)*c.iloc[-1]; cash=0;un=0;pb=None; ddm=(c/c.rolling(250,min_periods=1).max()-1).groupby(c.index.to_period('M')).first()
