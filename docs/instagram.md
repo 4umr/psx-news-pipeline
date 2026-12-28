@@ -75,6 +75,9 @@ Rule for news and geopolitics: only "what it did to PSX before", with numbers; n
 - Umer (27 Dec): no "Sirf maloomat ke liye / Investment advice nahi / Hum malik ho sakte hain" lines in the video; every reel ends with "Link in bio" (spoken + on
   screen) for the WhatsApp community. Price date and source line stay.
 
+- Urdu v2 (29 Dec): Indus Motor's risk scene also shows the possible customs claim of about Rs 73 billion (2026 annual report, no provision). Post this file, not the
+  earlier Urdu one. The English version still lacks it.
+
 ## Accuracy check before every research post (Umer, 27 Dec 2026: "we are researchers, accurate at everything")
 The first cut of the 2027 reel had only true numbers and still misled in four places. Before anything is sent to him:
 1. One quarter is labelled as one quarter, and the year so far is checked too (EFERT urea share 38% in Jul-Sep, but 28% over 9 months against 30%).
