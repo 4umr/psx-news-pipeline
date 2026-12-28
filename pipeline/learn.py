@@ -11,7 +11,7 @@ from .common import esc, now_pkt
 from .state import State
 from .style import footer, header
 
-SRC = "PAKISTAN INVESTORS research: PSX prices and company results, 2010-2026"
+SRC = "PAKISTAN INVESTORS research on PSX prices, company results and T-bill yields"
 
 # (title, kicker line, stats [(label, value, number for colour)], rows [(label, text, value, number)], lesson)
 LESSONS = [
@@ -59,7 +59,7 @@ LESSONS = [
      "Money needed within three years carried a real risk of loss. The starts overlap, so these are a few market cycles, not hundreds."),
     ("Falling T-bill yields came before the best periods",
      [("KSE-100 after falling yields", "+21%", 21.0), ("After rising yields in a down-trend", "-4%", -4.0)],
-     [("Yields down", "3-month T-bill yield half a point lower than six months earlier: KSE-100 over the next six months, middle", "+21%", 21.0),
+     [("Yields down", "T-bill yield half a point lower than six months before: middle KSE-100 result, next six months", "+21%", 21.0),
       ("Separate cases", "Ended higher, 19 cases since 2006", "19 of 19", None),
       ("Yields up", "Half a point higher, with the KSE-100 under its 200-day average", "-4%", -4.0),
       ("Separate cases", "Beat T-bills over the next six months", "3 of 11", None)],
@@ -77,13 +77,13 @@ LESSONS = [
      [("Every month", "Rs 10,000 a month in the KSE-100 since 2006", "Rs 1.99 crore", None),
       ("Waiting", "The same money kept in T-bills until the index was 10% under its high", "Rs 1.98 crore", None),
       ("Paid in", "Total put in over 21 years", "Rs 25.2 lakh", None)],
-     "Both ways ended in the same place. The habit of investing every month mattered, the clever entry did not. Before tax and costs."),
+     "Both ways ended in the same place. Neither way was better, so the simple one is enough. Before tax and costs."),
     ("After a big fall, look at the 200-day average",
      [("Still above it", "+22%", 22.0), ("Under it", "+11%", 11.0)],
-     [("Above", "KSE-100 10-20% under its one-year high but above its 200-day average: next 12 months, middle (12 cases)", "+22.0%", 22.0),
+     [("Above", "10-20% under its high, above the average: middle result, next 12 months (12 cases)", "+22.0%", 22.0),
       ("Under", "The same fall, but under the average (12 cases)", "+10.6%", 10.6),
       ("3 months", "Under the average: middle result after three months (31 cases)", "+0.3%", 0.3),
-      ("Bigger falls", "20-30% under the high: next 12 months, middle (8 cases)", "+26.1%", 26.1)],
+      ("Bigger falls", "20-30% under the high: middle result, next 12 months (8 cases)", "+26.1%", 26.1)],
      "A fall of 10-20% was not a bargain by itself. Under the average, the recovery usually took longer."),
     ("Gold as a cushion for PSX investors",
      [("Gold in PKR, a year", "16.8%", None), ("Worst fall, gold", "-34%", -34)],
