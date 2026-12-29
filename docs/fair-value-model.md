@@ -52,6 +52,10 @@ A = passed in 2012-18 and again in 2019-26. B = right direction in both, but few
 All at once at the first month below 85%: made money 81%, average +48%, worst tenth -16%. A third each at 85%, 77.5% and 70% of value: 82%, +42%, worst tenth -13%; all three steps were
 reached in 77% of cases. Steps do not raise the return; they soften a bad entry. After the first buy the price fell another 7% in the middle case and 19% or more in one of four.
 
+## The alert (`pipeline/zonewatch.py`)
+A card when a share comes into its zone. The exact rule, bought at the next day's close: 190 entries, 75% made money in a year (76% in 2011-18, 74% in 2019-25), middle +28%, 13% lost 20% or more,
+the price fell 8% more first in the middle case. In 2017 and 2018 only 2 of 13 made money. The 5% limit for one company is a safety rule, not a tested number.
+
 ## Limits
 - Only companies still listed today are in the test, which flatters every number. Months overlap. The half-and-half rule was picked from six after seeing them all, the grades after seeing the sectors.
 - One sector alone proves little: with random values, some method "passes" in most sectors. The evidence is the whole market together.

@@ -2912,6 +2912,73 @@ def valuewatch_tests() -> list[str]:
     return bad
 
 
+def zonewatch_tests() -> list[str]:
+    """Accumulation zone alerts (zonewatch.py): every event by hand, and every case that must stay silent."""
+    import types
+    from datetime import datetime as _dt
+    from unittest import mock
+
+    from . import commands, watchers, zonewatch as Z
+    from .sources import psx
+    bad: list[str] = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    x = {"name": "Alpha Bank", "sector": "COMMERCIAL BANKS", "grade": "A", "fair": 100.0, "low": 93.0, "high": 108.0, "q": "2026 Q3", "eps": 15.0,
+         "dps": 6.0, "cut": False, "yoy": [4.0, 3.0], "usual": None, "close": 90.0, "ma200": 95.0}
+    z = {"open": {}, "rest": {}, "past": []}
+    mv = lambda p, day, y=x, k=1000.0: Z.move(z, "AAA", y, p, day, k)  # noqa: E731
+    ok("steps at 85, 77.5 and 70", [Z.step_of(r) for r in (0.86, 0.85, 0.78, 0.775, 0.70, 0.5)] == [0, 1, 1, 2, 3, 3])
+    ok("above the zone: nothing", mv(85.5, "2027-01-04") is None and not z["open"])
+    ok("enters once", mv(85.0, "2027-01-05")[0] == "enter" and mv(84.0, "2027-01-05") is None and z["open"]["AAA"]["step"] == 1)
+    ok("second step once", mv(77.0, "2027-01-20")[0] == "step" and mv(76.5, "2027-01-21") is None)
+    ok("a small change of value is not news", mv(80.0, "2027-01-25", {**x, "fair": 102.0}) is None)
+    v = mv(80.0, "2027-02-20", {**x, "fair": 90.0})
+    ok("a lower value stops the buying", v[0] == "value" and "stop adding" in v[1] and "Rs 76.50 or less" in v[1])
+    t = mv(101.0, "2027-06-01", x, 1100.0)
+    ok("reached value, with its result", t[0] == "target" and "+19% since the alert at Rs 85.00 on 5 Jan 2027, KSE-100 +10%" in t[1] and not z["open"] and z["past"][0]["px1"] == 101.0)
+    ok("rests before a new alert", mv(84.0, "2027-06-20") is None and mv(88.0, "2027-06-21") is None and "AAA" in z["rest"])
+    ok("free again 5% above the line", mv(90.0, "2027-06-25") is None and "AAA" not in z["rest"] and mv(84.0, "2027-07-01")[0] == "enter")
+    ok("closed after a year", mv(80.0, "2028-07-05")[1].startswith("one year"))
+    ok("bonus or split does not fit", not Z.fits(81.8, -0.2, x, True) and Z.fits(84.6, -6.0, x, True) and not Z.fits(45.0, None, x, False) and Z.fits(84.6, None, x, False))
+    ok("fingerprint ignores the price", Z.fingerprint({"values": {"bv": 5, "price": 1}, "eps_quarters": {"a": 1}}) == Z.fingerprint({"values": {"bv": 5, "price": 9}, "eps_quarters": {"a": 1}})
+       != Z.fingerprint({"values": {"bv": 5, "price": 9}, "eps_quarters": {"a": 1, "b": 2}}))
+    # one session of the news loop on a stored table
+    st = types.SimpleNamespace(data={"snap": {"kse_session_date": "2027-01-04"}})
+    d = {"session": "2027-01-04", "made": "2027-01-04 19:00", "shares": {"AAA": {**x, "close": 90.0}, "BBB": {**x, "close": 80.0}, "CCC": {"why": "no profit"}}}
+    view = lambda p: [{"company_code": "AAA", "CurrentPrice": p, "LDCP": 90.0, "CurrentIndex": 990.0, "PreIndex": 1000.0}]  # noqa: E731
+    run = lambda when, p, res=None: Z.check(when, st, {}, view(p), res, d)  # noqa: E731
+    with mock.patch.object(watchers, "view_session", lambda *a: "today"), mock.patch.object(psx, "live_screener", lambda *a: {}):
+        a = run(_dt(2027, 1, 4, 20, 0), 90.0)
+        ok("the first evening starts the list in one card", [k for k, _ in a] == ["list"] and a[0][1]["first"] and a[0][1]["rows"][0][0] == "BBB")
+        ok("the same table is read once", run(_dt(2027, 1, 4, 20, 10), 90.0) == [])
+        Z._PEND.clear()
+        ok("one low print is not an alert", run(_dt(2027, 1, 5, 11, 0), 84.0) == [])
+        Z._PEND["AAA"] = Z._PEND.get("AAA", 0) - 300
+        new = [{"company_code": "AAA", "date": _dt(2027, 1, 5, 10, 0)}]
+        ok("a result of today: wait for the new value", run(_dt(2027, 1, 5, 11, 5), 84.0, new) == [])
+        ok("after 4 minutes: one card", [k for k, _ in run(_dt(2027, 1, 5, 11, 5), 84.0)] == ["card"] and run(_dt(2027, 1, 5, 11, 6), 84.0) == [])
+        old = run(_dt(2027, 1, 14, 11, 0), 84.0)
+        st.data["snap"]["kse_session_date"] = "2027-01-13"
+        old = run(_dt(2027, 1, 14, 11, 0), 84.0)
+        ok("old values: paused, said once", [k for k, _ in old] == ["warn"] and run(_dt(2027, 1, 14, 11, 1), 84.0) == [])
+        st.data["snap"]["kse_session_date"] = "2027-01-04"
+        ok("a long holiday is not an old table", all(k != "warn" for k, _ in run(_dt(2027, 1, 12, 11, 0), 84.0)))
+        ok("quiet at night and switched off", run(_dt(2027, 1, 5, 23, 0), 84.0) == [] and Z.check(_dt(2027, 1, 5, 12, 0), st, {"zone_watch": {"enabled": False}}, view(70.0), None, d) == [])
+        d1, d2 = ({**d, "made": f"2027-01-1{i} 19:00", "session": f"2027-01-1{i}", "shares": {**d["shares"], "AAA": {"why": "no profit over the last 4 quarters"}}} for i in (2, 3))
+        g = [Z.check(_dt(2027, 1, 12 + i, 20, 0), st, {}, view(84.0), None, q) for i, q in enumerate((d1, d2))]
+        ok("a value that is gone is said after two evenings", g[0] == [] and "no fair value now" in g[1][0][1]["lines"][0])
+    sp = Z.spec("AAA", x, 80.0)
+    ok("card: steps, limit, record", sp["rows"][0][1] == "One third at Rs 85.00 or less (now)" and sp["rows"][1][1] == "One third at Rs 77.50 or less" and "5% of your portfolio" in sp["rows"][3][1]
+       and "had made money" in sp["why"] and sp["stats"][1][1] == "Rs 70.00 - 85.00")
+    ok("no long dashes, no promise", not any(w in str(sp) + Z.caption("AAA", x, 80.0) for w in ("\u2014", "\u2013", "guarantee")))
+    ok("list card names the caution", "Careful: profit is above" in Z.list_spec([("AAA", {**x, "usual": 60.0}, 80.0)], True, "2027-01-04")["rows"][0][1] and Z.care(x, 80.0) == "")
+    ok("caption fits a photo", len(Z.caption("AAA", x, 80.0)) < 1000)
+    ok("/zones is in the help and menu, state is sealed", "/zones" in commands.HELP and any(m[0] == "zones" for m in commands.MENU) and "zone_watch" in __import__("pipeline.state", fromlist=["PRIVATE"]).PRIVATE)
+    return bad
+
+
 def rightprice_tests() -> list[str]:
     """Fair value by sector and the right price to buy (rightprice.py), and the group profit check. Worked by hand."""
     from . import commands, rightprice as R, valuewatch as V
@@ -3812,7 +3879,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"house: {x}" for x in houseview_tests()] + [f"dividend watch: {x}" for x in dividendwatch_tests()] + [f"compass: {x}" for x in marketcompass_tests()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"longplan: {x}" for x in longplan_tests()] + [f"value: {x}" for x in valuewatch_tests()] + [f"right price: {x}" for x in rightprice_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"longplan: {x}" for x in longplan_tests()] + [f"value: {x}" for x in valuewatch_tests()] + [f"right price: {x}" for x in rightprice_tests()] + [f"zones: {x}" for x in zonewatch_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

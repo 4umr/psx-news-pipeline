@@ -42,7 +42,8 @@ Keep THIS file under 25,000 characters: it is loaded into every chat. New detail
 ## One voice (28 Dec 2026, `houseview.py`)
 Only these SPEAK about shares: the two-engine plan, value swing calls, Conviction results calls, the teacher's dividend cycle
 (kept on his request, private), and warnings (lower-limit closes,
-futures rallies, Avoid 20, stay-away list, sell setups, heavy buying after weak results). Everything else is worked out, logged and
+futures rallies, Avoid 20, stay-away list, sell setups, heavy buying after weak results), and the accumulation zone cards
+(`zonewatch.py`, his request of 30 Dec; bot chat, `zone_watch.chat: channel` only with his yes). Everything else is worked out, logged and
 scored but sends nothing: trade cards, Core 20, Top 20, daily-scan ideas, AI views, underdog watch, model
 portfolios, Money System. Switches: `lab.evening_ideas`, `swing.send_ideas`, `dividend_cycle.send`, `predict.send_top`,
 `trade_cards.send`, `core20.chat`, `level_alerts.events_off`, `conviction.near_misses`.
@@ -62,7 +63,7 @@ portfolios, Money System. Switches: `lab.evening_ideas`, `swing.send_ideas`, `di
   OGRA), `pkprices.py`, `quickresults.py`, `season.py`, `marketcal.py`, `intraday.py`, `archive.py`, `eventstats.py`, `ipowatch.py`
 - Briefs and cards: `briefs.py`, `notecard.py` (current style v3), `cards.py` (older drawing + routing), `callcards.py`, `learn.py`, `scorecard.py`
 - Calls: `engines.py`, `swingcall.py`, `conviction.py`, `callwatch.py` (09:05 plan + live alerts), `houseview.py`, `levelwatch.py`,
-  `swing.py` (evening scan that runs them all), `smartmoney.py`, `smartflow.py`, `cycle.py`, `tradecard.py`, `core20.py`, `agree.py`
+  `swing.py` (evening scan that runs them all), `zonewatch.py` (accumulation zones), `smartmoney.py`, `smartflow.py`, `cycle.py`, `tradecard.py`, `core20.py`, `agree.py`
 - Research: `lab.py`, `levels.py`, `ta.py`, `patterns.py`, `scan.py`, `underdog.py`, `fairvalue.py`, `rightprice.py`, `checks.py`, `valuewatch.py` (public, weekly),
   `dividendwatch.py` (public, Wednesday), `marketcompass.py` (Sunday; public only with `market_compass.public`),
   `longterm.py`, `distress.py`, `predict.py`, `sectorview.py`, `nowcast.py`, `analogs.py`, `brokercalls.py`, `record.py`, `trials.py`
@@ -73,7 +74,7 @@ portfolios, Money System. Switches: `lab.evening_ideas`, `swing.send_ideas`, `di
 - Reels: `reels3d/`, `reels/`, `pipeline/khata*.py`, `voice.yml`; read `docs/instagram.md` first. Website: `site.py`.
 
 ## Bot commands (his private chat only)
-ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /fair, /myportfolio, /myreport, /holdings, /bought, /sold, /positions,
+ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /fair, /zones, /myportfolio, /myreport, /holdings, /bought, /sold, /positions,
 /lp (/lpbuy /lpsell /lpdiv), /portfolio, /plan, /mytrades, /status, /help. Code: `commands.py`.
 
 ## What the tests say (keep claims in line with these)

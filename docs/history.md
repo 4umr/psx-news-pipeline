@@ -2034,3 +2034,9 @@ It replaced the Sunday "payouts coming up" card. Menu: `swing --dividends --prev
 - Price or policy rate no longer enter the value. `fair_log` (sealed state) keeps every value given; same company figures give the same value, a change is explained.
 - `parity.py`: live code = tested code within 1% in 90% of 11,178 cases; the rest because the live code counts a dividend only up to the profit.
 - Value Watch, cards and `/fair` use it; the long plan keeps its own formula and limits.
+- **Accumulation zone alerts (`zonewatch.py`):** the Lab keeps the stored value of every large share it can value (`state/lab/zones.json`; renewed when a company's figures change, or weekly) and the news loop
+  sends a card when a share comes into its zone (85% of value or less for 4 minutes), a line at the second and third buying step, when new figures move the value, when fair value is reached or after a year.
+  Silent when: the table is old (said once), a result came out today, the price does not fit yesterday's close (bonus, split), at night. The evening's closing prices catch a missed alert. `/zones` = list and record.
+  Test of the exact rule (`research/fair_value/zone_alert.py`, bought at the next close): 190 entries, 73 companies: 75% made money in a year (76% / 74% in the two halves), middle +28%, 13% lost 20%+, middle fall
+  after entry -8%, one in four -21%+, 59% reached value; 2017-18: 2 of 13. Profit direction, usual profit and dividend cover did not separate good entries from bad (shown as facts, not used as a filter).
+  First evening: one list card. Bot chat (`zone_watch.chat`). `lab --zones` stores the table by hand.

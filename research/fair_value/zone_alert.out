@@ -1,0 +1,24 @@
+all n 190 (73 co) made money 1m 63% 3m 71% 6m 71% 12m 75% | middle 3m +7% 12m +28%, beat middle share 58% | lost 20%+ 13% | low middle -8% worst quarter -21% | reached value 59%
+12-18 n  54 (31 co) made money 1m 70% 3m 78% 6m 76% 12m 76% | middle 3m +7% 12m +28%, beat middle share 54% | lost 20%+ 13% | low middle -5% worst quarter -11% | reached value 59%
+19-26 n 136 (63 co) made money 1m 60% 3m 68% 6m 68% 12m 74% | middle 3m +8% 12m +28%, beat middle share 60% | lost 20%+ 12% | low middle -10% worst quarter -22% | reached value 60%
+up yes n  75 (41 co) made money 1m 69% 3m 72% 6m 75% 12m 69% | middle 3m +8% 12m +26%, beat middle share 64% | lost 20%+ 9% | low middle -9% worst quarter -21% | reached value 56%
+up no  n 115 (63 co) made money 1m 59% 3m 70% 6m 68% 12m 78% | middle 3m +7% 12m +29%, beat middle share 54% | lost 20%+ 15% | low middle -8% worst quarter -19% | reached value 62%
+trend yes n  49 (31 co) made money 1m 63% 3m 73% 6m 76% 12m 82% | middle 3m +10% 12m +40%, beat middle share 63% | lost 20%+ 8% | low middle -7% worst quarter -12% | reached value 61%
+trend no  n 141 (69 co) made money 1m 63% 3m 70% 6m 69% 12m 72% | middle 3m +7% 12m +26%, beat middle share 56% | lost 20%+ 14% | low middle -9% worst quarter -24% | reached value 59%
+usual yes n 173 (69 co) made money 1m 62% 3m 71% 6m 71% 12m 75% | middle 3m +7% 12m +27%, beat middle share 59% | lost 20%+ 13% | low middle -8% worst quarter -21% | reached value 58%
+usual no  n  17 (15 co) made money 1m 76% 3m 71% 6m 65% 12m 71% | middle 3m +11% 12m +41%, beat middle share 47% | lost 20%+ 12% | low middle -7% worst quarter -17% | reached value 71%
+cover yes n 172 (70 co) made money 1m 63% 3m 72% 6m 72% 12m 76% | middle 3m +8% 12m +28%, beat middle share 58% | lost 20%+ 12% | low middle -8% worst quarter -20% | reached value 60%
+cover no  n  18 (13 co) made money 1m 61% 3m 61% 6m 61% 12m 67% | middle 3m +2% 12m +17%, beat middle share 56% | lost 20%+ 22% | low middle -7% worst quarter -25% | reached value 56%
+company checks passed 0 n   2 ( 2 co) made money 1m 100% 3m 100% 6m 100% 12m 100% | middle 3m +11% 12m +35%, beat middle share 0% | lost 20%+ 0% | low middle -6% worst quarter -6% | reached value 100%
+company checks passed 1 n  18 (16 co) made money 1m 67% 3m 67% 6m 56% 12m 61% | middle 3m +5% 12m +9%, beat middle share 50% | lost 20%+ 22% | low middle -11% worst quarter -25% | reached value 61%
+company checks passed 2 n 108 (63 co) made money 1m 57% 3m 68% 6m 69% 12m 80% | middle 3m +7% 12m +33%, beat middle share 57% | lost 20%+ 14% | low middle -8% worst quarter -19% | reached value 60%
+company checks passed 3 n  62 (33 co) made money 1m 71% 3m 76% 6m 77% 12m 69% | middle 3m +8% 12m +19%, beat middle share 63% | lost 20%+ 8% | low middle -9% worst quarter -21% | reached value 56%
+all 3 12-18 n   4 ( 3 co) made money 1m 100% 3m 75% 6m 100% 12m 75% | middle 3m +3% 12m +34%, beat middle share 75% | lost 20%+ 0% | low middle -9% worst quarter -16% | reached value 50%
+not   12-18 n  50 (30 co) made money 1m 68% 3m 78% 6m 74% 12m 76% | middle 3m +8% 12m +28%, beat middle share 52% | lost 20%+ 14% | low middle -5% worst quarter -10% | reached value 60%
+all 3 19-26 n  58 (32 co) made money 1m 69% 3m 76% 6m 76% 12m 69% | middle 3m +8% 12m +19%, beat middle share 62% | lost 20%+ 9% | low middle -9% worst quarter -21% | reached value 57%
+not   19-26 n  78 (54 co) made money 1m 54% 3m 62% 6m 63% 12m 78% | middle 3m +7% 12m +33%, beat middle share 58% | lost 20%+ 15% | low middle -11% worst quarter -24% | reached value 62%
+by year {2011: '86% of 7', 2012: '100% of 10', 2013: '93% of 15', 2014: '100% of 4', 2015: '100% of 3', 2016: '100% of 2', 2017: '33% of 6', 2018: '0% of 7', 2019: '80% of 15', 2020: '87% of 23', 2021: '47% of 19', 2022: '50% of 28', 2023: '87% of 23', 2024: '100% of 16', 2025: '83% of 12'}
+steps: second filled 75%, third 51%; a third each (idle cash 0%): middle +17% worst tenth -15%; all at once middle +28% worst tenth -22%; on invested money middle +32%
+events a year {2011: 7, 2012: 10, 2013: 15, 2014: 4, 2015: 3, 2016: 2, 2017: 6, 2018: 7, 2019: 15, 2020: 23, 2021: 19, 2022: 28, 2023: 23, 2024: 16, 2025: 12, 2026: 21}
+busiest days {Timestamp('2013-08-30 00:00:00'): 4, Timestamp('2026-03-09 00:00:00'): 4, Timestamp('2020-03-24 00:00:00'): 3, Timestamp('2021-10-29 00:00:00'): 3, Timestamp('2022-09-30 00:00:00'): 3, Timestamp('2024-08-30 00:00:00'): 3}
+{'cases': 190, 'companies': 73, 'won': 75, 'won_early': 76, 'won_late': 74, 'middle': 28, 'lost20': 13, 'dip': -8, 'dip_quarter': -21, 'reached': 59, 'step2': 75, 'step3': 51, 'bad': [2, 13]}

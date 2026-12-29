@@ -3,6 +3,7 @@ used from the phone without opening GitHub:
 
   STCL   or   /analyse STCL,LUCK     Research Lab card(s) for any stock now (starts lab.yml, about 3-6 minutes)
   /trade MLCF                        trade card (buy range, closing stop, targets) for any stock, within a minute
+  /zones                             shares in their accumulation zone now, record of the alerts
   /fair FFC, MEBL                    fair value and the right price to buy (up to 5 shares), within a minute
   /note FABL                         Stock of the Day note preview for that company, to this chat only
   /report SYS                        full research report (10+ pages + PDF) with a short plain-words summary
@@ -37,6 +38,7 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "/lpbuy FFC 100 @ 500, /lpsell FFC 100 @ 600, /lpdiv FFC 2500 record what you did\n"
         "<b>/trade MLCF</b>: trade card for any stock (buy range, closing stop, targets), within a minute\n"
         "<b>/fair FFC, MEBL</b>: fair value and the right price to buy, up to 5 shares, within a minute\n"
+        "<b>/zones</b>: shares in their accumulation zone now, and how our alerts did\n"
         "<b>STCL</b> or <b>/analyse STCL,LUCK</b>: Research Lab card for any stock, now (about 3-6 minutes)\n"
         "<b>/report SYS</b>: full research report with a short summary on top (about 6-8 minutes)\n"
         "<b>/predict SYS</b>: prediction card, odds from history for the next 1-3 months (about 4-5 minutes)\n"
@@ -57,7 +59,7 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "<b>/help</b>: this list")
 
 
-MENU = [("fair", "Right price to buy: /fair FFC"), ("calls", "Our swing calls and how they did"), ("trade", "Trade card for a stock: /trade MLCF"), ("predict", "Prediction card: /predict SYS"),
+MENU = [("fair", "Right price to buy: /fair FFC"), ("zones", "Shares in their accumulation zone"), ("calls", "Our swing calls and how they did"), ("trade", "Trade card for a stock: /trade MLCF"), ("predict", "Prediction card: /predict SYS"),
         ("analyse", "Research Lab card: /analyse STCL"), ("report", "Full research report: /report SYS"),
         ("levels", "Latest levels with live prices"), ("myreport", "My portfolio report now"),
         ("myportfolio", "My saved portfolio"), ("lp", "Long plan: prices, checks, what to do"),
@@ -368,7 +370,16 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         return status(state, now)
     if cmd in ("calls", "ourcalls", "swingcalls", "scoreboard"):
         return swing_calls()
-    if cmd in ("levels", "level", "zones"):
+    if cmd in ("zones", "zone", "accumulation", "acc"):
+        from . import zonewatch
+        from .levelwatch import live_prices
+        from .sources import scs
+        try:
+            px = live_prices(scs.kse100_view_cached(), set((zonewatch.load().get("shares") or {})))[0]
+        except Exception:  # noqa: BLE001
+            px = {}
+        return zonewatch.status(state, px)
+    if cmd in ("levels", "level"):
         return levels(now)
     if cmd in ("mytrades", "tradelog", "taken", "log"):
         return trade_log_text(state)

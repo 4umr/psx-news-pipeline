@@ -1343,6 +1343,11 @@ def run(cfg: dict, dry: bool = False, force: bool = False, symbols: list[str] | 
                 except Exception:  # noqa: BLE001
                     log.exception("long-term checks failed")
             if not only:
+                try:  # stored fair values + accumulation zones: read by the news loop for the live alerts (zonewatch.py)
+                    from . import zonewatch
+                    zonewatch.table(cfg, r, session, dry=getattr(s, "dry", False))
+                except Exception:  # noqa: BLE001
+                    log.exception("zone table failed")
                 try:  # Value Watch for the community: weekly on the channel, and when a share newly passes every check
                     from . import valuewatch
                     valuewatch.run(cfg, r, session, sbp_snap.get("policy_rate") if sbp_snap else None, idx.get(session), s)

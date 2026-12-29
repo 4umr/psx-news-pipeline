@@ -240,7 +240,8 @@ def message(syms: list[str], store: dict | None = None, day: str = "") -> str:
             tested = True
             new = remember(store, s, v, day) if store is not None else ""
             L += [f"Fair value: <b>{rs(v['fair'])}</b>", f"Right price to buy: <b>{rs(v['buy'])} or less</b>",
-                  f"Accumulation zone: {rs(v['deep'])} to {rs(v['buy'])}, bought in steps"]
+                  f"Accumulation zone: {rs(v['deep'])} to {rs(v['buy'])}, bought in steps",
+                  f"Range: {rs(v['low'])} to {rs(v['high'])} if investors ask for one point more or less a year"]
             if v.get("zone"):
                 L.append(f"Price now: {rs(v['price'])}, {v['gap'] * 100:+.0f}% from fair value, {ZONE[v['zone']]}")
             if x := v.get("sector_record"):
