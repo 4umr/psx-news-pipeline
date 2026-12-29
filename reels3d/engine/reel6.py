@@ -23,7 +23,7 @@ def bar(c,t):
 def cap(c,t):
     k=[q for q in CAPT if q[0]<=t]; n=max([l['n'] for l in T['lines'] if l['t0']-.1<=t] or [0])
     if not k or t>T['lines'][n]['t1']+.35: return
-    a,s=k[-1]; m=tx(s,62,WH,920); z=.93+.07*pop(t,a,.16); put(c,box(m.width+70,118,34,G,WH,5),W/2,1452+37,z); put(c,m,W/2,1452,z)
+    a,s=k[-1]; m=tx(s,62,WH,920); z=.93+.07*pop(t,a,.16); put(c,box(m.width+70,118,34,G,WH,5),W/2,1540+37,z); put(c,m,W/2,1540,z)
 def chapter(c,t,k,y=250): a,s=CH[k]; put(c,card(880,128,G,GO,((s,70,WH,64),)),W/2,y+35,pop(t,a+.05))
 def L_(c,s,size,col,x,y,z=1,maxw=900):            # left-aligned text
     m=tx(s,size,col,maxw); put(c,m,x+m.width*z/2,y,z)
@@ -37,7 +37,7 @@ def dots(c,x,y,n,good,t,a,dt,cols):
     for i in range(n):
         v=pop(t,a+dt*i,.2)
         if v<=0: continue
-        r=15*v; px=x+(i%per)*38; py=y+(i//per)*40; d.ellipse([px-r,py-r,px+r,py+r],fill=(cols[0] if i<good else cols[1])+(255,))
+        r=15*v; px=x+(i%per)*38; py=y+(i//per)*36; d.ellipse([px-r,py-r,px+r,py+r],fill=(cols[0] if i<good else cols[1])+(255,))
 RATES=((40.48,'1 mahina','12.25%',242),(41.58,'3 mahine','12.47%',246),(42.62,'6 mahine','12.69%',251),(43.68,'12 mahine','12.90%',255))
 def over(c,t,s):
     n=SH0[s]
@@ -66,7 +66,7 @@ def over(c,t,s):
             src(c,'Saalana rate, SBP neelami 23 Dec 2026, tax se pehle.')
             for k,(a,nm,r_,h) in enumerate(RATES):
                 v=pop(t,a)
-                if v>0: x=168+248*k; hh=int(h*min(1.06,v)); d.rounded_rectangle([x-84,690-hh,x+84,690],18,fill=(G2 if k<3 else GO)+(255,)); put(c,tx(r_,50,WH,160),x,690-hh+42,min(1,v)); put(c,card(226,86,WH,G,((nm,40,INK,43),),5,24),x,775,v)
+                if v>0: x=168+248*k; hh=int(h*min(1.06,v)); d.rounded_rectangle([x-84,642-hh,x+84,642],18,fill=(G2 if k<3 else GO)+(255,)); put(c,tx(r_,50,WH,160),x,642-hh+42,min(1,v)); put(c,card(226,86,WH,G,((nm,40,INK,43),),5,24),x,722,v)
         else: put(c,card(900,330,CR,G,(('1 saal tak: T-bill',72,G2,95),('Us se lamba: PIB',72,BL,190),('(Pakistan Investment Bond)',44,INK,272)),8),W/2,560,pop(t,46.65))
     elif n==10:
         chapter(c,t,4)
@@ -82,28 +82,29 @@ def over(c,t,s):
         chapter(c,t,5,262); src(c,'State Bank: InvestPak portal aur app')
         rows=((64.98,'Kam se kam Rs 5,000'),(68.05,'InvestPak account, ya apna bank'),(73.15,'Raqam aur muddat likho'),(74.95,'Non-competitive boli chuno'))
         for k,(a,s_) in enumerate(rows):
-            v=pop(t,a); y=420+112*k
-            if v>0: put(c,box(900,98,30,WH,G,5),W/2,y+35,v); put(c,box(74,74,37,GO,GO,1,0,False),142,y+35-0,v); put(c,tx(str(k+1),50,INK),142,y,v); (L_(c,s_,54,INK,210,y,1,740) if v>.9 else None)
+            v=pop(t,a); y=392+100*k
+            if v>0: put(c,box(900,90,30,WH,G,5),W/2,y+35,v); put(c,box(68,68,34,GO,GO,1,0,False),142,y+35-0,v); put(c,tx(str(k+1),50,INK),142,y,v); (L_(c,s_,54,INK,210,y,1,740) if v>.9 else None)
     elif n==13:
         chapter(c,t,6)
         if t>82.6:
             v=pop(t,82.65); put(c,box(940,350,44,CR,G,6),W/2,570+35,v)
             if v>.95:
                 d=ImageDraw.Draw(c); lv=.5+.42*S((t-85)/.9)-.80*S((t-89.2)/1.0); col=RD if lv>.62 else G2 if lv<.38 else GO; x=165; d.rounded_rectangle([x-24,420,x+24,690],24,fill=WH+(255,),outline=INK+(255,),width=6); d.ellipse([x-46,646,x+46,738],fill=col+(255,),outline=INK+(255,),width=6); d.rounded_rectangle([x-12,672-230*lv,x+12,690],12,fill=col+(255,))
+                if t<84.95: put(c,tx('T-bill ka rate =',62,INK,690),600,535); put(c,tx('maeeshat ka thermometer',62,G2,690),600,620)
                 for a,y,h1,h2,q in ((84.95,480,'Rate upar','Mehngai aur sood barhne ka dar',RD),(89.15,645,'Rate neeche','Qarza sasta, companiyon ko aasani',G2)):
                     if t>a: z=pop(t,a); put(c,tx(h1,66,q,640),600,y-32,z); put(c,tx(h2,46,INK,690),600,y+34,z)
     elif n==15:
         chapter(c,t,7,262); src(c,'Hamari research, 2006 se 2026. Shares: KSE-100 with dividends.')
         for a,x,h1,h2,num,col,nn,g_,ta in ((98.62,282,'Rate gir rahe thay','6 mahine mein market upar','19 / 19',G2,19,19,101.95),(104.42,798,'Rate barhe, market girti','shares T-bills se jeete','4 / 12',RD,12,4,108.2)):
-            v=pop(t,a); put(c,card(490,440,WH,col,((h1,48,INK,50),(num if t>ta else ' ',118,col,165),(h2 if t>ta else ' ',42,INK,262)),8),x,620,v)
-            if t>ta: dots(c,x-(171 if nn>12 else 95),735,nn,g_,t,ta,.05,(G2,(214,150,142)))
+            v=pop(t,a); put(c,card(490,384,WH,col,((h1,48,INK,48),(num if t>ta else '?',112,col,146),(h2 if t>ta else ' ',42,INK,234)),8),x,565,v)
+            if t>ta: dots(c,x-(171 if nn>12 else 95),634,nn,g_,t,ta,.05,(G2,(214,150,142)))
     elif n==16 and t>112.9: put(c,card(840,240,WH,RD,(('12 mahine ka T-bill',54,INK,62),('12.90%',120,RD,160)),8),W/2,430,pop(t,112.98)); src(c,'SBP neelami, 23 Dec 2026. Policy rate 12%.')
     elif n==19:
         src(c,'Jan 2006 se Dec 2026, tax se pehle. Shares: KSE-100 with dividends.|Guzra hua record hai, aage ki guarantee nahi.'); d=ImageDraw.Draw(c)
-        put(c,card(820,120,G,GO,(('2006 ka Rs 1 lakh, aaj',64,WH,60),)),W/2,335,pop(t,118.6))
-        for a,x,nm,val,h,col in ((121.45,330,'T-bills',9.8,185,BL),(124.05,750,'Shares',17.1,322,G2)):
+        put(c,card(820,120,G,GO,(('2006 ka Rs 1 lakh, aaj',64,WH,60),)),W/2,322,pop(t,118.6))
+        for a,x,nm,val,h,col in ((121.45,330,'T-bills',9.8,162,BL),(124.05,750,'Shares',17.1,283,G2)):
             u=S((t-a)/.9)
-            if u>.02: d.rounded_rectangle([x-150,745-h*u,x+150,745],22,fill=col+(255,)); put(c,tx(f'{val*u:.1f} lakh',70,WH,280),x,745-h*u+60 if h*u>100 else 720); put(c,tx(nm,58,INK),x,790)
+            if u>.02: d.rounded_rectangle([x-150,682-h*u,x+150,682],22,fill=col+(255,)); put(c,tx(f'{val*u:.1f} lakh',70,WH,280),x,682-h*u+58 if h*u>100 else 657); put(c,tx(nm,58,INK),x,722)
     elif n==20:
         chapter(c,t,8)
         for a,x,nm,l1,l2,col,b in ((128.0,282,'T-bills','1-2 saal ka paisa','Mauqe ka intezar',BL,130.7),(134.42,798,'Shares','Lambe arse','ka paisa',G2,134.42)): put(c,card(480,400,WH,col,((nm,84,col,85),(l1,50,INK,205),(l2 if t>b else ' ',50,INK,290)),9),x,600,pop(t,a))
