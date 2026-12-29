@@ -282,6 +282,8 @@ def verify(sym: str, snap: dict, close: float | None, cost: float) -> dict:
                 usual.append(ttm_fv - one["eps"] + one["typical"])
             if args[1] is not None and ttm_fv and ttm_fv > 1.25 * args[1] * bv_now:
                 usual.append(args[1] * bv_now)
+            if rp.get("fair") and px and not 1 / 3 <= px / rp["fair"] <= 5:      # usually a split or a wrong row, not a bargain
+                rp = {"why": "profit and price do not fit together, a split or a wrong figure is likely"}
             if rp.get("fair") and usual:
                 rp["normal"] = rightprice.of(snap.get("sector") or "", px, bv_now, min(usual), *args)
         except Exception as e:  # noqa: BLE001
