@@ -1,0 +1,69 @@
+{
+ "about": "Reel 5, second version: three friends argue gold, shares or T-bills. Rs 1 lakh to 24 Dec 2026, before tax (research/best_days/reel_numbers.out): 10 years gold 7.7 lakh; 5 years shares 3.8, gold 3.2; 1 year gold 82,000, shares 98,000, T-bills 1.12 lakh. One-year periods since 2010: both down about 1 in 4.",
+ "takes": [
+  {
+   "voice": "Fenrir",
+   "script": "a",
+   "style": "young excited friend showing off, funny, big energy, then embarrassed and small voice when he admits the loss, fast natural conversational Urdu, like teasing a close friend"
+  },
+  {
+   "voice": "Algieba",
+   "script": "h",
+   "style": "calm confident young man teasing a friend, warm, a little smug, then embarrassed, then sincere advice, natural conversational Urdu, lively not formal"
+  },
+  {
+   "voice": "Sulafat",
+   "script": "g",
+   "style": "smart witty young woman catching her two friends out, playful, amused, proud at the end, natural conversational Urdu"
+  }
+ ],
+ "a": "یار! سونا لے لو، سونا! دس سال پہلے کا ایک لاکھ، آج، سات لاکھ ستر ہزار! <long pause> پانچ سال کس نے پوچھا؟ <long pause> وہ... اٹھارہ ہزار کا نقصان۔ <long pause> تو پھر، جیتا کون؟",
+ "h": "اچھا؟ اور پچھلے پانچ سال؟ سونا، تین لاکھ بیس ہزار۔ اور شیئرز؟ تین لاکھ اسی ہزار! <long pause> میرا بھی۔ دو ہزار کا۔ <long pause> کوئی ایک نہیں۔ ہر بار، جیتنے والا بدل جاتا ہے۔ اس لیے سارا پیسہ، ایک جگہ مت رکھو۔ <long pause> اب آپ بتائیں، آپ کس کی ٹیم میں ہیں؟ کمنٹ کریں۔ اور کمیونٹی کا لنک، بائیو میں ہے۔",
+ "g": "چلو، ایک سال کا بتاؤ۔ پچھلے سال کتنا کمایا؟ <long pause> اور میں نے حکومت کو ادھار دیا، ٹی بلز میں۔ بارہ ہزار کا فائدہ! <long pause> اور جو پیسہ ایک سال میں چاہیے، وہ سونے یا شیئرز میں، بالکل نہیں!",
+ "lines": [
+  {
+   "who": "a",
+   "text": "یار! سونا لے لو، سونا! دس سال پہلے کا ایک لاکھ، آج، سات لاکھ ستر ہزار!"
+  },
+  {
+   "who": "h",
+   "text": "اچھا؟ اور پچھلے پانچ سال؟ سونا، تین لاکھ بیس ہزار۔ اور شیئرز؟ تین لاکھ اسی ہزار!"
+  },
+  {
+   "who": "a",
+   "text": "پانچ سال کس نے پوچھا؟"
+  },
+  {
+   "who": "g",
+   "text": "چلو، ایک سال کا بتاؤ۔ پچھلے سال کتنا کمایا؟"
+  },
+  {
+   "who": "a",
+   "text": "وہ... اٹھارہ ہزار کا نقصان۔"
+  },
+  {
+   "who": "h",
+   "text": "میرا بھی۔ دو ہزار کا۔"
+  },
+  {
+   "who": "g",
+   "text": "اور میں نے حکومت کو ادھار دیا، ٹی بلز میں۔ بارہ ہزار کا فائدہ!"
+  },
+  {
+   "who": "a",
+   "text": "تو پھر، جیتا کون؟"
+  },
+  {
+   "who": "h",
+   "text": "کوئی ایک نہیں۔ ہر بار، جیتنے والا بدل جاتا ہے۔ اس لیے سارا پیسہ، ایک جگہ مت رکھو۔"
+  },
+  {
+   "who": "g",
+   "text": "اور جو پیسہ ایک سال میں چاہیے، وہ سونے یا شیئرز میں، بالکل نہیں!"
+  },
+  {
+   "who": "h",
+   "text": "اب آپ بتائیں، آپ کس کی ٹیم میں ہیں؟ کمنٹ کریں۔ اور کمیونٹی کا لنک، بائیو میں ہے۔"
+  }
+ ]
+}
