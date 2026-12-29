@@ -2970,6 +2970,19 @@ def zonewatch_tests() -> list[str]:
         g = [Z.check(_dt(2027, 1, 12 + i, 20, 0), st, {}, view(84.0), None, q) for i, q in enumerate((d1, d2))]
         ok("a value that is gone is said after two evenings", g[0] == [] and "no fair value now" in g[1][0][1]["lines"][0])
     sp = Z.spec("AAA", x, 80.0)
+    # one quiet day: the radar has no page for a KSE-100 member and for a share we follow
+    import tempfile
+    from pathlib import Path as _P
+
+    from .sources import scs, scs_deep
+    page = {"sector": "COMMERCIAL BANKS", "values": {"nos": 1e9, "price": 80.0, "avgvol": 1e6, "bv": 50.0}, "eps_quarters": {"2026 Q3": 4.0}}
+    wk = f"{_dt(2027, 1, 5):%G-%V}"
+    with tempfile.TemporaryDirectory() as td, mock.patch.object(Z, "PATH", _P(td) / "z.json"), mock.patch.object(scs, "results", lambda *a: []), \
+            mock.patch.object(scs, "kse100_view_cached", lambda *a: [{"company_code": "IDX"}]), mock.patch.object(Z, "one", lambda *a: {k: v for k, v in x.items() if k != "close"}), \
+            mock.patch.object(scs_deep, "snapshot", lambda s: page if s == "IDX" else None):
+        Z.PATH.write_text(__import__("json").dumps({"session": "2027-01-04", "made": "a", "shares": {"OLD": {**x, "fp": "f", "week": wk}, "GONE": {**x, "fp": "f", "week": "2026-40"}}}))
+        q = Z.table({}, {"snaps": {}, "act": {"IDX": {"trading_close": 95.0}, "OLD": {"trading_close": 94.0}}, "coe": 0.16}, "2027-01-05", now=_dt(2027, 1, 5, 19, 0))["shares"]
+    ok("a quiet day drops no share, an unread page keeps its value for a week at most", set(q) == {"IDX", "OLD"} and q["OLD"]["close"] == 94.0 and q["IDX"]["fair"] == 100.0)
     ok("card: steps, limit, record", sp["rows"][0][1] == "One third at Rs 85.00 or less (now)" and sp["rows"][1][1] == "One third at Rs 77.50 or less" and "5% of your portfolio" in sp["rows"][3][1]
        and "had made money" in sp["why"] and sp["stats"][1][1] == "Rs 70.00 - 85.00")
     ok("no long dashes, no promise", not any(w in str(sp) + Z.caption("AAA", x, 80.0) for w in ("\u2014", "\u2013", "guarantee")))

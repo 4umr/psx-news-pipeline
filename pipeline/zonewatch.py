@@ -68,15 +68,29 @@ def table(cfg: dict, radar: dict, session: str, dry: bool = False, now: datetime
 
     from . import fairvalue, lab
     from .common import now_pkt
-    from .sources import scs
+    from .sources import scs, scs_deep
     from .valuewatch import _large, valued
     now, old = now or now_pkt(), load()
-    snaps, act = radar.get("snaps") or {}, radar.get("act") or {}
+    snaps, act = dict(radar.get("snaps") or {}), radar.get("act") or {}
     keep = {s: x for s, x in (old.get("shares") or {}).items()}
     try:
         fresh = {(r.get("company_code") or "").strip() for r in scs.results() if r.get("date") and (now - r["date"]).days <= 4}
     except Exception:  # noqa: BLE001
         fresh = set()
+    # The radar leaves out shares that hardly traded today. One quiet day must not drop a KSE-100 member or a share we follow.
+    try:
+        index = {(r.get("company_code") or "").strip() for r in scs.kse100_view_cached() or []}
+    except Exception:  # noqa: BLE001
+        index = set()
+    quiet = sorted(s for s in (index | set(keep)) - set(snaps) if s)
+
+    def snap(s):
+        try:
+            return scs_deep.snapshot(s)
+        except Exception:  # noqa: BLE001
+            return None
+    with ThreadPoolExecutor(4) as ex:
+        snaps.update({s: sn for s, sn in zip(quiet, ex.map(snap, quiet)) if sn})
     names = [s for s in dict.fromkeys(_large(snaps, act) + list(keep)) if s in snaps and valued(snaps[s])]
     cost = radar.get("coe") or fairvalue.coe(cfg, None)
     week = f"{now:%G-%V}"
@@ -109,6 +123,9 @@ def table(cfg: dict, radar: dict, session: str, dry: bool = False, now: datetime
                 shares[s]["ma200"] = round(sum(px) / len(px), 2) if len(px) >= 150 else None
             except Exception:  # noqa: BLE001
                 pass
+    for s, x in keep.items():                           # its page could not be read this evening: the stored value stays (at most a week)
+        if s not in snaps and s not in fresh and x.get("week") == week:
+            shares[s] = {**x, "close": (act.get(s) or {}).get("trading_close") or x.get("close")}
     d = {"session": session, "made": f"{now:%Y-%m-%d %H:%M}", "ver": MODEL["version"], "shares": shares}
     n = sum(1 for x in shares.values() if x.get("fair"))
     log.info("zone table: %d shares with a stored value, %d worked out again today, %d without a value", n, len(got), len(shares) - n)
