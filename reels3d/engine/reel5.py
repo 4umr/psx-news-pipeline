@@ -3,7 +3,7 @@ import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import reel1 as K, txt; from reel1 import *
 FPS=15; FR=os.environ['REEL_B']+'fr/'; SRC=(112,84,44)
 CUT=[0,5.99,12.2,13.12,16.04,20.4,26.06,26.84,32.4,37.2]
-CAPT=[(.12,'Yaar! Sona le lo, sona!'),(1.85,'10 saal pehle ka Rs 1 lakh'),(3.74,'aaj Rs 7 lakh 70 hazar!'),(6.05,'Acha? Aur pichle 5 saal?'),(7.58,'Sona, 3 lakh 20 hazar'),(9.75,'Aur shares?'),(10.52,'3 lakh 80 hazar!'),(12.24,'5 saal kis ne poocha?'),(13.22,'Chalo, 1 saal ka batao'),(14.75,'Pichle saal kitna kamaya?'),(16.42,'Woh...'),(17.05,'18 hazar ka nuqsan'),(18.6,'Mera bhi. 2 hazar ka'),(20.45,'Aur main ne hukumat ko'),(22.1,'udhaar diya, T-bills mein'),(23.8,'12 hazar ka faida!'),(26.12,'To phir jeeta kaun?'),(26.87,'Koi aik nahi'),(27.95,'Har baar jeetne wala badal jata hai'),(29.93,'Is liye sara paisa'),(31.13,'aik jagah mat rakho'),(32.42,'Aur jo paisa 1 saal mein chahiye'),(34.84,'woh sone ya shares mein'),(36.15,'bilkul nahi!'),(37.25,'Ab aap batayein'),(37.93,'Aap kis ki team mein hain?'),(39.53,'Comment karein'),(40.18,'Community ka link bio mein hai')]
+CAPT=[(.12,'Yaar! Sona le lo, sona!'),(1.85,'10 saal pehle ka Rs 1 lakh'),(3.74,'aaj Rs 7 lakh 70 hazar!'),(6.05,'Acha? Aur pichle 5 saal?'),(7.58,'Sona, 3 lakh 20 hazar'),(9.75,'Aur shares?'),(10.52,'3 lakh 80 hazar!'),(12.24,'5 saal kis ne poocha?'),(13.22,'Chalo, 1 saal ka batao'),(14.75,'Pichle saal kitna kamaya?'),(16.02,''),(16.42,'Woh...'),(17.05,'18 hazar ka nuqsan'),(18.6,'Mera bhi. 2 hazar ka'),(20.45,'Aur main ne hukumat ko'),(22.1,'udhaar diya, T-bills mein'),(23.8,'12 hazar ka faida!'),(26.12,'To phir jeeta kaun?'),(26.87,'Koi aik nahi'),(27.95,'Har baar jeetne wala badal jata hai'),(29.93,'Is liye sara paisa'),(31.13,'aik jagah mat rakho'),(32.42,'Aur jo paisa 1 saal mein chahiye'),(34.84,'woh sone ya shares mein'),(36.15,'bilkul nahi!'),(37.25,'Ab aap batayein'),(37.93,'Aap kis ki team mein hain?'),(39.53,'Comment karein'),(40.18,'Community ka link bio mein hai')]
 @functools.lru_cache(None)
 def tx(s,size,col,maxw=2000): return txt.fitline(s,size,col,maxw,'r')
 @functools.lru_cache(None)
@@ -22,7 +22,7 @@ def ic(n,z):
     return im.resize((z,z),Image.LANCZOS)
 def cap(c,t):
     k=[q for q in CAPT if q[0]<=t]
-    if not k or t>42.35: return
+    if not k or t>42.35 or not k[-1][1]: return
     a,s=k[-1]; m=tx(s,62,WH,900); z=.93+.07*pop(t,a,.16); put(c,box(m.width+70,118,34,G,WH,5),W/2,1452+37,z); put(c,m,W/2,1452,z)
 def src(c,s,y=172):
     L=s.split('|'); g=strip(max(text(q,26,SRC,'m').width for q in L)+44,34*len(L)+16); c.paste(g,(int(W/2-g.width/2),int(y-25)),g)
@@ -42,7 +42,7 @@ def frame(t):
         else:
             head(c,t,1.95,'Rs 1 lakh, 10 saal pehle'); u=S((t-4.0)/1.25); n=1+6.7*u; v=pop(t,2.6)*(1+.10*max(0,1-abs(t-5.3)/.2)); m=tx(f'Rs {n:.1f} lakh',178,RD if 0 else (150,94,6)); put(c,card(900,250,WH,GO,((f'Rs {n:.1f} lakh',176,(176,112,10),122),),9,50),W/2,535,v); src(c,note)
     elif i==1:
-        head(c,t,6.6,'Rs 1 lakh, 5 saal pehle'); src(c,note); win=t>11.3
+        head(c,t,6.6,'Rs 1 lakh, 5 saal pehle'); (src(c,note) if t>6.7 else None); win=t>11.3
         for a,x_,nm,vl,col in ((8.15,282,'Sona','3.2 lakh',(176,112,10)),(10.52,798,'Shares','3.8 lakh',G2)): v=pop(t,a); b=win and nm=='Shares'; put(c,card(470,232,WH,(GO if b else (205,200,186)),((nm,58,INK,58),(vl,108,col,150)),12 if b else 6),x_,520,v*(1.05 if b else 1))
         v=pop(t,11.3); put(c,ic('yes',104),1000,405,v)
     elif i==3: head(c,t,13.55,'Rs 1 lakh, 1 saal pehle',300)
@@ -69,7 +69,7 @@ def frame(t):
     elif i==8:
         head(c,t,32.95,'1 saal mein chahiye?')
         for k,(n,nm,col) in enumerate((('gold','Sona',(176,112,10)),('psx','Shares',G2))):
-            v=pop(t,34.95+.5*k); X=330+420*k; put(c,box(350,330,44,WH,RD if t>36.15 else col,8),X,535+35,v); put(c,ic(n,150),X,465,v); put(c,tx(nm,62,col),X,625,v); put(c,ic('no',150),X+130,665,pop(t,36.15+.08*k))
+            v=pop(t,34.95+.5*k); X=330+420*k; put(c,box(350,330,44,WH,RD if t>36.15 else col,8),X,535+35,v); put(c,ic(n,150),X,465,v); put(c,tx(nm,62,col),X,625,v); put(c,ic('no',130),X+150,410,pop(t,36.15+.08*k))
         if t>33.4: src(c,'2010 se ab tak, 1 saal rakhne par dono har 4 mein se 1 baar nuqsan mein rahe.|KSE-100 with dividends, sona world price in rupees')
     elif i==9:
         o=S((t-40.15)/.2)
