@@ -21,5 +21,7 @@ Limits: only companies still listed today, overlapping months, two market cycles
 - Fertilizer (5 companies): dividends at ONE long-run rate, link +0.37 / +0.20; 15%+ cheap made money in 91% of cases, 15%+ dear in 47%. The formula above: +0.10 / -0.16, so it is the wrong tool here: it fades returns that have stayed high for 15 years.
 - Power: the formula above (+0.33 / +0.35) or long-rate dividends (+0.36 / +0.43). Fuel sellers and cement: profit that fades (+0.41 / +0.45, +0.24 / +0.30).
 - Oil and gas producers, textile: weak in 2019-25. Food, pharma, tech, autos: every cash-flow method gives far less than the price (0.3 to 0.6 of it); do not quote a rupee value from them.
-- Banks: NOT tested, no book value in the point-in-time history.
+- Banks (`banks.py`, 15 banks, 2012 on): dividends at one long-run rate again ranked best (+0.30, +0.07, +0.42 for up to 2018, 2019-21, 2022 on; 15%+ cheap made money in 82% of cases, 15%+ dear in 56%), but it sits
+  below the price of banks that keep much of their profit. Book value x (ROE - 6%) / 10%: +0.30, only 2022 on (book values go back 5 years) and a level far above the price. Neither gives a sure rupee value.
+- Data fault found: for some groups the results feed mixes parent-only and whole-group profit per share (one tech and one fertilizer company checked against their filings' news reports). Check group figures before quoting a value.
 - The rupee level moves a lot with the inputs: one point on the rate is about 10%. Few companies per sector, overlapping months, best of 11 methods picked after seeing the results: treat as a guide. The live cards still use the formula above.
