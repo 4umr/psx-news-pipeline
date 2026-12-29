@@ -13,13 +13,14 @@ Compare posts on sends per 1,000 reached and on average watch time. Review every
 of the best type and drop the weakest.
 
 ## Reel style from 29 Dec 2026 (owner's choice; use it for every new reel)
-- Clean off-white page, one idea at a time, a bold question first, numbered rules, a comment question, then "Link in bio".
-- Urdu voice with English word-by-word captions. Own colours and drawings; the reference page's look is not copied.
-- **The three 3D characters are the signature and are in every reel:** Abdullah (yellow hoodie), Umer (black jacket) and the girl
-  (navy, no name yet). They act out the point: cheer, sulk, shock, shrug, wave.
-- Source: `reels3d/motion/whowon/` (`cast.js` = character acting, `main.js` = scenes, `cut.py` = pauses and captions, `snd.py` = sound,
-  `girl_glb.py` = exports the girl). The character models are never committed.
-- Layout 1080x1920: title 222, content 366-890, captions 914, characters 1030-1550, source line 1582, nothing below 1640.
+- **Like reel 1: friends talking to each other in the 3D studio.** Each has an own voice; the camera cuts between close-ups and
+  two-shots; Roman Urdu captions; a bold question in the first second; big numbers above their heads.
+- **The characters must carry the story.** Each holds or does something that shows the point (gold bar that grows and shrinks, PSX
+  board that turns red, T-bill paper) and the others react. If the reel works without them, the script is wrong.
+- Rejected by the owner (29 Dec): three figures standing in a row under a chart on a white page ("looking like a cartoon").
+- Abdullah (yellow hoodie), Umer (black jacket) and the girl (navy, no name yet) are the signature. Models are never committed.
+- Source of reel 5: script `reels/team.json`; scenes, props and acting inside `job.enc` (whole scenes at 15 frames a second);
+  `engine/reel5.py` = edit, `engine/sound5.py` = sound. The rejected white version is in `motion/whowon/`.
 - Reel 5 numbers (Rs 1 lakh to 24 Dec 2026, before tax, `research/best_days/reel_numbers.out`): 10 years gold 7.7 lakh, PSX 3.6,
   T-bills 3.2; 5 years PSX 3.8, gold 3.2, T-bills 2.1; 1 year T-bills 1.12, PSX 98,000, gold 82,000. Gold uses the local 24k tola
   rate, not the world price. One-year periods since 2010: PSX down 25%, gold down 24% of the time.
