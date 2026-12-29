@@ -20,4 +20,5 @@ J={'version':'1.0','locked':'2026-12-30','note':'Rules change only with a new te
  'rules':{'required_return':.16,'growth_cap':.08,'later_growth':.06,'fade_years':10,'buy':.85,'deep':.70},'record':bands,'bad_years':bad,'watch':watch,
  'sectors':{k:{'name':PLAIN[k],'psx':M.G.get(k,[]),'grade':grade[k],'method':'dividends' if k=='Fertilizer' else 'both','usual_price':round(float(t.c.median()),2),'buy':r(t[t.c<=.85]) if (t.c<=.85).sum()>=10 else None} for k,t in Z.groupby('g')}}
 J['alert']=json.load(open('pipeline/fairmodel.json')).get('alert')   # written by zone_alert.py
+J['yield']=json.load(open('pipeline/fairmodel.json')).get('yield')   # copied from money_test2.out
 json.dump(J,open('pipeline/fairmodel.json','w'),indent=1); print(json.dumps({k:J[k] for k in ('record','bad_years','watch')})); print({k:(v['grade'],v['usual_price'],v['buy'] and (v['buy']['won'],v['buy']['cases'])) for k,v in J['sectors'].items()})

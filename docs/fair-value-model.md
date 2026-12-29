@@ -52,6 +52,17 @@ A = passed in 2012-18 and again in 2019-26. B = right direction in both, but few
 All at once at the first month below 85%: made money 81%, average +48%, worst tenth -16%. A third each at 85%, 77.5% and 70% of value: 82%, +42%, worst tenth -13%; all three steps were
 reached in 77% of cases. Steps do not raise the return; they soften a bad entry. After the first buy the price fell another 7% in the middle case and 19% or more in one of four.
 
+## Real-money test (30 December 2026, `research/fair_value/money_test*.py`; the rule was not changed)
+Bought at 85% of value or less, sold above 100%, next-day prices, 0.5% cost each way, dividends in, at most 10% in one share, the rest in the KSE-100. January 2012 to 15 December 2026, before tax.
+- 25.3% a year against 19.5% for the KSE-100 (2012-18: 21.7 / 19.3; 2019-26: 28.7 / 19.7). Ahead in 11 of 15 years. Worst fall -45% against -40%: it does not protect in a crash.
+- One month late 25.7%, without the three best shares 23.4%, cost 1% each way 24.2%. Lowest P/E or P/B, same number of shares: 14.7% and 16.2% (without the 10% limit; the model that way 24.2%).
+- Buying every share with a 10%+ yield did as well (27.0%). With both 26.0%; high yield but not cheap on our value 21.2%; cheap on our value but yield below 8% 21.6%.
+- As a price target it is weak: from 70-85% of value the price touched the value within 1 / 2 / 3 years in 49 / 63 / 67% of cases. Above 150% of value: 53% made money in a year, 39% beat the KSE-100.
+- First signals since December 2025: 10 of 16 up, average +3% against about +2% for the KSE-100. Only shares still listed; the rule was chosen on the same years.
+
+- **"Yield 10%+" on the cards (his yes, 30 December):** last 12 months' dividend is 10% or more of the price, before tax. It changes no value and filters nothing. Paid out more than earned (172 cases): 86% made money, but a middle
+  return of +34% against +52% when profit covered it, so the caution stays next to the mark (`money_test4.py`).
+
 ## The alert (`pipeline/zonewatch.py`)
 A card when a share comes into its zone. The exact rule, bought at the next day's close: 190 entries, 75% made money in a year (76% in 2011-18, 74% in 2019-25), middle +28%, 13% lost 20% or more,
 the price fell 8% more first in the middle case. In 2017 and 2018 only 2 of 13 made money. The 5% limit for one company is a safety rule, not a tested number.

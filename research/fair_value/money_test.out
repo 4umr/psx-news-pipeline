@@ -1,0 +1,38 @@
+2012-01 to 15 Dec 2026, months 179
+Our model: buy at 85%, sell at 100%         24.2% a year | 2012-18  24.7% 2019-26  23.9% | worst fall  -50% | Rs 1 lakh ->  25.5 lakh | shares 9 turnover 262%
+Lowest P/E                                  14.7% a year | 2012-18   8.7% 2019-26  20.3% | worst fall  -66% | Rs 1 lakh ->   7.7 lakh | shares 9 turnover 397%
+Lowest P/B                                  16.2% a year | 2012-18  11.2% 2019-26  20.8% | worst fall  -70% | Rs 1 lakh ->   9.4 lakh | shares 9 turnover 336%
+Highest dividend yield                      25.3% a year | 2012-18  26.9% 2019-26  23.9% | worst fall  -47% | Rs 1 lakh ->  29.0 lakh | shares 9 turnover 334%
+Every share in the same sectors             18.8% a year | 2012-18  21.2% 2019-26  16.7% | worst fall  -55% | Rs 1 lakh ->  13.0 lakh | shares 51 turnover 179%
+Expensive shares (above 150% of value)      13.4% a year | 2012-18  21.0% 2019-26   7.1% | worst fall  -70% | Rs 1 lakh ->   6.5 lakh | shares 15 turnover 330%
+Sectors our model refuses: 85% or less       3.8% a year | 2012-18   8.0% 2019-26   0.2% | worst fall  -59% | Rs 1 lakh ->   1.7 lakh | shares 1 turnover 120%
+KSE-100                                     19.5% a year | 2012-18  19.3% 2019-26  19.7% | worst fall  -40% | Rs 1 lakh ->  14.3 lakh | shares 0 turnover 0%
+      model   P/E   P/B  yield   all  dear  refused   KSE     n
+2012   31.0  22.0  44.0   36.0  35.0  13.0     -6.0  39.0   5.0
+2013   23.0  48.0  54.0   25.0  30.0  44.0      8.0  48.0   4.0
+2014   40.0  -7.0   5.0   31.0  53.0  64.0     52.0  28.0   3.0
+2015   56.0  13.0  -2.0   64.0  12.0  -6.0      0.0   1.0   1.0
+2016   47.0  39.0  60.0   73.0  50.0  66.0      0.0  35.0   0.0
+2017  -10.0 -10.0 -14.0  -10.0  -7.0   3.0     -8.0  -7.0   0.0
+2018   -3.0 -26.0 -32.0   -1.0 -12.0 -16.0     19.0  -2.0   2.0
+2019   -8.0 -15.0 -20.0   -8.0  -1.0   9.0    -19.0   2.0   5.0
+2020   -1.0 -13.0   8.0   -9.0   2.0  -2.0      3.0   4.0   8.0
+2021   14.0  11.0  13.0   15.0   7.0  -0.0      3.0   9.0  11.0
+2022   -4.0 -10.0 -12.0   -0.0 -13.0 -31.0     15.0  -7.0  20.0
+2023   57.0  50.0  57.0   59.0  47.0  29.0      2.0  46.0  25.0
+2024   83.0  73.0  64.0   75.0  57.0  41.0    -19.0  67.0  23.0
+2025   81.0  88.0  85.0   83.0  59.0  41.0      0.0  63.0  13.0
+2026    9.0  21.0   7.0    4.0  -1.0  -5.0     26.0   1.0   8.0
+years model beat KSE 9 P/E 8 all shares 4 model beat all 8 of 15
+ahead of KSE-100: +4.0% a year, 90% range -3.1% to +12.4%, chance it is above zero 80%
+ahead of Every share in the same sectors: +4.6% a year, 90% range -2.6% to +12.5%, chance it is above zero 85%
+ahead of Lowest P/E: +8.3% a year, 90% range +1.4% to +16.3%, chance it is above zero 98%
+ahead of Highest dividend yield: -0.9% a year, 90% range -3.7% to +2.0%, chance it is above zero 32%
+ahead of Expensive shares (above 150% of value): +9.5% a year, 90% range -1.6% to +21.6%, chance it is above zero 92%
+random picks, no cost: middle 18.4%, best of 150 29.3%; model without cost 27.5%
+price 0-0.7 of value: 1y touched value 30%, price change +36% (n 92) | 2y touched value 56%, price change +98% (n 85) | 3y touched value 63%, price change +96% (n 68)
+price 0.7-0.85 of value: 1y touched value 49%, price change +6% (n 49) | 2y touched value 63%, price change +30% (n 41) | 3y touched value 67%, price change +29% (n 30)
+price 0.85-1 of value: 1y touched value 84%, price change +23% (n 58) | 2y touched value 88%, price change +36% (n 51) | 3y touched value 88%, price change +50% (n 43)
+price 1.001-1.5 of value: 1y touched value 51%, price change +14% (n 144) | 2y touched value 57%, price change +26% (n 126) | 3y touched value 63%, price change +28% (n 115)
+price 1.5-3 of value: 1y touched value 9%, price change +7% (n 207) | 2y touched value 19%, price change +14% (n 192) | 3y touched value 29%, price change +10% (n 182)
+price 3-99 of value: 1y touched value 0%, price change -4% (n 162) | 2y touched value 3%, price change -15% (n 150) | 3y touched value 6%, price change -23% (n 143)
