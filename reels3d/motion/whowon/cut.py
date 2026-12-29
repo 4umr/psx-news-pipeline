@@ -1,0 +1,10 @@
+"""Shortens the pauses of the Urdu take and writes voice.wav + time.json (English caption lines with their new times)."""
+import soundfile as sf,numpy as np,json,subprocess,sys
+SRC,OUT=sys.argv[1:3]; TE=1.05; KEEP=.27
+P=[(0,1.25,'Rs 1 lakh.'),(2.04,4.76,'Gold, PSX or T-bills?'),(6.14,7.79,'The answer may surprise you.'),(8.44,10.09,'10 years ago,'),(10.47,11.22,'gold won.'),(12.07,12.75,'5 years ago?'),(13.41,14.06,'PSX won!'),(14.84,15.88,'And 1 year ago?'),(16.60,17.40,'Gold fell.'),(17.84,18.61,'PSX fell too.'),(19.30,20.63,'T-bills won!'),(21.38,22.81,'So the winner'),(23.12,23.96,'keeps changing.'),(24.73,25.25,'What to do?'),(26.03,26.77,'3 rules.'),(27.52,28.00,'Rule 1.'),(28.37,29.14,'Not all your money'),(29.47,30.17,'in one place.'),(30.87,33.56,'Rule 2. Money you need in a year'),(33.93,35.32,"doesn't go in shares or gold."),(35.91,38.91,'Each was down 1 time in 4.'),(39.86,40.52,'Rule 3.'),(40.90,42.23,"Don't leave money idle."),(42.70,47.01,'Rs 1 lakh is now like Rs 34,000.'),(48.08,49.34,"So what's your team?"),(49.74,51.03,'Gold or PSX?'),(51.55,54.55,'Comment! Join us, link in bio.')]
+x,s=sf.read(SRC); x=x if x.ndim==1 else x.mean(1); o=[np.zeros(int(.12*s))]; t=.12; L=[]
+for i,(a,b,c) in enumerate(P):
+    a2,b2=max(0,a-.06),min(len(x)/s,b+.10); y=x[int(a2*s):int(b2*s)].copy(); n=int(.012*s); y[:n]*=np.linspace(0,1,n); y[-n:]*=np.linspace(1,0,n)
+    L.append([(t+a-a2)/TE,(t+b-a2)/TE,c]); o.append(y); t+=len(y)/s; g=min(KEEP,max(0,(P[i+1][0]-b)))-.16 if i<len(P)-1 else .5; g=max(g,0); o.append(np.zeros(int(g*s))); t+=int(g*s)/s
+sf.write(OUT+'/v0.wav',np.concatenate(o),s); subprocess.run(['ffmpeg','-y','-v','error','-i',OUT+'/v0.wav','-af',f'atempo={TE},loudnorm=I=-15:TP=-1.5','-ar','48000','-ac','1',OUT+'/voice.wav'],check=True)
+v,q=sf.read(OUT+'/voice.wav'); n=q//30; e=[float(np.sqrt(np.mean(v[i:i+n]**2))) for i in range(0,len(v),n)]; m=np.percentile(e,95); json.dump(dict(dur=t/TE,env=[round(min(1,a/m),2) for a in e],lines=L),open(OUT+'/time.json','w')); print(round(t/TE,1),'s'); [print(round(a,2),round(b,2),c) for a,b,c in L]
