@@ -63,7 +63,7 @@ portfolios, Money System. Switches: `lab.evening_ideas`, `swing.send_ideas`, `di
 - Briefs and cards: `briefs.py`, `notecard.py` (current style v3), `cards.py` (older drawing + routing), `callcards.py`, `learn.py`, `scorecard.py`
 - Calls: `engines.py`, `swingcall.py`, `conviction.py`, `callwatch.py` (09:05 plan + live alerts), `houseview.py`, `levelwatch.py`,
   `swing.py` (evening scan that runs them all), `smartmoney.py`, `smartflow.py`, `cycle.py`, `tradecard.py`, `core20.py`, `agree.py`
-- Research: `lab.py`, `levels.py`, `ta.py`, `patterns.py`, `scan.py`, `underdog.py`, `fairvalue.py`, `checks.py`, `valuewatch.py` (public, weekly),
+- Research: `lab.py`, `levels.py`, `ta.py`, `patterns.py`, `scan.py`, `underdog.py`, `fairvalue.py`, `rightprice.py`, `checks.py`, `valuewatch.py` (public, weekly),
   `dividendwatch.py` (public, Wednesday), `marketcompass.py` (Sunday; public only with `market_compass.public`),
   `longterm.py`, `distress.py`, `predict.py`, `sectorview.py`, `nowcast.py`, `analogs.py`, `brokercalls.py`, `record.py`, `trials.py`
 - Company reports: `sotd.py`, `reader.py`, `note.py`, `deepdive.py`, `deepreport.py`, `stocknews.py`, `newsrisk.py`, `deals.py`, `divrecord.py`
@@ -73,7 +73,7 @@ portfolios, Money System. Switches: `lab.evening_ideas`, `swing.send_ideas`, `di
 - Reels: `reels3d/`, `reels/`, `pipeline/khata*.py`, `voice.yml`; read `docs/instagram.md` first. Website: `site.py`.
 
 ## Bot commands (his private chat only)
-ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /myportfolio, /myreport, /holdings, /bought, /sold, /positions,
+ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /fair, /myportfolio, /myreport, /holdings, /bought, /sold, /positions,
 /lp (/lpbuy /lpsell /lpdiv), /portfolio, /plan, /mytrades, /status, /help. Code: `commands.py`.
 
 ## What the tests say (keep claims in line with these)
@@ -85,7 +85,9 @@ ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /myportfolio
 - Survivorship flatters every back-test (only shares still listed). About 20 independent live calls are needed even for a big edge.
 - Market phase (`docs/market-compass.md`): T-bill yields falling = KSE-100 up in 19 of 19 cases; down-trend with yields rising = beat
   T-bills in 4 of 12. Index support and resistance: no edge. Do not stop swing calls by phase.
-- Fair value (`docs/fair-value-formula.md`): 25%+ below value = 81% made money in a year; smaller gaps mean little.
+- Fair value (`rightprice.py`, `docs/fair-value-formula.md`): one tested method per sector, NO value where none worked. Right price to buy =
+  value less 15% (fertilizer, banks, oil and gas producers) or 30% (power, fuel sellers, cement): 87% of 1,039 cases made money in a year, but
+  1 of 20 in 2018. Company profit is compared with a second source (`sources/groupeps.py`); if they disagree by 25%+, no value.
 
 ## Traps
 - scstrade's all-stock table is YESTERDAY's until about 16:15 (`scs.activity_is_today`); `watchers.view_session` decides today / holiday.

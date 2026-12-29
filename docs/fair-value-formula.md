@@ -25,3 +25,19 @@ Limits: only companies still listed today, overlapping months, two market cycles
   below the price of banks that keep much of their profit. Book value x (ROE - 6%) / 10%: +0.30, only 2022 on (book values go back 5 years) and a level far above the price. Neither gives a sure rupee value.
 - Data fault found: for some groups the results feed mixes parent-only and whole-group profit per share (one tech and one fertilizer company checked against their filings' news reports). Check group figures before quoting a value.
 - The rupee level moves a lot with the inputs: one point on the rate is about 10%. Few companies per sector, overlapping months, best of 11 methods picked after seeing the results: treat as a guide. The live cards still use the formula above.
+
+## The right price to buy (29 Dec 2026, `research/fair_value/buy_price.py`)
+Fair value is the most a share is worth paying; the right price to buy leaves room for being wrong.
+
+| Kind of company | Method | Buy at | Made money in 12 months at or below it |
+|---|---|---|---|
+| Fertilizer | dividends | 85% of value | 98% of 141 cases |
+| Banks | dividends | 85% | 85% of 364 |
+| Oil and gas producers | dividends, 3% growth | 85% | 100% of 44 (2 companies) |
+| Power | profit and dividends | 70% | 87% of 170 |
+| Fuel sellers | profit fades | 70% | 83% of 174 |
+| Cement | profit fades | 70% | 84% of 146 (61% in 2012-18) |
+
+All together: 87% of 1,039 cases, middle +48%, 4% lost 20% or more. Between the buy price and value 67%, above value 60%, above 1.5 times value 47%.
+2012-18: 83%, 2019-26: 88%. One case per company and year: 84% of 168. **Bought in 2018: only 5% made money.** The sector table and the margins were
+chosen after seeing the results, months overlap, and only companies still listed are in the test.

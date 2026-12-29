@@ -303,6 +303,16 @@ def build(sym: str, now: datetime, state=None) -> tuple[bytes | None, str, dict 
             more.insert(0, ("Checks", agree.words({"k": lv["k"], "c": lv.get("kc"), "in": lv.get("kin", True)}), "", agree.sign(lv["k"])))
     except Exception:  # noqa: BLE001
         log.exception("trade card: agreement row failed for %s", sym)
+    if state is not None:
+        try:  # is the price right? (rightprice.py: the tested method of its sector; information, never moves the levels)
+            from . import rightprice
+            v = rightprice.lookup(sym, None)[0]
+            if v:
+                more.insert(0, ("Right price", rightprice.normal_note(v) if v.get("fair") and rightprice.normal_note(v) and v["zone"] == "buy"
+                                and (v["normal"].get("buy") or 0) < v["price"] else rightprice.headline(v).removeprefix("Right price to buy: "), "",
+                                {"buy": 1, "above": -1, "far": -1}.get(v.get("zone"))))
+        except Exception:  # noqa: BLE001
+            log.exception("trade card: fair value row failed")
     cfg = load_config()
     png = cards.alert_card(cfg, spec(sym, name, p, now, results, reason, news=news, more=more), now)
     cap = caption(sym, name, p, news)

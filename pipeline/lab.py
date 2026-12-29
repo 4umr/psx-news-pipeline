@@ -275,7 +275,7 @@ def dossier(sym: str, shared: dict, cfg: dict) -> dict | None:
         d["deals"] = deals.collect(sym, snap.get("name") or sym, None, (pc or {}).get("filings") or [], cfg)
     except Exception:  # noqa: BLE001
         log.exception("dividend record / deals %s failed", sym)
-    extra = "\nFAIR VALUE AND BALANCE SHEET: " + " ".join(fairvalue.lines(d["fv"]))
+    extra = "\nFAIR VALUE AND BALANCE SHEET: " + ". ".join(fairvalue.lines(d["fv"])) + "."
     from . import deals as _deals, divrecord as _divrecord
     if _divrecord.lines(d.get("divrec") or {}):
         extra += "\nDIVIDEND RECORD (results announcements; history from the 2010-2026 test): " + " | ".join(
@@ -1122,7 +1122,7 @@ def wide(cfg: dict, dry: bool = False, force: bool = False) -> None:
 
 def _shared(cfg: dict, idx: dict, session: str, view: dict | None) -> tuple[dict, float, dict]:
     """Market-wide inputs every dossier uses (shared, 10-year required-return base, SBP snapshot)."""
-    from . import context, fairvalue, flows
+    from . import context, fairvalue, flows, rightprice
     from .sources import brokers
     from .state import State
     sbp_snap = State().snap("sbp")
@@ -1132,6 +1132,7 @@ def _shared(cfg: dict, idx: dict, session: str, view: dict | None) -> tuple[dict
             sbp_snap = sbp.fetch()[0] or sbp_snap
         except Exception:  # noqa: BLE001
             pass
+    rightprice.policy_now = (sbp_snap or {}).get("policy_rate")
     sbp_snap = fairvalue.with_market_rf(sbp_snap)  # SBP's PIB missing: the 10-year PKRV yield (labelled)
     policy = fairvalue.risk_free(sbp_snap)  # 10-year PIB yield, else the policy rate
     end = now_pkt().replace(tzinfo=None)

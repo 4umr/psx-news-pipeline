@@ -2012,3 +2012,15 @@ It replaced the Sunday "payouts coming up" card. Menu: `swing --dividends --prev
   fuel price story: titles about inflation / CPI are now exempt. (2) `watchers._urgent_filing`: plant or unit stops, restarts and closures
   (`PLANT_NEWS`) leave at once even when the notice is not called "Material Information" (Agritech, "Suspension of RLNG Supply to Urea Plant").
   Small, rarely traded companies still go to the owner's evening list. Tests in the self-test.
+
+## 29 Dec 2026: one fair value and the right price to buy (`rightprice.py`)
+- Owner's request: "What is the right price of buying the share? So we never pay the premium." Replaces the "returns stay / returns fade" pair
+  on every card (Lab, levels, trade card, prediction, report, deep dive, note, Stock of the Day, portfolio review) and in Value Watch.
+- Method and margin by sector (`rightprice.RULES`), tests: `research/fair_value/by_sector.py`, `banks.py`, `buy_price.py`. No value for other sectors,
+  for a loss, for a payout under 25% where dividends are the method, or when the figures fail a check.
+- `/fair FFC, MEBL` answers in the bot chat within a minute (up to 5 shares). New row "Right price" on /trade.
+- Profit 25%+ above its usual level (5-year return on book) or one unusual latest quarter: the price on usual profit is shown too.
+- `sources/groupeps.py`: second source for quarterly group profit. A row our first source calls consolidated but that mixes in parent quarters is
+  replaced when the totals are within 25%; further apart, nothing is replaced and no value is shown. Checked on 95 KSE-100 companies.
+- Unchanged: the ranking of the daily scan, the logged systems and the long plan (`longplan.fair` keeps its own formula).
+- Value Watch: shares in sectors without a working method leave the list once with one line that says why.

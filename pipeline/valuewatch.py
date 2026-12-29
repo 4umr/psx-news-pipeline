@@ -1,10 +1,10 @@
 """Value Watch: which large PSX shares trade far below our own fair value, for the community (main channel).
 
-FAIR VALUE = average of A and B, required return r = SBP policy rate (held between 9% and 16%) + 5 points
-  A (profit)    book value + 10 years of profit above r, the return on equity fading in a straight line to r
-  B (dividends) the last 12 months' dividend growing 5 years at (normal ROE x profit kept), at most 8%, then 5% a year
-Tested on the largest 100 companies month by month since 2012 (docs/fair-value-formula.md): 25%+ below value made money
-over the next 12 months in 81% of 635 cases; with every check below passed, 91% of 64 cases (16 companies).
+FAIR VALUE = rightprice.py since 29 Dec 2026: the method that worked for the share's sector (fertilizer, banks, oil and
+gas producers, power, fuel sellers, cement); other sectors are not valued. `value` below (A profit fading, B dividends)
+is still the method for power companies.
+Tested month by month since 2012 (research/fair_value/buy_price.py): 25%+ below value made money over the next 12
+months in 86% of 938 cases; with every check below passed, 88% of 95 cases (15 companies): the checks add little.
 CHECKS: 25%+ below value; latest quarter's profit above a year ago; price above its 200-day average; still worth the
 price on a 5-year normal profit (a caution against boom years, not proven to add anything); dividend covered by profit.
 Posted once a week (Friday's Lab run) and at once when a share newly passes every check. Words are fixed rules, no AI."""
@@ -50,12 +50,14 @@ def value(bv: float, eps: float, dps: float, roe5: float | None, r: float) -> fl
 
 
 def assess(p: float, bv: float, eps: float, dps: float, roe5: float | None, q0: float | None, q1: float | None,
-           ma200: float | None, r: float) -> dict | None:
+           ma200: float | None, r: float, sector: str | None = None) -> dict | None:
     """Value, discount and the checks for one share. An unknown input fails its check."""
-    fv = value(bv, eps, dps, roe5, r)
+    from . import rightprice
+    of = (lambda e: rightprice.of(sector, p, bv, e, dps, roe5).get("fair")) if sector is not None else (lambda e: value(bv, e, dps, roe5, r))
+    fv = of(eps)
     if not fv or not p:
         return None
-    normal = value(bv, roe5 * bv, dps, roe5, r) if roe5 and roe5 > 0 else None
+    normal = of(roe5 * bv) if roe5 and roe5 > 0 else None
     checks = {"profit": q0 is not None and q1 is not None and q0 > q1, "trend": bool(ma200) and p > ma200,
               "normal": normal is not None and normal >= p, "cover": (dps or 0) <= eps}
     why = []
@@ -81,7 +83,8 @@ def _rough(sn: dict, r: float) -> float:
     p = v.get("price")
     if not p or not v.get("bv") or not eps:
         return 0.0
-    fv = value(v["bv"], eps, max(v.get("d") or 0, (v.get("dy") or 0) * p / 100), None, r)
+    from . import rightprice
+    fv = rightprice.of(sn.get("sector") or "", p, v["bv"], eps, max(v.get("d") or 0, (v.get("dy") or 0) * p / 100), None).get("fair")
     return fv / p if fv else 0.0
 
 
@@ -120,8 +123,15 @@ def one(sym: str, sn: dict, close: float | None, r: float, cost: float, today: d
         eps = min(eps, float(t)) if t == t else eps
     px = [x[2] for x in lab._history(sym)][-200:]
     a = assess(close or f["c"], f["bv"], eps, f["dps"], fairvalue._norm_roe(sn.get("eps_annual") or {}, v.get("bv_hist")), f["q0"], f["q1"],
-               sum(px) / len(px) if len(px) >= 150 else None, r)
+               sum(px) / len(px) if len(px) >= 150 else None, r, sn.get("sector") or "")
+    if not (v["fv"].get("right") or {}).get("fair"):     # parent and group profit too far apart, or a failed check
+        return None
     return a and {"sym": sym, "name": sn.get("name") or sym, "sector": sn.get("sector") or "", **a}
+
+
+def valued(sn: dict) -> bool:
+    from .rightprice import RULES
+    return (sn.get("sector") or "").upper().strip() in RULES
 
 
 def scan(cfg: dict, radar: dict, policy: float | None, today: date, floor: float, keep: list[str] = ()) -> list[dict]:
@@ -133,7 +143,7 @@ def scan(cfg: dict, radar: dict, policy: float | None, today: date, floor: float
     snaps, act = radar.get("snaps") or {}, radar.get("act") or {}
     rough = {s: _rough(snaps[s], r) for s in _large(snaps, act)}
     names = [s for s in sorted(rough, key=rough.get, reverse=True) if rough[s] >= floor][:30]
-    names += [s for s in keep if s in snaps and s not in names]
+    names += [s for s in keep if s in snaps and s not in names and valued(snaps[s])]
 
     def safe(s):
         try:
@@ -237,17 +247,19 @@ def build(items: list[dict], st: dict, ch: dict, session: str, policy: float | N
         if s in listed and st.get("weekly"):
             extra.append(f"New on the list: {s}")
     extra += [_left_line(o) for o in ch["left"]]
+    if st.get("dropped"):
+        extra.insert(0, f"{', '.join(st['dropped'][:6])} no longer listed: from this week we value only sectors where our method has worked")
     old = [(x, listed[x["sym"]]) for x in on if listed[x["sym"]]["d"] != session]
     if old:
         extra.append("Since we listed them: " + ", ".join(f"{x['sym']} {_pct(x['price'] / o['px'] - 1)}"
                      + (f" (KSE-100 {_pct(kse / o['k'] - 1)})" if kse and o.get("k") else "") for x, o in old[:6]))
     if near:
         extra.append("10% to 25% below fair value: " + ", ".join(f"{x['sym']} {x['below'] * 100:.0f}%" for x in near))
-    r = required(policy)
-    how = (f"Fair value is our own estimate from profit, assets and dividends, at a {r * 100:.0f}% required return. Cheap shares can stay cheap: "
+    how = ("Fair value is our own estimate, worked out with the method that has worked best for each sector (fertilizer, banks, oil and gas, "
+           "power, fuel sellers, cement; other sectors are not valued). Cheap shares can stay cheap: "
            "we also check profit direction, price trend, a normal year's profit and dividend cover. Since 2012, large shares 25% or more "
-           "below value made money over the next year in 81% of cases, and in 91% of the 64 cases that passed every check "
-           "(companies still listed today). " + NOTE)
+           "below value made money over the next year in 86% of cases, and in 88% of the 95 cases that passed every check "
+           "(companies still listed today; 2018 was a bad year). " + NOTE)
     spec = {"theme": "markets", "kicker": "Value Watch", "title": title, "rows": rows, "rows_title": "Shares 25% or more below our fair value",
             "why": how, "why_title": "How to read this", "extra": extra[:4], "extra_title": "What changed",
             "source": f"Pakistan Investors research; prices of {_day(session)} from PSX, company results from PSX and scstrade"}
@@ -289,6 +301,11 @@ def run(cfg: dict, radar: dict, session: str, policy: float | None, kse: float |
     if st.get("last") == session and not preview:
         return False
     weekly = preview or due(st, session)
+    gone = [s for s in list(st.get("listed") or {}) if s in (radar.get("snaps") or {}) and not valued(radar["snaps"][s])]
+    for s in gone:                            # listed under the old formula, in a sector where no formula has worked
+        st["listed"].pop(s)
+    if gone:
+        st["dropped"] = gone
     items = scan(cfg, radar, policy, date.fromisoformat(session), 1.0 if weekly else 1.25, list(st.get("listed") or {}))
     if not items:
         log.warning("value watch: nothing could be checked, no post")
@@ -310,6 +327,7 @@ def run(cfg: dict, radar: dict, session: str, policy: float | None, kse: float |
             return False                      # nothing saved: tried again at the next run
         if weekly:
             st["weekly"] = session
+        st.pop("dropped", None)
     if not getattr(sender, "dry", False):
         PATH.parent.mkdir(parents=True, exist_ok=True)
         PATH.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")

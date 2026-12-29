@@ -1088,7 +1088,11 @@ def _value_page(p: Page, d: dict, end: float) -> None:
         ry = p.table(rx, ry, [wd * 0.65, wd * 0.35], srows[:14], size=8.2, max_y=end - 60)
     y = max(ly, ry) + 10
     fv = (d.get("ta") or {}).get("fv") or {}
-    if fv.get("fair") and end - y > 120:
+    if fv.get("right") and end - y > 120:
+        from . import rightprice
+        y = p.section(M, y, full, "Fair value and the right price to buy")
+        p.para(M, y, ". ".join(rightprice.lines(fv["right"])[:2]) + ".", full, size=8.6, max_y=end)
+    elif fv.get("fair") and end - y > 120:
         y = p.section(M, y, full, "Fair value in one line (details on the technical analysis page)")
         txt = (f"Model value Rs {fv['fair']:,.2f} if today's returns on equity last ({fv['upside']:+.0f}% vs the price)"
                + (f"; Rs {fv['fade']:,.2f} if they fade to the required return over {fv.get('fade_years', 10)} years "
@@ -1256,7 +1260,14 @@ def _tech_page(p: Page, d: dict, t: dict, reserve: bool = False) -> None:
     if fv:
         # the methods behind the first view, listed only when there are several (one method = the same number twice)
         rows = [[k_, f"{x:,.2f}"] for k_, x in (fv.get("methods") or {}).items()] if len(fv.get("methods") or {}) > 1 else []
-        if fv.get("fair"):
+        rp = fv.get("right")
+        if rp and rp.get("fair"):
+            rows += [["Fair value", f"{rp['fair']:,.2f} ({fv['upside']:+.0f}%)" if fv.get("upside") is not None else f"{rp['fair']:,.2f}"],
+                     ["Right price to buy", f"{rp['buy']:,.2f} or less"], ["Range", f"{rp['low']:,.2f} to {rp['high']:,.2f}"],
+                     ["Method", rp["method"].capitalize()]]
+        elif rp:
+            rows.append(["Fair value", "not shown"])
+        elif fv.get("fair"):
             many = len(fv.get("methods") or {}) > 1 or fv.get("fair_reported")
             rows.append(["Returns stay" + (" (median)" if len(fv.get("methods") or {}) > 1 else ""),
                          f"{fv['fair']:,.2f} ({fv['upside']:+.0f}%)"])
@@ -1267,7 +1278,8 @@ def _tech_page(p: Page, d: dict, t: dict, reserve: bool = False) -> None:
                 rows.append(["Range", f"{fv['low']:,.2f} to {fv['high']:,.2f}"])
         if fv.get("epv") and not (fv.get("fair") and abs(fv["epv"] - fv["fair"]) < 0.005):
             rows.append(["No-growth value", f"{fv['epv']:,.2f}"])
-        rows.append(["Required return", f"{fv['coe'] * 100:.2f}%" + (f", growth {fv['g1'] * 100:.0f}% fading to {fv['g'] * 100:.0f}%"
+        if not rp:
+            rows.append(["Required return", f"{fv['coe'] * 100:.2f}%" + (f", growth {fv['g1'] * 100:.0f}% fading to {fv['g'] * 100:.0f}%"
                                                                      if fv.get("g1") else (f", growth {fv['g'] * 100:.1f}%" if fv.get("g") is not None else ""))])
         if fv.get("nav"):
             rows.append(["Book value", f"{fv['nav']:,.2f} (price {fv.get('pb', 0):.2f}x)"])
@@ -1276,6 +1288,9 @@ def _tech_page(p: Page, d: dict, t: dict, reserve: bool = False) -> None:
         ry = p.table(M + half + GAP, ry, [half * 0.5, half * 0.5], rows, size=8.2)
         from .fairvalue import lines as fv_lines
         notes = [clean(x) for x in fv_lines(fv) if "% required return over" in x][:1]
+        if rp:
+            from .rightprice import record as rp_record
+            notes = [clean(rp_record(rp) if rp.get("fair") else f"No fair value: {rp['why']}")]
         notes += [clean(x) for x in fv_lines(fv) if "no-growth figures" in x or "one-off" in x or "latest quarter" in x][:1]
         notes += [clean(f_) for f_ in (fv.get("flags") or [])][:2]
         if not fv.get("agree", True):

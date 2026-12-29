@@ -295,7 +295,12 @@ def compute(snap: dict, cost: float, ttm: float | None = None, bv_hist: dict | N
 def lines(fv: dict) -> list[str]:
     """Plain sentences for cards and the AI dossier."""
     L = []
-    if fv.get("fair"):
+    if "right" in fv:                                # the tested method of its sector (rightprice.py) replaces this model
+        from . import rightprice
+        L += rightprice.lines(fv["right"])
+        if not fv["right"].get("fair") and fv.get("nav") and (fv.get("eps_used") or 0) <= 0:
+            L.append(f"The only anchor is book value Rs {fv['nav']:,.2f} a share; the price is {fv.get('pb', 0):.2f}x that")
+    elif fv.get("fair"):
         meth = "; ".join(f"{k} Rs {x:,.2f}" for k, x in fv["methods"].items())
         L.append(f"Fair value Rs {fv['fair']:,.2f} ({fv['upside']:+.0f}% from Rs {fv['price']:,.2f}), "
                  + ("median of " if len(fv["methods"]) > 1 else "from ") + f"{meth}; "
