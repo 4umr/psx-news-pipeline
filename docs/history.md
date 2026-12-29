@@ -2008,3 +2008,7 @@ It replaced the Sunday "payouts coming up" card. Menu: `swing --dividends --prev
 - Six lessons added to `learn.py` (support levels, holding periods, T-bill yields, best days, waiting for dips, 200-day average).
 - Swing call messages say it when the market is in the weak phase (69% of 36 past calls won, against 86%).
 - Tests and limits: `docs/market-compass.md`, scripts in `research/market_compass/`.
+- **29 Dec 2026, two news rules:** (1) `editor.official_covered` held "inflation projected at 9.75-10.25% despite falling fuel prices" as a
+  fuel price story: titles about inflation / CPI are now exempt. (2) `watchers._urgent_filing`: plant or unit stops, restarts and closures
+  (`PLANT_NEWS`) leave at once even when the notice is not called "Material Information" (Agritech, "Suspension of RLNG Supply to Urea Plant").
+  Small, rarely traded companies still go to the owner's evening list. Tests in the self-test.

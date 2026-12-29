@@ -1959,6 +1959,20 @@ def data_tests() -> list[str]:
     tx = NewsItem(title="Textile exports and imports: textile exports up 8% in November", url="u", source="Dawn")
     if not editor.official_covered(tr, st, {}) or editor.official_covered(tx, st, {}):
         bad.append("trade news covered by the PBS card (textile exports stay news)")
+    # 29 Dec 2026: an inflation story that mentions fuel is not a fuel price story; the fuel rule itself still holds
+    for t, held in (("Pakistan's inflation projected at 9.75-10.25% in December despite falling fuel prices", False),
+                    ("Govt keeps petrol, diesel rates unchanged", True), ("Petrol price cut by Rs5 per litre", True)):
+        if bool(editor.official_covered(NewsItem(title=t, url="u", source="Dawn"), st, {})) != held:
+            bad.append(f"fuel card rule: {t}")
+    # plants that stop, restart or close leave at once; routine notices do not
+    from . import watchers
+    for t, now_ in (("Suspension of RLNG Supply to Urea Plant", True), ("Temporary Shutdown of Plant", True),
+                    ("Resumption of Production", True), ("Closure of Textile Division", True), ("Material Information", True),
+                    ("Unusual Movement in Volume of the Shares of Agritech Limited", False),
+                    ("Closure of Share Transfer Books", False), ("Suspension of Trading in Shares of the Company's Units", False),
+                    ("Rescheduling of the Redemption Date of the Term Finance Certificates", False), ("Closing of Annual Accounts", False)):
+        if watchers._urgent_filing(t) != now_:
+            bad.append(f"urgent filing: {t}")
     return bad
 
 

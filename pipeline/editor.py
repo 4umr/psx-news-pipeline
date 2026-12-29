@@ -224,6 +224,7 @@ _TRADE = re.compile(r"\b(trade deficit|trade gap|merchandise trade|goods trade|e
 _TRADE_KEEP = re.compile(r"\b(textile|apparel|IT|software|rice|services|seafood|surgical|sports|leather)\b")
 # not a price change: fuel sales / imports / subsidies / levies, and forecasts, stay news
 _FUEL_KEEP = re.compile(r"\b(sales|demand|import\w*|consumption|bill|levy|subsid\w*|smuggl\w*|shortage|stock\w*)\b", re.I)
+_INFL = re.compile(r"\b(inflation|cpi)\b", re.I)   # "Inflation projected at 9.75-10.25% despite falling fuel prices" (29 Dec 2026)
 _OUTLOOK = re.compile(r"\b(expect\w*|forecast\w*|project\w*|target\w*|likely|estimat\w*|may|could|to reach)\b", re.I)
 _FIGURE = re.compile(r"\$\s?\d|\d\s?(m|mn|bn|b|million|billion)\b|\d+(\.\d+)?\s?(%|pc|percent)", re.I)
 
@@ -259,7 +260,7 @@ def official_covered(it: NewsItem, state, cfg: dict) -> str:
     health = (getattr(state, "data", None) or {}).get("official") or {}
     ok = lambda name: od.get(name, True) and (health.get(name) or {}).get("fails", 0) < 8  # noqa: E731
     t = it.title
-    if ok("fuel") and _FUEL.search(t) and _FUEL_MOVE.search(t) and not _FUEL_KEEP.search(t):
+    if ok("fuel") and _FUEL.search(t) and _FUEL_MOVE.search(t) and not _FUEL_KEEP.search(t) and not _INFL.search(t):
         # petrol and diesel prices change almost daily: the official fuel card (PSO) covers every change once
         return "petrol and diesel price changes are covered by the official fuel card"
     if _OUTLOOK.search(t):
