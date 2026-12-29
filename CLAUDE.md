@@ -85,9 +85,11 @@ ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /fair, /mypo
 - Survivorship flatters every back-test (only shares still listed). About 20 independent live calls are needed even for a big edge.
 - Market phase (`docs/market-compass.md`): T-bill yields falling = KSE-100 up in 19 of 19 cases; down-trend with yields rising = beat
   T-bills in 4 of 12. Index support and resistance: no edge. Do not stop swing calls by phase.
-- Fair value (`rightprice.py`, `docs/fair-value-formula.md`): one tested method per sector, NO value where none worked. Right price to buy =
-  value less 15% (fertilizer, banks, oil and gas producers) or 30% (power, fuel sellers, cement): 87% of 1,039 cases made money in a year, but
-  1 of 20 in 2018. Company profit is compared with a second source (`sources/groupeps.py`); if they disagree by 25%+, no value.
+- Fair value = the STORED model: `rightprice.py` + `fairmodel.json` (v1.0), rules and record in `docs/fair-value-model.md`. When he asks for a fair value,
+  run `/fair` (`rightprice.message`), never another formula. It has no price or policy rate in it, so it moves only with new company figures. Buy at 85% of
+  value or less, accumulation zone 70-85%: 82% of 1,653 cases made money in a year (any share 67%), 24% in 2018. Cement, technology, food, pharma and
+  chemicals: failed, guide number only. New rule = new test + new version. Profit is checked with a second source (`sources/groupeps.py`).
+  Never test on `data/model2_v2.pkl` profit or book columns (they move with the price): use `research/fair_value/panel.py`.
 
 ## Traps
 - scstrade's all-stock table is YESTERDAY's until about 16:15 (`scs.activity_is_today`); `watchers.view_session` decides today / holiday.

@@ -1,10 +1,7 @@
 """Value Watch: which large PSX shares trade far below our own fair value, for the community (main channel).
 
-FAIR VALUE = rightprice.py since 29 Dec 2026: the method that worked for the share's sector (fertilizer, banks, oil and
-gas producers, power, fuel sellers, cement); other sectors are not valued. `value` below (A profit fading, B dividends)
-is still the method for power companies.
-Tested month by month since 2012 (research/fair_value/buy_price.py): 25%+ below value made money over the next 12
-months in 86% of 938 cases; with every check below passed, 88% of 95 cases (15 companies): the checks add little.
+FAIR VALUE = the stored model in rightprice.py / fairmodel.json, the same value /fair gives; sectors graded C are not valued.
+The test record (25%+ below value, with and without the checks) is in fairmodel.json under "watch".
 CHECKS: 25%+ below value; latest quarter's profit above a year ago; price above its 200-day average; still worth the
 price on a 5-year normal profit (a caution against boom years, not proven to add anything); dividend covered by profit.
 Posted once a week (Friday's Lab run) and at once when a share newly passes every check. Words are fixed rules, no AI."""
@@ -20,41 +17,15 @@ CHEAP = 4 / 3            # value / price: 25% below value
 LEAVE = 1 / 0.85         # a listed share stays until it is less than 15% below value (no weekly in and out at the line)
 TOP = 110                # by market value among the shares traded that day; the test covered the largest 100
 ROW = 104                # characters that always fit the two lines of a card row
-YEARS, G_CAP, G_LONG = 10, 0.08, 0.05
 NOTE = "We may hold shares in the companies named here. For information only, not investment advice."
 
 
-def required(policy: float | None) -> float:
-    return min(max((policy or 12.0) / 100, 0.09), 0.16) + 0.05
-
-
-def value(bv: float, eps: float, dps: float, roe5: float | None, r: float) -> float | None:
-    """Fair value per share in rupees; None when profit or book value is not positive."""
-    if not bv or bv <= 0 or not eps or eps <= 0:
-        return None
-    dps = max(dps or 0.0, 0.0)
-    roe, pay = eps / bv, min(dps / eps, 1.0)
-    g = min(max(roe * (1 - pay), 0.0), G_CAP, r - 0.04)
-    x = roe * (1 + g)
-    a = b = bv
-    for t in range(1, YEARS + 1):
-        a += (x + (r - x) * (t - 1) / YEARS - r) * b / (1 + r) ** t
-        b *= 1 + g
-    gd = min(max((roe + (roe if roe5 is None else roe5)) / 2 * (1 - pay), 0.0), G_CAP, r - 0.04)
-    d, w = dps, 0.0
-    for t in range(1, 6):
-        d *= 1 + gd
-        w += d / (1 + r) ** t
-    w += d * (1 + G_LONG) / (r - G_LONG) / (1 + r) ** 5
-    return (a + w) / 2
-
-
 def assess(p: float, bv: float, eps: float, dps: float, roe5: float | None, q0: float | None, q1: float | None,
-           ma200: float | None, r: float, sector: str | None = None) -> dict | None:
+           ma200: float | None, sector: str, pay3: float | None = None, fair: float | None = None) -> dict | None:
     """Value, discount and the checks for one share. An unknown input fails its check."""
     from . import rightprice
-    of = (lambda e: rightprice.of(sector, p, bv, e, dps, roe5).get("fair")) if sector is not None else (lambda e: value(bv, e, dps, roe5, r))
-    fv = of(eps)
+    of = lambda e: rightprice.of(sector, p, bv, e, dps, roe5, pay3).get("fair")  # noqa: E731
+    fv = fair or of(eps)          # the same stored value /fair gives
     if not fv or not p:
         return None
     normal = of(roe5 * bv) if roe5 and roe5 > 0 else None
@@ -75,7 +46,7 @@ def assess(p: float, bv: float, eps: float, dps: float, roe5: float | None, q0: 
             "passed": fv / p >= CHEAP and all(checks.values())}
 
 
-def _rough(sn: dict, r: float) -> float:
+def _rough(sn: dict) -> float:
     v = sn.get("values") or {}
     q = sn.get("eps_quarters") or {}
     ks = sorted(q)[-4:]
@@ -106,7 +77,7 @@ def _tolerable(problems: list[str]) -> bool:
     return all((m := re.search(r"\((\d+)% apart\)", x)) and int(m[1]) <= 20 for x in problems)
 
 
-def one(sym: str, sn: dict, close: float | None, r: float, cost: float, today: date) -> dict | None:
+def one(sym: str, sn: dict, close: float | None, cost: float, today: date) -> dict | None:
     """Fully checked figures for one share (same data checks as every Lab card)."""
     from . import earnings, fairvalue, lab, longplan, underdog
     from .sources import scs
@@ -122,16 +93,17 @@ def one(sym: str, sn: dict, close: float | None, r: float, cost: float, today: d
         t = earnings.company(sym).sort_values("date")["ttm"].iloc[-1]
         eps = min(eps, float(t)) if t == t else eps
     px = [x[2] for x in lab._history(sym)][-200:]
-    a = assess(close or f["c"], f["bv"], eps, f["dps"], fairvalue._norm_roe(sn.get("eps_annual") or {}, v.get("bv_hist")), f["q0"], f["q1"],
-               sum(px) / len(px) if len(px) >= 150 else None, r, sn.get("sector") or "")
-    if not (v["fv"].get("right") or {}).get("fair"):     # parent and group profit too far apart, or a failed check
+    right = v["fv"].get("right") or {}
+    if not right.get("fair"):     # parent and group profit too far apart, a failed check, or a sector without a working method
         return None
+    a = assess(close or f["c"], f["bv"], eps, f["dps"], fairvalue._norm_roe(sn.get("eps_annual") or {}, v.get("bv_hist")), f["q0"], f["q1"],
+               sum(px) / len(px) if len(px) >= 150 else None, sn.get("sector") or "", right.get("pay"), right["fair"])
     return a and {"sym": sym, "name": sn.get("name") or sym, "sector": sn.get("sector") or "", **a}
 
 
 def valued(sn: dict) -> bool:
-    from .rightprice import RULES
-    return (sn.get("sector") or "").upper().strip() in RULES
+    from .rightprice import rule
+    return rule(sn.get("sector"))["grade"] != "C"
 
 
 def scan(cfg: dict, radar: dict, policy: float | None, today: date, floor: float, keep: list[str] = ()) -> list[dict]:
@@ -139,15 +111,15 @@ def scan(cfg: dict, radar: dict, policy: float | None, today: date, floor: float
     from concurrent.futures import ThreadPoolExecutor
 
     from . import fairvalue
-    r, cost = required(policy), radar.get("coe") or fairvalue.coe(cfg, policy)
+    cost = radar.get("coe") or fairvalue.coe(cfg, policy)
     snaps, act = radar.get("snaps") or {}, radar.get("act") or {}
-    rough = {s: _rough(snaps[s], r) for s in _large(snaps, act)}
+    rough = {s: _rough(snaps[s]) for s in _large(snaps, act)}
     names = [s for s in sorted(rough, key=rough.get, reverse=True) if rough[s] >= floor][:30]
     names += [s for s in keep if s in snaps and s not in names and valued(snaps[s])]
 
     def safe(s):
         try:
-            return one(s, snaps[s], (act.get(s) or {}).get("trading_close"), r, cost, today)
+            return one(s, snaps[s], (act.get(s) or {}).get("trading_close"), cost, today)
         except Exception as e:  # noqa: BLE001  one company's bad data must not stop the others
             log.warning("value watch: %s could not be checked (%s)", s, type(e).__name__)
             return None
@@ -255,10 +227,12 @@ def build(items: list[dict], st: dict, ch: dict, session: str, policy: float | N
                      + (f" (KSE-100 {_pct(kse / o['k'] - 1)})" if kse and o.get("k") else "") for x, o in old[:6]))
     if near:
         extra.append("10% to 25% below fair value: " + ", ".join(f"{x['sym']} {x['below'] * 100:.0f}%" for x in near))
-    how = ("Fair value is our own estimate, worked out with the method that has worked best for each sector (fertilizer, banks, oil and gas, "
-           "power, fuel and gas sellers, cement; other sectors are not valued). Cheap shares can stay cheap: "
-           "we also check profit direction, price trend, a normal year's profit and dividend cover. Since 2012, large shares 25% or more "
-           "below value made money over the next year in 86% of cases, and in 88% of the 95 cases that passed every check "
+    from .rightprice import MODEL
+    t = MODEL["watch"]
+    how = ("Fair value is our own estimate from profit, assets and dividends, by the same fixed rule for every share. Cement, technology, food, "
+           "pharma and chemicals are not valued: the rule did not work there. Cheap shares can stay cheap: "
+           "we also check profit direction, price trend, a normal year's profit and dividend cover. Since 2011, shares 25% or more "
+           f"below value made money over the next year in {t['all']['won']}% of monthly cases, and in {t['checked']['won']}% of the {t['checked']['cases']} that passed every check "
            "(companies still listed today; 2018 was a bad year). " + NOTE)
     spec = {"theme": "markets", "kicker": "Value Watch", "title": title, "rows": rows, "rows_title": "Shares 25% or more below our fair value",
             "why": how, "why_title": "How to read this", "extra": extra[:4], "extra_title": "What changed",

@@ -1,4 +1,5 @@
 # Our own fair value formula, tested (27 Dec 2026)
+**WITHDRAWN 30 Dec 2026:** every number on this page came from a panel whose yearly profit and book moved with the share price. Use `docs/fair-value-model.md`. Kept as a record only.
 Scripts and output: `research/fair_value/` (test, like_ours, five, health). KSE-100 members (proxy) month by month 2012 to April 2026, point in time, dividends counted.
 **Fair value = average of A and B**, required return r = policy rate (held between 9 and 16%) + 5 points.
 - A (profit): book value + 10 years of profit above r, the return on equity fading in a straight line to r. One-off quarters at their normal level.

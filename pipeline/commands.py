@@ -432,7 +432,7 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         if wrong := [s for s in syms if known and s not in known]:
             return f"{esc(', '.join(wrong))}: not a PSX symbol I can find in today's market data. Check the spelling."
         log.info("owner command: fair value")
-        return rightprice.message(syms)
+        return rightprice.message(syms, state.data.setdefault("fair_log", {}), f"{now:%d %b %Y}")
     if cmd in ("holdings", "mynews", "hw"):
         from . import holdwatch
         return holdwatch.check(now, state, cfg, force=True) or "Holdings watch: nothing to report."

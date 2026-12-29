@@ -2874,19 +2874,14 @@ def valuewatch_tests() -> list[str]:
     def ok(name, cond):
         if not cond:
             bad.append(name)
-    ok("required return 17% at a 12% policy rate, held at 21% and 14%", [round(V.required(x), 2) for x in (12, 22, 6, None)] == [0.17, 0.21, 0.14, 0.17])
-    # everything paid out, return equal to the required 17%: A = book 100; B = 17 x 5 years at no growth + 17 x 1.05 / 0.12 later
-    b = sum(17 / 1.17 ** t for t in range(1, 6)) + 17 * 1.05 / 0.12 / 1.17 ** 5
-    ok("value by hand", abs(V.value(100, 17, 17, 0.17, 0.17) - (100 + b) / 2) < 1e-9)
-    ok("no dividend: only the profit half counts", abs(V.value(100, 17, 0, 0.17, 0.17) * 2 - V.value(100, 17, 0, 0.5, 0.17) * 2) < 1e-9)
-    ok("loss or negative book has no value", V.value(100, -1, 0, 0.1, 0.17) is None and V.value(-5, 3, 0, 0.1, 0.17) is None)
-    good = V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, 0.17)
+    PW = "POWER GENERATION & DISTRIBUTION"
+    good = V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, PW)
     ok("a cheap healthy share passes", good["passed"] and not good["why"])
-    ok("profit down fails", not V.assess(50, 100, 20, 8, 0.2, 4, 5, 45, 0.17)["passed"])
-    ok("trend down fails", V.assess(50, 100, 20, 8, 0.2, 6, 5, 55, 0.17)["why"] == ["price trend is down"])
-    ok("unknown inputs fail", not V.assess(50, 100, 20, 8, 0.2, None, 5, 45, 0.17)["passed"] and not V.assess(50, 100, 20, 8, 0.2, 6, 5, None, 0.17)["passed"])
-    ok("a boom year is named", V.assess(50, 100, 40, 0, 0.01, 6, 5, 45, 0.17)["why"][0] == "not cheap in a normal year")
-    ok("dividend above profit fails", "paid out more than it earned" in V.assess(50, 100, 20, 25, 0.2, 6, 5, 45, 0.17)["why"])
+    ok("profit down fails", not V.assess(50, 100, 20, 8, 0.2, 4, 5, 45, PW)["passed"])
+    ok("trend down fails", V.assess(50, 100, 20, 8, 0.2, 6, 5, 55, PW)["why"] == ["price trend is down"])
+    ok("unknown inputs fail", not V.assess(50, 100, 20, 8, 0.2, None, 5, 45, PW)["passed"] and not V.assess(50, 100, 20, 8, 0.2, 6, 5, None, PW)["passed"])
+    ok("a boom year is named", V.assess(50, 100, 40, 0, 0.01, 6, 5, 45, PW)["why"][0] == "not cheap in a normal year")
+    ok("dividend above profit fails", "paid out more than it earned" in V.assess(50, 100, 20, 25, 0.2, 6, 5, 45, PW)["why"])
     mk = lambda s, p, f, ps=False, why=(): {"sym": s, "price": p, "fair": f, "ratio": f / p, "below": 1 - p / f, "passed": ps, "why": list(why), "checks": {}}
     st: dict = {}
     c1 = V.update(st, [mk("AAA", 100, 150, why=["price trend is down"]), mk("BBB", 90, 110), mk("CCC", 80, 90)], "2027-01-01", 1000.0)
@@ -2926,22 +2921,36 @@ def rightprice_tests() -> list[str]:
     def ok(name, cond):
         if not cond:
             bad.append(name)
-    F, P, O, C = "FERTILIZER", "POWER GENERATION & DISTRIBUTION", "OIL & GAS EXPLORATION COMPANIES", "CEMENT"
+    F, P, C = "FERTILIZER", "POWER GENERATION & DISTRIBUTION", "CEMENT"
     # everything paid out, no growth for 5 years, 16% required, then 6%: 10 x 3.274294 + 10 x 1.06 / 0.10 x 0.476113 = 83.2109
-    a = R.of(F, 60.0, 50.0, 10.0, 10.0, 0.2, 12.0)
-    ok("dividends by hand", abs(a["fair"] - 83.2109) < 1e-3 and abs(a["buy"] - 0.85 * a["fair"]) < 1e-9 and a["zone"] == "buy")
+    a = R.of(F, 60.0, 50.0, 10.0, 10.0, 0.2)
+    ok("fertilizer: dividends by hand", abs(a["fair"] - 83.2109) < 1e-3 and abs(a["buy"] - 0.85 * a["fair"]) < 1e-9 and abs(a["deep"] - 0.70 * a["fair"]) < 1e-9)
     ok("range around the value", a["low"] < a["fair"] < a["high"])
-    b = R.of(O, 60.0, 50.0, 10.0, 10.0, 0.2, 12.0)      # 32.74294 + 10 x 1.03 / 0.13 x 0.476113 = 70.4659
-    ok("oil and gas grow 3% at most", abs(b["fair"] - 70.4659) < 1e-3 and b["zone"] == "fair")
+    # earns exactly the required 16% and pays it all out: worth its book on profit (100), 16 x 8.32109 = 133.137 on dividends, middle 116.569
+    b = R.of(P, 90.0, 100.0, 16.0, 16.0, None)
+    ok("half profit, half dividends by hand", abs(b["fair"] - 116.5687) < 1e-3)
+    ok("zones", [R.of(F, x, 50, 10, 10, 0.2)["zone"] for x in (58, 60, 75, 100, 130)] == ["deep", "buy", "fair", "above", "far"])
+    ok("the price never moves the value", len({R.of(P, x, 100.0, 20.0, 8.0, 0.2)["fair"] for x in (10.0, 90.0, 900.0, None)}) == 1)
     ok("growth is capped at 8%", R.of(F, 60, 50, 20, 10, 0.4)["fair"] == R.of(F, 60, 50, 25, 10, 0.5)["fair"])
-    c = R.of(C, 170.0, 100.0, 17.0, 17.0, None, 12.0)   # returns equal to the required 17%: worth its book
-    ok("cement at book, 30% margin", abs(c["fair"] - 100) < 1e-6 and abs(c["buy"] - 70) < 1e-6 and c["zone"] == "far")
-    ok("power = Value Watch's average", abs(R.of(P, 90.0, 100.0, 20.0, 8.0, 0.2, 12.0)["fair"] - V.value(100, 20, 8, 0.2, 0.17)) < 1e-9)
-    ok("no value: unknown sector, loss, small payout, no book", all("why" in x and not x.get("fair") for x in (
-        R.of("TECHNOLOGY & COMMUNICATION", 60, 50, 10, 5, 0.2), R.of(F, 60, 50, -1, 5, 0.2), R.of(F, 60, 50, 10, 2.4, 0.2), R.of(F, 60, -5, 10, 5, 0.2))))
+    c = R.of(C, 170.0, 100.0, 16.0, 16.0, None)
+    ok("failed sector: a guide, never a buy price", not c.get("fair") and "buy" not in c and abs(c["guide"] - b["fair"]) < 1e-9 and "did not work" in c["why"])
+    ok("no value: loss, no book", all("why" in x and not x.get("fair") and not x.get("guide") for x in (R.of(F, 60, 50, -1, 5, 0.2), R.of(F, 60, -5, 10, 5, 0.2))))
     ok("a dividend above profit counts up to the profit", R.of(F, 60, 50, 10, 14, 0.2)["fair"] == R.of(F, 60, 50, 10, 10, 0.2)["fair"] and R.of(F, 60, 50, 10, 14, 0.2)["cut"])
-    ok("a grower is flagged", R.of("COMMERCIAL BANKS", 500, 160, 55, 30, 0.38)["grower"] and not a["grower"])
-    ok("wording", R.headline(a).startswith("Right price to buy: Rs 70.73 or less. Fair value Rs 83.21") and R.headline(R.of("X", 1, 1, 1, 1, 1)).startswith("No fair value shown"))
+    ok("a grower is flagged", R.of(F, 500, 60, 25, 12, 0.4)["grower"] and not a["grower"])
+    ok("wording", R.headline(a).startswith("Right price to buy: Rs 70.73 or less. Fair value Rs 83.21, accumulation zone Rs 58.25 to Rs 70.73")
+       and R.headline(c).startswith("No fair value shown") and "in the accumulation zone" in R.headline(a))
+    ok("the model file is whole", all(v["grade"] in "ABC" and v["name"] for v in R.MODEL["sectors"].values()) and R.MODEL["record"]["buy"]["all"]["cases"] > 1000
+       and R.rule("FERTILIZER")["method"] == "dividends" and R.rule("no such sector")["name"] == "companies in smaller sectors")
+    from datetime import date as _d
+    ok("an old result gives no value", R.too_old({"2025 Q3": 1}, _d(2026, 12, 29)) and not R.too_old({"2026 Q3": 1}, _d(2027, 4, 20)) and not R.too_old({"2027 Q1": 1}, _d(2026, 12, 29)))
+    log_: dict = {}
+    m1 = {**a, "inputs": {"q": "2026 Q3", "eps": 10.0, "bv": 50.0, "dps": 10.0}}
+    ok("first answer is stored", R.remember(log_, "AAA", m1, "1 Jan 2027") == "" and len(log_["AAA"]) == 1)
+    m2 = {**a, "fair": 83.4, "inputs": {"q": "2026 Q3", "eps": 10.02, "bv": 50.0, "dps": 10.0}}
+    ok("same company figures, same value", R.remember(log_, "AAA", m2, "9 Jan 2027") == "" and m2["fair"] == 83.21 and len(log_["AAA"]) == 1)
+    m3 = {**a, "fair": 95.0, "inputs": {"q": "2026 Q4", "eps": 12.0, "bv": 50.0, "dps": 11.0}}
+    why = R.remember(log_, "AAA", m3, "20 Feb 2027")
+    ok("a new result changes it and says why", why.startswith("It was Rs 83.21 on 1 Jan 2027") and "profit a share Rs 10.00 to Rs 12.00" in why and "dividend" in why and "book" not in why)
     old = {"fair": 1.0, "fade": 2.0, "fade_upside": 3.0, "upside": 9.0, "price": 60.0}
     ok("the old model leaves the record", "fade" not in R.attach(old, a) and old["fair"] == a["fair"] and abs(old["upside"] - (a["fair"] / 60 - 1) * 100) < 1e-9)
     page = ("<table><tr><th>Fiscal Quarter</th><th>Q3 2026</th><th>Q2 2026</th><th>Q1 2026</th><th>Q4 2025</th></tr>"
@@ -2955,9 +2964,10 @@ def rightprice_tests() -> list[str]:
     ok("missing quarter: not compared", G.compare([("2024 Q4", 1.0)] + q[1:], g, True)["state"] == "none")
     st = {"listed": {"AAA": {"d": "2027-01-01", "px": 1, "k": None}}, "dropped": ["TEX"]}
     ok("method change is said once", "TEX no longer listed" in V.build([], st, {"new": [], "left": [], "passed": []}, "2027-01-08", 12.0, None)[1])
-    ok("only tested sectors are valued", V.valued({"sector": "Cement"}) and not V.valued({"sector": "REFINERY"}))
-    x = V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, 0.17, P)
-    ok("Value Watch uses the sector method", abs(x["fair"] - V.value(100, 20, 8, 0.2, 0.17)) < 1e-9 and x["passed"] and V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, 0.17, "TEXTILE") is None)
+    ok("only sectors with a working rule are valued", V.valued({"sector": "Refinery"}) and not V.valued({"sector": "CEMENT"}))
+    x = V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, P)
+    ok("Value Watch gives the value /fair gives", x["fair"] == R.of(P, 50, 100, 20, 8, 0.2)["fair"] and x["passed"] and V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, P, None, 60.0)["fair"] == 60.0
+       and V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, C) is None)
     ok("unusual profit is said", "right price would be Rs 70.73" in R.normal_note({"fair": 120.0, "normal": a}) and R.normal_note({"fair": 84.0, "normal": a}) == "" and R.normal_note(a) == "")
     ok("/fair is in the help and menu", "/fair" in commands.HELP and commands.MENU[0][0] == "fair")
     return bad

@@ -267,11 +267,14 @@ def verify(sym: str, snap: dict, close: float | None, cost: float) -> dict:
     from . import rightprice
     if probs or t["problems"]:
         rp = {"why": "the company's figures did not pass our checks"}
+    elif rightprice.too_old(t["quarters"]):
+        rp = {"why": f"the latest result we have ({max(dict(t['quarters']))}) is too old"}
     elif grp["state"] == "differs" and not 0.75 <= grp["ttm"] / (t["ttm"] or 1e-9) <= 1.33:
         rp = {"why": f"two sources give very different profits a share (Rs {t['ttm']:,.2f} and Rs {grp['ttm']:,.2f}, parent company or whole group)"}
     else:
         try:
-            args = (rightprice.dps12(sym, v.get("facevalue")), fairvalue._norm_roe(snap.get("eps_annual") or {}, bvh))
+            args = (rightprice.dps12(sym, v.get("facevalue")), fairvalue._norm_roe(snap.get("eps_annual") or {}, bvh),
+                    rightprice.payout3(sym, v.get("facevalue")))
             px = close or v.get("price")
             rp = rightprice.of(snap.get("sector") or "", px, bv_now, ttm_fv, *args)
             one, usual = t.get("oneoff"), []                  # profit far above its usual level may not last: the price without it

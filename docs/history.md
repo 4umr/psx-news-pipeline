@@ -2024,3 +2024,13 @@ It replaced the Sunday "payouts coming up" card. Menu: `swing --dividends --prev
   replaced when the totals are within 25%; further apart, nothing is replaced and no value is shown. Checked on 95 KSE-100 companies.
 - Unchanged: the ranking of the daily scan, the logged systems and the long plan (`longplan.fair` keeps its own formula).
 - Value Watch: shares in sectors without a working method leave the list once with one line that says why.
+
+## 30 Dec 2026: the stored fair value model and accumulation zones (`rightprice.py`, `fairmodel.json` v1.0)
+- Owner's request: a fair value that does not keep changing, for every sector and share, stored, plus accumulation zones. Rulebook: `docs/fair-value-model.md`.
+- **Fault found first:** the test panel (`data/model2_v2.pkl`) held one yearly P/E and P/B for 12 months, so profit and book moved with the price. All fair value tests of 27 and 29 Dec
+  used it; their numbers are withdrawn. New panel from reported quarters and yearly statements (`get_books.py`, `panel.py`): 17,923 months, 253 companies.
+- Placebo (`model_luck.py`): random values pass in about 15 method-and-sector pairs, the real ones in 25, so choosing the best method per sector is mostly luck. Hence ONE rule for all
+  (half profit, half dividends; dividends alone for fertilizer) and a grade per sector instead of a method per sector.
+- Price or policy rate no longer enter the value. `fair_log` (sealed state) keeps every value given; same company figures give the same value, a change is explained.
+- `parity.py`: live code = tested code within 1% in 90% of 11,178 cases; the rest because the live code counts a dividend only up to the profit.
+- Value Watch, cards and `/fair` use it; the long plan keeps its own formula and limits.

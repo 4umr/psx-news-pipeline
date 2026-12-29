@@ -402,7 +402,7 @@ def checklist(d: dict) -> list[tuple[str, str, str]]:
         out.append(("Valuation", ", ".join(bits), "Info"))
     if fv.get("right"):
         from . import rightprice
-        out.append(("Fair value", rightprice.headline(fv["right"]), {"buy": "OK", "above": "Watch", "far": "Watch"}.get(fv["right"].get("zone"), "Info")))
+        out.append(("Fair value", rightprice.headline(fv["right"]), {"deep": "OK", "buy": "OK", "above": "Watch", "far": "Watch"}.get(fv["right"].get("zone"), "Info")))
     elif fv.get("fair"):
         txt = f"Model value {fv['fair']:,.2f} if returns stay ({fv['upside']:+.0f}% vs price)"
         if fv.get("fade") is not None:

@@ -248,7 +248,7 @@ def assess(d: dict, pe_hist: list[float] | None = None, today: datetime | None =
     elif sma200 and price < sma200:
         watch.append(f"The price is below its 200-day average ({_rs(sma200)}), so the trend is not up yet.")
     rp = fv.get("right") or {}
-    if rp.get("zone") == "buy":
+    if rp.get("zone") in ("buy", "deep"):
         good.append(f"The price is at or below our right price to buy ({_rs(rp['buy'])}; fair value {_rs(rp['fair'])}).")
     elif rp.get("zone") in ("above", "far"):
         watch.append(f"The price is above our fair value of {_rs(rp['fair'])}. The right price to buy is {_rs(rp['buy'])} or less.")

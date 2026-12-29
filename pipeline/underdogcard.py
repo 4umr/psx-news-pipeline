@@ -15,9 +15,9 @@ def fv_items(fv: dict, rank: float | None) -> list:
     rp = fv.get("right")
     if rp and fair:
         two = [(f"Fair value ({fv['upside']:+.0f}%)" if fv.get("upside") is not None else "Fair value", f"Rs {fair:,.2f}", None),
-               ("Right price to buy", f"Rs {rp['buy']:,.2f}", 1 if rp.get("zone") == "buy" else None)]
+               ("Right price to buy", f"Rs {rp['buy']:,.2f}", 1 if rp.get("zone") in ("buy", "deep") else None)]
     elif rp:
-        two = [("Fair value", "not shown", None), ("Right price to buy", "no tested method" if "formulas" in rp["why"] else "not clear", None)]
+        two = [("Fair value", "not shown", None), ("Right price to buy", "no tested method" if rp.get("guide") else "not clear", None)]
     elif fair and fv.get("fade") is not None:  # the two views of the future side by side, each with its gap to the price
         two = [(f"If returns stay ({fv['upside']:+.0f}%)", f"Rs {fair:,.2f}", None),
                (f"If returns fade ({fv['fade_upside']:+.0f}%)", f"Rs {fv['fade']:,.2f}", None)]
