@@ -77,7 +77,7 @@ def over(c,t,s):
             if v>.95:
                 put(c,tx('Misaal: kaun kitne rate par udhaar dega?',44,SRC,840),W/2,398)
                 for k,(nm,r_,ok) in enumerate((('Bank A','12.80%',1),('Bank B','12.90%',1),('Bank C','13.10%',0))): y=480+88*k; L_(c,nm,58,INK,140,y); put(c,tx(r_,62,INK),600,y); put(c,ic('yes' if ok else 'no',76),890,y,pop(t,56.5+.35*k))
-        else: src(c,'SBP neelami, 23 Dec 2026'); put(c,cal('23','DECEMBER',210),225,560,pop(t,58.42)); u=S((t-60.7)/1.1); put(c,card(640,250,WH,G2,(('Ek din mein',54,INK,62),(f'Rs {1150*u:,.0f} arab',100,G2,165)),9),690,560,pop(t,59.7))
+        else: src(c,'SBP neelami, 23 Dec 2026'); put(c,cal('23','DECEMBER',210),225,560,pop(t,58.42)); u=.05+.95*S((t-59.75)/1.9); put(c,card(640,250,WH,G2,(('Ek din mein',54,INK,62),(f'Rs {1150*u:,.0f} arab',100,G2,165)),9),690,560,pop(t,59.7))
     elif n==12:
         chapter(c,t,5,262); src(c,'State Bank: InvestPak portal aur app')
         rows=((64.98,'Kam se kam Rs 5,000'),(68.05,'InvestPak account, ya apna bank'),(73.15,'Raqam aur muddat likho'),(74.95,'Non-competitive boli chuno'))
