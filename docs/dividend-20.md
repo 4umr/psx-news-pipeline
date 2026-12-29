@@ -79,3 +79,6 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   Meezan 16.5 / 38.5 / 26.3, NBP 24.4 / 38.5 / 26.3, JS Momentum 22.5 / 42.0 / 30.1, Alfalah Consumer 12.3 / 41.6 / 30.1, HBL Treasury 12.5, JS Banking 67.6 / 54.9 / 48.7, Mahaana 28.4 / 45.9 / 39.8.
   By phase (UBL, NIT / rules / five chosen shares with T-bills and gold / KSE): recovery 2020-21 +41, +44 / +53 / +28 / +67; slide 2021-23 -23, -12 / 0 / +18 / -21; bull +425, +378 / +491 / +265 / +393; 2026 fall
   -14, -12 / -3 / +2 / -12. Before ETFs: 2012-17 bull rules +181 vs KSE +284, 2017-19 bust -37 vs -46, COVID crash -22 vs -37. The rules were written after seeing this history and use only shares still listed.
+- House, plot or the dividend mix on Rs 150 lakh (`house_vs_plan.py`, 28 Dec 2026; estimates, sold at the end, tax and costs off, rent 5.7% of price, property +8% a year). 5 years: mix 284 (flat prices 247,
+  slump 207), T-bills 252, house rented out 239, inflation 220, plot 195. Someone who needs a home: own it 188, mix and pay rent 222 (flat prices 189, slump 152). A rented house equals the mix only at property
+  growth of 12.7% a year. Rules checked: 15% tax on property gains bought after 1 July 2024 for filers, rent taxed inside total income after a one-fifth repair allowance (8% assumed), section 7E removed July 2026.

@@ -7,9 +7,31 @@
 | 2 | planned Mon 28 Dec, 9 pm | Reel, 39 s | Filer ya non-filer? | | | | | | | | | |
 | 3 | planned Wed 30 Dec, 9 pm | Swipe, 6 slides | 1 saal ya 5 saal? | | | | | | | | | |
 | 4 | planned Fri 1 Jan | Reel | PSX in 2026 (after the 31 Dec close) | | | | | | | | | |
+| 5 | ready 29 Dec 2026, not posted yet | Reel, 43 s | Sona, shares ya T-bills? (three friends argue) | | | | | | | | | |
+| 6 | ready 29 Dec 2026, post before the 6 Jan auction | Reel, 2 min 56 s | T-bills, start to finish (three friends) | | | | | | | | | |
 
 Compare posts on sends per 1,000 reached and on average watch time. Review every Sunday; after 12 posts make more
 of the best type and drop the weakest.
+
+## Reel style from 29 Dec 2026 (owner's choice; use it for every new reel)
+- **Like reel 1: friends talking to each other in the 3D studio.** Each has an own voice; the camera cuts between close-ups and
+  two-shots; Roman Urdu captions; a bold question in the first second; big numbers above their heads.
+- **The characters must carry the story.** Each holds or does something that shows the point (gold bar that grows and shrinks, PSX
+  board that turns red, T-bill paper) and the others react. If the reel works without them, the script is wrong.
+- Rejected by the owner (29 Dec): three figures standing in a row under a chart on a white page ("looking like a cartoon").
+- Abdullah (yellow hoodie), Umer (black jacket) and the girl (navy, no name yet) are the signature. Models are never committed.
+- Source of reel 5: script `reels/team.json`; scenes, props and acting inside `job.enc` (whole scenes at 15 frames a second);
+  a full 1080x1920 frame takes about a minute on a GitHub machine, so 650 frames need 40+ minutes on 16: draw at 75% size, or put
+  the missing frame numbers in `todo.json` and run again; always check that no frame is missing before sending.
+  `engine/reel5.py` = edit, `engine/sound5.py` = sound. The rejected white version is in `motion/whowon/`.
+- Reel 5 numbers (Rs 1 lakh to 24 Dec 2026, before tax, `research/best_days/reel_numbers.out`): 10 years gold 7.7 lakh, PSX 3.6,
+  T-bills 3.2; 5 years PSX 3.8, gold 3.2, T-bills 2.1; 1 year T-bills 1.12, PSX 98,000, gold 82,000. Gold uses the local 24k tola
+  rate, not the world price. One-year periods since 2010: PSX down 25%, gold down 24% of the time.
+- Reel 6 (T-bills, `reels/tbills.json`, `reels3d/engine/reel6.py`, `sound6.py`): SBP cut-off rates of 23 Dec 2026 (12.25 / 12.47 / 12.69 / 12.90%),
+  Rs 1 lakh in 12 months costs Rs 88,602; Rs 1.154 trillion raised; CPI 9.7% (Nov 2026); 19 of 19, 4 of 12 and 9.8 / 17.1 lakh from
+  `docs/market-compass.md` and `research/market_compass/together.out`. Left out because sources disagree: the exact tax rate, and whether
+  small bids get the cut-off or the average rate. New opening (`reel6b.py`, `sound6b.py`, `reels/tbills-hook.json`): the owner wants a
+  serious hook with the topic on screen from the first second, no joke. Rs 1 lakh for a year in T-bills = 1.117 before tax. The rates and "6 January" date: re-record or re-caption before posting it later.
 
 ## January plan with the community's ideas (proposed 26 Dec 2026, waiting for the owner's OK)
 Members asked for: global news and PSX, stock analysis, owning the brands they use, how much the market grows, and the
@@ -74,6 +96,9 @@ Rule for news and geopolitics: only "what it did to PSX before", with numbers; n
 - Prices are dated on screen: post within a few days or update the card. Clips are cut from the PDFs (pdftoppm), not committed.
 - Umer (27 Dec): no "Sirf maloomat ke liye / Investment advice nahi / Hum malik ho sakte hain" lines in the video; every reel ends with "Link in bio" (spoken + on
   screen) for the WhatsApp community. Price date and source line stay.
+
+- Urdu v2 (29 Dec): Indus Motor's risk scene also shows the possible customs claim of about Rs 73 billion (2026 annual report, no provision). Post this file, not the
+  earlier Urdu one. The English version still lacks it.
 
 ## Accuracy check before every research post (Umer, 27 Dec 2026: "we are researchers, accurate at everything")
 The first cut of the 2027 reel had only true numbers and still misled in four places. Before anything is sent to him:

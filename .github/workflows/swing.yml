@@ -27,6 +27,8 @@ on:
           - swing --cycle
           - swing --dividends --preview
           - swing --dividends
+          - swing --compass --preview
+          - swing --compass
           - backtest --send
           - backtest --notify-changes
 

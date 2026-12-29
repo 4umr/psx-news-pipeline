@@ -223,6 +223,19 @@ def verify(sym: str, snap: dict, close: float | None, cost: float) -> dict:
     from .sources import scs_deep
     probs = checks.basic(snap, close)
     t = checks.trailing(sym, snap)
+    grp = {"state": "none"}
+    try:  # second source for the profit of the whole group (parent-only and mixed rows, 29 Dec 2026)
+        from .sources import groupeps
+        if len(t["quarters"]) == 4:
+            grp = groupeps.compare(t["quarters"], groupeps.quarters(sym), "consolidated" in (snap.get("name") or "").lower())
+    except Exception as e:  # noqa: BLE001
+        from .common import log
+        log.warning("group profit check failed (%s)", type(e).__name__)
+    if grp["state"] == "replace":
+        t["quarters"], t["ttm"], t["oneoff"] = grp["quarters"], grp["ttm"], checks.oneoff(grp["quarters"], {})
+        t["all_quarters"] = {**(t.get("all_quarters") or {}), **dict(grp["quarters"])}
+    if grp.get("note"):
+        t["notes"].append(grp["note"])
     bvh = scs_deep.book_values(sym)
     if bvh and snap["values"].get("bv") and abs(bvh[max(bvh)] / snap["values"]["bv"] - 1) > 0.01:
         probs.append(f"book value {snap['values']['bv']:,.2f} differs from the latest in its history {bvh[max(bvh)]:,.2f}")
@@ -251,6 +264,33 @@ def verify(sym: str, snap: dict, close: float | None, cost: float) -> dict:
             fv["fair_reported"] = alt["fair"]
             fv["low"], fv["high"] = min(fv["low"], alt["low"]), max(fv["high"], alt["high"])
             fv["agree"] = False
+    from . import rightprice
+    if probs or t["problems"]:
+        rp = {"why": "the company's figures did not pass our checks"}
+    elif rightprice.too_old(t["quarters"]):
+        rp = {"why": f"the latest result we have ({max(dict(t['quarters']))}) is too old"}
+    elif grp["state"] == "differs" and not 0.75 <= grp["ttm"] / (t["ttm"] or 1e-9) <= 1.33:
+        rp = {"why": f"two sources give very different profits a share (Rs {t['ttm']:,.2f} and Rs {grp['ttm']:,.2f}, parent company or whole group)"}
+    else:
+        try:
+            args = (rightprice.dps12(sym, v.get("facevalue")), fairvalue._norm_roe(snap.get("eps_annual") or {}, bvh),
+                    rightprice.payout3(sym, v.get("facevalue")))
+            px = close or v.get("price")
+            rp = rightprice.of(snap.get("sector") or "", px, bv_now, ttm_fv, *args)
+            one, usual = t.get("oneoff"), []                  # profit far above its usual level may not last: the price without it
+            if one and one.get("latest"):
+                usual.append(ttm_fv - one["eps"] + one["typical"])
+            if args[1] is not None and ttm_fv and ttm_fv > 1.25 * args[1] * bv_now:
+                usual.append(args[1] * bv_now)
+            if rp.get("fair") and px and not 1 / 3 <= px / rp["fair"] <= 5:      # usually a split or a wrong row, not a bargain
+                rp = {"why": "profit and price do not fit together, a split or a wrong figure is likely"}
+            if rp.get("fair") and usual:
+                rp["normal"] = rightprice.of(snap.get("sector") or "", px, bv_now, min(usual), *args)
+        except Exception as e:  # noqa: BLE001
+            from .common import log
+            log.warning("right price of a share could not be worked out (%s)", type(e).__name__)
+            rp = {"why": "the figures could not be read today"}
+    rightprice.attach(fv, rp)
     if bv_now is not None and bv_now <= 0:
         probs.append(f"book value is negative after the latest results (Rs {bv_now:,.2f})")
     return {"fv": fv, "problems": probs + t["problems"], "notes": t["notes"] + ([bv_note] if bv_note else []),

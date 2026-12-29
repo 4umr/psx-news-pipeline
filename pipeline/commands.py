@@ -3,6 +3,7 @@ used from the phone without opening GitHub:
 
   STCL   or   /analyse STCL,LUCK     Research Lab card(s) for any stock now (starts lab.yml, about 3-6 minutes)
   /trade MLCF                        trade card (buy range, closing stop, targets) for any stock, within a minute
+  /fair FFC, MEBL                    fair value and the right price to buy (up to 5 shares), within a minute
   /note FABL                         Stock of the Day note preview for that company, to this chat only
   /report SYS                        full research report (10+ pages + PDF) with a short plain-words summary
   /portfolio + holdings, or a CSV / Excel file from the broker: full portfolio review, 8 pages (lab.yml)
@@ -35,6 +36,7 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "<b>/lp</b>: the long dividend plan, kept apart from your portfolio: buying prices, checks, what to do today. "
         "/lpbuy FFC 100 @ 500, /lpsell FFC 100 @ 600, /lpdiv FFC 2500 record what you did\n"
         "<b>/trade MLCF</b>: trade card for any stock (buy range, closing stop, targets), within a minute\n"
+        "<b>/fair FFC, MEBL</b>: fair value and the right price to buy, up to 5 shares, within a minute\n"
         "<b>STCL</b> or <b>/analyse STCL,LUCK</b>: Research Lab card for any stock, now (about 3-6 minutes)\n"
         "<b>/report SYS</b>: full research report with a short summary on top (about 6-8 minutes)\n"
         "<b>/predict SYS</b>: prediction card, odds from history for the next 1-3 months (about 4-5 minutes)\n"
@@ -55,7 +57,7 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "<b>/help</b>: this list")
 
 
-MENU = [("calls", "Our swing calls and how they did"), ("trade", "Trade card for a stock: /trade MLCF"), ("predict", "Prediction card: /predict SYS"),
+MENU = [("fair", "Right price to buy: /fair FFC"), ("calls", "Our swing calls and how they did"), ("trade", "Trade card for a stock: /trade MLCF"), ("predict", "Prediction card: /predict SYS"),
         ("analyse", "Research Lab card: /analyse STCL"), ("report", "Full research report: /report SYS"),
         ("levels", "Latest levels with live prices"), ("myreport", "My portfolio report now"),
         ("myportfolio", "My saved portfolio"), ("lp", "Long plan: prices, checks, what to do"),
@@ -422,6 +424,15 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         return f"Looking up what {esc(what) if what else 'the brokers'} called before and what happened. About 3 minutes."
     if cmd in ("trade", "t", "tc", "setup", "call"):
         return _trade(arg, state, cfg, now)
+    if cmd in ("fair", "value", "fairvalue", "price", "rightprice", "fv"):
+        from . import rightprice
+        syms, known = _symbols(arg)[:5], _known()
+        if not syms:
+            return "Which stock? For example: <b>/fair FFC, MEBL</b>"
+        if wrong := [s for s in syms if known and s not in known]:
+            return f"{esc(', '.join(wrong))}: not a PSX symbol I can find in today's market data. Check the spelling."
+        log.info("owner command: fair value")
+        return rightprice.message(syms, state.data.setdefault("fair_log", {}), f"{now:%d %b %Y}")
     if cmd in ("holdings", "mynews", "hw"):
         from . import holdwatch
         return holdwatch.check(now, state, cfg, force=True) or "Holdings watch: nothing to report."

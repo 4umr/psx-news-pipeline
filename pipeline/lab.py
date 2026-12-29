@@ -275,7 +275,7 @@ def dossier(sym: str, shared: dict, cfg: dict) -> dict | None:
         d["deals"] = deals.collect(sym, snap.get("name") or sym, None, (pc or {}).get("filings") or [], cfg)
     except Exception:  # noqa: BLE001
         log.exception("dividend record / deals %s failed", sym)
-    extra = "\nFAIR VALUE AND BALANCE SHEET: " + " ".join(fairvalue.lines(d["fv"]))
+    extra = "\nFAIR VALUE AND BALANCE SHEET: " + ". ".join(fairvalue.lines(d["fv"])) + "."
     from . import deals as _deals, divrecord as _divrecord
     if _divrecord.lines(d.get("divrec") or {}):
         extra += "\nDIVIDEND RECORD (results announcements; history from the 2010-2026 test): " + " | ".join(

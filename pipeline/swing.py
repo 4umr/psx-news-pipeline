@@ -612,6 +612,18 @@ def dividends_only(cfg: dict, dry: bool = False, preview: bool = False) -> None:
     dividendwatch.run(cfg, prices.adjust(raw), raw["date"].max(), s, force=True, preview=preview)
 
 
+def compass_only(cfg: dict, dry: bool = False, preview: bool = False, force: bool = False) -> None:
+    """Market Compass (marketcompass.py): after the Sunday cards, or by hand (menu 'swing --compass [--preview]')."""
+    from . import marketcompass
+    from .telegram import Sender
+    try:
+        marketcompass.run(cfg, Sender(dry), force=force, preview=preview)
+    except Exception:  # noqa: BLE001 - the Sunday cards must not fail because of it
+        log.exception("market compass failed")
+        if preview or force:
+            raise
+
+
 def scan(cfg: dict, dry: bool = False, force: bool = False) -> None:
     from .telegram import Sender
     sw = cfg.get("swing", {})

@@ -12,7 +12,13 @@ MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "A
 def fv_items(fv: dict, rank: float | None) -> list:
     """Tiles for the blue-chip cards: fair value, gap, rank, and assets against liabilities."""
     fair = fv.get("fair")
-    if fair and fv.get("fade") is not None:  # the two views of the future side by side, each with its gap to the price
+    rp = fv.get("right")
+    if rp and fair:
+        two = [(f"Fair value ({fv['upside']:+.0f}%)" if fv.get("upside") is not None else "Fair value", f"Rs {fair:,.2f}", None),
+               ("Right price to buy", f"Rs {rp['buy']:,.2f}", 1 if rp.get("zone") in ("buy", "deep") else None)]
+    elif rp:
+        two = [("Fair value", "not shown", None), ("Right price to buy", "no tested method" if rp.get("guide") else "not clear", None)]
+    elif fair and fv.get("fade") is not None:  # the two views of the future side by side, each with its gap to the price
         two = [(f"If returns stay ({fv['upside']:+.0f}%)", f"Rs {fair:,.2f}", None),
                (f"If returns fade ({fv['fade_upside']:+.0f}%)", f"Rs {fv['fade']:,.2f}", None)]
     else:
@@ -20,6 +26,8 @@ def fv_items(fv: dict, rank: float | None) -> list:
                 ("not verified" if not fair else f"Rs {fair:,.2f}"), None),
                ("Gap to price", "n/a" if fv.get("upside") is None else f"{fv['upside']:+.0f}%", None)]
     items = two + [
+             ("Fair value range", f"{fv['low']:,.0f} to {fv['high']:,.0f}" if fv["high"] >= 100 else f"{fv['low']:,.2f} to {fv['high']:,.2f}", None)
+             if rp and fair else
              (("Range if returns stay" if fv.get("fade") is not None else "Range of methods", "n/a" if not fair else (f"{fv['low']:,.0f} to {fv['high']:,.0f}" if fv["high"] >= 100
                                                            else f"{fv['low']:,.2f} to {fv['high']:,.2f}"), None)
               if len(fv.get("methods") or {}) > 1 or fv.get("fair_reported") else
@@ -156,7 +164,7 @@ def _watch(c: Card, w: dict, session: str) -> int:
                     ("Debt to equity", "n/a" if fv.get("tde") is None else f"{fv['tde'] / 100:.1f}x", None),
                     ("Current ratio", "n/a" if fv.get("cr") is None else f"{fv['cr']:.2f}x", None),
                     ("Cash / share", rs(fv.get("cash")), None),
-                    ("Fair value", ("none: losses" if (w.get("ttm") or 0) <= 0 else "not verified")
+                    ("Fair value", "not shown" if fv.get("right") and not fv.get("fair") and (w.get("ttm") or 0) > 0 else ("none: losses" if (w.get("ttm") or 0) <= 0 else "not verified")
                      if not fv.get("fair") else rs(fv["fair"]), None)],
                 title=f"Assets against liabilities (FY{str(fv.get('bs_year', ''))[2:]} year end)" if fv.get("bs_year")
                 else "Assets against liabilities", cols=4, tile_h=88)

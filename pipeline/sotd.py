@@ -480,7 +480,10 @@ def _ta_caption(d: dict) -> list[str]:
         else:
             lv = ""
         out.append(f"Setup: {su['label'].title()}" + (f" ({lv})" if lv else ""))
-    if fv.get("fair"):
+    if fv.get("right"):
+        from . import rightprice
+        out.append(rightprice.headline(fv["right"]))
+    elif fv.get("fair"):
         out.append(f"Fair value (model): Rs {fv['fair']:,.2f} if returns stay"
                    + (f", Rs {fv['fade']:,.2f} if they fade to the required return over 10 years"
                       if fv.get("fade") is not None else f", range {fv['low']:,.2f} to {fv['high']:,.2f}"))

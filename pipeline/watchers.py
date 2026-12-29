@@ -1408,9 +1408,17 @@ def _rarely_traded(sym: str, vals: dict[str, float], floor: float, always: set[s
     return sym not in always and len(vals) >= 200 and vals.get(sym, 0) < floor
 
 
+# a plant that stops or restarts, or a unit that closes, is price news whatever the notice is called: Agritech's
+# "Suspension of RLNG Supply to Urea Plant" (29 Dec 2026) would have waited for the owner's evening list
+PLANT_NEWS = re.compile(r"\b(suspen\w+|shut\s?-?down|shutting|clos(ure|ing)|halt\w*|stoppage|curtail\w*|resum\w+|restor\w+)\b"
+                        r".{0,60}\b(plants?|productions?|operations?|gas|r?lng|mills?|factory|divisions?|units?|refinery|kilns?)\b|"
+                        r"\b(plants?|productions?|factory|refinery|kilns?|mills?)\b.{0,40}\b(suspen\w+|shut\s?-?down|closure|halt\w*|resum\w+)\b", re.I)
+_PLANT_NOT = re.compile(r"share transfer|transfer books|book closure|\btrading\b", re.I)
+
+
 def _urgent_filing(title: str) -> bool:
     return "material" in title.lower() or "materail" in title.lower() or "infromation" in title.lower() \
-        or bool(RESULTS_FILING.search(title))
+        or bool(RESULTS_FILING.search(title)) or bool(PLANT_NEWS.search(title) and not _PLANT_NOT.search(title))
 
 
 _INSIDER = re.compile(r"disclosure of interest", re.I)

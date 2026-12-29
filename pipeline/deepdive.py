@@ -400,7 +400,10 @@ def checklist(d: dict) -> list[tuple[str, str, str]]:
         if vh.get("sector"):
             bits.append(f"sector median {vh['sector']:.1f}")
         out.append(("Valuation", ", ".join(bits), "Info"))
-    if fv.get("fair"):
+    if fv.get("right"):
+        from . import rightprice
+        out.append(("Fair value", rightprice.headline(fv["right"]), {"deep": "OK", "buy": "OK", "above": "Watch", "far": "Watch"}.get(fv["right"].get("zone"), "Info")))
+    elif fv.get("fair"):
         txt = f"Model value {fv['fair']:,.2f} if returns stay ({fv['upside']:+.0f}% vs price)"
         if fv.get("fade") is not None:
             txt += f", {fv['fade']:,.2f} if returns fade ({fv['fade_upside']:+.0f}%)"

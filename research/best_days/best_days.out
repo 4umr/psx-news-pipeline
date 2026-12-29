@@ -1,0 +1,29 @@
+2006-01-02 9672.47 2026-12-28 166739.28 days 5190 years 20.99 missing prices 0
+without best 0: 17.24 lakh, 14.5% a year | without worst 0: 17.2
+without best 10: 9.18 lakh, 11.1% a year | without worst 10: 33.1
+without best 20: 5.87 lakh, 8.8% a year | without worst 20: 52.6
+without best 40: 2.69 lakh, 4.8% a year | without worst 40: 123.1
+best 40 within 5 sessions of a worst-40 day 38% (any day 6%)
+best 40 within 10 sessions of a worst-40 day 45% (any day 9%)
+best 40 within 20 sessions of a worst-40 day 68% (any day 16%)
+best day within 20 sessions AFTER a worst day 60%
+the evening before the best 40 the index was 10%+ under its peak: 80%  all days 55% | 20%+: 68% 35%
+by year {2006: 6, 2008: 7, 2009: 8, 2015: 1, 2018: 1, 2019: 1, 2020: 3, 2022: 1, 2023: 1, 2024: 3, 2025: 3, 2026: 5} smallest of the 40 3.6% biggest 9.4% 2025-05-12
+['c', 'y', 'bill'] 2006-01-03
+
+panic: sell at the close once the index is X under its peak since buying, wait in cash or T-bills, buy back when it is back at the price sold
+ 10% fall, cash: 8.1 lakh, sold 27 times
+ 10% fall, T-bills: 16.4 lakh, sold 27 times
+ 15% fall, cash: 9.8 lakh, sold 18 times
+ 15% fall, T-bills: 12.0 lakh, sold 18 times
+ 20% fall, cash: 11.7 lakh, sold 11 times
+ 20% fall, T-bills: 13.1 lakh, sold 11 times
+
+1 years: lost money 24% of 284 worst -62%
+3 years: lost money 20% of 260 worst -50%
+5 years: lost money 6% of 236 worst -14%
+7 years: lost money 0% of 212 worst 12%
+10 years: lost money 0% of 176 worst 87%
+red days share 46%
+best 40: 2025-05-12 +9.4%, 2026-04-08 +9.3%, 2008-06-23 +8.6%, 2026-03-10 +6.6%, 2023-07-03 +5.9%, 2009-03-16 +5.4%, 2025-06-24 +5.2%, 2024-11-27 +5.0%, 2008-06-03 +4.9%, 2008-01-03 +4.8%, 2020-04-17 +4.8%, 2024-06-13 +4.7%, 2006-06-16 +4.7%, 2006-06-15 +4.7%, 2026-04-01 +4.6%, 2015-03-31 +4.5%, 2008-08-17 +4.5%, 2025-10-14 +4.4%, 2009-04-10 +4.4%, 2009-03-24 +4.4%, 2006-06-28 +4.3%, 2020-04-02 +4.3%, 2006-06-29 +4.3%, 2020-03-31 +4.3%, 2026-07-27 +4.2%, 2026-05-06 +4.2%, 2009-02-13 +4.2%, 2018-10-24 +4.1%, 2024-12-23 +4.0%, 2008-07-21 +4.0%, 2009-03-04 +3.9%, 2006-06-01 +3.9%, 2009-04-23 +3.9%, 2008-07-29 +3.9%, 2022-04-11 +3.8%, 2009-01-30 +3.7%, 2009-04-02 +3.7%, 2006-05-17 +3.6%, 2008-08-14 +3.6%, 2019-05-22 +3.6%
+40 of 5190 = 0.77% of days

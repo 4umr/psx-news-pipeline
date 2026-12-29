@@ -1,0 +1,434 @@
+{
+ "version": "1.0",
+ "locked": "2026-12-30",
+ "note": "Rules change only with a new test and a new version. A share's value changes only when the company reports new profit, dividend or book value.",
+ "rules": {
+  "required_return": 0.16,
+  "growth_cap": 0.08,
+  "later_growth": 0.06,
+  "fade_years": 10,
+  "buy": 0.85,
+  "deep": 0.7
+ },
+ "record": {
+  "any": {
+   "cases": 7191,
+   "companies": 132,
+   "won": 67,
+   "middle": 18,
+   "lost20": 16
+  },
+  "deep": {
+   "all": {
+    "cases": 1052,
+    "companies": 63,
+    "won": 84,
+    "middle": 52,
+    "lost20": 8
+   },
+   "2012-18": {
+    "cases": 98,
+    "companies": 17,
+    "won": 89,
+    "middle": 47,
+    "lost20": 4
+   },
+   "2019-26": {
+    "cases": 954,
+    "companies": 56,
+    "won": 84,
+    "middle": 53,
+    "lost20": 9
+   }
+  },
+  "accumulate": {
+   "all": {
+    "cases": 601,
+    "companies": 66,
+    "won": 78,
+    "middle": 31,
+    "lost20": 5
+   },
+   "2012-18": {
+    "cases": 169,
+    "companies": 30,
+    "won": 78,
+    "middle": 40,
+    "lost20": 5
+   },
+   "2019-26": {
+    "cases": 432,
+    "companies": 59,
+    "won": 78,
+    "middle": 29,
+    "lost20": 5
+   }
+  },
+  "buy": {
+   "all": {
+    "cases": 1653,
+    "companies": 72,
+    "won": 82,
+    "middle": 45,
+    "lost20": 7
+   },
+   "2012-18": {
+    "cases": 267,
+    "companies": 31,
+    "won": 82,
+    "middle": 43,
+    "lost20": 5
+   },
+   "2019-26": {
+    "cases": 1386,
+    "companies": 67,
+    "won": 82,
+    "middle": 45,
+    "lost20": 7
+   }
+  },
+  "fair": {
+   "all": {
+    "cases": 595,
+    "companies": 73,
+    "won": 74,
+    "middle": 27,
+    "lost20": 8
+   },
+   "2012-18": {
+    "cases": 214,
+    "companies": 41,
+    "won": 76,
+    "middle": 30,
+    "lost20": 8
+   },
+   "2019-26": {
+    "cases": 381,
+    "companies": 59,
+    "won": 72,
+    "middle": 25,
+    "lost20": 8
+   }
+  },
+  "above": {
+   "all": {
+    "cases": 1532,
+    "companies": 99,
+    "won": 72,
+    "middle": 18,
+    "lost20": 12
+   },
+   "2012-18": {
+    "cases": 692,
+    "companies": 64,
+    "won": 75,
+    "middle": 22,
+    "lost20": 11
+   },
+   "2019-26": {
+    "cases": 840,
+    "companies": 81,
+    "won": 70,
+    "middle": 16,
+    "lost20": 13
+   }
+  },
+  "far": {
+   "all": {
+    "cases": 3411,
+    "companies": 119,
+    "won": 56,
+    "middle": 5,
+    "lost20": 23
+   },
+   "2012-18": {
+    "cases": 2003,
+    "companies": 99,
+    "won": 58,
+    "middle": 8,
+    "lost20": 20
+   },
+   "2019-26": {
+    "cases": 1408,
+    "companies": 89,
+    "won": 52,
+    "middle": 2,
+    "lost20": 28
+   }
+  }
+ },
+ "bad_years": {
+  "2017": 50,
+  "2018": 24,
+  "2021": 46
+ },
+ "watch": {
+  "all": {
+   "cases": 1244,
+   "companies": 66,
+   "won": 84,
+   "middle": 49,
+   "lost20": 8
+  },
+  "checked": {
+   "cases": 290,
+   "companies": 34,
+   "won": 93,
+   "middle": 75,
+   "lost20": 4
+  }
+ },
+ "sectors": {
+  "Banks": {
+   "name": "banks",
+   "psx": [
+    "COMMERCIAL BANKS"
+   ],
+   "grade": "A",
+   "method": "both",
+   "usual_price": 0.94,
+   "buy": {
+    "cases": 611,
+    "companies": 16,
+    "won": 82,
+    "middle": 59,
+    "lost20": 6
+   }
+  },
+  "Cars": {
+   "name": "car and parts makers",
+   "psx": [
+    "AUTOMOBILE ASSEMBLER",
+    "AUTOMOBILE PARTS & ACCESSORIES"
+   ],
+   "grade": "B",
+   "method": "both",
+   "usual_price": 2.12,
+   "buy": {
+    "cases": 35,
+    "companies": 8,
+    "won": 97,
+    "middle": 40,
+    "lost20": 0
+   }
+  },
+  "Cement": {
+   "name": "cement companies",
+   "psx": [
+    "CEMENT"
+   ],
+   "grade": "C",
+   "method": "both",
+   "usual_price": 1.89,
+   "buy": {
+    "cases": 50,
+    "companies": 9,
+    "won": 74,
+    "middle": 75,
+    "lost20": 14
+   }
+  },
+  "Chemicals": {
+   "name": "chemical companies",
+   "psx": [
+    "CHEMICAL"
+   ],
+   "grade": "C",
+   "method": "both",
+   "usual_price": 1.75,
+   "buy": {
+    "cases": 75,
+    "companies": 5,
+    "won": 57,
+    "middle": 5,
+    "lost20": 19
+   }
+  },
+  "Factories (steel, glass, paper, cables)": {
+   "name": "steel, glass, paper and cable makers",
+   "psx": [
+    "ENGINEERING",
+    "GLASS & CERAMICS",
+    "PAPER, BOARD & PACKAGING",
+    "CABLE & ELECTRICAL GOODS",
+    "LEATHER & TANNERIES"
+   ],
+   "grade": "B",
+   "method": "both",
+   "usual_price": 1.86,
+   "buy": {
+    "cases": 66,
+    "companies": 10,
+    "won": 62,
+    "middle": 25,
+    "lost20": 30
+   }
+  },
+  "Fertilizer": {
+   "name": "fertilizer companies",
+   "psx": [
+    "FERTILIZER"
+   ],
+   "grade": "A",
+   "method": "dividends",
+   "usual_price": 1.02,
+   "buy": {
+    "cases": 91,
+    "companies": 4,
+    "won": 99,
+    "middle": 44,
+    "lost20": 0
+   }
+  },
+  "Food": {
+   "name": "food companies",
+   "psx": [
+    "FOOD & PERSONAL CARE PRODUCTS"
+   ],
+   "grade": "C",
+   "method": "both",
+   "usual_price": 5.25,
+   "buy": null
+  },
+  "Fuel and gas sellers": {
+   "name": "fuel and gas sellers",
+   "psx": [
+    "OIL & GAS MARKETING COMPANIES"
+   ],
+   "grade": "B",
+   "method": "both",
+   "usual_price": 1.64,
+   "buy": {
+    "cases": 81,
+    "companies": 4,
+    "won": 78,
+    "middle": 40,
+    "lost20": 11
+   }
+  },
+  "Investment and insurance": {
+   "name": "investment and insurance companies",
+   "psx": [
+    "INV. BANKS / INV. COS. / SECURITIES COS.",
+    "INSURANCE"
+   ],
+   "grade": "B",
+   "method": "both",
+   "usual_price": 1.79,
+   "buy": {
+    "cases": 56,
+    "companies": 3,
+    "won": 80,
+    "middle": 41,
+    "lost20": 9
+   }
+  },
+  "Oil and gas producers": {
+   "name": "oil and gas producers",
+   "psx": [
+    "OIL & GAS EXPLORATION COMPANIES"
+   ],
+   "grade": "B",
+   "method": "both",
+   "usual_price": 1.58,
+   "buy": {
+    "cases": 137,
+    "companies": 4,
+    "won": 85,
+    "middle": 38,
+    "lost20": 1
+   }
+  },
+  "Other": {
+   "name": "companies in smaller sectors",
+   "psx": [],
+   "grade": "B",
+   "method": "both",
+   "usual_price": 1.96,
+   "buy": {
+    "cases": 87,
+    "companies": 5,
+    "won": 84,
+    "middle": 24,
+    "lost20": 5
+   }
+  },
+  "Pharma": {
+   "name": "pharma companies",
+   "psx": [
+    "PHARMACEUTICALS"
+   ],
+   "grade": "C",
+   "method": "both",
+   "usual_price": 3.75,
+   "buy": null
+  },
+  "Power": {
+   "name": "power companies",
+   "psx": [
+    "POWER GENERATION & DISTRIBUTION"
+   ],
+   "grade": "A",
+   "method": "both",
+   "usual_price": 0.87,
+   "buy": {
+    "cases": 314,
+    "companies": 8,
+    "won": 78,
+    "middle": 39,
+    "lost20": 8
+   }
+  },
+  "Refineries": {
+   "name": "refineries",
+   "psx": [
+    "REFINERY"
+   ],
+   "grade": "A",
+   "method": "both",
+   "usual_price": 1.22,
+   "buy": {
+    "cases": 84,
+    "companies": 4,
+    "won": 83,
+    "middle": 63,
+    "lost20": 1
+   }
+  },
+  "Technology": {
+   "name": "technology companies",
+   "psx": [
+    "TECHNOLOGY & COMMUNICATION"
+   ],
+   "grade": "C",
+   "method": "both",
+   "usual_price": 2.09,
+   "buy": {
+    "cases": 12,
+    "companies": 2,
+    "won": 100,
+    "middle": 105,
+    "lost20": 0
+   }
+  },
+  "Textile": {
+   "name": "textile companies",
+   "psx": [
+    "TEXTILE COMPOSITE",
+    "TEXTILE SPINNING",
+    "TEXTILE WEAVING",
+    "SYNTHETIC & RAYON"
+   ],
+   "grade": "B",
+   "method": "both",
+   "usual_price": 1.54,
+   "buy": {
+    "cases": 91,
+    "companies": 6,
+    "won": 81,
+    "middle": 37,
+    "lost20": 14
+   }
+  }
+ }
+}

@@ -1,0 +1,32 @@
+GRADE A = pass mark met in both halves; B = right direction in both halves but too few cases for the pass mark; C = failed or too thin
+Banks                                    A | typical price/value 0.93 | link +0.45 +0.39 | at or below 0.85:  96%  +49%  62%  0% (  24,  4) /  82%  +59%  78%  6% ( 591, 16) | above 1.15:  78%  +21%  40%  2% ( 371, 12) /  72%  +14%  70%  8% ( 179, 14)
+Cars                                     B | typical price/value 2.10 | link +0.15 +0.11 | at or below 0.85:  75%  +33%  50% 17% (  12,  5) /  81%  +39%  69%  9% (  32,  8) | above 1.15:  62%  +20%  62% 22% ( 477, 15) /  64%  +17%  45% 18% ( 364, 14)
+Cement                                   C | typical price/value 1.89 | link -0.05 +0.39 | at or below 0.85:  25%  -21%  25% 50% (   8,  2) /  83% +101%  83%  7% (  42,  9) | above 1.15:  56%  +17%  48% 34% ( 500, 13) /  67%  +27%  58% 20% ( 425, 13)
+Chemicals                                C | typical price/value 1.68 | link +0.18 -0.03 | at or below 0.85: 100%  +44%  67%  0% (  12,  4) /  48%   -2%  30% 21% (  67,  4) | above 1.15:  67%  +14%  56% 15% ( 163,  9) /  70%  +14%  57% 13% ( 195, 12)
+Factories (steel, glass, paper, cables)  B | typical price/value 1.85 | link +0.33 +0.16 | at or below 0.85:  69%  +20%  46%  8% (  13,  5) /  62%  +29%  53% 30% (  66, 10) | above 1.15:  53%   +5%  44% 30% ( 268, 20) /  53%   +4%  40% 28% ( 456, 20)
+Fertilizer                               A | typical price/value 0.95 | link +0.43 +0.23 | at or below 0.85:  92%  +26%  40%  0% (  25,  3) /  97%  +46%  81%  0% ( 116,  4) | above 1.15:  63%   +7%  36% 10% (  73,  3) /  83%  +18%  70%  2% (  53,  4)
+Food                                     C | typical price/value 5.25 | link +0.30 +0.25 | at or below 0.85:   0%  -11%   0%  0% (   1,  1) /   0%  -14%   0% 50% (   2,  1) | above 1.15:  51%   +1%  40% 22% ( 124,  9) /  59%   +7%  39% 17% ( 305, 11)
+Fuel and gas sellers                     B | typical price/value 1.64 | link +0.27 +0.49 | at or below 0.85: 100%  +40%  50%  0% (   8,  3) /  76%  +38%  57% 12% (  75,  3) | above 1.15:  53%   +3%  39% 15% ( 251,  7) /  55%   +3%  26% 23% ( 139,  6)
+Investment and insurance                 B | typical price/value 1.77 | link +0.53 +0.33 | at or below 0.85: 100%  +50%  76%  0% (  17,  3) /  73%  +32%  29% 12% (  41,  2) | above 1.15:  69%  +16%  50% 14% ( 127, 10) /  46%   -3%  36% 31% ( 173, 12)
+Oil and gas producers                    B | typical price/value 1.57 | link +0.17 +0.38 | at or below 0.85: 100% +118% 100%  0% (   7,  1) /  86%  +37%  66%  1% ( 140,  4) | above 1.15:  63%  +15%  56% 17% ( 303,  4) /  60%  +11%  47% 14% (  87,  4)
+Other                                    B | typical price/value 1.87 | link +0.19 +0.40 | at or below 0.85:  73%  +19%  80%  0% (  15,  2) /  84%  +24%  67%  8% (  76,  5) | above 1.15:  52%   +1%  36% 23% ( 130, 13) /  53%   +3%  40% 29% ( 161, 12)
+Pharma                                   C | typical price/value 3.75 | link +0.24 -0.08 | at or below 0.85: nan% +nan% nan% nan% (   0,  0) / nan% +nan% nan% nan% (   0,  0) | above 1.15:  70%  +55%  66% 19% ( 200,  7) /  56%   +5%  38% 23% ( 418, 10)
+Power                                    A | typical price/value 0.85 | link +0.32 +0.61 | at or below 0.85:  74%  +52%  71%  9% ( 132,  6) /  81%  +35%  56%  6% ( 195,  9) | above 1.15:  57%   +3%  52% 12% ( 120,  8) /  22%  -20%  19% 49% (  37,  3)
+Refineries                               A | typical price/value 1.22 | link +0.40 +0.78 | at or below 0.85:  70%  +11%  37%  0% (  27,  2) /  89%  +78%  67%  2% (  57,  4) | above 1.15:  38%  -25%  37% 52% ( 116,  4) /  35%  -17%  23% 43% (  77,  4)
+Technology                               C | typical price/value 2.09 | link +nan +0.33 | at or below 0.85: nan% +nan% nan% nan% (   0,  0) / 100% +105% 100%  0% (  12,  2) | above 1.15:  22%  -20%   4% 49% (  45,  5) /  52%   +1%  40% 37% ( 219,  6)
+Textile                                  B | typical price/value 1.54 | link +0.35 +0.18 | at or below 0.85:  94%  +88%  82%  6% (  17,  3) /  78%  +26%  32% 16% (  74,  5) | above 1.15:  51%   +0%  44% 21% ( 174,  9) /  53%   +4%  48% 29% ( 194, 11)
+
+ZONES, all sectors
+below 0.70 (deep zone)             12-18  85%  +44%  61%  6% ( 123, 25) | 19-26  82%  +49%  66%  9% (1097, 70) | 36 months: made money 89%, middle a year +40%
+0.70 to 0.85 (accumulation zone)   12-18  77%  +34%  65%  7% ( 195, 39) | 19-26  78%  +31%  66%  6% ( 489, 72) | 36 months: made money 86%, middle a year +29%
+0.85 to 1.00 (fair, wait)          12-18  70%  +27%  58% 12% ( 270, 57) | 19-26  73%  +25%  60%  8% ( 440, 74) | 36 months: made money 79%, middle a year +22%
+1.00 to 1.50                       12-18  68%  +17%  49% 17% ( 895, 83) | 19-26  70%  +19%  51% 14% (1071,111) | 36 months: made money 79%, middle a year +16%
+above 1.50                         12-18  59%   +9%  48% 22% (2866,141) | 19-26  56%   +5%  43% 25% (2784,137) | 36 months: made money 60%, middle a year +6%
+buys at or below 0.85 by year: {'2011': '94% (34) all shares 85%', '2012': '95% (91) all shares 92%', '2013': '86% (65) all shares 91%', '2014': '100% (50) all shares 73%', '2015': '83% (12) all shares 69%', '2016': '70% (10) all shares 69%', '2017': '31% (16) all shares 25%', '2018': '20% (40) all shares 13%', '2019': '68% (120) all shares 59%', '2020': '91% (116) all shares 76%', '2021': '52% (171) all shares 30%', '2022': '64% (350) all shares 45%', '2023': '95% (411) all shares 91%', '2024': '99% (291) all shares 93%', '2025': '82% (127) all shares 67%'}
+one case per company and year:  78%  +33%  58% 10% ( 344, 95)
+cheap minus dear, share that beat the others: real +19.1%, by luck middle +0.1%, 95% below +9.4%, luck did as well in 0.0% of 500 tries
+
+BUYING, 289 separate entries
+all at once: made money 81%, middle +34%, average +48%, worst tenth -16%
+in thirds: made money 82%, middle +27%, average +42%, worst tenth -13%; on the money actually invested: average +49%, worst tenth -13%; all three steps filled in 77%, only one in 9%
+after the first buy the share fell further, middle -7%, one in four by -19% or more

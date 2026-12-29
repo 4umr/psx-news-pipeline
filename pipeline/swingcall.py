@@ -378,7 +378,7 @@ def _send(cfg, df, inc, mem, res, liq, sess, sender, st, new, notes, weekly: boo
     """One card per BUY and per SELL, the scoreboard and the stay-away list on Fridays. Each with a text ready for WhatsApp.
     A call is marked only after its card was sent, so a failed card is tried again the next evening."""
     from . import callcards as K
-    prof = profit(res, sess)
+    prof, odds = profit(res, sess), None
 
     def out(name, card, text):
         try:
@@ -390,7 +390,11 @@ def _send(cfg, df, inc, mem, res, liq, sess, sender, st, new, notes, weekly: boo
         levels(c)
         if c["status"] == "waiting" and not c.get("carded") and c["sym"] in inc.index:
             f = _facts(c, inc, prof)
-            c["carded"] = out(f"swing_buy_{c['sym']}", lambda f=f: K.buy_card(cfg, f, _history(df, inc, f["sym"]), f["date"]), K.buy_text(f, f["date"]))
+            if odds is None:      # one line, only in the phase where such calls did worse (marketcompass.py)
+                from . import marketcompass
+                odds = marketcompass.odds_line("hard") if marketcompass.now_phase() == "hard" else ""
+            c["carded"] = out(f"swing_buy_{c['sym']}", lambda f=f: K.buy_card(cfg, f, _history(df, inc, f["sym"]), f["date"]),
+                              K.buy_text(f, f["date"]) + (f"\n\n{esc(odds)}" if odds else ""))
         if c["status"] == "selling" and not c.get("sell_carded"):
             c["sell_carded"] = out(f"swing_sell_{c['sym']}", lambda c=c: K.sell_card(cfg, c, c["sell_d"]), K.sell_text(c, c["sell_d"]))
     rest = [n for n in notes if not n.startswith("SELL ")]

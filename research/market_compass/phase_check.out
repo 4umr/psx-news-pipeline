@@ -1,0 +1,77 @@
+suspicious days
+   [('2002-05-21', 1598), ('2002-05-22', 1528), ('2002-05-24', 1663), ('2002-05-27', 1715), ('2002-05-28', 1673)]
+   [('2008-06-19', 11655), ('2008-06-22', 11162), ('2008-06-23', 12123), ('2008-06-24', 12430), ('2008-06-25', 12452)]
+   [('2024-01-04', 64639), ('2024-01-05', 64515), ('2024-01-07', 78824), ('2024-01-08', 64237), ('2024-01-09', 64171)]
+   [('2024-01-05', 64515), ('2024-01-07', 78824), ('2024-01-08', 64237), ('2024-01-09', 64171), ('2024-01-10', 63920)]
+   [('2025-05-08', 103527), ('2025-05-09', 107175), ('2025-05-12', 117298), ('2025-05-13', 118576), ('2025-05-14', 118537)]
+   [('2026-02-26', 168893), ('2026-02-27', 168062), ('2026-03-02', 151973), ('2026-03-03', 157132), ('2026-03-04', 155777)]
+   [('2026-04-06', 151208), ('2026-04-07', 151673), ('2026-04-08', 165811), ('2026-04-09', 165518), ('2026-04-10', 167191)]
+gaps [('2006-10-30', 11), ('2021-05-17', 11)]
+dropped ['2024-01-07']
+
+episodes: under the 200-day AND yields up 0.5+ (one entry per 6 months)
+   2006-09-12 yield 8.7% (+0.5)  index after 6 months +11.2%, T-bills +4.7%
+   2008-05-19 yield 9.9% (+0.6)  index after 6 months -34.0%, T-bills +6.1%
+   2008-11-13 yield 13.6% (+3.7)  index after 6 months -22.2%, T-bills +6.8%
+   2010-09-23 yield 12.7% (+0.6)  index after 6 months +17.4%, T-bills +6.9%
+   2018-05-28 yield 6.6% (+0.6)  index after 6 months -7.1%, T-bills +4.2%
+   2018-12-03 yield 10.2% (+3.6)  index after 6 months -8.2%, T-bills +5.3%
+   2019-05-29 yield 12.7% (+2.5)  index after 6 months +12.0%, T-bills +7.2%
+   2021-10-18 yield 7.8% (+0.6)  index after 6 months +4.0%, T-bills +5.0%
+   2022-04-28 yield 14.5% (+6.1)  index after 6 months -7.3%, T-bills +8.2%
+   2022-11-02 yield 15.6% (+1.1)  index after 6 months +0.4%, T-bills +9.8%
+   2023-05-10 yield 21.8% (+6.2)  index after 6 months +32.1%, T-bills +11.8%
+   2026-04-30 yield 11.7% (+0.7)  index after 6 months +2.2%, T-bills +6.1%
+   2026-11-02 yield 12.3% running, so far +0.1%
+episodes: yields down 0.5+ (any trend)
+   2006-12-04 under +26.8%
+   2009-02-26 under +47.3%
+   2009-11-03 over +18.1%
+   2010-05-06 over +0.4%
+   2011-10-03 under +17.0%
+   2012-04-03 over +14.8%
+   2012-10-03 over +18.2%
+   2013-09-06 over +19.1%
+   2014-11-17 over +4.4%
+   2015-05-14 over +3.1%
+   2015-11-13 over +6.2%
+   2016-06-09 over +23.9%
+   2020-03-04 over +8.0%
+   2020-09-04 over +9.4%
+   2023-11-02 over +38.2%
+   2024-05-31 over +36.1%
+   2024-12-02 over +17.9%
+   2025-06-04 over +36.8%
+   2025-12-16 over +6.4%
+
+other settings: 6-month result, middle and share up: bad phase | yields falling | all other days
+  yields over 2 months, 0.50 points, 200-day:   -3.8%  37% n12 | +20.8%  91% n18 |  +8.3%  69% n36
+  yields over 5 months, 0.25 points, 200-day:   -3.4%  37% n13 | +19.8%  89% n20 |  +6.5%  66% n29
+  yields over 5 months, 0.50 points, 200-day:   -4.4%  31% n12 | +20.7%  89% n19 |  +8.2%  70% n32
+  yields over 5 months, 1.00 points, 200-day:   -4.6%  30% n10 | +20.8%  89% n14 |  +9.1%  72% n34
+  yields over 11 months, 0.50 points, 200-day:   -3.0%  40% n15 | +16.8%  89% n19 |  +6.4%  62% n25
+  yields over 5 months, 0.50 points, 150-day:   -4.4%  33% n13 | +20.7%  89% n19 |  +8.2%  69% n32
+  yields over 5 months, 0.50 points, 250-day:   -4.4%  31% n 9 | +20.7%  89% n19 |  +8.2%  70% n31
+halves (6 months)
+   2006 2015 bad phase: -23.8% up 23% n4 | falling: +17.2% up 85% n11 | other: +10.9% up 81% n16
+   2016 2026 bad phase: -3.4% up 34% n8 | falling: +24.6% up 93% n8 | other: +1.4% up 55% n16
+
+as a rule, 0.5% cost a switch
+  hold the index always            14.7% a year, worst fall -69%
+  T-bills always                   11.6% a year, worst fall 0%
+  out while under the 200-day      15.9% a year, worst fall -34% switches 124 in shares 68%
+  out while yields are up 0.5      19.4% a year, worst fall -40% switches 67 in shares 70%
+  OUT ONLY WHEN BOTH               20.1% a year, worst fall -40% switches 67 in shares 82%
+  both, checked once a month       21.8% a year, worst fall -41% switches 12 in shares 82%
+     2006 2012 index 8.4% | monthly rule 23.7% | T-bills 11.9%
+     2013 2019 index 13.4% | monthly rule 15.7% | T-bills 8.7%
+     2020 2026 index 22.3% | monthly rule 26.3% | T-bills 14.2%
+      monthly, 2 months, 0.50, 200-day:  21.7% a year, worst fall -37% switches 20
+      monthly, 5 months, 0.25, 200-day:  20.5% a year, worst fall -41% switches 20
+      monthly, 5 months, 1.00, 200-day:  22.6% a year, worst fall -39% switches 6
+      monthly, 11 months, 0.50, 200-day:  20.3% a year, worst fall -41% switches 12
+      monthly, 5 months, 0.50, 150-day:  21.8% a year, worst fall -37% switches 16
+      monthly, 5 months, 0.50, 250-day:  21.6% a year, worst fall -39% switches 12
+
+placebo (yields moved in time, 400 tries): bad phase as weak as -4.4% in 3.2%, falling as strong as +20.7% in 0.0%, rule as good in 0.0%
+today 2026-12-28 under 200-day True yield now 12.34 six months ago 11.6 phase since ['2026-09-09'] days in it of last 60 28

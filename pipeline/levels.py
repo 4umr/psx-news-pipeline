@@ -139,6 +139,8 @@ def setup(d: dict, call: dict | None, scan_item: dict | None, result: dict | Non
     elif fv.get("fair") and up is not None and (abs(up) >= 30 or abs(fv.get("fade_upside") or 0) >= 30):
         both = (f"Rs {fv['fair']:,.2f} ({up:+.0f}%) if returns stay, Rs {fv['fade']:,.2f} ({fv['fade_upside']:+.0f}%) "
                 "if they fade" if fv.get("fade") is not None else f"Rs {fv['fair']:,.2f} ({up:+.0f}% from the price)")
+        if (fv.get("right") or {}).get("fair"):
+            both = f"Rs {fv['fair']:,.2f} ({up:+.0f}% from the price), right price to buy Rs {fv['right']['buy']:,.2f} or less"
         info.append(f"Model fair value {both}: "
                     + ("estimates, not tested signals, so they do not vote" if fv.get("fade") is not None
                        else "an estimate, not a tested signal, so it does not vote")

@@ -1959,6 +1959,20 @@ def data_tests() -> list[str]:
     tx = NewsItem(title="Textile exports and imports: textile exports up 8% in November", url="u", source="Dawn")
     if not editor.official_covered(tr, st, {}) or editor.official_covered(tx, st, {}):
         bad.append("trade news covered by the PBS card (textile exports stay news)")
+    # 29 Dec 2026: an inflation story that mentions fuel is not a fuel price story; the fuel rule itself still holds
+    for t, held in (("Pakistan's inflation projected at 9.75-10.25% in December despite falling fuel prices", False),
+                    ("Govt keeps petrol, diesel rates unchanged", True), ("Petrol price cut by Rs5 per litre", True)):
+        if bool(editor.official_covered(NewsItem(title=t, url="u", source="Dawn"), st, {})) != held:
+            bad.append(f"fuel card rule: {t}")
+    # plants that stop, restart or close leave at once; routine notices do not
+    from . import watchers
+    for t, now_ in (("Suspension of RLNG Supply to Urea Plant", True), ("Temporary Shutdown of Plant", True),
+                    ("Resumption of Production", True), ("Closure of Textile Division", True), ("Material Information", True),
+                    ("Unusual Movement in Volume of the Shares of Agritech Limited", False),
+                    ("Closure of Share Transfer Books", False), ("Suspension of Trading in Shares of the Company's Units", False),
+                    ("Rescheduling of the Redemption Date of the Term Finance Certificates", False), ("Closing of Annual Accounts", False)):
+        if watchers._urgent_filing(t) != now_:
+            bad.append(f"urgent filing: {t}")
     return bad
 
 
@@ -2860,19 +2874,14 @@ def valuewatch_tests() -> list[str]:
     def ok(name, cond):
         if not cond:
             bad.append(name)
-    ok("required return 17% at a 12% policy rate, held at 21% and 14%", [round(V.required(x), 2) for x in (12, 22, 6, None)] == [0.17, 0.21, 0.14, 0.17])
-    # everything paid out, return equal to the required 17%: A = book 100; B = 17 x 5 years at no growth + 17 x 1.05 / 0.12 later
-    b = sum(17 / 1.17 ** t for t in range(1, 6)) + 17 * 1.05 / 0.12 / 1.17 ** 5
-    ok("value by hand", abs(V.value(100, 17, 17, 0.17, 0.17) - (100 + b) / 2) < 1e-9)
-    ok("no dividend: only the profit half counts", abs(V.value(100, 17, 0, 0.17, 0.17) * 2 - V.value(100, 17, 0, 0.5, 0.17) * 2) < 1e-9)
-    ok("loss or negative book has no value", V.value(100, -1, 0, 0.1, 0.17) is None and V.value(-5, 3, 0, 0.1, 0.17) is None)
-    good = V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, 0.17)
+    PW = "POWER GENERATION & DISTRIBUTION"
+    good = V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, PW)
     ok("a cheap healthy share passes", good["passed"] and not good["why"])
-    ok("profit down fails", not V.assess(50, 100, 20, 8, 0.2, 4, 5, 45, 0.17)["passed"])
-    ok("trend down fails", V.assess(50, 100, 20, 8, 0.2, 6, 5, 55, 0.17)["why"] == ["price trend is down"])
-    ok("unknown inputs fail", not V.assess(50, 100, 20, 8, 0.2, None, 5, 45, 0.17)["passed"] and not V.assess(50, 100, 20, 8, 0.2, 6, 5, None, 0.17)["passed"])
-    ok("a boom year is named", V.assess(50, 100, 40, 0, 0.01, 6, 5, 45, 0.17)["why"][0] == "not cheap in a normal year")
-    ok("dividend above profit fails", "paid out more than it earned" in V.assess(50, 100, 20, 25, 0.2, 6, 5, 45, 0.17)["why"])
+    ok("profit down fails", not V.assess(50, 100, 20, 8, 0.2, 4, 5, 45, PW)["passed"])
+    ok("trend down fails", V.assess(50, 100, 20, 8, 0.2, 6, 5, 55, PW)["why"] == ["price trend is down"])
+    ok("unknown inputs fail", not V.assess(50, 100, 20, 8, 0.2, None, 5, 45, PW)["passed"] and not V.assess(50, 100, 20, 8, 0.2, 6, 5, None, PW)["passed"])
+    ok("a boom year is named", V.assess(50, 100, 40, 0, 0.01, 6, 5, 45, PW)["why"][0] == "not cheap in a normal year")
+    ok("dividend above profit fails", "paid out more than it earned" in V.assess(50, 100, 20, 25, 0.2, 6, 5, 45, PW)["why"])
     mk = lambda s, p, f, ps=False, why=(): {"sym": s, "price": p, "fair": f, "ratio": f / p, "below": 1 - p / f, "passed": ps, "why": list(why), "checks": {}}
     st: dict = {}
     c1 = V.update(st, [mk("AAA", 100, 150, why=["price trend is down"]), mk("BBB", 90, 110), mk("CCC", 80, 90)], "2027-01-01", 1000.0)
@@ -2900,6 +2909,67 @@ def valuewatch_tests() -> list[str]:
        and V.due({"weekly": "2027-01-01"}, "2027-01-08") and not V.due({"weekly": "2027-01-01"}, "2027-01-07"))
     ok("source differences", V._tolerable(["2026 Q4 EPS 25.95 on the snapshot vs 22.61 announced (15% apart)"]) and not V._tolerable(["bonus issue in 12 months"])
        and not V._tolerable(["x (35% apart)"]))
+    return bad
+
+
+def rightprice_tests() -> list[str]:
+    """Fair value by sector and the right price to buy (rightprice.py), and the group profit check. Worked by hand."""
+    from . import commands, rightprice as R, valuewatch as V
+    from .sources import groupeps as G
+    bad: list[str] = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    F, P, C = "FERTILIZER", "POWER GENERATION & DISTRIBUTION", "CEMENT"
+    # everything paid out, no growth for 5 years, 16% required, then 6%: 10 x 3.274294 + 10 x 1.06 / 0.10 x 0.476113 = 83.2109
+    a = R.of(F, 60.0, 50.0, 10.0, 10.0, 0.2)
+    ok("fertilizer: dividends by hand", abs(a["fair"] - 83.2109) < 1e-3 and abs(a["buy"] - 0.85 * a["fair"]) < 1e-9 and abs(a["deep"] - 0.70 * a["fair"]) < 1e-9)
+    ok("range around the value", a["low"] < a["fair"] < a["high"])
+    # earns exactly the required 16% and pays it all out: worth its book on profit (100), 16 x 8.32109 = 133.137 on dividends, middle 116.569
+    b = R.of(P, 90.0, 100.0, 16.0, 16.0, None)
+    ok("half profit, half dividends by hand", abs(b["fair"] - 116.5687) < 1e-3)
+    ok("zones", [R.of(F, x, 50, 10, 10, 0.2)["zone"] for x in (58, 60, 75, 100, 130)] == ["deep", "buy", "fair", "above", "far"])
+    ok("the price never moves the value", len({R.of(P, x, 100.0, 20.0, 8.0, 0.2)["fair"] for x in (10.0, 90.0, 900.0, None)}) == 1)
+    ok("growth is capped at 8%", R.of(F, 60, 50, 20, 10, 0.4)["fair"] == R.of(F, 60, 50, 25, 10, 0.5)["fair"])
+    c = R.of(C, 170.0, 100.0, 16.0, 16.0, None)
+    ok("failed sector: a guide, never a buy price", not c.get("fair") and "buy" not in c and abs(c["guide"] - b["fair"]) < 1e-9 and "did not work" in c["why"])
+    ok("no value: loss, no book", all("why" in x and not x.get("fair") and not x.get("guide") for x in (R.of(F, 60, 50, -1, 5, 0.2), R.of(F, 60, -5, 10, 5, 0.2))))
+    ok("a dividend above profit counts up to the profit", R.of(F, 60, 50, 10, 14, 0.2)["fair"] == R.of(F, 60, 50, 10, 10, 0.2)["fair"] and R.of(F, 60, 50, 10, 14, 0.2)["cut"])
+    ok("a grower is flagged", R.of(F, 500, 60, 25, 12, 0.4)["grower"] and not a["grower"])
+    ok("wording", R.headline(a).startswith("Right price to buy: Rs 70.73 or less. Fair value Rs 83.21, accumulation zone Rs 58.25 to Rs 70.73")
+       and R.headline(c).startswith("No fair value shown") and "in the accumulation zone" in R.headline(a))
+    ok("the model file is whole", all(v["grade"] in "ABC" and v["name"] for v in R.MODEL["sectors"].values()) and R.MODEL["record"]["buy"]["all"]["cases"] > 1000
+       and R.rule("FERTILIZER")["method"] == "dividends" and R.rule("no such sector")["name"] == "companies in smaller sectors")
+    from datetime import date as _d
+    ok("an old result gives no value", R.too_old({"2025 Q3": 1}, _d(2026, 12, 29)) and not R.too_old({"2026 Q3": 1}, _d(2027, 4, 20)) and not R.too_old({"2027 Q1": 1}, _d(2026, 12, 29)))
+    log_: dict = {}
+    m1 = {**a, "inputs": {"q": "2026 Q3", "eps": 10.0, "bv": 50.0, "dps": 10.0}}
+    ok("first answer is stored", R.remember(log_, "AAA", m1, "1 Jan 2027") == "" and len(log_["AAA"]) == 1)
+    m2 = {**a, "fair": 83.4, "inputs": {"q": "2026 Q3", "eps": 10.02, "bv": 50.0, "dps": 10.0}}
+    ok("same company figures, same value", R.remember(log_, "AAA", m2, "9 Jan 2027") == "" and m2["fair"] == 83.21 and len(log_["AAA"]) == 1)
+    m3 = {**a, "fair": 95.0, "inputs": {"q": "2026 Q4", "eps": 12.0, "bv": 50.0, "dps": 11.0}}
+    why = R.remember(log_, "AAA", m3, "20 Feb 2027")
+    ok("a new result changes it and says why", why.startswith("It was Rs 83.21 on 1 Jan 2027") and "profit a share Rs 10.00 to Rs 12.00" in why and "dividend" in why and "book" not in why)
+    old = {"fair": 1.0, "fade": 2.0, "fade_upside": 3.0, "upside": 9.0, "price": 60.0}
+    ok("the old model leaves the record", "fade" not in R.attach(old, a) and old["fair"] == a["fair"] and abs(old["upside"] - (a["fair"] / 60 - 1) * 100) < 1e-9)
+    page = ("<table><tr><th>Fiscal Quarter</th><th>Q3 2026</th><th>Q2 2026</th><th>Q1 2026</th><th>Q4 2025</th></tr>"
+            "<tr><td>Earnings Per Share <i>EPS Growth</i></td><td>1.96</td><td>1.95</td><td>1.96</td><td>2.08</td></tr></table>")
+    g = G.parse(page)
+    ok("group page read", g == {"2026 Q3": 1.96, "2026 Q2": 1.95, "2026 Q1": 1.96, "2025 Q4": 2.08} and G.parse("<p>x</p>") == {})
+    q = [("2025 Q4", 1.37), ("2026 Q1", 2.05), ("2026 Q2", 1.98), ("2026 Q3", 1.98)]
+    ok("a parent quarter inside a group row is replaced", G.compare(q, g, True)["state"] == "replace" and abs(G.compare(q, g, True)["ttm"] - 7.95) < 1e-9)
+    ok("parent-only row close to the group: same", G.compare(q, g, False)["state"] == "same")
+    ok("sources far apart: nothing replaced", G.compare([(k, v / 2) for k, v in q], g, True)["state"] == "differs" and G.compare([(k, v / 2) for k, v in q], g, False)["state"] == "differs")
+    ok("missing quarter: not compared", G.compare([("2024 Q4", 1.0)] + q[1:], g, True)["state"] == "none")
+    st = {"listed": {"AAA": {"d": "2027-01-01", "px": 1, "k": None}}, "dropped": ["TEX"]}
+    ok("method change is said once", "TEX no longer listed" in V.build([], st, {"new": [], "left": [], "passed": []}, "2027-01-08", 12.0, None)[1])
+    ok("only sectors with a working rule are valued", V.valued({"sector": "Refinery"}) and not V.valued({"sector": "CEMENT"}))
+    x = V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, P)
+    ok("Value Watch gives the value /fair gives", x["fair"] == R.of(P, 50, 100, 20, 8, 0.2)["fair"] and x["passed"] and V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, P, None, 60.0)["fair"] == 60.0
+       and V.assess(50, 100, 20, 8, 0.2, 6, 5, 45, C) is None)
+    ok("unusual profit is said", "right price would be Rs 70.73" in R.normal_note({"fair": 120.0, "normal": a}) and R.normal_note({"fair": 84.0, "normal": a}) == "" and R.normal_note(a) == "")
+    ok("/fair is in the help and menu", "/fair" in commands.HELP and commands.MENU[0][0] == "fair")
     return bad
 
 
@@ -3458,6 +3528,89 @@ def botfix_tests() -> list[str]:
     return bad
 
 
+def marketcompass_tests() -> list[str]:
+    """Market Compass (marketcompass.py): the four phases, levels, a wrong day, missing data and wording, worked by hand."""
+    import copy
+    from unittest import mock
+
+    import pandas as pd
+
+    from . import marketcompass as C
+    bad: list[str] = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append(name)
+    up, dn = pd.Series([100.0] * 199 + [110.0]), pd.Series([100.0] * 199 + [90.0])
+    ok("yields half a point lower = falling, whatever the trend", C.phase(up, 10.0, 10.5) == C.phase(dn, 10.0, 10.5) == "falling")
+    ok("yields half a point higher under the average = hard, above it = mixed", (C.phase(dn, 10.5, 10.0), C.phase(up, 10.5, 10.0)) == ("hard", "mixed"))
+    ok("yields up 0.49 is no move", (C.phase(up, 10.49, 10.0), C.phase(dn, 10.49, 10.0)) == ("steady", "mixed"))
+    # up to 120, down to 90, now 100: one old high above, one old low below, today itself is never a level
+    v = [100 + i * 0.5 for i in range(41)] + [120 - i * 0.75 for i in range(1, 41)] + [90 + i * 0.4 for i in range(1, 26)]
+    ok("old turning points, below and above", C.levels(pd.Series(v)) == ([90.0], [120]))
+    ok("levels within 1.5% of each other are one", len(C.levels(pd.Series(v + [120 if i == 25 else 100.0 for i in range(1)]))[1]) == 1)
+    d = pd.date_range("2024-01-01", periods=5)
+    ok("a jump that comes straight back is dropped, a real rise stays", len(C.clean(pd.Series([100, 100, 122, 100, 101.0], d))) == 4 and len(C.clean(pd.Series([100, 100, 110, 112, 113.0], d))) == 5)
+    rows = [{"date": "2026-12-01", "3m": 11.0}, {"date": "2026-12-24", "3m": 12.0}, {"date": "2026-12-30", "3m": 13.0}]
+    from datetime import date
+    ok("never a later value, never an old one", C._near(rows, date(2026, 12, 28), lambda r: r.get("3m")) == 12.0 and C._near(rows[:1], date(2026, 12, 28), lambda r: r.get("3m")) is None)
+    idx = pd.bdate_range(end="2026-12-28", periods=420)
+    s = pd.Series([100.0 + i % 7 for i in range(419)] + [95.0], idx)
+    with mock.patch.object(C, "_yield", lambda day, t: None):
+        ok("no yields: no post", C.gather(s) is None)
+    ok("a short index history: no post", C.gather(s.tail(300)) is None)
+    pe = {"date": "2026-12-28", "pe": 8.0, "median": 7.0, "since": "2020-08-24"}
+    from .sources import khi
+    with mock.patch.object(C, "_yield", lambda day, t: 12.0 if day.year == 2026 and day.month > 10 else 11.0), mock.patch.object(C, "_gold", lambda day: 3000.0 if day.year == 2026 else 2000.0), \
+            mock.patch.object(C, "_dollar", lambda day: 280.0 if day.year == 2026 else 350.0), mock.patch.object(khi, "economics", lambda f: {"Inflation Rate": [("2026-11-30", 9.7)]}), \
+            mock.patch.object(khi, "index_pe", lambda: []), mock.patch.object(khi, "pe_summary", lambda x: pe):
+        b = C.gather(s)
+        with mock.patch.object(C, "_gold", side_effect=OSError("x")):
+            ok("gold not readable: the row is left out", "Gold in rupees" not in dict(C.gather(s)["last12"]))
+    ok("gold in rupees: 3000 x 280 / (2000 x 350) = +20%, dollar -20%", b and abs(dict(b["last12"])["Gold in rupees"] - 20) < 1e-9 and abs(dict(b["last12"])["US dollar"] + 20) < 1e-9)
+    ok("phase and earnings yield 1 / 8 = 12.5%", b["phase"] == "hard" and any("12.5%, 12-month T-bill 12.0%" in x for _, x in C.stand(b)))
+    for p in C.T:
+        z = copy.deepcopy(b)
+        z["phase"] = p
+        t = C.text(z)
+        ok(f"{p}: says the phase, the odds and what changes it", C.TITLES[p] in t and f"{C.T[p][1]}% of days" in t and C.change(z) in t.replace("&#x27;", "'") and "not a forecast" in t)
+        ok(f"{p}: no advice words, dashes or emojis", not any(w in t.lower() for w in (" buy ", "sell", "should", "guarantee", "\u2014", "\u2013")) and t.isascii())
+    ok("odds line only for a known phase", C.odds_line(None) == "" and "69%" in C.odds_line("hard") and "89%" in C.odds_line("falling"))
+
+    class S:
+        admin = "x"
+        dry = True
+
+        def __init__(self):
+            self.pub, self.adm = 0, 0
+
+        def send_photo(self, *a, **k):
+            self.pub += 1
+            return True
+
+        def send_admin_photo(self, *a, **k):
+            self.adm += 1
+            return True
+
+        def send(self, *a, **k):
+            self.pub += 1
+
+        def send_admin(self, *a, **k):
+            self.adm += 1
+
+        send_admin_plain = send_admin
+    b["day"] = f"{C.now_pkt():%Y-%m-%d}"
+    with mock.patch.object(C, "gather", lambda: b), mock.patch.object(C, "card", lambda c, x: b"png"), mock.patch.object(C, "load", lambda: {}):
+        s1, s2, s3 = S(), S(), S()
+        C.run({"market_compass": {"public": False}}, s1)
+        C.run({"market_compass": {"public": True}}, s2)
+        C.run({"market_compass": {"public": True}}, s3, preview=True)
+        ok("not public or a preview: nothing reaches the channel", s1.pub == 0 and s1.adm == 2 and s3.pub == 0 and s2.pub == 2)
+        with mock.patch.object(C, "load", lambda: {"week": f"{C.now_pkt():%G-W%V}"}):
+            ok("once a week", C.run({"market_compass": {"public": True}}, s2) is False)
+    return bad
+
+
 def dividendwatch_tests() -> list[str]:
     """Dividend Watch (dividendwatch.py): the four checks by hand, a skipped year needs two sources, wording, dates."""
     from datetime import date, datetime
@@ -3657,9 +3810,9 @@ def run(with_live: bool = True) -> list[str]:
     # the public run log, so everything below ERROR is muted while the tests run
     logging.disable(logging.WARNING)
     try:
-        bad = [f"formula: {x}" for x in formulas()] + [f"house: {x}" for x in houseview_tests()] + [f"dividend watch: {x}" for x in dividendwatch_tests()] + [f"scoring: {x}" for x in scoring()] + \
+        bad = [f"formula: {x}" for x in formulas()] + [f"house: {x}" for x in houseview_tests()] + [f"dividend watch: {x}" for x in dividendwatch_tests()] + [f"compass: {x}" for x in marketcompass_tests()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"longplan: {x}" for x in longplan_tests()] + [f"value: {x}" for x in valuewatch_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"longplan: {x}" for x in longplan_tests()] + [f"value: {x}" for x in valuewatch_tests()] + [f"right price: {x}" for x in rightprice_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

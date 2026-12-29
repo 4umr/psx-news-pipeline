@@ -516,12 +516,12 @@ def page7(R: dict, meta: dict) -> Page:
                      nm(f.get("pb"), 2, "x"), pc(f.get("dy"), 1), nm(f.get("roe"), 0, "%"),
                      nm(f.get("de"), 0, "%") if not f.get("financial") else "bank/fin.",
                      f"{res.get('label', '-')}{res.get('words', '')}",
-                     f"{pc(f.get('up_stay'), 0, True)} / {pc(f.get('up_fade'), 0, True)}" if f.get("up_stay") is not None else "-",
+                     pc(f.get("up_stay"), 0, True) if f.get("up_stay") is not None else "-",
                      "; ".join(f.get("flags") or []) or "-"])
         cols.append([None, None, None, None, None, None, None, _col(f.get("up_stay")), DOWN if f.get("flags") else None])
     fa = R["fund_agg"]
     rows.append(["Portfolio", nm(fa.get("pe"), 1, "x"), nm(fa.get("pb"), 2, "x"), pc(fa.get("dy"), 1), nm(fa.get("roe"), 0, "%"),
-                 "", "", f"{pc(fa.get('up_stay'), 0, True)} / {pc(fa.get('up_fade'), 0, True)}" if fa.get("up_stay") is not None else "-", ""])
+                 "", "", pc(fa.get("up_stay"), 0, True) if fa.get("up_stay") is not None else "-", ""])
     cols.append([GREEN] * 9)
     wd = [86, 70, 70, 76, 60, 86, 230, 140, CW - 818]
     al = ["left"] + ["right"] * 5 + ["left", "right", "left"]
@@ -530,8 +530,8 @@ def page7(R: dict, meta: dict) -> Page:
                 align=al)
     y = p.para(M, y, "P/E on the checked last-4-quarter EPS; P/B on book value brought up to date for results since the "
                "last balance sheet. Portfolio P/E and P/B are harmonic weighted averages (as index providers compute them). "
-               "Fair value gap = model value vs price, returns stay / returns fade to the required return over 10 years "
-               f"(required return {R['coe'] * 100:.2f}%; model figures, not targets).", CW, size=7.2, color=MUTED) + 6
+               "Fair value gap = our fair value against the price, from the method that worked for its sector; '-' where none did "
+               "(estimates, not targets).", CW, size=7.2, color=MUTED) + 6
     # income and tax
     yy = p.section(M, y, COL, "Dividend income and tax")
     inc = R["income"]

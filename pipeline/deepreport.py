@@ -247,14 +247,11 @@ def assess(d: dict, pe_hist: list[float] | None = None, today: datetime | None =
         good.append("The chart is in an uptrend (stage 2).")
     elif sma200 and price < sma200:
         watch.append(f"The price is below its 200-day average ({_rs(sma200)}), so the trend is not up yet.")
-    up_stay, up_fade = fv.get("upside"), fv.get("fade_upside")
-    if up_stay is not None and up_fade is not None:
-        if up_stay < -30 and up_fade < -30:
-            watch.append(f"Our value model puts it well below the price ({_rs(fv['fair'])} if returns hold). "
-                         "The model is strict with fast growers; it means the price already counts on growth.")
-        elif up_stay > 30 and up_fade > 30:
-            good.append(f"Our value model puts it well above the price ({_rs(fv['fair'])} if returns hold, "
-                        f"{_rs(fv['fade'])} if they fade).")
+    rp = fv.get("right") or {}
+    if rp.get("zone") in ("buy", "deep"):
+        good.append(f"The price is at or below our right price to buy ({_rs(rp['buy'])}; fair value {_rs(rp['fair'])}).")
+    elif rp.get("zone") in ("above", "far"):
+        watch.append(f"The price is above our fair value of {_rs(rp['fair'])}. The right price to buy is {_rs(rp['buy'])} or less.")
     bx = d.get("longterm")
     if bx:
         if bx["checks"] >= 4:
@@ -417,7 +414,7 @@ def draw_page(p, d: dict, a: dict, price_day: datetime) -> None:
         right = [["1-year return", (f"{r1 * 100:+.0f}%" if r1 is not None else "-")
                   + (f" (KSE-100 {kse * 100:+.0f}%)" if kse is not None else "")],
                  ["Value traded a day", f"Rs {d['adtv'] / 1e6:,.0f} m" if d.get("adtv") else "-"],
-                 ["Model value: returns hold / fade", f"{_num(fv['fair'])} / {_num(fv['fade'])}" if fv.get("fair") and fv.get("fade") else "-"],
+                 ["Fair value / right price to buy", f"{_num(fv['fair'])} / {_num(fv['right']['buy'])}" if (fv.get("right") or {}).get("fair") else "-"],
                  ["Book value a share", _rs(fv["nav"]) if fv.get("nav") else "-"]]
         half = (full - 30) / 2
         ya = p.table(N.M, y, [half * 0.55, half * 0.45], left, size=8.6)

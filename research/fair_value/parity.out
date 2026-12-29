@@ -1,0 +1,22 @@
+11178 cases; same within 1%: 90.5% within 5%: 92.4% no live value: 75
+      sym        m                sector     ep     bp      y    roe5   pay3      v   live
+98    ABL  2020-02      COMMERCIAL BANKS  0.134  1.094  0.087  13.487    NaN  1.001  0.931
+99    ABL  2020-03      COMMERCIAL BANKS  0.173  1.416  0.112  13.487    NaN  1.295  1.205
+100   ABL  2020-04      COMMERCIAL BANKS  0.165  1.259  0.100  13.487    NaN  1.163  1.098
+101   ABL  2020-05      COMMERCIAL BANKS  0.181  1.380  0.110  13.487    NaN  1.274  1.203
+102   ABL  2020-06      COMMERCIAL BANKS  0.173  1.315  0.104  13.487    NaN  1.215  1.147
+235  ABOT  2020-03       PHARMACEUTICALS  0.042  0.429  0.031  22.926    NaN  0.408  0.376
+267  ABOT  2023-02       PHARMACEUTICALS  0.082  0.466  0.093  22.224  0.578  0.818  0.752
+268  ABOT  2023-03       PHARMACEUTICALS  0.074  0.423  0.085  22.224  0.590  0.742  0.682
+660   AGP  2026-11       PHARMACEUTICALS  0.042  0.298  0.052  15.343  0.629  0.414  0.362
+663  AGTL  2013-08  AUTOMOBILE ASSEMBLER  0.185  0.896  0.158  26.326    NaN  1.516  1.333
+664  AGTL  2014-02  AUTOMOBILE ASSEMBLER  0.116  0.697  0.091  24.635    NaN  0.956  0.873
+720  AGTL  2019-02  AUTOMOBILE ASSEMBLER  0.097  0.053  0.124  80.038    NaN  0.787  0.470
+gap explained by dividend above profit: 80%
+live values at or below 0.85  82%  +43%  64%  5% ( 267, 31) |  82%  +45%  67%  7% (1386, 67) | all  82%  +45%  66%  7% (1653, 72)
+live values 0.70-0.85  78%  +40%  66%  5% ( 169, 30) |  78%  +29%  66%  5% ( 432, 59) | all  78%  +31%  66%  5% ( 601, 66)
+live values below 0.70  89%  +47%  60%  4% (  98, 17) |  84%  +53%  68%  9% ( 954, 56) | all  84%  +52%  67%  8% (1052, 63)
+live values 0.85-1  76%  +30%  60%  8% ( 214, 41) |  72%  +25%  59%  8% ( 381, 59) | all  74%  +27%  60%  8% ( 595, 73)
+live values 1-1.5  75%  +22%  51% 11% ( 692, 64) |  70%  +16%  50% 13% ( 840, 81) | all  72%  +18%  50% 12% (1532, 99)
+live values above 1.5  58%   +8%  47% 20% (2003, 99) |  52%   +2%  42% 28% (1408, 89) | all  56%   +5%  45% 23% (3411,119)
+any share in these sectors  67%  +18%  52% 16% (7191,132) | all shares  62%  +14%  50% 19% (16722,248)

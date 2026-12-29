@@ -461,9 +461,9 @@ def predict(cfg: dict, sym: str, data=None, news_fn=None, ai_call=None, today: d
             from . import lab, ta as ta_mod
             full = (dossier_fn or lab.note_analysis)(sym, cfg) or {}
             fv, ch = full.get("fv") or {}, full.get("chart") or {}
-            if fv.get("fair") and fv.get("fade"):
-                extra_rows.append(("Value", f"Model value Rs {fv['fair']:,.0f} if returns hold, Rs {fv['fade']:,.0f} if they "
-                                            "fade (information, not a tested signal)"))
+            if fv.get("right"):
+                from . import rightprice
+                extra_rows.append(("Value", rightprice.headline(fv["right"]) + " (12-month view, not part of the 3-month odds)"))
             cl = ta_mod.lines(ch) if ch else []
             if cl:
                 extra_rows.append(("Chart", cl[0]))
