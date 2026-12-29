@@ -2040,3 +2040,4 @@ It replaced the Sunday "payouts coming up" card. Menu: `swing --dividends --prev
   Test of the exact rule (`research/fair_value/zone_alert.py`, bought at the next close): 190 entries, 73 companies: 75% made money in a year (76% / 74% in the two halves), middle +28%, 13% lost 20%+, middle fall
   after entry -8%, one in four -21%+, 59% reached value; 2017-18: 2 of 13. Profit direction, usual profit and dividend cover did not separate good entries from bad (shown as facts, not used as a filter).
   First evening: one list card. Bot chat (`zone_watch.chat`). `lab --zones` stores the table by hand.
+- **30 Dec, "Yield 10%+" mark** on the accumulation cards, the first list and `/zones`; list card shows the date the prices belong to; a share below the whole zone is called "below", not "in".

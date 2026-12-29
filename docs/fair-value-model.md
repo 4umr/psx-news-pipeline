@@ -60,6 +60,9 @@ Bought at 85% of value or less, sold above 100%, next-day prices, 0.5% cost each
 - As a price target it is weak: from 70-85% of value the price touched the value within 1 / 2 / 3 years in 49 / 63 / 67% of cases. Above 150% of value: 53% made money in a year, 39% beat the KSE-100.
 - First signals since December 2025: 10 of 16 up, average +3% against about +2% for the KSE-100. Only shares still listed; the rule was chosen on the same years.
 
+- **"Yield 10%+" on the cards (his yes, 30 December):** last 12 months' dividend is 10% or more of the price, before tax. It changes no value and filters nothing. Paid out more than earned (172 cases): 86% made money, but a middle
+  return of +34% against +52% when profit covered it, so the caution stays next to the mark (`money_test4.py`).
+
 ## The alert (`pipeline/zonewatch.py`)
 A card when a share comes into its zone. The exact rule, bought at the next day's close: 190 entries, 75% made money in a year (76% in 2011-18, 74% in 2019-25), middle +28%, 13% lost 20% or more,
 the price fell 8% more first in the middle case. In 2017 and 2018 only 2 of 13 made money. The 5% limit for one company is a safety rule, not a tested number.

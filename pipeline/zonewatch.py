@@ -24,6 +24,7 @@ from .common import ROOT, esc, in_window, log
 from .rightprice import BUY, DEEP, MODEL, rs
 
 PATH = ROOT / "state" / "lab" / "zones.json"
+MARK = "Yield 10%+"
 STEPS = ((BUY, "first"), (round((BUY + DEEP) / 2, 4), "second"), (DEEP, "third"))
 REARM, REST_DAYS, HOLD_DAYS, CONFIRM, MAX_AGE, MAX_CHECKS = 1.05 * BUY, 85, 365, 240, 5, 90
 _PEND: dict[str, float] = {}
@@ -297,6 +298,17 @@ def expect() -> str:
             "a cheap share still falls when the whole market falls")
 
 
+def high(x: dict, p: float) -> bool:
+    """The second test: dividends of the last 12 months are 10% or more of this price (research/fair_value/money_test2.py)."""
+    return bool(p and (x.get("dps") or 0) / p >= MODEL["yield"]["line"] / 100)
+
+
+def both() -> str:
+    y = MODEL["yield"]
+    return (f"{MARK} marks a share that also paid {y['line']}% or more of this price in dividends over the last 12 months, before tax. In our {y['years']} test, "
+            f"shares that passed both made {y['both']:.0f}% a year, cheap shares paying less than 8% made {y['low']:.0f}%, and the KSE-100 {y['kse']}%")
+
+
 def spec(sym: str, x: dict, p: float, news: dict | None = None, view: str = "") -> dict:
     from . import newsrisk
     from .rightprice import rule
@@ -311,7 +323,9 @@ def spec(sym: str, x: dict, p: float, news: dict | None = None, view: str = "") 
         a, b = x["yoy"]
         rows.append(("Latest profit", f"Rs {a:,.2f} a share in the quarter, against Rs {b:,.2f} a year ago", "", None if a >= b else -1))
     if x.get("dps"):
-        rows.append(("Dividend", f"Rs {x['dps']:,.2f} a share over 12 months, {x['dps'] / p:.1%} of this price before tax" + ("; it paid out more than it earned, so expect less" if x.get("cut") else ""), "", -1 if x.get("cut") else None))
+        rows.append(("Dividend", "Paid out more than it earned over 12 months, so expect less next year" if x.get("cut")
+                     else f"Rs {x['dps']:,.2f} a share over 12 months, {x['dps'] / p:.1%} of this price before tax",
+                     MARK if high(x, p) else "", 1 if high(x, p) else -1 if x.get("cut") else None))
     if x.get("usual") is not None and x["usual"] < p:
         rows.append(("Careful", "Profit is above its usual level. On a usual year's profit " + (f"the right price would be {rs(x['usual'])} or less" if x["usual"] else "there would be no fair value"), "", -1))
     if x.get("ma200"):
@@ -319,27 +333,28 @@ def spec(sym: str, x: dict, p: float, news: dict | None = None, view: str = "") 
         rows.append(("Trend", f"{'Above' if up else 'Below'} its 200-day average of {rs(x['ma200'])}" + ("" if up else ", so do not rush"), "", 1 if up else -1))
     bad = (news or {}).get("negative") or []
     if bad:
-        rows.append(("News risk", newsrisk.line(bad[0], 115), "", -1))
+        rows.append(("News risk", newsrisk.line(bad[0], 88 if high(x, p) else 115), "", -1))
     elif (news or {}).get("items"):
-        rows.append(("Recent news", newsrisk.line(news["items"][0], 115), "", None))
+        rows.append(("Recent news", newsrisk.line(news["items"][0], 88 if high(x, p) else 115), "", None))
     if view:
         v = view.removeprefix("Our view: ")
         rows.append(("Our calls", v[:1].upper() + v[1:], "", None))
-    return {"theme": "psx", "kicker": "Accumulation zone", "title": f"{x['name']} ({sym}) is in its accumulation zone",
+    return {"theme": "psx", "kicker": "Accumulation zone", "title": f"{x['name']} ({sym}) is {'below' if p < DEEP * fair else 'in'} its accumulation zone",
             "stats": [("Price", rs(p), None, f"{1 - p / fair:.0%} below fair value"),
                       ("Accumulation zone", f"{rs(DEEP * fair)} - {rs(BUY * fair).removeprefix('Rs ')}", 1, "buy in steps"),
                       ("Fair value", rs(fair), None, f"range {rs(x['low'])} - {rs(x['high']).removeprefix('Rs ')}")],
             "rows_title": "How to accumulate", "rows": rows, "why_title": "What to expect", "why": expect() + ".",
             "extra_title": "Where the value comes from",
             "extra": [f"Profit of Rs {x['eps']:,.2f} a share over the last 4 quarters (to {x['q']}), book value and dividends. It changes only when the company reports new figures."
-                      + (f" Few past cases for {rule(x['sector'])['name']}, so less certain." if x.get("grade") == "B" else "")],
+                      + (f" Few past cases for {rule(x['sector'])['name']}, so less certain." if x.get("grade") == "B" else "")] + ([both() + "."] if high(x, p) else []),
             "source": "Company results and prices from PSX and scstrade; our own fair value model. Companies still listed today only"}
 
 
 def caption(sym: str, x: dict, p: float) -> str:
     a, fair = MODEL["alert"], x["fair"]
-    return (f"<b>{esc(x['name'])} ({esc(sym)}) is in its accumulation zone</b>\n\nPrice {rs(p)}, fair value {rs(fair)}.\nBuy in three equal steps: "
-            f"{rs(STEPS[0][0] * fair)}, {rs(STEPS[1][0] * fair)} and {rs(STEPS[2][0] * fair)} or less.\n\nWhat to expect: it can fall further first. In our test "
+    return (f"<b>{esc(x['name'])} ({esc(sym)}) is {'below' if p < DEEP * fair else 'in'} its accumulation zone</b>\n\nPrice {rs(p)}, fair value {rs(fair)}.\nBuy in three equal steps: "
+            f"{rs(STEPS[0][0] * fair)}, {rs(STEPS[1][0] * fair)} and {rs(STEPS[2][0] * fair)} or less."
+            + ((f"\n{MARK}, but it paid out more than it earned, so expect less." if x.get("cut") else f"\n{MARK}: it also paid {x['dps'] / p:.1%} in dividends over 12 months, before tax.") if high(x, p) else "") + f"\n\nWhat to expect: it can fall further first. In our test "
             f"{a['won']}% of such entries made money in a year, middle {a['middle']:+d}%, and {a['lost20']}% lost 20% or more.\n\nInformation only, not investment advice.")
 
 
@@ -362,12 +377,18 @@ def list_spec(rows: list[tuple[str, dict, float]], first: bool, day: str) -> dic
     return {"theme": "psx", "kicker": "Accumulation zone",
             "title": f"{len(rows)} shares are in or below their accumulation zone" if first else f"{len(rows)} shares entered their accumulation zone together",
             "rows_title": "Price, zone and fair value (Rs)",
-            "rows": [(s, f"{num(p)} now, zone {num(DEEP * x['fair'])} to {num(BUY * x['fair'])}, value {num(x['fair'])}" + care(x, p), f"{1 - p / x['fair']:.0%} below",
+            "rows": [(s, f"{num(p)} now, zone {num(DEEP * x['fair'])} to {num(BUY * x['fair'])}, value {num(x['fair'])}" + (f". {MARK}" if high(x, p) else "") + care(x, p), f"{1 - p / x['fair']:.0%} below",
                       None) for s, x, p in rows[:14]],
             "why_title": "What to expect", "why": ("From now on you get a card when another share comes into its zone. " if first else "When many fall together it is usually the whole market, so go slowly. ") + expect() + ".",
             "extra_title": "How to use it", "extra": ["One third at the top of the zone, one third in the middle, one third at the bottom. No more than 5% of a portfolio in one company."]
+            + ([both() + "."] if any(high(x, p) for _, x, p in rows) else [])
             + ([f"Also in the zone: {', '.join(s for s, _, _ in rows[14:])}"] if len(rows) > 14 else []),
             "source": f"Prices of {_day(day)} from PSX and scstrade; our own fair value model"}
+
+
+def price_day(state, now) -> str:
+    """The day the prices belong to: before the market opens they are the last session's closing prices."""
+    return f"{now:%Y-%m-%d}" if (now.hour, now.minute) >= (9, 30) else _last_session(state, now) or load().get("session") or f"{now:%Y-%m-%d}"
 
 
 def deliver(items: list[tuple[str, dict]], cfg: dict, state, sender, now: datetime) -> None:
@@ -392,7 +413,7 @@ def deliver(items: list[tuple[str, dict]], cfg: dict, state, sender, now: dateti
                 state.data["zone_watch"]["open"].pop(s, None)
                 state.data["zone_watch"]["rest"].pop(s, None)
         elif kind == "list":
-            sp = list_spec(a["rows"], a["first"], f"{now:%Y-%m-%d}")
+            sp = list_spec(a["rows"], a["first"], price_day(state, now))
             sender.send_admin_photo(alert_card(cfg, sp, now), f"<b>{esc(sp['title'])}</b>\n\n" + "\n".join(f"{esc(s)}: {rs(p)}, zone {rs(DEEP * x['fair'])} to {rs(BUY * x['fair'])}" for s, x, p in a["rows"][:14])
                                     + "\n\nInformation only, not investment advice.", name="zones")
         elif kind == "text":
@@ -411,7 +432,7 @@ def status(state, px: dict | None = None) -> str:
     now = sorted(((s, x, px.get(s) or x.get("close") or 0) for s, x in sh.items()), key=lambda t: t[2] / t[1]["fair"])
     inn = [t for t in now if t[2] and t[2] / t[1]["fair"] <= BUY]
     near = [t for t in now if t[2] and BUY < t[2] / t[1]["fair"] <= BUY * 1.05]
-    f = lambda s, x, p: f"<b>{esc(s)}</b> {rs(p)}, zone {rs(DEEP * x['fair'])} to {rs(BUY * x['fair'])}, fair value {rs(x['fair'])}"  # noqa: E731
+    f = lambda s, x, p: f"<b>{esc(s)}</b> {rs(p)}, zone {rs(DEEP * x['fair'])} to {rs(BUY * x['fair'])}, fair value {rs(x['fair'])}" + (f" ({MARK})" if high(x, p) else "")  # noqa: E731
     L = [f"<b>Accumulation zones</b> ({len(sh)} shares valued, figures of {_day(d['session'])})", ""] + ([f(*t) for t in inn[:20]] or ["No share is in its zone."])
     if near:
         L += ["", "<b>Within 5% of the zone</b>"] + [f(*t) for t in near[:8]]

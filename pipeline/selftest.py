@@ -2986,6 +2986,14 @@ def zonewatch_tests() -> list[str]:
     ok("card: steps, limit, record", sp["rows"][0][1] == "One third at Rs 85.00 or less (now)" and sp["rows"][1][1] == "One third at Rs 77.50 or less" and "5% of your portfolio" in sp["rows"][3][1]
        and "had made money" in sp["why"] and sp["stats"][1][1] == "Rs 70.00 - 85.00")
     ok("no long dashes, no promise", not any(w in str(sp) + Z.caption("AAA", x, 80.0) for w in ("\u2014", "\u2013", "guarantee")))
+    y10, y9 = {**x, "dps": 8.0}, {**x, "dps": 7.9}
+    ok("yield mark from 10% of the price, on the card, the caption and the list", Z.high(y10, 80.0) and not Z.high(y9, 80.0) and not Z.high({**x, "dps": None}, 80.0)
+       and [r[2] for r in Z.spec("AAA", y10, 80.0)["rows"] if r[0] == "Dividend"] == ["Yield 10%+"] and "Yield 10%+" not in str(Z.spec("AAA", y9, 80.0)) + Z.caption("AAA", y9, 80.0)
+       and "Yield 10%+: it also paid 10.0%" in Z.caption("AAA", y10, 80.0) and len(Z.caption("AAA", y10, 80.0)) < 1000
+       and "value 100. Yield 10%+" in Z.list_spec([("AAA", y10, 80.0)], True, "2027-01-04")["rows"][0][1] and "Yield" not in str(Z.list_spec([("AAA", y9, 80.0)], True, "2027-01-04")))
+    ok("a dividend above the profit is not shown as paid", "expect less" in Z.caption("AAA", {**y10, "cut": True}, 80.0) and "expect less next year" in str(Z.spec("AAA", {**y10, "cut": True}, 80.0)["rows"]))
+    ok("before the open the list carries the last session's date", Z.price_day(st, _dt(2027, 1, 5, 8, 35)) == "2027-01-04" and Z.price_day(st, _dt(2027, 1, 5, 11, 0)) == "2027-01-05")
+    ok("below the zone is not called in the zone", "is below its" in Z.spec("AAA", x, 69.0)["title"] and "is below its" in Z.caption("AAA", x, 69.0) and "is in its" in Z.spec("AAA", x, 70.0)["title"])
     ok("list card names the caution", "Careful: profit is above" in Z.list_spec([("AAA", {**x, "usual": 60.0}, 80.0)], True, "2027-01-04")["rows"][0][1] and Z.care(x, 80.0) == "")
     ok("caption fits a photo", len(Z.caption("AAA", x, 80.0)) < 1000)
     ok("/zones is in the help and menu, state is sealed", "/zones" in commands.HELP and any(m[0] == "zones" for m in commands.MENU) and "zone_watch" in __import__("pipeline.state", fromlist=["PRIVATE"]).PRIVATE)
