@@ -71,12 +71,12 @@ def over(c,t,s):
     elif n==10:
         chapter(c,t,4)
         if t<54.9:
-            put(c,cal('Budh','HAR 2 HAFTE',360),W/2,615,pop(t,51.4))
+            put(c,cal('Budh','HAR 2 HAFTE',340),W/2,570,pop(t,51.4))
         elif t<58.38:
-            v=pop(t,54.95); put(c,box(900,400,40,CR,G,6),W/2,585+35,v)
+            v=pop(t,54.95); put(c,box(900,372,40,CR,G,6),W/2,540+35,v)
             if v>.95:
-                put(c,tx('Misaal: kaun kitne rate par udhaar dega?',44,SRC,840),W/2,430)
-                for k,(nm,r_,ok) in enumerate((('Bank A','12.80%',1),('Bank B','12.90%',1),('Bank C','13.10%',0))): y=515+92*k; L_(c,nm,58,INK,140,y); put(c,tx(r_,62,INK),600,y); put(c,ic('yes' if ok else 'no',76),890,y,pop(t,56.5+.35*k))
+                put(c,tx('Misaal: kaun kitne rate par udhaar dega?',44,SRC,840),W/2,398)
+                for k,(nm,r_,ok) in enumerate((('Bank A','12.80%',1),('Bank B','12.90%',1),('Bank C','13.10%',0))): y=480+88*k; L_(c,nm,58,INK,140,y); put(c,tx(r_,62,INK),600,y); put(c,ic('yes' if ok else 'no',76),890,y,pop(t,56.5+.35*k))
         else: src(c,'SBP neelami, 23 Dec 2026'); put(c,cal('23','DECEMBER',210),225,560,pop(t,58.42)); u=S((t-60.7)/1.1); put(c,card(640,250,WH,G2,(('Ek din mein',54,INK,62),(f'Rs {1150*u:,.0f} arab',100,G2,165)),9),690,560,pop(t,59.7))
     elif n==12:
         chapter(c,t,5,262); src(c,'State Bank: InvestPak portal aur app')
@@ -102,9 +102,9 @@ def over(c,t,s):
     elif n==19:
         src(c,'Jan 2006 se Dec 2026, tax se pehle. Shares: KSE-100 with dividends.|Guzra hua record hai, aage ki guarantee nahi.'); d=ImageDraw.Draw(c)
         put(c,card(820,120,G,GO,(('2006 ka Rs 1 lakh, aaj',64,WH,60),)),W/2,322,pop(t,118.6))
-        for a,x,nm,val,h,col in ((121.45,330,'T-bills',9.8,162,BL),(124.05,750,'Shares',17.1,283,G2)):
+        for a,x,nm,val,h,col in ((121.45,330,'T-bills',9.8,158,BL),(124.05,750,'Shares',17.1,276,G2)):
             u=S((t-a)/.9)
-            if u>.02: d.rounded_rectangle([x-150,682-h*u,x+150,682],22,fill=col+(255,)); put(c,tx(f'{val*u:.1f} lakh',70,WH,280),x,682-h*u+58 if h*u>100 else 657); put(c,tx(nm,58,INK),x,722)
+            if u>.02: d.rounded_rectangle([x-150,672-h*u,x+150,672],22,fill=col+(255,)); put(c,tx(f'{val*u:.1f} lakh',70,WH,280),x,672-h*u+58 if h*u>100 else 647); put(c,tx(nm,58,INK),x,706)
     elif n==20:
         chapter(c,t,8)
         for a,x,nm,l1,l2,col,b in ((128.0,282,'T-bills','1-2 saal ka paisa','Mauqe ka intezar',BL,130.7),(134.42,798,'Shares','Lambe arse','ka paisa',G2,134.42)): put(c,card(480,400,WH,col,((nm,84,col,85),(l1,50,INK,205),(l2 if t>b else ' ',50,INK,290)),9),x,600,pop(t,a))
