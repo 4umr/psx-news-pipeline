@@ -70,6 +70,7 @@ def main() -> None:
     lb.add_argument("--record", action="store_true", help="our calls' live track record (run log + bot chat)")
     lb.add_argument("--wide", action="store_true", help="AI views on trial for the top 30 KSE-100 stocks (logged only)")
     lb.add_argument("--scorecard", action="store_true", help="monthly public scorecard of our calls (channel)")
+    lb.add_argument("--zones", action="store_true", help="store the fair values and accumulation zones now (nothing is sent)")
     lb.add_argument("--value", action="store_true", help="Value Watch now: large shares far below our fair value (channel)")
     lb.add_argument("--preview", action="store_true", help="with --scorecard or --value: bot chat only")
     lb.add_argument("--month", default="", help="with --scorecard: YYYY-MM (default last month)")
@@ -114,6 +115,10 @@ def main() -> None:
         from .sheets import run as sheets_run
         for line in sheets_run(load_config(), args.backfill, [x for x in args.only.split(",") if x] or None):
             print(line)
+        return
+    if args.cmd == "lab" and args.zones:
+        from .zonewatch import manual as zones
+        zones(load_config(), args.dry_run)
         return
     if args.cmd == "lab" and args.value:
         from .valuewatch import manual

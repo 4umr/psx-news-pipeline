@@ -430,5 +430,23 @@
     "lost20": 14
    }
   }
+ },
+ "alert": {
+  "cases": 190,
+  "companies": 73,
+  "won": 75,
+  "won_early": 76,
+  "won_late": 74,
+  "middle": 28,
+  "lost20": 13,
+  "dip": -8,
+  "dip_quarter": -21,
+  "reached": 59,
+  "step2": 75,
+  "step3": 51,
+  "bad": [
+   2,
+   13
+  ]
  }
 }

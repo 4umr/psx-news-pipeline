@@ -949,6 +949,10 @@ def _run(cfg: dict, state: State, sender: Sender, now: datetime, errors: list, f
         msg = S("call alerts", callwatch.check, now, state, cfg, view_now)
         if msg:
             sender.send_admin(msg)
+        from . import zonewatch   # a share came into its accumulation zone (stored fair values of the evening research)
+        got_ = S("accumulation zones", zonewatch.check, now, state, cfg, view_now, res_rows, default=[])
+        if got_:
+            S("accumulation cards", zonewatch.deliver, got_, cfg, state, sender, now)
         from . import positions   # positions you hold: sell reminders from the two-engine calls
         msg = S("sell reminders", positions.reminders, now, state, cfg)
         if msg:

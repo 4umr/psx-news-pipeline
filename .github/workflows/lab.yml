@@ -24,6 +24,7 @@ on:
           - lab --night --force
           - lab --record
           - lab --wide
+          - lab --zones
           - lab --value --preview
           - lab --value
           - lab --scorecard --preview

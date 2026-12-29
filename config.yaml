@@ -207,6 +207,9 @@ fair_value:
 # only as a backstop; each of them refuses to do the same work twice). Times in PKT, days 0 = Monday.
 # Private level alerts (bot chat) during the session for the stocks of last night's Research Lab report:
 # buy zone reached, fails-below line broken, targets reached; sell zone / support for warnings.
+zone_watch:              # zonewatch.py: a card when a share comes down into its accumulation zone (70-85% of our stored fair value)
+  enabled: true
+  chat: admin            # admin = the owner's bot chat; channel = entry cards go to the community channel
 level_alerts:
   enabled: true
   events_off: [in_zone, failed, target1, target2]   # logged and scored, not sent (28 Dec 2026): only sell-zone and broken-support warnings go out
