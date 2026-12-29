@@ -20,7 +20,7 @@ RULES = {  # sector: (plain name, method, buy at this share of value, made money
     "COMMERCIAL BANKS": ("banks", "div6", 0.85, 85, 364),
     "OIL & GAS EXPLORATION COMPANIES": ("oil and gas producers", "div3", 0.85, 100, 44),
     "POWER GENERATION & DISTRIBUTION": ("power companies", "both", 0.70, 87, 170),
-    "OIL & GAS MARKETING COMPANIES": ("fuel sellers", "fade", 0.70, 83, 174),
+    "OIL & GAS MARKETING COMPANIES": ("fuel and gas sellers", "fade", 0.70, 83, 174),
     "CEMENT": ("cement companies", "fade", 0.70, 84, 146),
 }
 METHOD = {"div6": "dividends", "div3": "dividends", "fade": "profit and assets", "both": "profit and dividends"}

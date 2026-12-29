@@ -256,7 +256,7 @@ def build(items: list[dict], st: dict, ch: dict, session: str, policy: float | N
     if near:
         extra.append("10% to 25% below fair value: " + ", ".join(f"{x['sym']} {x['below'] * 100:.0f}%" for x in near))
     how = ("Fair value is our own estimate, worked out with the method that has worked best for each sector (fertilizer, banks, oil and gas, "
-           "power, fuel sellers, cement; other sectors are not valued). Cheap shares can stay cheap: "
+           "power, fuel and gas sellers, cement; other sectors are not valued). Cheap shares can stay cheap: "
            "we also check profit direction, price trend, a normal year's profit and dividend cover. Since 2012, large shares 25% or more "
            "below value made money over the next year in 86% of cases, and in 88% of the 95 cases that passed every check "
            "(companies still listed today; 2018 was a bad year). " + NOTE)
