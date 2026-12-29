@@ -7,7 +7,7 @@
 | 2 | planned Mon 28 Dec, 9 pm | Reel, 39 s | Filer ya non-filer? | | | | | | | | | |
 | 3 | planned Wed 30 Dec, 9 pm | Swipe, 6 slides | 1 saal ya 5 saal? | | | | | | | | | |
 | 4 | planned Fri 1 Jan | Reel | PSX in 2026 (after the 31 Dec close) | | | | | | | | | |
-| 5 | ready 29 Dec 2026, not posted yet | Reel, 44 s | Gold, PSX or T-bills? | | | | | | | | | |
+| 5 | ready 29 Dec 2026, not posted yet | Reel, 43 s | Sona, shares ya T-bills? (three friends argue) | | | | | | | | | |
 
 Compare posts on sends per 1,000 reached and on average watch time. Review every Sunday; after 12 posts make more
 of the best type and drop the weakest.
@@ -20,6 +20,8 @@ of the best type and drop the weakest.
 - Rejected by the owner (29 Dec): three figures standing in a row under a chart on a white page ("looking like a cartoon").
 - Abdullah (yellow hoodie), Umer (black jacket) and the girl (navy, no name yet) are the signature. Models are never committed.
 - Source of reel 5: script `reels/team.json`; scenes, props and acting inside `job.enc` (whole scenes at 15 frames a second);
+  a full 1080x1920 frame takes about a minute on a GitHub machine, so 650 frames need 40+ minutes on 16: draw at 75% size, or put
+  the missing frame numbers in `todo.json` and run again; always check that no frame is missing before sending.
   `engine/reel5.py` = edit, `engine/sound5.py` = sound. The rejected white version is in `motion/whowon/`.
 - Reel 5 numbers (Rs 1 lakh to 24 Dec 2026, before tax, `research/best_days/reel_numbers.out`): 10 years gold 7.7 lakh, PSX 3.6,
   T-bills 3.2; 5 years PSX 3.8, gold 3.2, T-bills 2.1; 1 year T-bills 1.12, PSX 98,000, gold 82,000. Gold uses the local 24k tola
