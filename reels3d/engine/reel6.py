@@ -1,7 +1,7 @@
 """Reel 6: T-bills from start to finish. Three friends act it out; chapters, numbers and Roman Urdu captions on top."""
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import reel5 as M; from reel5 import *
-FPS=12; NF=int(END*FPS)-1; BL=(48,98,132); SH0=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,20,21,22,23,24]
+FPS=12; NF=int(END*FPS)-1; BL=(48,98,132); NEW=os.environ.get('NEW_OPENING')=='1'; SH0=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,20,21,22,23,24]
 A0=[l['t0'] for l in T['lines']]; CUT=[max(0,A0[n]-.04) if n else 0 for n in SH0]
 CLOSE=(2,5,7,9,11,14,18,21); FT={2:2000,5:2000,7:1980,9:2000,11:2000,14:1980,18:1990,21:1980}
 CAPT=[(.12,'Yaar, mere paas Rs 1 lakh hain'),(2.62,'Risk nahi lena'),(3.92,'Lekin ghar mein pare pare'),(5.88,'inki qeemat kam ho rahi hai'),(7.45,'Kya karun?'),(8.55,'Hukumat ko udhaar de do!'),(10.42,'Hukumat ko?'),(11.05,'Main?'),(12.32,'Ji! Mujhe paise chahiyen'),
@@ -14,6 +14,7 @@ CAPT=[(.12,'Yaar, mere paas Rs 1 lakh hain'),(2.62,'Risk nahi lena'),(3.92,'Leki
 (117.78,'Nahi!'),(118.55,'2006 se ab tak Rs 1 lakh'),(121.4,'T-bills mein 9.8 lakh bana'),(124.0,'aur shares mein 17 lakh'),(126.52,'Dono ka kaam alag hai'),(128.0,'Jo paisa 1-2 saal mein chahiye'),(130.65,'ya achay mauqe ke intezar mein hai'),(133.03,'wo T-bills mein'),(134.4,'Aur lambe arse ka paisa'),(136.5,'shares mein'),(137.9,'Aur koi nuqsan?'),
 (139.8,'3 baatein yaad rakho'),(141.0,'Munafe par tax katta hai'),(143.5,'Mehngai munafe ka bara hissa kha jati hai'),(146.92,'Aur waqt se pehle becho'),(148.86,'to qeemat kam mil sakti hai'),(150.76,'Aur agar sood se bachna hai'),(152.82,'to hukumat ke Ijarah Sukuk dekho'),(155.88,'Wah!'),(156.75,'Aaj se hukumat meri qarzdaar hai!'),
 (160.2,'Agli neelami 6 January ko hai'),(162.32,'Video save kar lein'),(163.7,'Community ka link bio mein hai')]
+if NEW: CAPT=[q for q in CAPT if not 3.9<q[0]<7.4]
 CH=((0,'Shuru'),(14.53,'T-bill kya hai?'),(27.12,'Kitna milta hai?'),(37.88,'4 qismein'),(50.53,'Neelami'),(64.94,'Kaise kharidein?'),(81.1,'Rate kya batata hai?'),(96.42,'T-bills aur shares'),(126.52,'Portfolio mein kaam'),(139.8,'3 baatein yaad rakho'),(155.88,'Aakhir'))
 def bar(c,t):
     d=ImageDraw.Draw(c); n=len(CH); x0,x1=60,1020; g=8; w=(x1-x0-g*(n-1))/n
@@ -42,7 +43,8 @@ RATES=((40.48,'1 mahina','12.25%',242),(41.58,'3 mahine','12.47%',246),(42.62,'6
 def over(c,t,s):
     n=SH0[s]
     if n==0:
-        if t<2.45: v=1-S((t-2.27)/.16); put(c,card(980,330,G,GO,(('T-BILLS',150,(255,214,110),112),('shuru se aakhir tak, asaan alfaaz mein',52,WH,248)),9,54),W/2,440,v*(1+.010*math.sin(t*5)))
+        if NEW: put(c,card(900,150,G,GO,(('Rs 1 lakh kahan rakhein?',72,WH,75),)),W/2,390,pop(t,.1) if t<4 else 1)
+        elif t<2.45: v=1-S((t-2.27)/.16); put(c,card(980,330,G,GO,(('T-BILLS',150,(255,214,110),112),('shuru se aakhir tak, asaan alfaaz mein',52,WH,248)),9,54),W/2,440,v*(1+.010*math.sin(t*5)))
         elif t>5.88: put(c,card(820,240,WH,RD,(('Mehngai, saalana',56,INK,62),('9.7%',128,RD,160)),8),W/2,430,pop(t,5.95)); src(c,'Mehngai (CPI), November 2026')
     elif n==4:
         chapter(c,t,1)
@@ -126,6 +128,7 @@ def frame(t):
     w,h=1296/(1.2*z),2304/(1.2*z); x=648-w/2; y=min(2304-h,max(0,1740-1480*h/1920)); c=im.crop((int(x),int(y),int(x+w),int(y+h))).resize((W,H),Image.BILINEAR).convert('RGBA')
     p=f'{FR}{min(int(t*FPS+1e-6),NF):04d}.png'
     if os.path.exists(p): f=Image.open(p).convert('RGBA'); f=f if f.size==(W,H) else f.resize((W,H),Image.LANCZOS); c.paste(f,(0,0),f)
+    if NEW and 7.3<t<CUT[1]: c=c.crop((120,345,120+880,345+1564)).resize((W,H),Image.LANCZOS)      # closer after the cut
     bar(c,t); over(c,t,s); cap(c,t); return c
 if __name__=='__main__':
     if sys.argv[1]=='still':
@@ -133,6 +136,8 @@ if __name__=='__main__':
         for k,t in enumerate(ts): s.paste(frame(t).convert('RGB').resize((296,526),Image.LANCZOS),(300*(k%7),534*(k//7)))
         s.save(B+(sys.argv[3] if len(sys.argv)>3 else 'still.png'))
     else:
-        p,n=int(sys.argv[1]),int(sys.argv[2]); N=int(END*F); a,b=N*p//n,N*(p+1)//n; pr=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(F),'-i','-','-c:v','libx264','-crf','18','-preset','medium','-pix_fmt','yuv420p',f'{B}part{p:02d}.mp4'],stdin=subprocess.PIPE)
+        if sys.argv[1]=='range': a,b,p=map(int,sys.argv[2:5])
+        else: p,n=int(sys.argv[1]),int(sys.argv[2]); N=int(END*F); a,b=N*p//n,N*(p+1)//n
+        pr=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(F),'-i','-','-c:v','libx264','-crf','18','-preset','medium','-pix_fmt','yuv420p',f'{B}part{p:02d}.mp4'],stdin=subprocess.PIPE)
         for f in range(a,b): pr.stdin.write(frame(f/F).convert('RGB').tobytes())
         pr.stdin.close(); pr.wait()

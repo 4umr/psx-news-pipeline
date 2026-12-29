@@ -1,7 +1,7 @@
 """Reel 6, new opening: what Rs 1 lakh left at home missed last year, with the topic on screen from the first frame."""
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import reel6 as Q; from reel6 import *
-B1=END; NH=int(END*FPS)-1; C1=T['lines'][1]['t0']-.06
+from reel5 import *
+FPS=12; NH=int(END*FPS)-1; C1=T['lines'][1]['t0']-.06
 CAPH=[(.05,'Agar pichle saal aap ke Rs 1 lakh'),(2.62,'ghar mein pare rahe'),(3.62,'to aap ne taqreeban'),(4.83,'Rs 12,000 chhor diye'),(6.35,'Itna munafa T-bill ne diya'),(8.80,'Lekin T-bill hai kya?'),(10.44,'Aur aap ise kaise kharid sakte hain?')]
 def frame(t):
     two=t>=C1; q=t-(C1 if two else 0); z=1.02*(1+.012*q); w,h=1296/(1.2*z),2304/(1.2*z); x=648-w/2; y=min(2304-h,max(0,1740-1480*h/1920)); c=SOFT.crop((int(x),int(y),int(x+w),int(y+h))).resize((W,H),Image.BILINEAR).convert('RGBA')
@@ -9,9 +9,9 @@ def frame(t):
     if os.path.exists(p): f=Image.open(p).convert('RGBA'); f=f if f.size==(W,H) else f.resize((W,H),Image.LANCZOS); c.paste(f,(0,0),f)
     if not two:
         k=1+.05*max(0,1-abs(t-5.0)/.25)
-        put(c,card(980,250,G,GO,(('Pichle saal aap ne',62,WH,62),('Rs 12,000 chhor diye?',88,(255,214,110),165)),9,50),W/2,345,k)
-        for a,x_,nm,vl,col in ((2.55,282,'Ghar mein rakhe','Rs 1,00,000',RD),(6.35,798,'T-bill mein','Rs 1,11,700',G2)): put(c,card(484,214,WH,col,((nm,54,INK,58),(vl,86,col,142)),8),x_,612,pop(t,a))
-        src(c,'Rs 1 lakh, 1 saal (24 Dec 2026 tak), 3 mahine ke T-bills, tax se pehle.')
+        put(c,card(400,112,GO,G,(('T-BILLS',80,INK,56),),7,34),W/2,222); put(c,card(980,226,G,GO,(('Pichle saal aap ne taqreeban',56,WH,60),('Rs 12,000 chhor diye?',88,(255,214,110),150)),9,46),W/2,407,k)
+        for a,x_,nm,vl,col in ((2.55,282,'Ghar mein rakhe','Rs 1,00,000',RD),(6.35,798,'T-bill mein','Rs 1,11,700',G2)): put(c,card(484,186,WH,col,((nm,50,INK,50),(vl,84,col,126)),8),x_,628,pop(t,a))
+        src(c,'Rs 1 lakh, 1 saal (24 Dec 2026 tak), 3 mahine ke T-bills, tax se pehle.',118)
     else:
         put(c,card(640,170,GO,G,(('T-BILLS',118,INK,85),),9,50),W/2,330,pop(q,-.05)); v=pop(t,8.95); put(c,card(980,150,G,GO,(('Kya hain?',86,WH,75),),8,44),W/2,545,v)
         put(c,card(980,150,G,GO,(('Kaise kharidein?',86,WH,75),),8,44),W/2,725,pop(t,10.5)); 
