@@ -8,6 +8,7 @@
 | 3 | planned Wed 30 Dec, 9 pm | Swipe, 6 slides | 1 saal ya 5 saal? | | | | | | | | | |
 | 4 | planned Fri 1 Jan | Reel | PSX in 2026 (after the 31 Dec close) | | | | | | | | | |
 | 5 | ready 29 Dec 2026, not posted yet | Reel, 43 s | Sona, shares ya T-bills? (three friends argue) | | | | | | | | | |
+| 6 | ready 29 Dec 2026, post before the 6 Jan auction | Reel, 2 min 47 s | T-bills, start to finish (three friends) | | | | | | | | | |
 
 Compare posts on sends per 1,000 reached and on average watch time. Review every Sunday; after 12 posts make more
 of the best type and drop the weakest.
@@ -26,6 +27,10 @@ of the best type and drop the weakest.
 - Reel 5 numbers (Rs 1 lakh to 24 Dec 2026, before tax, `research/best_days/reel_numbers.out`): 10 years gold 7.7 lakh, PSX 3.6,
   T-bills 3.2; 5 years PSX 3.8, gold 3.2, T-bills 2.1; 1 year T-bills 1.12, PSX 98,000, gold 82,000. Gold uses the local 24k tola
   rate, not the world price. One-year periods since 2010: PSX down 25%, gold down 24% of the time.
+- Reel 6 (T-bills, `reels/tbills.json`, `reels3d/engine/reel6.py`, `sound6.py`): SBP cut-off rates of 23 Dec 2026 (12.25 / 12.47 / 12.69 / 12.90%),
+  Rs 1 lakh in 12 months costs Rs 88,602; Rs 1.154 trillion raised; CPI 9.7% (Nov 2026); 19 of 19, 4 of 12 and 9.8 / 17.1 lakh from
+  `docs/market-compass.md` and `research/market_compass/together.out`. Left out because sources disagree: the exact tax rate, and whether
+  small bids get the cut-off or the average rate. The rates and "6 January" date: re-record or re-caption before posting it later.
 
 ## January plan with the community's ideas (proposed 26 Dec 2026, waiting for the owner's OK)
 Members asked for: global news and PSX, stock analysis, owning the brands they use, how much the market grows, and the
