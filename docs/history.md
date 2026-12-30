@@ -1826,6 +1826,17 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   in state `shadow`. Scores in state/agree.json (swing cache), log at month ends scored at 21 / 63 sessions
   (`agree.record_line` in record.py); shown on the engine card, /predict, /trade and /myreport (k from the calls file).
 
+## On-request cards: how fresh (30 Dec 2026) - `levelwatch.price_now`, `now_line`
+- Umer: do the bot commands run code or send saved data? Every command runs when sent. Live price: /fair, /trade, /zones, /levels, /calls, /positions, /myreport,
+  /lp, a ticker, /broker. /predict and /report are worked out on the last completed close (tested that way) and now also give the price at that moment.
+  Stored by design: the evening's levels and zones (they change once a day), /mytrades, the saved holdings of /myportfolio.
+
+## Brokers' active calls (30 Dec 2026) - `brokercalls.active`, `compiled_targets`, `active_card`
+- Umer: "it also need to check current latest calls made by brokers active ones". Before: only JS's daily picks and SCS were current; the newest AHL and IGI
+  targets were from Feb 2026 and Dec 2025. Now 413 live targets from 18 brokers + open short-term picks. Rules in `docs/broker-track-record.md`.
+- Found while building: NATF's 5-for-1 split (14 Dec) made older targets look like +600%: `active` moves the target with the split. The JS card ran past its
+  footer (card height now follows the content). (The -13% below was measured without dividends; corrected to -7% on 26 Dec.)
+
 ## Broker track record (24 Dec 2026) - `brokercalls.py`, `docs/broker-track-record.md`, private, bot chat
 - Umer: "broker research PDFs, and the image of that broker before, what was their call, because most brokers are giving
   false calls". Calls read from the brokers' own published notes: JS Global technical outlook (Karachi Stocks archive, 598 notes

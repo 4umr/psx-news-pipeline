@@ -3333,6 +3333,47 @@ def brokercalls_tests() -> list[str]:
     ok("a finished target is scored on its own date: +11%, touched", r.state == "done" and _close(r.ret, 0.11) and bool(r.hit))
     ok("a printed price that is not the stock's price is not scored", g[("AHL", "2026-01-06", "AAA", "target")].state == "price mismatch")
     ok("unknown stock left out", g[("JS", "2026-01-05", "ZZZ", "pick")].state == "no price")
+    # the compiled list of live targets, and what is still active
+    td = "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>"
+    post = {"slug": "aaa-target-price", "title": {"rendered": "AAA Target Price 2027: What Brokers Expect"}, "content": {"rendered": "<table>" + "".join([
+        td.format("AKD", "1,303", "24 Dec 2026", "Dec 2027"), td.format("Growth Sec", "120.5", "03 Dec 2026", "Jun 2027"),
+        td.format("Old", "99", "01/01/2025", ""), td.format("Late", "99", "01 Jan 2024", "Dec 2024"), td.format("<strong>Average</strong>", "700", "", "")]) + "</table>"}}
+    pt = B.parse_targets([post, {**post, "title": {"rendered": "ZZZ Target"}}], {"AAA"}, _dt(2026, 12, 30).date())
+    ok("target table: two dated rows read, old, finished, average rows and unknown shares refused",
+       [(x["b"], x["s"], x["t1"], x["d"], x["due"], x["call"]) for x in pt] ==
+       [("AKD", "AAA", 1303.0, "2026-12-24", "2027-12-31", "target"), ("GROWTH", "AAA", 120.5, "2026-12-03", "2027-06-30", "target")])
+    tb = {**base, "kind": "target", "call": "target", "stop": None, "due": "2026-12-31"}
+    ac = pd.DataFrame([{**tb, "b": "AKD", "d": "2026-01-05", "s": "AAA", "t1": 500.0},      # replaced by the newer one
+                       {**tb, "b": "AKD", "d": "2026-01-20", "s": "AAA", "t1": 193.5},      # last close 129: +50%
+                       {**tb, "b": "AHL", "d": "2026-01-05", "s": "AAA", "t1": 110.0},      # touched on the way up: not active
+                       {**tb, "b": "IGI", "d": "2026-01-05", "s": "BBB", "t1": 300.0},      # 2-for-1 split: 150 against 100
+                       {**tb, "b": "MMK", "d": "2026-01-05", "s": "BBB", "t1": 9000.0},     # misprint
+                       {**tb, "b": "BMA", "d": "2026-01-05", "s": "BBB", "t1": 240.0, "due": "2026-03-01"},      # ends within 30 days
+                       {**base, "d": "2026-02-12", "s": "AAA", "t1": 135.0, "t2": None, "stop": 120.0},           # open: 129 now
+                       {**base, "b": "SCS", "d": "2026-02-13", "s": "AAA", "t1": 131.0, "t2": None, "stop": 120.0}])
+    t0 = pd.Timestamp("2026-02-16")
+    T, pk = B.active(ac, B.score(ac, raw, flat, flat), raw, None, t0)
+    ok("active targets: newest per broker, untouched, split-adjusted, no misprint, not nearly over",
+       {(r.b, r.s): (round(r.t, 2), round(r.up, 3)) for r in T.itertuples()} == {("AKD", "AAA"): (193.5, 0.5), ("IGI", "BBB"): (150.0, 0.5)})
+    ok("open picks: both notes, room to the target from the price now", {r.b: round(r.up, 4) for r in pk.itertuples()} == {"JS": 0.0465, "SCS": 0.0155})
+    T2, pk2 = B.active(ac, B.score(ac, raw, flat, flat), raw, {"AAA": (132.0, 1.0), "BBB": (500.0, 1.0)}, t0)
+    ok("a live price ends a pick at its target; an impossible live price is ignored",
+       list(pk2["b"]) == ["JS"] and float(T2[T2["s"] == "BBB"]["now"].iloc[0]) == 100.0)
+    cs = B.consensus(pd.DataFrame({"b": list("abcde"), "s": "AAA", "t": [90.0, 110, 120, 130, 200], "now": 100.0}))
+    ok("five brokers: lowest 90, middle 120, highest 200, gap +20%", len(cs) == 1 and (cs.lo[0], cs.mid[0], cs.hi[0]) == (90, 120, 200) and _close(cs.up[0], 0.2))
+    ok("a share with four brokers is not listed", not len(B.consensus(pd.DataFrame({"b": list("abcd"), "s": "AAA", "t": 120.0, "now": 100.0}))))
+    ok("record card: the finished year until the end of March, then the running one",
+       [B.record_year(pd.Timestamp(x)) for x in ("2026-12-30", "2027-01-15", "2027-04-02")] == ["2026-12-31", "2026-12-31", "2027-12-31"])
+    ok("a target without a rating counts as a Buy only from +10%",
+       list(B._buyish(pd.DataFrame({"kind": "target", "call": ["target", "target", "buy", "hold"], "need": [0.12, 0.05, 0.02, 0.3]}))) == [True, False, True, False])
+    from . import levelwatch as LW
+    noon = _dt(2026, 12, 30, 12, 0)
+    with mock.patch.object(LW, "price_now", return_value={"AAA": 103.0}):
+        ok("a card worked out on the last close also gives the price now",
+           LW.now_line("AAA", 100.0, "2026-12-29", noon).startswith("Price now Rs 103.00 at 12:00 (+3.0% today)"))
+        ok("no second price once today's close is used, nor when the live price cannot be right",
+           LW.now_line("AAA", 100.0, "2026-12-30", noon) == "" and LW.now_line("AAA", 500.0, "2026-12-29", noon) == "")
+    ok("no live price at the weekend or before the open", LW.price_now({"AAA"}, _dt(2027, 1, 2, 12, 0)) == {} and LW.price_now({"AAA"}, _dt(2026, 12, 30, 8, 0)) == {})
     big = pd.DataFrame({"b": "NBP", "sym": "NBP", "date": days[:3], "o": [200, 170, 170], "h": [200, 170, 170], "l": [200, 170, 170], "c": [200.0, 170.0, 170.0],
                         "v": 1, "ref": [200.0, 170.0, 170.0]})
     ok("a 15% cash dividend is not a split", float(B.splits(big).min()) == 1.0)

@@ -610,11 +610,14 @@ def run(cfg: dict, syms: list[str], dry: bool = False) -> None:
             out.mkdir(exist_ok=True)
             (out / f"predict_{sym}.png").write_bytes(png)
             (out / f"predict_{sym}.txt").write_text(caption(r) + "\n\n" + r["facts"], encoding="utf-8")
-        full = caption(r)
+        from .levelwatch import now_line
+        live = now_line(sym, r["price"], r["asof"])
+        full = caption(r) + (f"\n\n<b>{esc(live)}</b>" if live else "")
         cal = r["p"]["cal"]
         short = (f"<b>{esc(r['name'])} ({esc(sym)}): {r['outlook'].lower()}</b>\n"
                  + esc(f"Beat the market {cal['beat1']:.0f}% of the time over 1 month, {cal['beat3']:.0f}% over 3 months "
-                       "(odds from history). Details below."))
+                       "(odds from history). Details below.")
+                 + (f"\n{esc(live)}" if live else ""))
         s.send_admin_photo(png, short if len(full) > 1000 else full, name=f"predict_{sym}")
         if len(full) > 1000:
             s.send_admin(full)

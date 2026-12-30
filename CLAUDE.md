@@ -115,4 +115,4 @@ ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /fair, /zone
 ## Open items
 - From him: healthchecks.io ping address, Google Sheets key (or drop the job), logo as PNG, SECP January 2026 rules check, weekly member numbers.
 - Community posts agreed in the plan, not built: Results Watch (February), Economy Watch, Warning Watch.
-- `brokercalls.INDEX_TARGETS` needs the December 2027 targets. KSE-100 rebalancing preview stays off until the March 2027 notice.
+- `brokercalls.INDEX_TARGETS`: add the next year each December. KSE-100 rebalancing preview stays off until the March 2027 notice.

@@ -8,7 +8,8 @@ used from the phone without opening GitHub:
   /note FABL                         Stock of the Day note preview for that company, to this chat only
   /report SYS                        full research report (10+ pages + PDF) with a short plain-words summary
   /portfolio + holdings, or a CSV / Excel file from the broker: full portfolio review, 8 pages (lab.yml)
-  /broker JS, /broker FFC, /broker   what a broker called before (or all calls on a stock) and what happened;
+  /broker                     every broker's active calls now, and their record; /broker active = only the active ones
+  /broker JS, /broker FFC     one broker, or every broker on one stock: live targets, earlier calls and what happened;
                                      a broker's research PDF sent to the chat is read, saved and scored
   /levels                            last night's Research Lab levels with live prices
   /bought FFC 100 @ 560, /sold FFC @ 610, /positions   your positions; sell reminders from the two-engine calls
@@ -47,7 +48,7 @@ HELP = ("<b>Commands</b> (only this chat can use them)\n"
         "broker's CSV / Excel file: full portfolio review, 8 pages (about 6-8 minutes). <b>/portfolio</b> alone "
         "repeats the last one\n"
         "<b>/plan</b>: an investment plan for your goal, time and risk (send /plan to get the questions)\n"
-        "<b>/broker</b>: what the brokers called before and what happened; <b>/broker JS</b> for one broker, <b>/broker FFC</b> "
+        "<b>/broker</b>: the brokers' active calls now and their record; <b>/broker AKD</b> for one broker, <b>/broker FFC</b> "
         "for one stock. Send a broker's research PDF here and its calls are read, saved and scored\n"
         "<b>/calls</b>: every swing call we made, running with live prices and closed with the result\n"
         "<b>/levels</b>: last night's Research Lab levels with live prices\n"
@@ -65,7 +66,7 @@ MENU = [("fair", "Right price to buy: /fair FFC"), ("zones", "Shares in their ac
         ("myportfolio", "My saved portfolio"), ("lp", "Long plan: prices, checks, what to do"),
         ("lpbuy", "Long plan, save a purchase: /lpbuy FFC 100 @ 500"), ("positions", "Stocks I bought and when to sell"),
         ("bought", "Save a purchase: /bought FFC 100 @ 560"), ("sold", "Save a sale: /sold FFC @ 610"),
-        ("holdings", "News check on my stocks"), ("broker", "What brokers called before: /broker JS"),
+        ("holdings", "News check on my stocks"), ("broker", "Brokers' active calls and record: /broker FFC"),
         ("portfolio", "Full portfolio review"), ("plan", "Investment plan for a goal"),
         ("mytrades", "Calls I took or skipped"), ("note", "Stock of the Day preview: /note FABL"),
         ("status", "Is everything running"), ("help", "All commands")]
@@ -432,7 +433,7 @@ def respond(text: str, state, cfg: dict, now: datetime) -> str:
         used["n"] += 1
         state.data["tg_dispatch"] = used
         log.info("owner command: brokers")
-        return f"Looking up what {esc(what) if what else 'the brokers'} called before and what happened. About 3 minutes."
+        return f"Reading the latest broker calls{' for ' + esc(what) if what and what != 'ACTIVE' else ''} and their record. About 3 minutes."
     if cmd in ("trade", "t", "tc", "setup", "call"):
         return _trade(arg, state, cfg, now)
     if cmd in ("fair", "value", "fairvalue", "price", "rightprice", "fv"):
