@@ -93,3 +93,8 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - Why not just add the ten-year winners (`four_winners.py`, 30 Dec 2016 to 24 Dec 2026, after dividend tax): 82 KSE-100 members of that day with full history: 10 made 20%+ a year, median 6.4%, 56 below inflation (11.4%).
   FFC was 75th of 76 on the five years before, then first; the eight stars of 2012-16 made 3.7% a year together. FFC 8.5% to Dec 2021 then 58%, UBL -4% then 54%, BAFL 6.5% then 45%. The six plan shares 21.5%.
   The dividend rule would not have bought FFC, UBL or BAFL at the end of 2016 either.
+- Against every index, ETF and fund (`versus_indices.py`, to 24 Dec 2026, a year; plan = the rules with 75% shares, 15% T-bills, 10% gold, after dividend tax and trading cost, before tax on gains):
+  10 / 5 / 3 / 1 years: plan 19.6 / 36.6 / 37.0 / -0.1%, KSE-100 13.6 / 30.5 / 39.4 / -2.1, KMI-30 11.9 / 28.1 / 33.2 / 0.9. Worst fall in 10 years: plan -24%, KSE-100 -49%, KMI-30 -55%.
+  Published KSE-30 leaves dividends out in practice (it drops behind on heavy ex-dividend days), KMI-30 includes them. PSX Dividend 20: real level 10,000 on 29 Oct 2020 to 77,913 = 39.5% a year, AHEAD of the plan (34.3%), no tax or cost
+  in it; our copy from the rulebook gave 33.6% there, so earlier years are an estimate (10 years about 20 to 21.5%, worst fall -41%). Equity funds to 11 Dec 2026: plan ahead of 25 of 31 over 3 years and 31 of 32 over 2 years.
+- Data trap: `scs.index_history` returns the KSE-100 for any index name it does not know (only KSE 100, KSE 30 and KMI 30 have their own history).

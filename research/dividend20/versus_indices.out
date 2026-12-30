@@ -1,0 +1,32 @@
+KSE 30 gap to KSE-100 on 209 heavy ex-dividend days -0.269% other days 0.075% gap a year from ex days -4.7% slope -0.051
+KMI 30 gap to KSE-100 on 209 heavy ex-dividend days -0.022% other days 0.028% gap a year from ex days -0.4% slope -0.006
+REAL Dividend 20 77,913 / 10,000 = x7.79 a year 0.395 | copy x 5.97 0.336 after 15% dividend tax 0.313
+copy members now ['AHCL', 'AKBL', 'BAFL', 'BAHL', 'BOP', 'CSAP', 'EFERT', 'FCL', 'FFC', 'HBL', 'HUBC', 'INDU', 'MCB', 'MTL', 'NBP', 'NOVENTRA', 'OGDC', 'POL', 'PPL', 'UBL']
+
+a year                                         10y          5y          3y          2y          1y since Oct20     2012-26   worst fall 10y  beat CPI 5y  worst 5y  mid 5y
+PLAN: rules 75 / T-bills 15 / gold 10        19.6%       36.6%       37.0%       32.2%       -0.1%       34.3%       18.9%       -24%        61%     3.0%     9.3% n117
+rules, shares only                           19.4%       41.1%       43.7%       38.2%        1.1%       39.0%       20.3%       -43%        53%    -1.1%     8.3% n117
+today's six 75/15/10 (hindsight)             20.1%       36.6%       38.1%       22.2%        9.7%       30.9%       21.6%       -27%        79%     5.8%    14.2% n117
+PSX Dividend 20 copy, no tax                 21.5%       38.8%       41.8%       29.7%      -10.3%       33.8%       29.6%       -41%        79%     6.1%    20.5% n117
+PSX Dividend 20 copy, dividend tax           19.7%       36.3%       39.6%       27.9%      -11.3%       31.5%       27.8%       -43%        77%     4.9%    19.1% n117
+KSE-100                                      13.6%       30.5%       39.4%       22.0%       -2.1%       26.2%       18.5%       -49%        49%    -2.9%     8.8% n117
+KSE-30 as published                           6.8%       22.8%       33.1%       16.8%       -7.1%       18.8%           -       -73%        25%    -8.9%    -1.3% n84
+KMI-30                                       11.9%       28.1%       33.2%       18.6%        0.9%       24.6%           -       -55%        37%    -4.2%     4.8% n84
+NIT ETF                                          -       32.1%       40.2%       22.4%       -3.9%       26.2%           -       -22%
+UBL ETF                                          -       31.1%       43.0%       29.5%       -4.7%       25.4%           -       -29%
+Meezan ETF                                       -       22.1%       26.3%       10.4%       -2.1%       16.2%           -       -40%
+NBP ETF                                          -       29.3%       36.7%       20.0%       -5.3%       24.7%           -       -23%
+T-bills                                      10.5%       13.8%       12.8%       10.1%       10.0%       12.4%        9.5%         0%        38%     6.3%     7.4% n117
+inflation                                    11.4%       13.5%        7.4%        7.0%        9.5%       13.5%        9.4%         0%         0%     4.5%     9.6% n117
+2015-19 {'PLAN: rules 75 / T-bil': '+30%', 'rules, shares only': '+18%', "today's six 75/15/10 (": '+73%', 'PSX Dividend 20 copy, ': '+61%', 'KSE-100': '+27%', 'KSE-30 as published': '-10%', 'KMI-30': '+30%', 'T-bills': '+38%', 'inflation': '+33%'}
+2020-22 {'PLAN: rules 75 / T-bil': '+37%', 'rules, shares only': '+29%', "today's six 75/15/10 (": '+27%', 'PSX Dividend 20 copy, ': '+32%', 'KSE-100': '-1%', 'KSE-30 as published': '-20%', 'KMI-30': '+3%', 'T-bills': '+28%', 'inflation': '+57%'}
+2023-26 {'PLAN: rules 75 / T-bil': '+356%', 'rules, shares only': '+461%', "today's six 75/15/10 (": '+307%', 'PSX Dividend 20 copy, ': '+388%', 'KSE-100': '+314%', 'KSE-30 as published': '+227%', 'KMI-30': '+259%', 'NIT ETF': '+330%', 'UBL ETF': '+363%', 'Meezan ETF': '+202%', 'NBP ETF': '+269%', 'T-bills': '+71%', 'inflation': '+50%'}
+fall 2017-19 {'PLAN: rules 75 / T-bil': '-21%', 'rules, shares only': '-37%', "today's six 75/15/10 (": '-10%', 'PSX Dividend 20 copy, ': '-42%', 'KSE-100': '-46%', 'KSE-30 as published': '-52%', 'KMI-30': '-50%', 'T-bills': '+16%', 'inflation': '+18%'}
+fall 2021-23 {'PLAN: rules 75 / T-bil': '+7%', 'rules, shares only': '-0%', "today's six 75/15/10 (": '+17%', 'PSX Dividend 20 copy, ': '-16%', 'KSE-100': '-21%', 'KSE-30 as published': '-28%', 'KMI-30': '-19%', 'NIT ETF': '-12%', 'UBL ETF': '-23%', 'Meezan ETF': '-34%', 'NBP ETF': '-16%', 'T-bills': '+17%', 'inflation': '+39%'}
+fall 2026 {'PLAN: rules 75 / T-bil': '-4%', 'rules, shares only': '-3%', "today's six 75/15/10 (": '-1%', 'PSX Dividend 20 copy, ': '-18%', 'KSE-100': '-12%', 'KSE-30 as published': '-17%', 'KMI-30': '-9%', 'NIT ETF': '-12%', 'UBL ETF': '-14%', 'Meezan ETF': '-13%', 'NBP ETF': '-15%', 'T-bills': '+9%', 'inflation': '+9%'}
+
+FUNDS 2y to 11 Dec: n 32 median 36% best NBP Financial Sector Fund 90% 2nd MCB Pakistan Stock Market Fund 65% worst 14%
+{'PLAN: rules 75 / T-bills 15 / ': (71, 'ahead of 31/32'), 'rules, shares only': (86, 'ahead of 31/32'), "today's six 75/15/10 (hindsigh": (56, 'ahead of 28/32'), 'PSX Dividend 20 copy, no tax': (68, 'ahead of 31/32'), 'PSX Dividend 20 copy, dividend': (64, 'ahead of 30/32'), 'KSE-100': (54, 'ahead of 28/32'), 'KSE-30 as published': (43, 'ahead of 27/32'), 'KMI-30': (46, 'ahead of 28/32'), 'NIT ETF': (56, 'ahead of 28/32'), 'UBL ETF': (71, 'ahead of 31/32'), 'Meezan ETF': (28, 'ahead of 7/32'), 'NBP ETF': (53, 'ahead of 28/32'), 'T-bills': (21, 'ahead of 2/32'), 'inflation': (14, 'ahead of 1/32')}
+
+FUNDS 3y to 11 Dec: n 31 median 123% best Alfalah GHP Dedicated Equity Fund 373% 2nd NBP Financial Sector Fund 226% worst 76%
+{'PLAN: rules 75 / T-bills 15 / ': (149, 'ahead of 25/31'), 'rules, shares only': (184, 'ahead of 28/31'), "today's six 75/15/10 (hindsigh": (153, 'ahead of 26/31'), 'PSX Dividend 20 copy, no tax': (169, 'ahead of 27/31'), 'PSX Dividend 20 copy, dividend': (157, 'ahead of 26/31'), 'KSE-100': (158, 'ahead of 26/31'), 'KSE-30 as published': (124, 'ahead of 16/31'), 'KMI-30': (127, 'ahead of 18/31'), 'NIT ETF': (167, 'ahead of 27/31'), 'UBL ETF': (180, 'ahead of 27/31'), 'Meezan ETF': (95, 'ahead of 3/31'), 'NBP ETF': (147, 'ahead of 24/31'), 'T-bills': (44, 'ahead of 0/31'), 'inflation': (24, 'ahead of 0/31')}
