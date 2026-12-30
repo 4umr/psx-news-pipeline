@@ -86,3 +86,7 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   Weak phase (index under its 200-day average, 3-month yield up half a point): six dividend shares made +6% in the next 6 months against T-bills +5% (ahead in 53%), but the 15 highest payers chosen WITHOUT hindsight -5% (ahead in 23%);
   over 24 months the six were ahead in 70%. Buying in 6 monthly parts beat all at once in 65% of weak-phase starts (12 parts 70%), only 34% of all starts. Few separate cases (2008, 2018-19, 2021-23).
   A lower yield limit in `review_points.run` (6% instead of 9%) = 22.1% a year against 20.0%, worst fall -49% against -29%.
+- A part for fast growers (`growers.py`, `grower_engine.py`, quarter ends March 2015 to December 2026, before tax on gains). Rule fixed in advance: KSE-100 member, profit +15% a year over 3 years, ROE 20%+, P/E up to 10,
+  latest quarter not weaker, 5 names: 14.8% a year, worst fall -47%, against 19.8% / -29% for the dividend rule and 15.7% / -39% for the KSE-100. Twelve other versions: 10.5 to 17.1%, none beat the dividend rule. Mix 75/0/15/10
+  (dividend/growers/T-bills/gold) 19.1%, 50/25/15/10 18.2%. The live growth engine reviewed every 6 months instead: 19.7% alone, mix 19.3%, 17 new names a year: no real gain. Five-year periods of the 75/0/15/10 mix:
+  worst 3.8% a year, middle 11.8%, best 37.9%, 16%+ in 46% (28 overlapping periods). So 16 to 20% is a good-market result, not a target to promise.

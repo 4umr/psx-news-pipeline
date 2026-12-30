@@ -1,0 +1,17 @@
+income rule alone                         19.8% | 15-19   4.9% | 20-22   9.1% | 23-26  54.5% | fall -29% | 5y worst 0.5% mid 9.0% best 42.5% | beat CPI 46% | 16%+ 46% 
+KSE-100                                   15.7% | 15-19   6.5% | 20-22  -0.3% | 23-26  46.7% | fall -39% | 5y worst -2.6% mid 6.0% best 32.5% | beat CPI 39% | 16%+ 39% 
+growth engine, every 3 months (mean path)  22.8% | 15-19   9.4% | 20-22  12.0% | 23-26  57.0% | fall -37% | 5y worst 1.9% mid 8.6% best 47.5% | beat CPI 54% | 16%+ 43% range 22%-23% new/yr 27 held 13
+growth engine, every 6 months (mean path)  19.7% | 15-19   8.0% | 20-22   7.7% | 23-26  52.9% | fall -37% | 5y worst 1.0% mid 6.4% best 41.0% | beat CPI 39% | 16%+ 39% range 16%-22% new/yr 17 held 13
+growth engine, every 12 months (mean path)  18.5% | 15-19   7.3% | 20-22   5.7% | 23-26  51.1% | fall -42% | 5y worst -0.6% mid 5.7% best 37.0% | beat CPI 39% | 16%+ 39% range 16%-21% new/yr 10 held 13
+mix 75/0/15/10 engine 6m                  19.1% | 15-19   6.5% | 20-22  10.9% | 23-26  45.3% | fall -12% | 5y worst 3.8% mid 11.8% best 37.9% | beat CPI 46% | 16%+ 46% range 19.1%-19.1%
+mix 60/15/15/10 engine 6m                 19.2% | 15-19   7.1% | 20-22  10.9% | 23-26  45.1% | fall -13% | 5y worst 4.2% mid 11.2% best 37.7% | beat CPI 46% | 16%+ 46% range 18.7%-19.7%
+mix 60/15/15/10 engine 12m                19.1% | 15-19   7.0% | 20-22  10.6% | 23-26  44.9% | fall -14% | 5y worst 4.0% mid 11.0% best 37.0% | beat CPI 46% | 16%+ 46% range 18.7%-19.3%
+mix 50/25/15/10 engine 6m                 19.3% | 15-19   7.4% | 20-22  10.8% | 23-26  45.0% | fall -14% | 5y worst 4.3% mid 10.9% best 37.5% | beat CPI 50% | 16%+ 46% range 18.4%-20.0%
+mix 50/25/15/10 engine 12m                19.0% | 15-19   7.3% | 20-22  10.4% | 23-26  44.6% | fall -15% | 5y worst 4.1% mid 10.4% best 36.5% | beat CPI 50% | 16%+ 46% range 18.4%-19.5%
+mix 40/35/15/10 engine 6m                 19.3% | 15-19   7.8% | 20-22  10.8% | 23-26  44.8% | fall -14% | 5y worst 4.5% mid 10.6% best 37.3% | beat CPI 57% | 16%+ 46% range 18.1%-20.3%
+mix 40/35/15/10 engine 12m                19.0% | 15-19   7.5% | 20-22  10.2% | 23-26  44.3% | fall -17% | 5y worst 4.1% mid 9.9% best 36.0% | beat CPI 57% | 16%+ 46% range 18.1%-19.6%
+mix 50/30/10/10 engine 6m                 19.8% | 15-19   7.5% | 20-22  10.8% | 23-26  46.9% | fall -17% | 5y worst 4.1% mid 10.7% best 38.8% | beat CPI 50% | 16%+ 46% range 18.7%-20.5%
+mix 50/30/10/10 engine 12m                19.4% | 15-19   7.3% | 20-22  10.2% | 23-26  46.5% | fall -18% | 5y worst 3.8% mid 10.1% best 37.6% | beat CPI 50% | 16%+ 46% range 18.7%-19.9%
+by year {2016: ('inc +14%', 'eng +17%'), 2017: ('inc +29%', 'eng +46%'), 2018: ('inc -12%', 'eng -18%'), 2019: ('inc -10%', 'eng +4%'), 2020: ('inc -11%', 'eng -25%'), 2021: ('inc +37%', 'eng +45%'), 2022: ('inc +11%', 'eng +18%'), 2023: ('inc +3%', 'eng -8%'), 2024: ('inc +105%', 'eng +65%'), 2025: ('inc +60%', 'eng +89%'), 2026: ('inc +38%', 'eng +32%')}
+correlation of quarterly moves 0.76
+latest list {'2026-09': ['APL', 'BAFL', 'DCR', 'EPCL', 'FCEPL', 'HPL', 'MARI', 'OGDC', 'PAKOXY', 'PAKT', 'POL', 'PRL'], '2026-10': ['AHCL', 'APL', 'DCR', 'FCCL', 'FCEPL', 'FFC', 'NRL', 'OGDC', 'PAKOXY', 'PAKT', 'PIOC', 'PNSC', 'POL'], '2026-11': ['APL', 'BAFL', 'COLG', 'DCR', 'EFERT', 'FCEPL', 'FFC', 'OGDC', 'PAKT', 'PIOC', 'PNSC', 'POL']}
