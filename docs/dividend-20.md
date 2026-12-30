@@ -90,3 +90,6 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
   latest quarter not weaker, 5 names: 14.8% a year, worst fall -47%, against 19.8% / -29% for the dividend rule and 15.7% / -39% for the KSE-100. Twelve other versions: 10.5 to 17.1%, none beat the dividend rule. Mix 75/0/15/10
   (dividend/growers/T-bills/gold) 19.1%, 50/25/15/10 18.2%. The live growth engine reviewed every 6 months instead: 19.7% alone, mix 19.3%, 17 new names a year: no real gain. Five-year periods of the 75/0/15/10 mix:
   worst 3.8% a year, middle 11.8%, best 37.9%, 16%+ in 46% (28 overlapping periods). So 16 to 20% is a good-market result, not a target to promise.
+- Why not just add the ten-year winners (`four_winners.py`, 30 Dec 2016 to 24 Dec 2026, after dividend tax): 82 KSE-100 members of that day with full history: 10 made 20%+ a year, median 6.4%, 56 below inflation (11.4%).
+  FFC was 75th of 76 on the five years before, then first; the eight stars of 2012-16 made 3.7% a year together. FFC 8.5% to Dec 2021 then 58%, UBL -4% then 54%, BAFL 6.5% then 45%. The six plan shares 21.5%.
+  The dividend rule would not have bought FFC, UBL or BAFL at the end of 2016 either.
