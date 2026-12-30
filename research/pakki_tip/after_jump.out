@@ -1,0 +1,32 @@
+['date', 'sym', 'o', 'h', 'l', 'c', 'v', 'ref'] 1365191
+ref ref
+all doubled in 60 sessions         n 1076 shares 380 | 12m: lower 37% median +25% mean +inf% | 3m lower 50% med -0% 6m lower 46% med +5% | fell 40% from peak 74% | buyer down 40% at some point 35% 30% 51% | median peak day 136
+thin (<Rs 1m a day before)         n  862 shares 314 | 12m: lower 35% median +28% mean +inf% | 3m lower 51% med -0% 6m lower 45% med +6% | fell 40% from peak 77% | buyer down 40% at some point 36% 30% 51% | median peak day 144
+Rs 1-20m                           n  158 shares 116 | 12m: lower 42% median +11% mean +24115% | 3m lower 47% med +1% 6m lower 51% med -2% | fell 40% from peak 65% | buyer down 40% at some point 32% 30% 51% | median peak day 93
+big (Rs 20m+ a day)                n   56 shares  43 | 12m: lower 39% median +15% mean +180880098281600% | 3m lower 50% med +1% 6m lower 46% med +3% | fell 40% from peak 54% | buyer down 40% at some point 32% 30% 46% | median peak day 144
+2010-2016                          n  500 shares 282 | 12m: lower 35% median +29% mean +inf% | 3m lower 47% med +3% 6m lower 42% med +11% | fell 40% from peak 72% | buyer down 40% at some point 33% 30% 48% | median peak day 148
+2017-2020                          n  213 shares 194 | 12m: lower 38% median +19% mean +64% | 3m lower 55% med -3% 6m lower 49% med +2% | fell 40% from peak 78% | buyer down 40% at some point 44% 30% 58% | median peak day 149
+2021-2026                          n  358 shares 270 | 12m: lower 38% median +20% mean +60% | 3m lower 52% med -2% 6m lower 50% med +1% | fell 40% from peak 75% | buyer down 40% at some point 33% 30% 50% | median peak day 118
+thin 2010-2016                     n  441 shares 260 | 12m: lower 34% median +31% mean +inf% | 3m lower 48% med +2% 6m lower 41% med +12% | fell 40% from peak 74% | buyer down 40% at some point 34% 30% 49% | median peak day 159
+thin 2017-2020                     n  161 shares 151 | 12m: lower 35% median +30% mean +78% | 3m lower 57% med -4% 6m lower 50% med +1% | fell 40% from peak 81% | buyer down 40% at some point 45% 30% 58% | median peak day 173
+thin 2021-2026                     n  257 shares 195 | 12m: lower 38% median +20% mean +66% | 3m lower 51% med -2% 6m lower 49% med +1% | fell 40% from peak 82% | buyer down 40% at some point 34% 30% 49% | median peak day 120
+any share any day: 12m lower 36% median +18% down 40% 20%  thin lower 31% median +29% down 40% 21% n 20084
+      size  median  <lambda_0>
+y                             
+2009     5   -0.08        0.60
+2010    48   -0.08        0.56
+2011    32    0.45        0.22
+2012   139    0.68        0.15
+2013    49    0.46        0.29
+2014    92    0.12        0.46
+2015    53    0.13        0.36
+2016    87    0.00        0.49
+2017    26   -0.29        0.69
+2018    23   -0.46        0.70
+2019    84    0.31        0.26
+2020    80    0.38        0.31
+2021    55   -0.29        0.78
+2022    16    0.00        0.50
+2023    57    0.59        0.11
+2024   111    0.40        0.23
+2025   119    0.10        0.45
