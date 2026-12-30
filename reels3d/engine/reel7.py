@@ -32,7 +32,7 @@ def over(c,t,s):
     elif s==1: head(c,t,CUT[1]+.05,'Group mein aayi "pakki khabar"')
     elif s==2:
         i=day(2,t); src(c,SRC1,172); 
-        if t>9.83: tag(c,t,f'Rs {price(i):,.0f}',G2,'8 October' if i<.2 else '13 November' if i>24.9 else 'Har roz upar',9.86,W/2,420,560)
+        if t>9.83: tag(c,t,f'Rs {price(i):,.0f}',G2,'8 October' if i<.2 else '13 November' if i>24.9 else 'October se November',9.86,W/2,420,560)
         if t>13.35: pass
     elif s==3:
         i=day(3,t); tag(c,t,f'Rs {price(i):,.0f}',G2,'Share ki qeemat',0,262,560)
