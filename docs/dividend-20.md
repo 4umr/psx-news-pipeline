@@ -82,3 +82,7 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - House, plot or the dividend mix on Rs 150 lakh (`house_vs_plan.py`, 28 Dec 2026; estimates, sold at the end, tax and costs off, rent 5.7% of price, property +8% a year). 5 years: mix 284 (flat prices 247,
   slump 207), T-bills 252, house rented out 239, inflation 220, plot 195. Someone who needs a home: own it 188, mix and pay rent 222 (flat prices 189, slump 152). A rented house equals the mix only at property
   growth of 12.7% a year. Rules checked: 15% tax on property gains bought after 1 July 2024 for filers, rent taxed inside total income after a one-fifth repair allowance (8% assumed), section 7E removed July 2026.
+- Final stress test (30 Dec 2026, monthly starts since 2008, after dividend tax, names picked with hindsight): past winners do not repeat (top 10 of the past 5 years +11% the next year, top 10 dividend payers +24%, rank link about 0).
+  Weak phase (index under its 200-day average, 3-month yield up half a point): six dividend shares made +6% in the next 6 months against T-bills +5% (ahead in 53%), but the 15 highest payers chosen WITHOUT hindsight -5% (ahead in 23%);
+  over 24 months the six were ahead in 70%. Buying in 6 monthly parts beat all at once in 65% of weak-phase starts (12 parts 70%), only 34% of all starts. Few separate cases (2008, 2018-19, 2021-23).
+  A lower yield limit in `review_points.run` (6% instead of 9%) = 22.1% a year against 20.0%, worst fall -49% against -29%.
