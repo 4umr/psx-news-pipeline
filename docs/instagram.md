@@ -9,6 +9,7 @@
 | 4 | planned Fri 1 Jan | Reel | PSX in 2026 (after the 31 Dec close) | | | | | | | | | |
 | 5 | ready 29 Dec 2026, not posted yet | Reel, 43 s | Sona, shares ya T-bills? (three friends argue) | | | | | | | | | |
 | 6 | ready 29 Dec 2026, post before the 6 Jan auction | Reel, 2 min 56 s | T-bills, start to finish (three friends) | | | | | | | | | |
+| 7 | ready 31 Dec 2026, planned Fri 8 Jan ("Pakki tip?") | Reel, 63 s | Pakki tip? One real share, Rs 37 to 302 to 49 | | | | | | | | | |
 
 Compare posts on sends per 1,000 reached and on average watch time. Review every Sunday; after 12 posts make more
 of the best type and drop the weakest.
@@ -32,6 +33,12 @@ of the best type and drop the weakest.
   `docs/market-compass.md` and `research/market_compass/together.out`. Left out because sources disagree: the exact tax rate, and whether
   small bids get the cut-off or the average rate. New opening (`reel6b.py`, `sound6b.py`, `reels/tbills-hook.json`): the owner wants a
   serious hook with the topic on screen from the first second, no joke. Rs 1 lakh for a year in T-bills = 1.117 before tax. The rates and "6 January" date: re-record or re-caption before posting it later.
+
+- Reel 7 (Pakki tip, `reels/pakki-tip.json`, `reel7.py`, `sound7.py`): owner sent a talking-head reel about tips and wanted it shorter, in our style. New idea that
+  works: the chart is the stage; Abdullah stands on a platform that follows the real closing prices. Closes checked in two sources (36.70 on 8 Oct,
+  302.46 on 13 Nov, 48.88 on 18 Dec 2026; 16 falling sessions; 1,571 shares on 17 Nov). The share is not named. 18 of 21 = Arif Habib research, credited.
+  Our own test (`research/pakki_tip/after_jump.out`): of 1,076 shares that doubled in 60 sessions, 37% were lower a year later (any share 36%), but a
+  buyer was down 40% at some point in 35% of cases (any share 20%). So never say "every tip loses"; say the late buyer cannot get out.
 
 ## January plan with the community's ideas (proposed 26 Dec 2026, waiting for the owner's OK)
 Members asked for: global news and PSX, stock analysis, owning the brands they use, how much the market grows, and the
