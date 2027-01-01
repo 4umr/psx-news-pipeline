@@ -1,0 +1,73 @@
+{
+ "about": "Reel 8: how many shares to hold. research/how_many: random equal portfolios of KSE-100 members, every quarter start 2012-2025, held a year, total return. Down 30%+ at some point: 1 share 26 of 100, 5 shares 12, 20 shares 10, five cement shares 27.",
+ "takes": [
+  {
+   "voice": "Fenrir",
+   "script": "a",
+   "style": "cheerful overconfident young friend, natural and funny, then surprised, clear conversational Urdu, lively but not rushed"
+  },
+  {
+   "voice": "Sulafat",
+   "script": "g",
+   "style": "smart young woman explaining a simple test result to a friend, calm, a little sharp, clear conversational Urdu, not rushed, small natural pauses"
+  },
+  {
+   "voice": "Algieba",
+   "script": "h",
+   "style": "calm confident young man talking to camera, warm but firm, clear conversational Urdu, not rushed, small natural pauses"
+  }
+ ],
+ "a": "آسان ہے یار! میں نے بیس شیئر لے لیے۔ جتنے زیادہ، اُتنا محفوظ! <long pause> اور میرے بیس؟ <long pause> اچھا! تو میں پانچ سیمنٹ کے شیئر لے لیتا ہوں! <long pause> وہ کیوں؟",
+ "g": "دیکھتے ہیں۔ صرف ایک شیئر رکھو، تو سو میں سے چھبیس بار، ایک سال کے اندر، پیسہ تیس فیصد گر گیا۔ <long pause> پانچ شیئر رکھو، تو صرف بارہ بار۔ <long pause> دس بار۔ پانچ سے بیس کر لیے، اور فرق صرف دو کا۔ <long pause> آپ کے پاس کتنے شیئر ہیں؟ کمنٹ میں بتائیں۔ اور کمیونٹی کا لنک، بائیو میں ہے۔",
+ "h": "کتنے شیئر رکھنے چاہییں؟ ایک، پانچ، یا بیس؟ ہم نے پی ایس ایکس کا، دو ہزار بارہ سے اب تک کا ڈیٹا چیک کیا۔ <long pause> رُکو۔ پانچ سیمنٹ کے شیئر؟ ستائیس بار۔ یعنی، ایک شیئر جتنا ہی خطرہ۔ <long pause> کیونکہ ایک سیکٹر کی کمپنیاں، اکثر ساتھ گرتی ہیں۔ <long pause> تو یاد رکھو۔ پانچ سے دس شیئر، اور الگ الگ سیکٹر کے۔ بس۔",
+ "lines": [
+  {
+   "who": "h",
+   "text": "کتنے شیئر رکھنے چاہییں؟ ایک، پانچ، یا بیس؟ ہم نے پی ایس ایکس کا، دو ہزار بارہ سے اب تک کا ڈیٹا چیک کیا۔"
+  },
+  {
+   "who": "a",
+   "text": "آسان ہے یار! میں نے بیس شیئر لے لیے۔ جتنے زیادہ، اُتنا محفوظ!"
+  },
+  {
+   "who": "g",
+   "text": "دیکھتے ہیں۔ صرف ایک شیئر رکھو، تو سو میں سے چھبیس بار، ایک سال کے اندر، پیسہ تیس فیصد گر گیا۔"
+  },
+  {
+   "who": "g",
+   "text": "پانچ شیئر رکھو، تو صرف بارہ بار۔"
+  },
+  {
+   "who": "a",
+   "text": "اور میرے بیس؟"
+  },
+  {
+   "who": "g",
+   "text": "دس بار۔ پانچ سے بیس کر لیے، اور فرق صرف دو کا۔"
+  },
+  {
+   "who": "a",
+   "text": "اچھا! تو میں پانچ سیمنٹ کے شیئر لے لیتا ہوں!"
+  },
+  {
+   "who": "h",
+   "text": "رُکو۔ پانچ سیمنٹ کے شیئر؟ ستائیس بار۔ یعنی، ایک شیئر جتنا ہی خطرہ۔"
+  },
+  {
+   "who": "a",
+   "text": "وہ کیوں؟"
+  },
+  {
+   "who": "h",
+   "text": "کیونکہ ایک سیکٹر کی کمپنیاں، اکثر ساتھ گرتی ہیں۔"
+  },
+  {
+   "who": "h",
+   "text": "تو یاد رکھو۔ پانچ سے دس شیئر، اور الگ الگ سیکٹر کے۔ بس۔"
+  },
+  {
+   "who": "g",
+   "text": "آپ کے پاس کتنے شیئر ہیں؟ کمنٹ میں بتائیں۔ اور کمیونٹی کا لنک، بائیو میں ہے۔"
+  }
+ ]
+}

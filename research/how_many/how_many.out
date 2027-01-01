@@ -1,0 +1,28 @@
+start dates 56 2012-03-30 2025-12-31 members 99.0
+ 1 shares average +28% middle +13% | 1 in 10 worst -34% 1 in 10 best +106% | lost 30%+ 12.4% | lost money 40% | was 30%+ down at some point 25%
+ 2 shares average +28% middle +17% | 1 in 10 worst -28% 1 in 10 best +95% | lost 30%+ 8.8% | lost money 35% | was 30%+ down at some point 18%
+ 3 shares average +28% middle +19% | 1 in 10 worst -27% 1 in 10 best +91% | lost 30%+ 7.2% | lost money 34% | was 30%+ down at some point 16%
+ 5 shares average +28% middle +21% | 1 in 10 worst -23% 1 in 10 best +87% | lost 30%+ 5.4% | lost money 33% | was 30%+ down at some point 12%
+ 8 shares average +28% middle +24% | 1 in 10 worst -22% 1 in 10 best +82% | lost 30%+ 4.8% | lost money 32% | was 30%+ down at some point 11%
+10 shares average +28% middle +25% | 1 in 10 worst -21% 1 in 10 best +81% | lost 30%+ 4.6% | lost money 33% | was 30%+ down at some point 11%
+15 shares average +28% middle +26% | 1 in 10 worst -21% 1 in 10 best +79% | lost 30%+ 4.0% | lost money 33% | was 30%+ down at some point 10%
+20 shares average +28% middle +27% | 1 in 10 worst -20% 1 in 10 best +77% | lost 30%+ 3.9% | lost money 32% | was 30%+ down at some point 9%
+30 shares average +28% middle +28% | 1 in 10 worst -20% 1 in 10 best +76% | lost 30%+ 3.9% | lost money 33% | was 30%+ down at some point 9%
+5 shares, ONE sector 3360 average +27% middle +17% | 1 in 10 worst -29% 1 in 10 best +93% | lost 30%+ 9.6% | lost money 35% | was 30%+ down at some point 18%
+5 banks 3360 average +31% middle +18% | 1 in 10 worst -14% 1 in 10 best +93% | lost 30%+ 1.0% | lost money 26% | was 30%+ down at some point 4%
+5 shares, FIVE sectors 3360 average +28% middle +23% | 1 in 10 worst -24% 1 in 10 best +86% | lost 30%+ 5.3% | lost money 33% | was 30%+ down at some point 13%
+
+by sector, every member held equally or five at random:
+5 CEMENT 56 starts average +36% middle +38% | 1 in 10 worst -38% 1 in 10 best +107% | lost 30%+ 14.7% | lost money 35% | was 30%+ down at some point 27%
+5 BANK 56 starts average +29% middle +17% | 1 in 10 worst -15% 1 in 10 best +91% | lost 30%+ 1.4% | lost money 27% | was 30%+ down at some point 5%
+5 FERTILIZER 7 starts average +61% middle +40% | 1 in 10 worst -7% 1 in 10 best +165% | lost 30%+ 0.0% | lost money 14% | was 30%+ down at some point 0%
+5 TEXTILE COMPOSITE 21 starts average +13% middle +5% | 1 in 10 worst -31% 1 in 10 best +58% | lost 30%+ 19.0% | lost money 45% | was 30%+ down at some point 31%
+5 OIL & GAS MARKETING 50 starts average +17% middle +8% | 1 in 10 worst -25% 1 in 10 best +67% | lost 30%+ 7.9% | lost money 37% | was 30%+ down at some point 17%
+5 POWER 40 starts average +25% middle +19% | 1 in 10 worst -22% 1 in 10 best +85% | lost 30%+ 3.3% | lost money 33% | was 30%+ down at some point 10%
+5 TECHNOLOGY 37 starts average +43% middle +27% | 1 in 10 worst -31% 1 in 10 best +114% | lost 30%+ 10.5% | lost money 31% | was 30%+ down at some point 20%
+5 PHARMA 37 starts average +23% middle +0% | 1 in 10 worst -32% 1 in 10 best +121% | lost 30%+ 12.2% | lost money 50% | was 30%+ down at some point 22%
+
+repeat with other random draws (30%+ down at some point):
+11 {1: '25.7%', 2: '17.7%', 5: '12.5%', 10: '10.8%', 20: '9.6%'}
+23 {1: '25.9%', 2: '17.8%', 5: '12.4%', 10: '10.8%', 20: '9.7%'}
+37 {1: '25.2%', 2: '17.6%', 5: '12.6%', 10: '11.1%', 20: '9.9%'}
