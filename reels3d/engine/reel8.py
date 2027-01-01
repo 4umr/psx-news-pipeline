@@ -36,8 +36,8 @@ def over(c,t,s):
         if t<w_(2,3)-.05: head(c,t,A0[2]+.02,'1 COIN = 1 TEST')
         else: head(c,t,w_(2,3)-.05,'SIRF 1 SHARE')
         count(c,t,w_(2,6)-.15); src(c,SRC,1700)
-    elif s==3: head(c,t,A0[3]+.05,'5 SHARES'); count(c,t,0); src(c,SRC,1700)
-    elif s==5: head(c,t,0,'20 SHARES'); count(c,t,0); src(c,SRC,1700)
+    elif s==3: head(c,t,A0[3]+.05,'5 SHARES'); count(c,t,A0[3]+1.78); src(c,SRC,1700)
+    elif s==5: head(c,t,0,'20 SHARES'); count(c,t,A0[5]+.62); src(c,SRC,1700)
     elif s==6: head(c,t,w_(6,3),'5 CEMENT SHARES')
     elif s==7:
         head(c,t,A0[7]+.45,'5 CEMENT SHARES',bg=RD); src(c,SRC,1700)
