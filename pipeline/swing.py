@@ -70,9 +70,10 @@ def _price_signals(df: pd.DataFrame, sess: pd.Timestamp, min_adtv: float) -> lis
 
 
 def _history(syms: list[str]) -> dict[str, pd.DataFrame]:
+    from . import groupfix
     with ThreadPoolExecutor(6) as ex:
         rows = dict(zip(syms, ex.map(earnings.rows_for, syms)))
-    return {s: earnings.classify(pd.DataFrame(r)) for s, r in rows.items() if r}
+    return {s: groupfix.fix(earnings.classify(pd.DataFrame(r)), 20) for s, r in rows.items() if r}
 
 
 def _eps_text(h: pd.Series) -> str:
@@ -301,7 +302,7 @@ def fresh(new: list[dict], logged: list[dict], sessions: list) -> list[dict]:
 def _valuation_signals(df: pd.DataFrame, sess: pd.Timestamp, min_adtv: float) -> list[dict]:
     """Weekly (Friday): most expensive 20% of liquid stocks by trailing P/E whose last result showed EPS down 20%+."""
     from . import research
-    res = earnings.classify(earnings.load_all(sorted(df["sym"].unique())))
+    res = earnings.current(sorted(df["sym"].unique()))
     v = research.valuation(df, res)
     t = v[(v["date"] == sess) & (v["adtv20"] >= min_adtv) & v["pe"].notna()].copy()
     if len(t) < 50:  # too few stocks with a usable P/E: something is wrong with the data, skip
@@ -1010,7 +1011,7 @@ def weekly_extras(cfg, df, last, this_week, end, start, now, min_adtv, sectors, 
     cards, notes = [], []
     res = None
     try:
-        res = earnings.classify(earnings.load_all(sorted(df["sym"].unique())))
+        res = earnings.current(sorted(df["sym"].unique()))
     except Exception as e:  # noqa: BLE001
         notes.append(f"results history unavailable ({type(e).__name__}): results and valuation cards skipped")
     # the "payouts coming up" card moved into the weekly Dividend Watch (dividendwatch.py, 28 Dec 2026)

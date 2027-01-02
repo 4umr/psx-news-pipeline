@@ -273,7 +273,7 @@ def buy_block(s: str, prof: dict | None, liq: dict | None, min_adtv: float = MIN
     if prof is not None:
         q = prof.get(s)
         if not q:
-            return "no result in the last 150 days to compare with a year ago"
+            return "no confirmed profit growth in the last 150 days"
         if not q["yoy"] >= 0:
             return "last quarter's profit is lower than a year ago"
     return ""
@@ -590,7 +590,7 @@ def run(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, force: bool = F
         log.warning("engines: KSE-100 member list missing (%d), nothing decided", len(mem))
         return st
     if res is None:
-        res = earnings.classify(earnings.load_all(sorted(df["sym"].unique())))
+        res = earnings.current(sorted(df["sym"].unique()))
     if sectors is None:
         from .core20 import _sectors
         sectors = _sectors()

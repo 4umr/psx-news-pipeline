@@ -3000,6 +3000,45 @@ def zonewatch_tests() -> list[str]:
     return bad
 
 
+def groupfix_tests() -> list[str]:
+    """Profit growth on one basis (groupfix.py), hand-worked. Made-up companies."""
+    import pandas as pd
+
+    from . import earnings as E, groupfix as X, predict as P, swingcall as W
+    bad: list[str] = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append("group growth: " + name)
+    ok("switched from parent to group: last year's group figure", X.judge(1.98, 1.36, 1.96, 1.88) == ("group", 1.88))
+    ok("both group: nothing changes", X.judge(13.6, 8.91, 13.6, 8.91) == ("", 8.91))
+    ok("parent only, same story (+8% and +7%)", X.judge(12.61, 11.64, 13.65, 12.75) == ("", 11.64))
+    ok("parent only, other direction: no figure", X.judge(5.03, 1.54, 2.58, 4.01) == ("unclear", None))
+    ok("profit against loss: no figure", X.judge(-0.13, 0.40, 0.01, -0.25) == ("unclear", None))
+    ok("no second figure for last year: nothing changes", X.judge(2.0, 1.0, 2.0, None) == ("", 1.0))
+    ok("new quarter not in the second source yet", X.judge(2.0, 1.4, None, 1.88, True) == ("group", 1.88)
+       and X.judge(2.0, 1.4, None, 1.88, False) == ("unclear", None) and X.judge(2.0, 1.9, None, 1.88) == ("", 1.9))
+    rows = []
+    for s, now, ly in (("AAA", 1.98, 1.36), ("BBB", 5.0, 1.5), ("CCC", 3.0, 2.0)):
+        for d, lab, e, c in (("2025-07-25", "HY25", 1.0, 2.0), ("2025-10-27", "3Q25", ly, 2 + ly), ("2026-07-25", "HY26", 1.5, 3.0), ("2026-10-26", "3Q26", now, 3 + now)):
+            rows.append({"sym": s, "date": d, "time": "", "label": lab, "eps_q": e, "eps_cum": c, "div": None, "bonus": None, "restated": False})
+    h = E.classify(pd.DataFrame(rows))
+    f = X.apply(h, {"AAA": {"2026 Q3": 1.96, "2025 Q3": 1.88}, "BBB": {"2026 Q3": 2.58, "2025 Q3": 4.01}}, "2026-12-24")
+    last = f[f["label"] == "3Q26"].set_index("sym")
+    ok("AAA 1.98 against 1.88 = +5.3%, not a big rise", abs(last.at["AAA", "yoy_q"] - (1.98 / 1.88 - 1)) < 1e-9 and last.at["AAA", "cls"] == "flat"
+       and h.set_index(["sym", "label"]).at[("AAA", "3Q26"), "cls"] == "up")
+    ok("BBB: no growth, no class", pd.isna(last.at["BBB", "yoy_q"]) and pd.isna(last.at["BBB", "eps_q_ly"]) and last.at["BBB", "cls"] == "n/a")
+    ok("CCC without a second source is untouched", abs(last.at["CCC", "yoy_q"] - 0.5) < 1e-9 and last.at["CCC", "basis"] == "")
+    ok("announced EPS and 12-month profit never change", f["eps_q"].equals(h["eps_q"]) and f["ttm"].equals(h["ttm"]))
+    p = W.profit(f, "2026-12-24")
+    ok("calls: BBB has no figure, not the quarter before it", "BBB" not in p and abs(p["AAA"]["yoy"] - (1.98 / 1.88 - 1)) < 1e-9 and "CCC" in p)
+    px = pd.DataFrame([{"sym": s, "date": d, "c": 10.0, "chg": 0.01} for s in ("AAA", "BBB", "CCC") for d in pd.bdate_range("2026-07-01", "2026-12-24")])
+    ok("prediction inputs leave BBB out too", set(P._results_now(f, px, pd.Timestamp("2026-10-30")).index) == {"AAA", "CCC"})
+    ln = E.eps_line({"annual": False, "eps": 5.0, "eps_ly": float("nan"), "basis": "unclear"})
+    ok("wording", ln == "quarterly EPS 5.00 (growth not shown: our two sources disagree on it)")
+    return bad
+
+
 def rightprice_tests() -> list[str]:
     """Fair value by sector and the right price to buy (rightprice.py), and the group profit check. Worked by hand."""
     from . import commands, rightprice as R, valuewatch as V
@@ -3941,7 +3980,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"house: {x}" for x in houseview_tests()] + [f"dividend watch: {x}" for x in dividendwatch_tests()] + [f"compass: {x}" for x in marketcompass_tests()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"longplan: {x}" for x in longplan_tests()] + [f"value: {x}" for x in valuewatch_tests()] + [f"right price: {x}" for x in rightprice_tests()] + [f"zones: {x}" for x in zonewatch_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"longplan: {x}" for x in longplan_tests()] + [f"value: {x}" for x in valuewatch_tests()] + groupfix_tests() + [f"right price: {x}" for x in rightprice_tests()] + [f"zones: {x}" for x in zonewatch_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

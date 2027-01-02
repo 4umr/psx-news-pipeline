@@ -69,6 +69,9 @@ def _results_now(res: pd.DataFrame, df: pd.DataFrame, asof: pd.Timestamp) -> pd.
     if res is None or res.empty:
         return pd.DataFrame(columns=["sue", "ear", "good"])
     r = res[(pd.to_datetime(res["date"]) <= asof) & (pd.to_datetime(res["date"]) > asof - pd.Timedelta(days=120))]
+    if "basis" in r:      # not confirmed by the second source: left out, never replaced by the quarter before it
+        new = r.sort_values("date").groupby("sym").tail(1)
+        r = r[~r["sym"].isin(new.loc[new["basis"] == "unclear", "sym"])]
     r = r[r["eps_q"].notna() & r["eps_q_ly"].notna()].sort_values("date").groupby("sym").tail(1)
     out = {}
     g = {s: x.sort_values("date") for s, x in df[df["sym"].isin(set(r["sym"]))].groupby("sym")}
@@ -378,7 +381,7 @@ def load(now: datetime | None = None):
         raise RuntimeError("no price data")
     meta = prices.meta(sorted(raw["sym"].unique()))
     df = features(prices.adjust(raw), meta)
-    res = earnings.classify(earnings.load_all(sorted(df["sym"].unique())))
+    res = earnings.current(sorted(df["sym"].unique()))
     sectors = raw.attrs.get("sectors") or prices.universe()[1]
     kse_gap = None
     try:
@@ -651,7 +654,7 @@ def monthly(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, s, force: bool = Fa
         return
     from . import earnings
     try:
-        res = earnings.classify(earnings.load_all(sorted(df["sym"].unique())))
+        res = earnings.current(sorted(df["sym"].unique()))
         uni, raw = table(df, res, sess)
     except Exception:  # noqa: BLE001
         log.exception("monthly prediction list failed")

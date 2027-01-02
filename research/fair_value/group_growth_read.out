@@ -1,0 +1,67 @@
+latest Counter({'both group': 185, 'neither': 29, 'MIXED now=group': 20, 'no second figure': 16, 'MIXED ly=group': 14}) | all Counter({'both group': 1619, 'neither': 328, 'MIXED now=group': 200, 'MIXED ly=group': 191, 'no second figure': 153})
+== MIXED now=group
+MEBL   3Q26  2026-10-22 ours 14.20 vs 11.70    +21% | group 14.25 vs 12.57    +13% 
+EFERT  3Q26  2026-10-19 ours 7.07 vs 4.07    +74% | group 6.83 vs 4.35    +57% 
+ATRL   1Q27  2026-10-20 ours 174.89 vs 13.62  +1184% | group 183.89 vs 22.52   +717% 
+SYS    3Q26  2026-10-26 ours 1.98 vs 1.36    +46% | group 1.96 vs 1.88     +4% 
+POL    1Q27  2026-10-20 ours 28.86 vs 19.13    +51% | group 30.10 vs 20.74    +45% 
+BAHL   3Q26  2026-10-22 ours 7.61 vs 5.46    +39% | group 7.88 vs 6.19    +27% 
+SEARL  1Q27  2026-10-21 ours 1.95 vs 1.77    +10% | group 1.95 vs 1.54    +27% 
+BAPL   1Q27  2026-10-29 ours -0.10 vs -0.48       - | group -0.14 vs -0.75       - 
+KEL    3Q24  2025-09-23 ours 0.15 vs -0.38       - | group 0.15 vs -0.45       - 
+BML    3Q26  2026-10-30 ours -1.03 vs 0.02  -5250% | group -1.03 vs 0.14   -836% 
+NATF   1Q27  2026-10-26 ours 0.79 vs 0.90    -12% | group 0.76 vs 1.12    -32% 
+MUGHAL 1Q27  2026-10-30 ours 0.61 vs 2.70    -77% | group 0.55 vs 2.51    -78% 
+EPCL   3Q26  2026-10-21 ours -1.45 vs -0.01       - | group -1.45 vs -0.24       - 
+TSBL   1Q27  2026-10-28 ours 0.01 vs 0.07    -80% | group 0.01 vs 0.66    -98% 
+WAVES  3Q26  2026-10-28 ours 1.95 vs 0.85   +129% | group 1.95 vs 0.66   +195% 
+KOIL   1Q27  2026-10-28 ours 0.03 vs 1.77    -98% | group 0.03 vs 0.54    -94% 
+IBLHL  1Q27  2026-10-29 ours 0.65 vs 0.81    -20% | group 0.65 vs 0.71     -8% 
+BERG   1Q27  2026-10-30 ours 2.74 vs 2.82     -3% | group 2.74 vs 2.02    +36% 
+ADAMS  3Q26  2026-07-27 ours -9.62 vs 5.60   -272% | group -9.62 vs 5.09   -289% 
+BLUEX  1Q27  2026-11-26 ours 0.04 vs 0.06    -29% | group 0.05 vs 0.64    -92% 
+== MIXED ly=group
+DGKC   1Q27  2026-10-29 ours 5.30 vs 4.93     +8% | group 6.02 vs 4.97    +21% 
+HBL    3Q26  2026-10-22 ours 12.36 vs 10.89    +13% | group 13.33 vs 11.53    +16% 
+CSIL   3Q26  2026-10-28 ours -0.21 vs -0.07       - | group -0.01 vs -0.07       - 
+TPLP   1Q27  2026-11-04 ours -0.35 vs 2.83   -112% | group -0.50 vs 2.70   -119% 
+ITANZ  1Q27  2026-10-22 ours 2.73 vs 0.55   +396% | group 3.13 vs 0.50   +526% 
+CPHL   1Q27  2026-11-02 ours 1.02 vs 0.89    +15% | group 1.09 vs 0.89    +22% 
+NCL    1Q27  2026-10-21 ours 6.63 vs 2.18   +204% | group 7.21 vs 2.15   +235% 
+RPL    1Q27  2026-10-30 ours 0.08 vs 0.26    -69% | group -0.01 vs 0.21   -105% 
+MEHT   1Q27  2026-10-29 ours 9.36 vs 8.32    +12% | group 12.41 vs 8.32    +49% 
+ARMG   1Q27  2026-10-29 ours 0.52 vs -0.10       - | group -1.05 vs -0.10       - 
+GATI   1Q27  2026-10-30 ours -1.14 vs -3.63       - | group -0.77 vs -3.86       - 
+OCTOPUS3Q26  2026-10-28 ours 0.03 vs -0.21       - | group -0.18 vs -0.16       - 
+SHFA   1Q27  2026-10-26 ours 12.71 vs 11.76     +8% | group 9.56 vs 11.73    -18% 
+IDEAL  1Q27  2026-10-30 ours 1.03 vs 0.57    +81% | group -2.63 vs 0.57   -561% 
+== neither
+PTC    3Q26  2026-10-22 ours -0.13 vs 0.40   -132% | group 0.01 vs -0.25       - 
+SSGC   1Q27  2026-11-30 ours 0.29 vs 0.31     -6% | group 0.67 vs 0.89    -25% 
+AICL   3Q26  2026-10-28 ours 4.96 vs 4.42    +12% | group 4.62 vs 4.79     -4% 
+THCCL  1Q27  2026-11-30 ours 1.19 vs 1.61    -26% | group 1.49 vs 1.49     +0% 
+FATIMA 3Q26  2026-10-29 ours 3.38 vs 4.54    -26% | group 4.53 vs 5.70    -21% 
+MCB    3Q26  2026-10-22 ours 12.61 vs 11.64     +8% | group 13.65 vs 12.75     +7% 
+TPL    1Q27  2026-11-06 ours -0.77 vs -0.49       - | group -1.49 vs 1.10   -235% 
+AIRLINK1Q27  2026-10-28 ours 5.03 vs 1.54   +227% | group 2.58 vs 4.01    -36% 
+CLVL   1Q27  2026-10-29 ours 0.11 vs -0.20       - | group 1.59 vs 0.70   +127% 
+PACE   1Q27  2026-10-16 ours 1.19 vs 1.30     -8% | group 0.24 vs 0.67    -64% 
+AGP    3Q26  2026-10-30 ours 1.13 vs 2.40    -53% | group 3.05 vs 3.72    -18% 
+STL    1Q27  2026-11-02 ours 0.82 vs 0.08   +925% | group 0.74 vs 0.73     +1% 
+KTML   1Q27  2026-10-28 ours 0.56 vs 0.49    +14% | group 0.35 vs 8.11    -96% 
+LOADS  1Q27  2026-10-26 ours 0.51 vs 0.57    -11% | group 0.35 vs 0.41    -15% 
+NETSOL 1Q27  2026-10-30 ours 5.86 vs 0.58   +910% | group 3.74 vs 0.86   +335% 
+GATM   1Q27  2026-10-26 ours 0.68 vs 0.32   +112% | group 0.86 vs 0.41   +110% 
+SRVI   3Q26  2026-10-26 ours 2.34 vs 0.52   +350% | group 3.46 vs 5.02    -31% 
+HUMNL  1Q27  2026-10-30 ours -0.13 vs 0.37   -135% | group 0.04 vs 0.28    -86% 
+IPAK   1Q27  2026-10-27 ours 0.29 vs 0.25    +16% | group 1.01 vs 1.08     -6% 
+AVN    3Q26  2026-10-29 ours -1.93 vs -0.75       - | group -2.53 vs -0.36       - 
+THALL  1Q27  2026-10-29 ours 30.38 vs 2.25  +1250% | group 33.11 vs 22.76    +45% 
+FCSC   1Q27  2026-10-16 ours 0.88 vs 0.57    +54% | group 0.23 vs 0.20    +15% 
+DOL    1Q27  2026-10-21 ours 0.62 vs 0.62     +0% | group 0.91 vs 0.78    +17% 
+HTL    1Q27  2026-10-28 ours 2.24 vs 0.12  +1767% | group 3.12 vs 0.73   +327% 
+JSCL   3Q26  2026-10-29 ours -0.05 vs 0.02   -350% | group 0.74 vs 1.04    -29% 
+CSAP   1Q27  2026-10-28 ours -1.29 vs 5.55   -123% | group -1.66 vs 7.25   -123% 
+FEROZ  1Q27  2026-10-29 ours 5.05 vs 4.20    +20% | group 7.40 vs 5.95    +24% 
+IDYM   1Q27  2026-10-30 ours 27.37 vs 9.97   +175% | group 46.22 vs 13.50   +242% 
+SEL    1Q27  2026-10-30 ours -0.05 vs 0.10   -150% | group 1.22 vs 0.19   +542% 

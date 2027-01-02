@@ -129,6 +129,13 @@ def load_all(symbols: list[str], refresh: bool = False) -> pd.DataFrame:
     return fetch_all(symbols)
 
 
+def current(symbols: list[str]) -> pd.DataFrame:
+    """Classified results for live use: recent profit growth checked against the whole group's figures (groupfix.py).
+    Back-tests use classify(load_all()) as it is."""
+    from . import groupfix
+    return groupfix.fix(classify(load_all(symbols)))
+
+
 def after_hours(t: str) -> bool:
     """Announced after the market closed (reaction comes the next session)."""
     m = re.match(r"(\d{1,2})[:.](\d{2})\s*([AP])", t.replace(" ", ""))
@@ -299,7 +306,8 @@ def company(sym: str) -> pd.DataFrame | None:
                 r["eps_q"] = r["eps_q"] * f if r["eps_q"] is not None else None
                 r["eps_cum"] = r["eps_cum"] * f if r["eps_cum"] is not None else None
                 r["split_adj"] = round(f, 4)
-        _COMPANY[sym] = classify(pd.DataFrame(rows)) if rows else None
+        from . import groupfix
+        _COMPANY[sym] = groupfix.fix(classify(pd.DataFrame(rows)), 30) if rows else None
     return _COMPANY[sym]
 
 
@@ -319,7 +327,7 @@ def assess(sym: str, label: str = "") -> dict | None:
     both = pd.notna(now_) and pd.notna(ly)
     return {"label": r["label"], "date": r["date"], "annual": annual, "eps": now_, "eps_ly": ly, "eps_q": r["eps_q"],
             "eps_q_ly": r["eps_q_ly"], "yoy_q": None if pd.isna(r["yoy_q"]) else float(r["yoy_q"]),
-            "yoy": None if pd.isna(yoy) else float(yoy), "cls": r["cls"], "div": r["div"],
+            "yoy": None if pd.isna(yoy) else float(yoy), "cls": r["cls"], "div": r["div"], "basis": r.get("basis") or "",
             "turnaround": bool(both and now_ > 0 > ly), "to_loss": bool(both and now_ < 0 < ly)}
 
 
@@ -354,5 +362,5 @@ def eps_line(a: dict) -> str:
     if pd.isna(a["eps"]):
         return "EPS not given"
     if pd.isna(a["eps_ly"]):
-        return f"{what} {a['eps']:.2f}"
+        return f"{what} {a['eps']:.2f}" + (" (growth not shown: our two sources disagree on it)" if a.get("basis") == "unclear" else "")
     return f"{what} {a['eps']:.2f} vs {a['eps_ly']:.2f} a year ago" + change_word(a["eps"], a["eps_ly"], a["yoy"])

@@ -2052,3 +2052,9 @@ It replaced the Sunday "payouts coming up" card. Menu: `swing --dividends --prev
   after entry -8%, one in four -21%+, 59% reached value; 2017-18: 2 of 13. Profit direction, usual profit and dividend cover did not separate good entries from bad (shown as facts, not used as a filter).
   First evening: one list card. Bot chat (`zone_watch.chat`). `lab --zones` stores the table by hand.
 - **30 Dec, "Yield 10%+" mark** on the accumulation cards, the first list and `/zones`; list card shows the date the prices belong to; a share below the whole zone is called "below", not "in".
+- **2 Jan 2027, profit growth on one basis** (`groupfix.py`): scstrade's results rows are the parent company's profit for some groups and the whole group's for others, and can switch in mid-year. SYS 3Q26 showed 1.98
+  against 1.36 (+46%); the company's own report says 1.98 against 1.90 (+4%). Scan of the 300 most traded companies (`research/fair_value/group_growth*.py`, second source `groupeps`, 259 with figures): 34 latest results
+  mixed the two bases, 29 more matched on neither year. Rule: this year matches the group and last year does not = last year's group figure is used; sources tell a different story = no growth, class n/a, and calls leave the
+  share out (never the quarter before it). Result on the latest quarter of 264 companies: 20 corrected, 35 withheld; 16 "strong results" were not confirmed. On 1 Jan 21 shares lose the "profit not lower" pass of the swing and
+  Income buying rule, one gains it; growth scores: NCL and ASL leave the first 12. Unchanged: announced EPS, 12-month profit, fair values, back-tests. Limit: a company that switches basis in the very result just announced, before the
+  second source has it, shows no growth until the next day or later. Pages are kept in `state/group_eps.json` and read again only after a new result.

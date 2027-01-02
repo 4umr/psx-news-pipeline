@@ -441,7 +441,7 @@ def build_data(sym: str, cfg: dict) -> tuple[dict, list[float]]:
     meta = prices.meta(sorted(raw["sym"].unique()))
     df = features(prices.adjust(raw), meta)
     syms = sorted(df["sym"].unique())
-    res = earnings.classify(earnings.load_all(syms))
+    res = earnings.current(syms)
     v = research.valuation(df, res)
     _, sectors = prices.universe()
     kse = prices.index_history(now.replace(tzinfo=None) - timedelta(days=400))
