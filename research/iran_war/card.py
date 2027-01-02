@@ -5,18 +5,18 @@ import yaml
 sys.path.insert(0, ".")
 from pipeline.notecard import Note  # noqa: E402
 cfg = yaml.safe_load(open("config.yaml")); O = "out/iran/"; os.makedirs(O, exist_ok=True)
-D = "Saturday 2 January 2027, 12:15 pm"; K = "Iran strikes explained"
+D = "Saturday 2 January 2027, 2:30 pm"; K = "Iran strikes explained"
 p = lambda v: (f"{v:+.1f}%", v)  # noqa: E731
 q = Note(cfg, K, D); q.h1("US and Israel have attacked Iran again. What is confirmed so far")
 q.para("The strikes began after midnight on Saturday, Iran time. Israel and US Central Command have both confirmed them, and US officials expect several days of fighting.", 27)
 q.points("Confirmed or officially stated", [
-    "Hundreds of military targets hit, says Israel. Iran says 27 of its 31 provinces were struck, including the Fordow nuclear site. Iran's nuclear agency reports no radiation risk.",
-    "Iran fired missiles at Israel and the Gulf. Saudi Arabia intercepted five. One person died in Dubai from falling debris.",
+    "Israel says hundreds of military targets were hit and a fourth wave is under way. The UN nuclear agency confirms Fordow was attacked, with no rise in radiation reported outside the site.",
+    "Iran fired missiles at Israel and the Gulf. In Dubai, falling debris killed one person and injured 12, Pakistanis among them.",
     "Iran has ordered tankers not to dock at terminals in the Gulf and Gulf of Oman from 6:30 pm today, Pakistan time."], 26)
 q.points("Not confirmed. Please do not forward as fact", [
-    "That Supreme Leader Mojtaba Khamenei is dead. Trump himself said \"50-50, maybe 70-30\". Iran has not commented.",
+    "That Supreme Leader Mojtaba Khamenei is dead. Israel says he was hit and the result is being assessed. Trump put it at \"50-50, maybe 70-30\".",
     "That a Gulf oil facility has been hit. No verified case so far.",
-    "The final death toll. Iranian media said at least 20 this morning."], 26)
+    "The final death toll. Iranian media now say at least 49."], 26)
 q.exhibit("Dates to watch", "Pakistan time")
 q.table(["When", "What"], [
     ("Today, 6:30 pm", "Iran's tanker ban starts: do ships keep loading?"),
