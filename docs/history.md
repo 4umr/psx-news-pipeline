@@ -2067,3 +2067,6 @@ It replaced the Sunday "payouts coming up" card. Menu: `swing --dividends --prev
   lower limit, low on 9 Mar (-12.8% from before the war). From the 2 Mar close: +2.3% after 20 sessions, +12.5% after 60. From the 8 Jul close (ceasefire collapse): -7.4% after 60.
   Refineries: -11.0% on day one, then +34.8% in 60 sessions; after 14 days of Brent +5% or more they beat the index 11 times next session (avg +1.6% against -0.2%);
   -16.3% in November after the petrol levy was put on them. Buying in 3 parts against one go over six shocks: about equal. One war: a small sample.
+- **Do charts warn before an attack? (`early_signs.py`, 2011-26):** nine signs (breakdowns, heavy selling days, Brent, S&P, VIX, gold). A normal day is followed by a 5% fall within
+  10 sessions 10% of the time; after a sign 8-20% (best: 5+ heavy selling days in 20, 20% of 41 cases, so 80% false alarms). 3 of 8 war shocks had no sign at all the day before.
+  Weekly close under the 52-week low (11 cases since 2002 data): much deeper falls in 2008, but since 2017 higher after 13 weeks in 5 of 8. Not a predictor: context only.

@@ -1,0 +1,46 @@
+['date', 'sym', 'o', 'h', 'l', 'c', 'v', 'ref']
+value data 2009-06-01 2026-12-15
+normal day: fell 5%+ within 10 sessions 10%, next 20 sessions avg +1.5%
+KSE closes at a 20-day low       cases  114  then fell 5%+ 13%  false alarms 87%  next 20 avg +1.4%
+KSE closes at a 50-day low       cases   59  then fell 5%+ 15%  false alarms 85%  next 20 avg +1.5%
+KSE under its 50-day average     cases  178  then fell 5%+ 12%  false alarms 88%  next 20 avg +1.0%
+5+ heavy selling days in 20      cases   41  then fell 5%+ 20%  false alarms 80%  next 20 avg +0.5%
+Brent up 10% in 10 days          cases   59  then fell 5%+ 8%  false alarms 92%  next 20 avg +1.3%
+Brent up 5% in a day             cases   44  then fell 5%+ 9%  false alarms 91%  next 20 avg +2.2%
+US S&P at a 50-day low           cases   43  then fell 5%+ 12%  false alarms 88%  next 20 avg +0.8%
+VIX up 30% in 10 days            cases   84  then fell 5%+ 13%  false alarms 87%  next 20 avg +0.3%
+Gold up 5% in 10 days            cases   66  then fell 5%+ 14%  false alarms 86%  next 20 avg +1.6%
+3+ signs together: cases 84 fell 5%+ 13% next 20 +1.1%
+4+ signs together: cases 41 fell 5%+ 20% next 20 +1.0%
+5+ signs together: cases 19 fell 5%+ 21% next 20 +1.0%
+
+signs on at the last close BEFORE each shock
+12-day war         2025-06-12 []  KSE 10d +5.0%
+War 28 Feb         2026-02-27 ['KSE under its 50-day average', '5+ heavy selling days in 20']  KSE 10d -6.4%
+8 Jul              2026-07-07 []  KSE 10d +4.1%
+13 Jul             2026-07-10 []  KSE 10d +1.5%
+23 Jul             2026-07-22 ['KSE under its 50-day average', 'Brent up 10% in 10 days']  KSE 10d -4.0%
+10 Sep             2026-09-09 ['KSE closes at a 20-day low', 'KSE under its 50-day average']  KSE 10d -3.1%
+30 Oct             2026-10-29 ['KSE under its 50-day average']  KSE 10d +0.6%
+17 Dec             2026-12-16 ['KSE closes at a 20-day low', 'KSE under its 50-day average', 'US S&P at a 50-day low', 'VIX up 30% in 10 days']  KSE 10d -4.1%
+NOW (1 Jan close)  2027-01-01 ['KSE under its 50-day average']  KSE 10d -0.1%
+
+lowest weekly closes, 12 months
+ 2026-04-03    150399.0
+2026-03-27    151708.0
+2026-03-20    152740.0
+2026-03-13    153866.0
+2026-03-06    157496.0
+weekly lows since 2025-05 {Timestamp('2025-06-20 00:00:00'): 120023.0, Timestamp('2025-06-27 00:00:00'): 124379.0, Timestamp('2025-07-04 00:00:00'): 131949.0, Timestamp('2025-07-11 00:00:00'): 134300.0, Timestamp('2025-07-18 00:00:00'): 138597.0, Timestamp('2025-07-25 00:00:00'): 139207.0, Timestamp('2025-08-01 00:00:00'): 141035.0, Timestamp('2025-08-08 00:00:00'): 145383.0, Timestamp('2025-08-15 00:00:00'): 146492.0, Timestamp('2025-08-22 00:00:00'): 149493.0, Timestamp('2025-08-29 00:00:00'): 148618.0, Timestamp('2025-09-05 00:00:00'): 154277.0, Timestamp('2025-09-12 00:00:00'): 154440.0, Timestamp('2025-09-19 00:00:00'): 158037.0, Timestamp('2025-09-26 00:00:00'): 162257.0, Timestamp('2025-10-03 00:00:00'): 168990.0, Timestamp('2025-10-10 00:00:00'): 163098.0, Timestamp('2025-10-17 00:00:00'): 163806.0, Timestamp('2025-10-24 00:00:00'): 163304.0, Timestamp('2025-10-31 00:00:00'): 161632.0, Timestamp('2025-11-07 00:00:00'): 159593.0, Timestamp('2025-11-14 00:00:00'): 161935.0, Timestamp('2025-11-21 00:00:00'): 162103.0, Timestamp('2025-11-28 00:00:00'): 166678.0, Timestamp('2025-12-05 00:00:00'): 167086.0, Timestamp('2025-12-12 00:00:00'): 169865.0, Timestamp('2025-12-19 00:00:00'): 171404.0, Timestamp('2025-12-26 00:00:00'): 172401.0}
+weekly close under the 52-week low, one case per 13 weeks: 11
+2008-06-20 11655 4w -12% 13w -21% 26w -36% 52w -40% lowest in 26w -36%
+2008-09-19 9201 4w -0% 13w -18% 26w -31% 52w +3% lowest in 26w -46%
+2008-12-19 7514 4w -27% 13w -16% 26w -6% 52w +22% lowest in 26w -34%
+2017-10-13 39847 4w +4% 13w +8% 26w +16% 52w -6% lowest in 26w -3%
+2018-10-12 37518 4w +10% 13w +4% 26w -0% 52w -8% lowest in 26w -1%
+2019-04-26 37131 4w -4% 13w -14% 26w -9% 52w -12% lowest in 26w -23%
+2019-07-26 32103 4w -2% 13w +5% 26w +33% 52w +17% lowest in 26w -10%
+2020-03-27 28110 4w +17% 13w +21% 26w +48% 52w +62% lowest in 26w +0%
+2022-03-18 43030 4w +8% 13w -2% 26w -3% 52w -4% lowest in 26w -7%
+2022-06-24 41052 4w -2% 13w -1% 26w -3% 52w -2% lowest in 26w -3%
+2022-12-23 39669 4w -3% 13w +1% 26w +1% 52w +56% lowest in 26w -3%
