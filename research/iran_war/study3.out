@@ -1,0 +1,30 @@
+2026-03-02 shares 111 closed at the lower limit 99 upper 1 touched lower 106 median open -10.0% close -10.0% value Rs bn 45
+2026-03-09 shares 111 closed at the lower limit 66 upper 1 touched lower 93 median open -5.0% close -9.9% value Rs bn 34
+2026-04-08 shares 111 closed at the lower limit 0 upper 79 touched lower 1 median open 9.9% close 10.0% value Rs bn 47
+2026-07-08 shares 111 closed at the lower limit 2 upper 3 touched lower 7 median open -0.9% close -3.0% value Rs bn 53
+2026-07-14 shares 112 closed at the lower limit 1 upper 0 touched lower 15 median open -1.2% close -4.7% value Rs bn 39
+index 27 Feb 168062.16 1 Jan 168812.92 Brent 72.4800033569336 90.33000183105469
+bought at 2 Mar close -> 1 Jan 0.11080870357291794 9 Mar close -> 0.15246285264336845
+share of shares higher 20 sessions after the 2 Mar close 0.47368421052631576 60: 0.8421052631578947 median60 0.1535613873054924
+Refineries from 2 Mar close: 5s 7.6 20s 16.8 60s 34.8 index -3.6 2.3 12.5
+Oil & gas producers from 2 Mar close: 5s 7.7 20s 10.1 60s 20.1 index -3.6 2.3 12.5
+             KSE  Brent   Ref    EP
+2026-01-31   5.8   16.2   8.7   9.8
+2026-02-28  -8.7    2.5 -17.8 -11.9
+2026-03-31 -11.5   63.3  -3.5  -2.3
+2026-04-30   9.6   -3.7  25.4   6.1
+2026-05-31   6.7  -19.3  -0.7   7.9
+2026-06-30   3.6  -20.8  -1.6   2.0
+2026-07-31  -2.3   23.6  32.4  -5.4
+2026-08-31   0.5    0.4  40.8   5.7
+2026-09-30  -4.0   14.4  -4.8  -1.4
+2026-10-31  -2.1   13.6  -1.3  -1.7
+2026-11-30   6.2  -18.7 -16.3   4.5
+2026-12-31  -4.8   -5.6  -8.8  -5.8
+        KSE  Brent   Ref    EP
+KSE    1.00  -0.66  0.29  0.82
+Brent -0.66   1.00  0.12 -0.30
+Ref    0.29   0.12  1.00  0.35
+EP     0.82  -0.30  0.35  1.00
+big Brent days (+5%) and refineries next session
+14 ref avg 1.6% up 64%, kse avg -0.2% up 36%, ref beat 79%
