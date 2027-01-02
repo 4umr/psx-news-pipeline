@@ -110,6 +110,27 @@ _MAJOR = re.compile(r"\b(declares? war|full[- ]scale|war breaks out|cease-?fire|
                     r"closes? (its )?airspace|state of emergency|trading (halted|suspended)|peace (deal|agreement))\b", re.I)
 
 
+# an attack that HAS happened, and a threat, plan or warning of one
+_ATTACK = re.compile(r"\b(launch(es|ed)?|carr(y|ies|ied) out|resumes?d?|begins?|began|conducts?|conducted|hits?|struck|pounds?|bombs?|bombed|attack(s|ed)|"
+                     r"fires?|fired|explosions?|blasts?|kill(s|ed))\b", re.I)
+_THREAT = re.compile(r"\b(weigh(s|ing)?|consider(s|ing)?|ready (for|to)|prepar(es?|ed|ing)|threat(s|ens?|ened)?|warn(s|ed|ing)?|may|might|could|would|"
+                     r"will|plans?|planning|mulls?|vows?|if|fears?|ahead of|possible|likely|braces?|urges?)\b", re.I)
+
+
+def began(new: str, old: str) -> bool:
+    """`new` reports an attack that happened, `old` only a threat or plan. 2 Jan 2027: the AI called 'US, Israel launch fresh
+    strikes on Iran' the same event as 'Iran ready for war as Trump weighs fresh strikes', and the channel missed the attack."""
+    return bool(_ATTACK.search(new) and not _THREAT.search(new) and _THREAT.search(old))
+
+
+def _first_attack(state, it: NewsItem) -> bool:
+    """The first report of an attack after a day in which the channel only carried threats on that conflict."""
+    if not _ATTACK.search(it.title) or _THREAT.search(it.title):
+        return False
+    old = [p for p in recent_posts(state) if p["kind"] == "news" and p["topic"] == it.topic and _same_conflict(it.title, p["t"])]
+    return bool(old) and all(_THREAT.search(p["t"]) for p in old)
+
+
 def _sides(t: str) -> set[str]:
     return {k for k, rx in _SIDES.items() if re.search(rx, t, re.I if k != "us" else 0)}
 
@@ -299,7 +320,7 @@ def before_ai(it: NewsItem, state, cfg: dict, view: list[dict]) -> str:
     if r := index_conflict(it, index_levels(state, view), float(ed.get("index_tolerance", 0.10))):
         return r
     cap = int(ed.get("max_per_topic_day", 3))
-    major = it.topic in set(ed.get("story_topics") or []) and bool(_MAJOR.search(it.title))
+    major = it.topic in set(ed.get("story_topics") or []) and bool(_MAJOR.search(it.title) or _first_attack(state, it))
     if not it.official and not major and it.score < 10 and topic_count(state, it.topic) >= cap:
         return f"already {cap} posts on this topic today"
     cap = int(ed.get("max_per_story_day", 2))
@@ -329,7 +350,8 @@ def after_ai(it: NewsItem, ai: dict | None, status: str, state, cfg: dict) -> st
         # a brokerage compiling the month's sector figures is data, not opinion (2 Dec 2026: 'OMC sales dip 1pc
         # in November ...: AHL' was held back as analysis)
         return f"AI: {ai['kind']}, not news"
-    if ai.get("same_event"):
+    conflict = it.topic in set(ed.get("story_topics") or [])
+    if ai.get("same_event") and not (conflict and began(it.title, ai["same_event"])):
         return f"AI: same event as an earlier post ({ai['same_event'][:80]})"
     if sec:
         from datetime import datetime

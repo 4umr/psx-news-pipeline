@@ -2058,3 +2058,12 @@ It replaced the Sunday "payouts coming up" card. Menu: `swing --dividends --prev
   share out (never the quarter before it). Result on the latest quarter of 264 companies: 20 corrected, 35 withheld; 16 "strong results" were not confirmed. On 1 Jan 21 shares lose the "profit not lower" pass of the swing and
   Income buying rule, one gains it; growth scores: NCL and ASL leave the first 12. Unchanged: announced EPS, 12-month profit, fair values, back-tests. Limit: a company that switches basis in the very result just announced, before the
   second source has it, shows no growth until the next day or later. Pages are kept in `state/group_eps.json` and read again only after a new result.
+
+## 2 Jan 2027: war news the channel missed, and how PSX traded the 2026 Iran war
+- **Missed news:** at 04:19 the loop read "US, Israel launch fresh strikes on Iran" (materiality 5) and held it as "same event" as the day's "Trump weighs fresh strikes".
+  Now `editor.began`: an attack that happened is never the same event as a threat, and `_first_attack` lets the first attack report through the topic and story
+  limits. The AI prompt says the same. Self-tests: threat then attack posts; attack then attack, and threat then threat, stay held.
+- **Study (`research/iran_war/`, 125+ most traded shares, prices to 1 Jan 2027):** 2 Mar 2026 (first session of the war): KSE-100 -9.6%, 99 of 111 shares closed at the
+  lower limit, low on 9 Mar (-12.8% from before the war). From the 2 Mar close: +2.3% after 20 sessions, +12.5% after 60. From the 8 Jul close (ceasefire collapse): -7.4% after 60.
+  Refineries: -11.0% on day one, then +34.8% in 60 sessions; after 14 days of Brent +5% or more they beat the index 11 times next session (avg +1.6% against -0.2%);
+  -16.3% in November after the petrol levy was put on them. Buying in 3 parts against one go over six shocks: about equal. One war: a small sample.

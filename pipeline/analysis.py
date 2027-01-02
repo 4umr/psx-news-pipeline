@@ -51,7 +51,7 @@ Return JSON with exactly these keys:
   3 = useful background for investors but not urgent;
   2 = minor, local or ceremonial (meetings, visits, MoUs without amounts, statements of intent, speeches, protests, local shortages, political claims of credit);
   1 = not market news.
-"same_event": if this article reports the same event as one of the ALREADY POSTED items (the same decision, figure or announcement, even in different words or from another outlet), copy that item's text exactly; otherwise null. A genuinely new development on the same subject is not the same event.
+"same_event": if this article reports the same event as one of the ALREADY POSTED items (the same decision, figure or announcement, even in different words or from another outlet), copy that item's text exactly (a threat, plan or warning and the attack itself are two different events); otherwise null. A genuinely new development on the same subject is not the same event.
 "event_date": date the main event happened or was announced, YYYY-MM-DD from the article, or null.
 "conflicts_official": true if the article's main claim contradicts official data in the MARKET CONTEXT (for example it reports a policy rate, CPI or reserves figure different from the official one there), otherwise false. Official data always wins over headlines.
 "summary": two short, simple sentences on what happened, with the key numbers from the article.

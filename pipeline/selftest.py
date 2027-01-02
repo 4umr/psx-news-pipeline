@@ -3663,6 +3663,21 @@ def botfix_tests() -> list[str]:
             r = editor.after_ai(it, ai, "ok", E(), {})
         if bool(r) != blocked:
             bad.append(f"top story again after {mins} min: {r!r}")
+    # --- a threat and the attack itself are two events (2 Jan 2027: the US and Israeli strikes on Iran were held as a repeat)
+    threat, hit = "Iran ready for war as Trump weighs fresh strikes", "US, Israel launch fresh strikes on Iran as explosions rock Tehran and Mashhad"
+    sc = {"editor": {"story_topics": ["geo_escalation"], "trusted_sources": "geo", "max_per_topic_day": 3, "max_per_story_day": 2}}
+    for title, old, held in ((hit, threat, False), (hit, "US and Israel launch strikes on Iran", True), ("Iran vows response to fresh strikes", threat, True),
+                             ("Trump considers new strikes on Iran", threat, True)):
+        st_ = mock.Mock(data={"posted": [{"ts": now, "t": old, "topic": "geo_escalation", "kind": "news"}]}, flag=lambda k: None)
+        with mock.patch.object(editor, "_clock", lambda: now + 4 * 3600):
+            r = editor.after_ai(mock.Mock(title=title, topic="geo_escalation", official=False, score=9), {**ai, "same_event": old}, "ok", st_, sc)
+        if bool(r) != held:
+            bad.append(f"threat or attack: {title[:40]!r} after {old[:40]!r}: {r!r}")
+    thr = mock.Mock(data={"posted": [{"ts": now, "t": threat, "topic": "geo_escalation", "kind": "news"}] * 3})
+    with mock.patch.object(editor, "_clock", lambda: now + 3600), mock.patch.object(editor, "official_covered", lambda *a: ""), \
+            mock.patch.object(editor, "index_levels", lambda *a: []):
+        if editor.before_ai(mock.Mock(title=hit, topic="geo_escalation", official=False, score=9, source="Geo", url=""), thr, sc, []):
+            bad.append("first attack blocked by the day's threat posts")
     # --- two posts a day on one story; a different story on the same topic still posts; score 10 is exempt
     ec = {"editor": {"trusted_sources": "dawn", "max_per_topic_day": 3, "max_per_story_day": 2, "story_topics": ["geo_escalation"]}}
     mk = lambda t, topic, sc=9: mock.Mock(title=t, topic=topic, official=False, score=sc, source="Dawn", url="")  # noqa: E731
