@@ -99,6 +99,8 @@ ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /fair, /zone
 - scstrade misses some dividends (HUBC, January 2022): call a year "skipped" only after `divrecord.fill` (second source).
 - EPS mixes share counts around splits and bonuses (`earnings.share_events`); use `eps_q` / checked `trailing()` figures. Never call
   `earnings.load_all` with a few symbols (it overwrites the results file).
+- scstrade results rows mix parent and whole-group profit (SYS 3Q26 +46% was really +4%). Live code uses `earnings.current()` / `earnings.company()`,
+  checked by `groupfix.py`; `basis == "unclear"` = no growth shown, no call. Back-tests keep `classify(load_all())`.
 - Never write `state.data["flags"]` directly: use `state.set_flag` (14 Dec crash).
 - `lab.run` runs the self-test first: a failing self-test stops the evening research.
 - A local `from . import x` later in a function makes `x` local for the whole function (8 Dec Stock of the Day bug).
@@ -115,4 +117,4 @@ ticker, /trade, /predict, /report, /note, /calls, /levels, /broker, /fair, /zone
 ## Open items
 - From him: healthchecks.io ping address, Google Sheets key (or drop the job), logo as PNG, SECP January 2026 rules check, weekly member numbers.
 - Community posts agreed in the plan, not built: Results Watch (February), Economy Watch, Warning Watch.
-- `brokercalls.INDEX_TARGETS` needs the December 2027 targets. KSE-100 rebalancing preview stays off until the March 2027 notice.
+- `brokercalls.INDEX_TARGETS`: add the next year each December. KSE-100 rebalancing preview stays off until the March 2027 notice.

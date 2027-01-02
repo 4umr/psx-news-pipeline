@@ -45,7 +45,8 @@ def _results(syms: list[str]) -> pd.DataFrame:
 
     from .. import earnings
     if earnings.HIST_PATH.exists() and time.time() - os.path.getmtime(earnings.HIST_PATH) < 5 * 86400:
-        res = earnings.classify(pd.read_csv(earnings.HIST_PATH))
+        from .. import groupfix
+        res = groupfix.fix(earnings.classify(pd.read_csv(earnings.HIST_PATH)))
     else:
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(4) as ex:

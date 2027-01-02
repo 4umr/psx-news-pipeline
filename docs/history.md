@@ -1826,6 +1826,17 @@ daily commodity prices in Pakistan, inflation basket stuff, gold, silver, wheat,
   in state `shadow`. Scores in state/agree.json (swing cache), log at month ends scored at 21 / 63 sessions
   (`agree.record_line` in record.py); shown on the engine card, /predict, /trade and /myreport (k from the calls file).
 
+## On-request cards: how fresh (30 Dec 2026) - `levelwatch.price_now`, `now_line`
+- Umer: do the bot commands run code or send saved data? Every command runs when sent. Live price: /fair, /trade, /zones, /levels, /calls, /positions, /myreport,
+  /lp, a ticker, /broker. /predict and /report are worked out on the last completed close (tested that way) and now also give the price at that moment.
+  Stored by design: the evening's levels and zones (they change once a day), /mytrades, the saved holdings of /myportfolio.
+
+## Brokers' active calls (30 Dec 2026) - `brokercalls.active`, `compiled_targets`, `active_card`
+- Umer: "it also need to check current latest calls made by brokers active ones". Before: only JS's daily picks and SCS were current; the newest AHL and IGI
+  targets were from Feb 2026 and Dec 2025. Now 413 live targets from 18 brokers + open short-term picks. Rules in `docs/broker-track-record.md`.
+- Found while building: NATF's 5-for-1 split (14 Dec) made older targets look like +600%: `active` moves the target with the split. The JS card ran past its
+  footer (card height now follows the content). (The -13% below was measured without dividends; corrected to -7% on 26 Dec.)
+
 ## Broker track record (24 Dec 2026) - `brokercalls.py`, `docs/broker-track-record.md`, private, bot chat
 - Umer: "broker research PDFs, and the image of that broker before, what was their call, because most brokers are giving
   false calls". Calls read from the brokers' own published notes: JS Global technical outlook (Karachi Stocks archive, 598 notes
@@ -2041,3 +2052,9 @@ It replaced the Sunday "payouts coming up" card. Menu: `swing --dividends --prev
   after entry -8%, one in four -21%+, 59% reached value; 2017-18: 2 of 13. Profit direction, usual profit and dividend cover did not separate good entries from bad (shown as facts, not used as a filter).
   First evening: one list card. Bot chat (`zone_watch.chat`). `lab --zones` stores the table by hand.
 - **30 Dec, "Yield 10%+" mark** on the accumulation cards, the first list and `/zones`; list card shows the date the prices belong to; a share below the whole zone is called "below", not "in".
+- **2 Jan 2027, profit growth on one basis** (`groupfix.py`): scstrade's results rows are the parent company's profit for some groups and the whole group's for others, and can switch in mid-year. SYS 3Q26 showed 1.98
+  against 1.36 (+46%); the company's own report says 1.98 against 1.90 (+4%). Scan of the 300 most traded companies (`research/fair_value/group_growth*.py`, second source `groupeps`, 259 with figures): 34 latest results
+  mixed the two bases, 29 more matched on neither year. Rule: this year matches the group and last year does not = last year's group figure is used; sources tell a different story = no growth, class n/a, and calls leave the
+  share out (never the quarter before it). Result on the latest quarter of 264 companies: 20 corrected, 35 withheld; 16 "strong results" were not confirmed. On 1 Jan 21 shares lose the "profit not lower" pass of the swing and
+  Income buying rule, one gains it; growth scores: NCL and ASL leave the first 12. Unchanged: announced EPS, 12-month profit, fair values, back-tests. Limit: a company that switches basis in the very result just announced, before the
+  second source has it, shows no growth until the next day or later. Pages are kept in `state/group_eps.json` and read again only after a new result.

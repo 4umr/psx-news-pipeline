@@ -45,6 +45,38 @@ def live_prices(view: list[dict], need: set[str], max_age: float = 180.0) -> tup
     return px, "live KSE-100 prices only (PSX screener not live right now)"
 
 
+def price_now(syms: set[str], now=None) -> dict[str, float]:
+    """Today's prices for an on-request card; {} when there is no session today (weekend, holiday, before the open) or no
+    live source answers. Never yesterday's price under today's date."""
+    from .common import now_pkt
+    from .sources import scs
+    from .state import State
+    from .watchers import view_session
+    now = now or now_pkt()
+    if now.weekday() > 4 or not (9, 32) <= (now.hour, now.minute) <= (23, 0):
+        return {}
+    try:
+        view = scs.kse100_view()
+        if view_session(view, State(), now) != "today":
+            return {}
+        px = live_prices(view, set(syms))[0]
+    except Exception as e:  # noqa: BLE001
+        log.warning("live price not read: %s", type(e).__name__)
+        return {}
+    return {s: float(px[s]) for s in syms if px.get(s)}
+
+
+def now_line(sym: str, close: float, asof: str, now=None) -> str:
+    """'Price now ...' under a card that is worked out on the last close; '' when the close is today's."""
+    from .common import now_pkt
+    now = now or now_pkt()
+    p = price_now({sym}, now).get(sym) if asof < f"{now:%Y-%m-%d}" else None
+    if not p or not close or abs(p / close - 1) > 0.15:      # beyond the daily limits: a split or a wrong row
+        return ""
+    return (f"Price now Rs {p:,.2f} at {now:%H:%M} ({(p / close - 1) * 100:+.1f}% today). The card is worked out on the last close, "
+            f"Rs {close:,.2f}.")
+
+
 def events(it: dict, price: float) -> list[tuple[str, str]]:
     """(event key, plain sentence) for one stock at this price."""
     out = []

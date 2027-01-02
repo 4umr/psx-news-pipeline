@@ -58,6 +58,11 @@ def quarters(sym: str) -> dict[str, float]:
     return out
 
 
+def answered(sym: str) -> bool:
+    """The page was reached (also when it has no figures for this company)."""
+    return sym in _CACHE
+
+
 def compare(ours: list[tuple[str, float]], group: dict[str, float], consolidated: bool) -> dict:
     """ours = the last four quarters used. {state, ttm, note}: same / replace (a group row that mixes in parent quarters)
     / differs (our row is the parent company only, or the sources disagree) / none (not comparable)."""

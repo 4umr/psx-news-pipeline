@@ -48,10 +48,13 @@ def _live(st: dict) -> list[dict]:
 
 def profit(res: pd.DataFrame, sess) -> dict[str, dict]:
     """Latest announced quarter per stock against the same quarter a year earlier."""
-    r = res[res["yoy_q"].notna()].copy()
+    r = res.copy()
     r["date"] = pd.to_datetime(r["date"])
     r = r[(r["date"] <= pd.Timestamp(sess)) & (r["date"] >= pd.Timestamp(sess) - pd.Timedelta(days=FRESH))]
-    last = r.sort_values("date").groupby("sym").tail(1)
+    if "basis" in r:      # newest result not confirmed by the second source: no figure, not the quarter before it
+        new = r.sort_values("date").groupby("sym").tail(1)
+        r = r[~r["sym"].isin(new.loc[new["basis"] == "unclear", "sym"])]
+    last = r[r["yoy_q"].notna()].sort_values("date").groupby("sym").tail(1)
     return {x.sym: {"yoy": float(x.yoy_q), "label": str(x.label), "eps": x.eps_q, "ly": getattr(x, "eps_q_ly", None)} for x in last.itertuples()}
 
 
@@ -301,7 +304,7 @@ def scan(cfg: dict, df: pd.DataFrame, sess, sender, st: dict, force: bool = Fals
     else:   # menu 'swing --calls': the engines did not run in this job
         from . import earnings
         from .core20 import _sectors
-        res = earnings.classify(earnings.load_all(sorted(df["sym"].unique())))
+        res = earnings.current(sorted(df["sym"].unique()))
         inc, mem = engines.div_table(df, res, sess, _sectors()), engines.members(engines.load())
     if inc is None or inc.empty or len(mem) < 80:
         log.warning("swing calls: dividend table or member list missing, nothing done")

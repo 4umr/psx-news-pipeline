@@ -135,7 +135,7 @@ def build(cfg: dict) -> int:
     ret = {n: piv.iloc[-1] / piv.iloc[-1 - n] - 1 for n in (5, 21, 63, 250) if len(piv) > n}
     today = df[df["date"] == last_d].set_index("sym")
     kse = {r.get("company_code") for r in scs.kse100_view()}
-    res = earnings.classify(earnings.load_all(syms))
+    res = earnings.current(syms)
     res = res.sort_values("date")
     v = research.valuation(df, res)
     v_last = v[v["date"] == last_d].set_index("sym")

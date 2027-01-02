@@ -441,7 +441,7 @@ def build_data(sym: str, cfg: dict) -> tuple[dict, list[float]]:
     meta = prices.meta(sorted(raw["sym"].unique()))
     df = features(prices.adjust(raw), meta)
     syms = sorted(df["sym"].unique())
-    res = earnings.classify(earnings.load_all(syms))
+    res = earnings.current(syms)
     v = research.valuation(df, res)
     _, sectors = prices.universe()
     kse = prices.index_history(now.replace(tzinfo=None) - timedelta(days=400))
@@ -502,6 +502,9 @@ def run(cfg: dict, sym: str, dry: bool = False) -> None:
         pass
     text = summary_text(d, a)
     from . import houseview
+    from .levelwatch import now_line
+    if live := now_line(sym, d["price"], d["date"]):
+        text += f"\n\n<b>{esc(live)}</b>"
     if hv := houseview.line_for(sym):
         text += f"\n\n<b>{esc(hv)}</b>"
     first = f"<b>{esc(d['name'])} ({esc(sym)})</b>: full research report, {len(pages)} pages. Short version below."

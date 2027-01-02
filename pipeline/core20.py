@@ -71,7 +71,7 @@ def _sectors() -> dict:
 
 def model_list(df: pd.DataFrame, sess: pd.Timestamp) -> list[str]:
     from . import earnings, predict
-    res = earnings.classify(earnings.load_all(sorted(df["sym"].unique())))
+    res = earnings.current(sorted(df["sym"].unique()))
     uni, _ = predict.table(df, res, sess)
     return choose(uni["score"], _sectors())
 

@@ -59,3 +59,14 @@ made live: treat our lead as flattered. Dividends included, 0.25% a side, before
 - The lead is the income half (+139%). The growth half (+100%) was level with AHL; held 3-6 months its picks did worse than AHL's.
 - Picks beating the average KSE-100 stock after 6 months: income 64% (45), AHL 51% (115), growth 45% (53).
 - Stocks on both lists were not better (40% of 25).
+
+## Active calls (30 Dec 2026)
+- `/broker` = active calls + the record; `/broker active`, `/broker record`, `/broker AKD`, `/broker FFC`. Read every evening after the Lab and again on
+  request; the Friday message has both cards. Bot chat only.
+- Live target prices: ksestocks.com "PSX Broker Forecasts" (robots.txt allows reading), one page per share with broker, target, date set and target month,
+  read in three light requests (`compiled_targets`). 30 Dec: 422 targets, 93 shares, 22 names. It is a second-hand list: the 2027 PDFs are not public. The one
+  target we also hold from the broker's own note matched (JS on SYS, 185). It prints no Buy / Hold / Sell, so none is shown.
+- Counted as active: the newest target per broker and share, not touched, 30+ days to run, under a year old, split-adjusted, between 0.4 and 3.5 times the
+  price and (4+ brokers) within half to double the middle target. Picks: newest note per share, target and stop untouched, within 10 sessions.
+- Index targets for December 2027: twelve brokers, 204,343 to 254,500, same source.
+- New lists are judged after 90 days at the earliest; a target without a rating counts as a Buy when it was 10%+ above the price.

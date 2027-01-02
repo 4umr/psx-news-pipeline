@@ -264,7 +264,7 @@ def run(cfg: dict, df: pd.DataFrame, sess, sender, force: bool = False, preview:
     else:
         from . import earnings
         from .core20 import _sectors
-        res = earnings.classify(earnings.load_all(sorted(df["sym"].unique())))
+        res = earnings.current(sorted(df["sym"].unique()))
         inc = engines.div_table(df, res, sess, _sectors())
     if inc is None or len(inc) < 150 or res is None or len(res) < 5000:
         log.warning("dividend watch: dividend table or results incomplete, no post")

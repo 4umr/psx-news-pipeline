@@ -3000,6 +3000,45 @@ def zonewatch_tests() -> list[str]:
     return bad
 
 
+def groupfix_tests() -> list[str]:
+    """Profit growth on one basis (groupfix.py), hand-worked. Made-up companies."""
+    import pandas as pd
+
+    from . import earnings as E, groupfix as X, predict as P, swingcall as W
+    bad: list[str] = []
+
+    def ok(name, cond):
+        if not cond:
+            bad.append("group growth: " + name)
+    ok("switched from parent to group: last year's group figure", X.judge(1.98, 1.36, 1.96, 1.88) == ("group", 1.88))
+    ok("both group: nothing changes", X.judge(13.6, 8.91, 13.6, 8.91) == ("", 8.91))
+    ok("parent only, same story (+8% and +7%)", X.judge(12.61, 11.64, 13.65, 12.75) == ("", 11.64))
+    ok("parent only, other direction: no figure", X.judge(5.03, 1.54, 2.58, 4.01) == ("unclear", None))
+    ok("profit against loss: no figure", X.judge(-0.13, 0.40, 0.01, -0.25) == ("unclear", None))
+    ok("no second figure for last year: nothing changes", X.judge(2.0, 1.0, 2.0, None) == ("", 1.0))
+    ok("new quarter not in the second source yet", X.judge(2.0, 1.4, None, 1.88, True) == ("group", 1.88)
+       and X.judge(2.0, 1.4, None, 1.88, False) == ("unclear", None) and X.judge(2.0, 1.9, None, 1.88) == ("", 1.9))
+    rows = []
+    for s, now, ly in (("AAA", 1.98, 1.36), ("BBB", 5.0, 1.5), ("CCC", 3.0, 2.0)):
+        for d, lab, e, c in (("2025-07-25", "HY25", 1.0, 2.0), ("2025-10-27", "3Q25", ly, 2 + ly), ("2026-07-25", "HY26", 1.5, 3.0), ("2026-10-26", "3Q26", now, 3 + now)):
+            rows.append({"sym": s, "date": d, "time": "", "label": lab, "eps_q": e, "eps_cum": c, "div": None, "bonus": None, "restated": False})
+    h = E.classify(pd.DataFrame(rows))
+    f = X.apply(h, {"AAA": {"2026 Q3": 1.96, "2025 Q3": 1.88}, "BBB": {"2026 Q3": 2.58, "2025 Q3": 4.01}}, "2026-12-24")
+    last = f[f["label"] == "3Q26"].set_index("sym")
+    ok("AAA 1.98 against 1.88 = +5.3%, not a big rise", abs(last.at["AAA", "yoy_q"] - (1.98 / 1.88 - 1)) < 1e-9 and last.at["AAA", "cls"] == "flat"
+       and h.set_index(["sym", "label"]).at[("AAA", "3Q26"), "cls"] == "up")
+    ok("BBB: no growth, no class", pd.isna(last.at["BBB", "yoy_q"]) and pd.isna(last.at["BBB", "eps_q_ly"]) and last.at["BBB", "cls"] == "n/a")
+    ok("CCC without a second source is untouched", abs(last.at["CCC", "yoy_q"] - 0.5) < 1e-9 and last.at["CCC", "basis"] == "")
+    ok("announced EPS and 12-month profit never change", f["eps_q"].equals(h["eps_q"]) and f["ttm"].equals(h["ttm"]))
+    p = W.profit(f, "2026-12-24")
+    ok("calls: BBB has no figure, not the quarter before it", "BBB" not in p and abs(p["AAA"]["yoy"] - (1.98 / 1.88 - 1)) < 1e-9 and "CCC" in p)
+    px = pd.DataFrame([{"sym": s, "date": d, "c": 10.0, "chg": 0.01} for s in ("AAA", "BBB", "CCC") for d in pd.bdate_range("2026-07-01", "2026-12-24")])
+    ok("prediction inputs leave BBB out too", set(P._results_now(f, px, pd.Timestamp("2026-10-30")).index) == {"AAA", "CCC"})
+    ln = E.eps_line({"annual": False, "eps": 5.0, "eps_ly": float("nan"), "basis": "unclear"})
+    ok("wording", ln == "quarterly EPS 5.00 (growth not shown: our two sources disagree on it)")
+    return bad
+
+
 def rightprice_tests() -> list[str]:
     """Fair value by sector and the right price to buy (rightprice.py), and the group profit check. Worked by hand."""
     from . import commands, rightprice as R, valuewatch as V
@@ -3333,6 +3372,47 @@ def brokercalls_tests() -> list[str]:
     ok("a finished target is scored on its own date: +11%, touched", r.state == "done" and _close(r.ret, 0.11) and bool(r.hit))
     ok("a printed price that is not the stock's price is not scored", g[("AHL", "2026-01-06", "AAA", "target")].state == "price mismatch")
     ok("unknown stock left out", g[("JS", "2026-01-05", "ZZZ", "pick")].state == "no price")
+    # the compiled list of live targets, and what is still active
+    td = "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>"
+    post = {"slug": "aaa-target-price", "title": {"rendered": "AAA Target Price 2027: What Brokers Expect"}, "content": {"rendered": "<table>" + "".join([
+        td.format("AKD", "1,303", "24 Dec 2026", "Dec 2027"), td.format("Growth Sec", "120.5", "03 Dec 2026", "Jun 2027"),
+        td.format("Old", "99", "01/01/2025", ""), td.format("Late", "99", "01 Jan 2024", "Dec 2024"), td.format("<strong>Average</strong>", "700", "", "")]) + "</table>"}}
+    pt = B.parse_targets([post, {**post, "title": {"rendered": "ZZZ Target"}}], {"AAA"}, _dt(2026, 12, 30).date())
+    ok("target table: two dated rows read, old, finished, average rows and unknown shares refused",
+       [(x["b"], x["s"], x["t1"], x["d"], x["due"], x["call"]) for x in pt] ==
+       [("AKD", "AAA", 1303.0, "2026-12-24", "2027-12-31", "target"), ("GROWTH", "AAA", 120.5, "2026-12-03", "2027-06-30", "target")])
+    tb = {**base, "kind": "target", "call": "target", "stop": None, "due": "2026-12-31"}
+    ac = pd.DataFrame([{**tb, "b": "AKD", "d": "2026-01-05", "s": "AAA", "t1": 500.0},      # replaced by the newer one
+                       {**tb, "b": "AKD", "d": "2026-01-20", "s": "AAA", "t1": 193.5},      # last close 129: +50%
+                       {**tb, "b": "AHL", "d": "2026-01-05", "s": "AAA", "t1": 110.0},      # touched on the way up: not active
+                       {**tb, "b": "IGI", "d": "2026-01-05", "s": "BBB", "t1": 300.0},      # 2-for-1 split: 150 against 100
+                       {**tb, "b": "MMK", "d": "2026-01-05", "s": "BBB", "t1": 9000.0},     # misprint
+                       {**tb, "b": "BMA", "d": "2026-01-05", "s": "BBB", "t1": 240.0, "due": "2026-03-01"},      # ends within 30 days
+                       {**base, "d": "2026-02-12", "s": "AAA", "t1": 135.0, "t2": None, "stop": 120.0},           # open: 129 now
+                       {**base, "b": "SCS", "d": "2026-02-13", "s": "AAA", "t1": 131.0, "t2": None, "stop": 120.0}])
+    t0 = pd.Timestamp("2026-02-16")
+    T, pk = B.active(ac, B.score(ac, raw, flat, flat), raw, None, t0)
+    ok("active targets: newest per broker, untouched, split-adjusted, no misprint, not nearly over",
+       {(r.b, r.s): (round(r.t, 2), round(r.up, 3)) for r in T.itertuples()} == {("AKD", "AAA"): (193.5, 0.5), ("IGI", "BBB"): (150.0, 0.5)})
+    ok("open picks: both notes, room to the target from the price now", {r.b: round(r.up, 4) for r in pk.itertuples()} == {"JS": 0.0465, "SCS": 0.0155})
+    T2, pk2 = B.active(ac, B.score(ac, raw, flat, flat), raw, {"AAA": (132.0, 1.0), "BBB": (500.0, 1.0)}, t0)
+    ok("a live price ends a pick at its target; an impossible live price is ignored",
+       list(pk2["b"]) == ["JS"] and float(T2[T2["s"] == "BBB"]["now"].iloc[0]) == 100.0)
+    cs = B.consensus(pd.DataFrame({"b": list("abcde"), "s": "AAA", "t": [90.0, 110, 120, 130, 200], "now": 100.0}))
+    ok("five brokers: lowest 90, middle 120, highest 200, gap +20%", len(cs) == 1 and (cs.lo[0], cs.mid[0], cs.hi[0]) == (90, 120, 200) and _close(cs.up[0], 0.2))
+    ok("a share with four brokers is not listed", not len(B.consensus(pd.DataFrame({"b": list("abcd"), "s": "AAA", "t": 120.0, "now": 100.0}))))
+    ok("record card: the finished year until the end of March, then the running one",
+       [B.record_year(pd.Timestamp(x)) for x in ("2026-12-30", "2027-01-15", "2027-04-02")] == ["2026-12-31", "2026-12-31", "2027-12-31"])
+    ok("a target without a rating counts as a Buy only from +10%",
+       list(B._buyish(pd.DataFrame({"kind": "target", "call": ["target", "target", "buy", "hold"], "need": [0.12, 0.05, 0.02, 0.3]}))) == [True, False, True, False])
+    from . import levelwatch as LW
+    noon = _dt(2026, 12, 30, 12, 0)
+    with mock.patch.object(LW, "price_now", return_value={"AAA": 103.0}):
+        ok("a card worked out on the last close also gives the price now",
+           LW.now_line("AAA", 100.0, "2026-12-29", noon).startswith("Price now Rs 103.00 at 12:00 (+3.0% today)"))
+        ok("no second price once today's close is used, nor when the live price cannot be right",
+           LW.now_line("AAA", 100.0, "2026-12-30", noon) == "" and LW.now_line("AAA", 500.0, "2026-12-29", noon) == "")
+    ok("no live price at the weekend or before the open", LW.price_now({"AAA"}, _dt(2027, 1, 2, 12, 0)) == {} and LW.price_now({"AAA"}, _dt(2026, 12, 30, 8, 0)) == {})
     big = pd.DataFrame({"b": "NBP", "sym": "NBP", "date": days[:3], "o": [200, 170, 170], "h": [200, 170, 170], "l": [200, 170, 170], "c": [200.0, 170.0, 170.0],
                         "v": 1, "ref": [200.0, 170.0, 170.0]})
     ok("a 15% cash dividend is not a split", float(B.splits(big).min()) == 1.0)
@@ -3900,7 +3980,7 @@ def run(with_live: bool = True) -> list[str]:
     try:
         bad = [f"formula: {x}" for x in formulas()] + [f"house: {x}" for x in houseview_tests()] + [f"dividend watch: {x}" for x in dividendwatch_tests()] + [f"compass: {x}" for x in marketcompass_tests()] + [f"scoring: {x}" for x in scoring()] + \
             [f"levels: {x}" for x in levels_tests()] + [f"session: {x}" for x in session_tests()] + \
-            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"longplan: {x}" for x in longplan_tests()] + [f"value: {x}" for x in valuewatch_tests()] + [f"right price: {x}" for x in rightprice_tests()] + [f"zones: {x}" for x in zonewatch_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
+            [f"portfolio: {x}" for x in portfolio_tests()] + [f"plan: {x}" for x in plan_tests()] + [f"edge: {x}" for x in edge_tests()] +             [f"guards: {x}" for x in guard_tests()] + [f"backup: {x}" for x in backup_tests()] + [f"longterm: {x}" for x in longterm_tests()] + [f"night: {x}" for x in night_tests()] + [f"trade: {x}" for x in trade_tests()] + [f"newsrisk: {x}" for x in news_risk_tests()] + [f"stocknews: {x}" for x in stocknews_tests()] + [f"report: {x}" for x in report_tests()] + [f"prices: {x}" for x in pkprices_tests()] + [f"holdwatch: {x}" for x in holdwatch_tests()] + [f"season: {x}" for x in season_tests()] + [f"history: {x}" for x in eventstats_tests()] + [f"aiguard: {x}" for x in ai_guard_tests()] + [f"conviction: {x}" for x in conviction_tests()] + [f"core20: {x}" for x in core20_tests()] + [f"money: {x}" for x in moneysys_tests()] + [f"nowcast: {x}" for x in nowcast_tests()] + [f"autounits: {x}" for x in auto_units_tests()] + [f"archive: {x}" for x in archive_tests()] + [f"sources: {x}" for x in data_tests()] + [f"khistocks: {x}" for x in khi_tests()] + [f"research: {x}" for x in research_tests()] + [f"smartflow: {x}" for x in smartflow_tests()] + [f"rebalance: {x}" for x in rebalance_tests()] + [f"predict: {x}" for x in predict_tests()] + [f"calls: {x}" for x in callwatch_tests()] + [f"engines: {x}" for x in engines_tests()] + [f"cycle: {x}" for x in cycle_tests()] + [f"swingcall: {x}" for x in swingcall_tests()] + [f"myportfolio: {x}" for x in myportfolio_tests()] + [f"mywatch: {x}" for x in mywatch_tests()] + [f"longplan: {x}" for x in longplan_tests()] + [f"value: {x}" for x in valuewatch_tests()] + groupfix_tests() + [f"right price: {x}" for x in rightprice_tests()] + [f"zones: {x}" for x in zonewatch_tests()] + [f"ipowatch: {x}" for x in ipowatch_tests()] + [f"agree: {x}" for x in agree_tests()] + [f"brokers: {x}" for x in brokercalls_tests()] + [f"botfix: {x}" for x in botfix_tests() + notecard_tests()]
     finally:
         logging.disable(logging.NOTSET)
     if with_live:

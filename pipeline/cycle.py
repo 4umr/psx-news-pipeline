@@ -189,7 +189,7 @@ def scan(cfg: dict, df: pd.DataFrame, sess: pd.Timestamp, sender, st: dict, forc
     else:
         from . import earnings
         from .core20 import _sectors
-        res = earnings.classify(earnings.load_all(sorted(df["sym"].unique())))
+        res = earnings.current(sorted(df["sym"].unique()))
         inc, mem = engines.div_table(df, res, sess, _sectors()), engines.members(engines.load())
     if inc is None or inc.empty or len(mem) < 80:
         log.warning("cycle: no dividend table or member list; nothing done")

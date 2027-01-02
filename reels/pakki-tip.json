@@ -1,0 +1,77 @@
+{
+ "about": "Reel 7: Pakki tip? One real PSX share (not named): close 36.70 on 8 Oct 2026, 302.46 on 13 Nov, 48.88 on 18 Dec; 16 falling sessions in a row from 16 Nov; 1,571 shares traded on 17 Nov. Rs 1 lakh at the top = Rs 16,161. Arif Habib research (PSX data to 18 Dec 2026): 18 of 21 shares fell 40% or more from their peak.",
+ "takes": [
+  {
+   "voice": "Fenrir",
+   "script": "a",
+   "style": "excited young friend showing his friends a hot tip, natural and funny, then worried and small voice, clear conversational Urdu, lively but not rushed"
+  },
+  {
+   "voice": "Sulafat",
+   "script": "g",
+   "style": "smart young woman telling a true story to a friend, calm, a little sharp, clear conversational Urdu, not rushed, small natural pauses"
+  },
+  {
+   "voice": "Algieba",
+   "script": "h",
+   "style": "calm serious young man telling a true warning story, warm but firm, clear conversational Urdu, not rushed, small natural pauses"
+  }
+ ],
+ "a": "یار! گروپ میں پکی خبر آئی ہے۔ یہ شیئر اُڑنے والا ہے! <long pause> دیکھا؟ پانچ ہفتوں میں آٹھ گنا! میں نے بھی لے لیا۔ <long pause> کس کو؟ مجھے؟ <long pause> میں بیچنا چاہتا تھا، لیکن خریدار ہی نہیں تھا! <long pause> تو اگلی ٹِپ آئے، تو کیا کروں؟",
+ "g": "یہ شیئر؟ اکتوبر میں سینتیس روپے کا تھا۔ اور اب، تین سو دو! <long pause> پھر قیمت گری۔ سولہ دن، لگاتار۔ ایک دن تو پوری مارکیٹ میں، صرف سولہ سو شیئر بِکے۔ <long pause> تین سوال پوچھو۔ کمپنی کما رہی ہے، یا نقصان میں ہے؟ خبر پی ایس ایکس کی ویب سائٹ پر ہے؟ اور روز کتنے شیئر بکتے ہیں؟",
+ "h": "ایک ٹِپ۔ ایک لاکھ روپے۔ اور پانچ ہفتے بعد، صرف سولہ ہزار بچے۔ <long pause> اچھا۔ اور جس نے سینتیس پر لیا تھا، وہ اب کس کو بیچے گا؟ <long pause> عارف حبیب کی رپورٹ میں، ایسے اکیس شیئرز دیکھے گئے۔ ان میں سے اٹھارہ، اپنی اونچی قیمت سے، چالیس فیصد یا اس سے زیادہ گر چکے تھے۔ <long pause> جواب نہ ملے، تو پیسہ جیب میں رکھو۔ ٹِپ نہیں، کمپنی دیکھ کر خریدو۔ <long pause> آپ کو کبھی پکی ٹِپ ملی؟ کمنٹ میں بتائیں۔ اور کمیونٹی کا لنک، بائیو میں ہے۔",
+ "lines": [
+  {
+   "who": "h",
+   "text": "ایک ٹِپ۔ ایک لاکھ روپے۔ اور پانچ ہفتے بعد، صرف سولہ ہزار بچے۔"
+  },
+  {
+   "who": "a",
+   "text": "یار! گروپ میں پکی خبر آئی ہے۔ یہ شیئر اُڑنے والا ہے!"
+  },
+  {
+   "who": "g",
+   "text": "یہ شیئر؟ اکتوبر میں سینتیس روپے کا تھا۔ اور اب، تین سو دو!"
+  },
+  {
+   "who": "a",
+   "text": "دیکھا؟ پانچ ہفتوں میں آٹھ گنا! میں نے بھی لے لیا۔"
+  },
+  {
+   "who": "h",
+   "text": "اچھا۔ اور جس نے سینتیس پر لیا تھا، وہ اب کس کو بیچے گا؟"
+  },
+  {
+   "who": "a",
+   "text": "کس کو؟ مجھے؟"
+  },
+  {
+   "who": "g",
+   "text": "پھر قیمت گری۔ سولہ دن، لگاتار۔ ایک دن تو پوری مارکیٹ میں، صرف سولہ سو شیئر بِکے۔"
+  },
+  {
+   "who": "a",
+   "text": "میں بیچنا چاہتا تھا، لیکن خریدار ہی نہیں تھا!"
+  },
+  {
+   "who": "h",
+   "text": "عارف حبیب کی رپورٹ میں، ایسے اکیس شیئرز دیکھے گئے۔ ان میں سے اٹھارہ، اپنی اونچی قیمت سے، چالیس فیصد یا اس سے زیادہ گر چکے تھے۔"
+  },
+  {
+   "who": "a",
+   "text": "تو اگلی ٹِپ آئے، تو کیا کروں؟"
+  },
+  {
+   "who": "g",
+   "text": "تین سوال پوچھو۔ کمپنی کما رہی ہے، یا نقصان میں ہے؟ خبر پی ایس ایکس کی ویب سائٹ پر ہے؟ اور روز کتنے شیئر بکتے ہیں؟"
+  },
+  {
+   "who": "h",
+   "text": "جواب نہ ملے، تو پیسہ جیب میں رکھو۔ ٹِپ نہیں، کمپنی دیکھ کر خریدو۔"
+  },
+  {
+   "who": "h",
+   "text": "آپ کو کبھی پکی ٹِپ ملی؟ کمنٹ میں بتائیں۔ اور کمیونٹی کا لنک، بائیو میں ہے۔"
+  }
+ ]
+}

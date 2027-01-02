@@ -82,3 +82,19 @@ Scripts: `research/dividend20/` (order: s1 screen, s3 statements, ver third-sour
 - House, plot or the dividend mix on Rs 150 lakh (`house_vs_plan.py`, 28 Dec 2026; estimates, sold at the end, tax and costs off, rent 5.7% of price, property +8% a year). 5 years: mix 284 (flat prices 247,
   slump 207), T-bills 252, house rented out 239, inflation 220, plot 195. Someone who needs a home: own it 188, mix and pay rent 222 (flat prices 189, slump 152). A rented house equals the mix only at property
   growth of 12.7% a year. Rules checked: 15% tax on property gains bought after 1 July 2024 for filers, rent taxed inside total income after a one-fifth repair allowance (8% assumed), section 7E removed July 2026.
+- Final stress test (30 Dec 2026, monthly starts since 2008, after dividend tax, names picked with hindsight): past winners do not repeat (top 10 of the past 5 years +11% the next year, top 10 dividend payers +24%, rank link about 0).
+  Weak phase (index under its 200-day average, 3-month yield up half a point): six dividend shares made +6% in the next 6 months against T-bills +5% (ahead in 53%), but the 15 highest payers chosen WITHOUT hindsight -5% (ahead in 23%);
+  over 24 months the six were ahead in 70%. Buying in 6 monthly parts beat all at once in 65% of weak-phase starts (12 parts 70%), only 34% of all starts. Few separate cases (2008, 2018-19, 2021-23).
+  A lower yield limit in `review_points.run` (6% instead of 9%) = 22.1% a year against 20.0%, worst fall -49% against -29%.
+- A part for fast growers (`growers.py`, `grower_engine.py`, quarter ends March 2015 to December 2026, before tax on gains). Rule fixed in advance: KSE-100 member, profit +15% a year over 3 years, ROE 20%+, P/E up to 10,
+  latest quarter not weaker, 5 names: 14.8% a year, worst fall -47%, against 19.8% / -29% for the dividend rule and 15.7% / -39% for the KSE-100. Twelve other versions: 10.5 to 17.1%, none beat the dividend rule. Mix 75/0/15/10
+  (dividend/growers/T-bills/gold) 19.1%, 50/25/15/10 18.2%. The live growth engine reviewed every 6 months instead: 19.7% alone, mix 19.3%, 17 new names a year: no real gain. Five-year periods of the 75/0/15/10 mix:
+  worst 3.8% a year, middle 11.8%, best 37.9%, 16%+ in 46% (28 overlapping periods). So 16 to 20% is a good-market result, not a target to promise.
+- Why not just add the ten-year winners (`four_winners.py`, 30 Dec 2016 to 24 Dec 2026, after dividend tax): 82 KSE-100 members of that day with full history: 10 made 20%+ a year, median 6.4%, 56 below inflation (11.4%).
+  FFC was 75th of 76 on the five years before, then first; the eight stars of 2012-16 made 3.7% a year together. FFC 8.5% to Dec 2021 then 58%, UBL -4% then 54%, BAFL 6.5% then 45%. The six plan shares 21.5%.
+  The dividend rule would not have bought FFC, UBL or BAFL at the end of 2016 either.
+- Against every index, ETF and fund (`versus_indices.py`, to 24 Dec 2026, a year; plan = the rules with 75% shares, 15% T-bills, 10% gold, after dividend tax and trading cost, before tax on gains):
+  10 / 5 / 3 / 1 years: plan 19.6 / 36.6 / 37.0 / -0.1%, KSE-100 13.6 / 30.5 / 39.4 / -2.1, KMI-30 11.9 / 28.1 / 33.2 / 0.9. Worst fall in 10 years: plan -24%, KSE-100 -49%, KMI-30 -55%.
+  Published KSE-30 leaves dividends out in practice (it drops behind on heavy ex-dividend days), KMI-30 includes them. PSX Dividend 20: real level 10,000 on 29 Oct 2020 to 77,913 = 39.5% a year, AHEAD of the plan (34.3%), no tax or cost
+  in it; our copy from the rulebook gave 33.6% there, so earlier years are an estimate (10 years about 20 to 21.5%, worst fall -41%). Equity funds to 11 Dec 2026: plan ahead of 25 of 31 over 3 years and 31 of 32 over 2 years.
+- Data trap: `scs.index_history` returns the KSE-100 for any index name it does not know (only KSE 100, KSE 30 and KMI 30 have their own history).
