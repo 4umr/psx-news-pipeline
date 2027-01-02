@@ -3,14 +3,20 @@
 ## Post tracker
 | # | Posted | Type | Post | Views | Reach | Likes | Comments | Sends | Saves | Follows | Avg watch | Lesson |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Night of 25-26 Dec 2026, about midnight PKT | Reel, 45 s | Paisa wapas kab chahiye? | | | | | | | | | |
-| 2 | planned Mon 28 Dec, 9 pm | Reel, 39 s | Filer ya non-filer? | | | | | | | | | |
-| 3 | planned Wed 30 Dec, 9 pm | Swipe, 6 slides | 1 saal ya 5 saal? | | | | | | | | | |
-| 4 | planned Fri 1 Jan | Reel | PSX in 2026 (after the 31 Dec close) | | | | | | | | | |
-| 5 | ready 29 Dec 2026, not posted yet | Reel, 43 s | Sona, shares ya T-bills? (three friends argue) | | | | | | | | | |
-| 6 | ready 29 Dec 2026, post before the 6 Jan auction | Reel, 2 min 56 s | T-bills, start to finish (three friends) | | | | | | | | | |
-| 7 | ON HOLD: owner said the story is not clear; simpler script proposed 31 Dec ("Pakki tip?") | Reel, 63 s | Pakki tip? One real share, Rs 37 to 302 to 49 | | | | | | | | | |
-| 8 | planned Fri 8 Jan ("Kitne shares?") | Reel, 51 s | Kitne shares rakhne chahiye? 100 coins turn red: 1 share 26, 5 shares 12, 20 shares 10, 5 cement shares 27 | | | | | | | | | |
+| 1 | Night of 25-26 Dec 2026 | Reel, 45 s | Paisa kahan lagaun? (wapas kab chahiye) | 256 | | | | | | | | |
+| 2 | by 2 Jan 2027 | Swipe | 10 saal pehle 1 lakh kahan lagate? | 155 | | | | | | | | |
+| 3 | by 2 Jan 2027 | Reel, 68 s | Watchlist 2027 (APL +74% cover) | 496 | | | | | | | | |
+| 4 | by 2 Jan 2027 | Reel, 2 min 56 s | T-bills, start to finish (three friends) | 3,689 | | | | | | | | Best so far |
+| 5 | by 2 Jan 2027 | Reel, 50 s | Kitne shares rakhne chahiye? | 1,528 | | | | | | | | Title cut off in the grid |
+| next | Sat 2 Jan, 9 pm | Reel, 21 s + 3 stories | FinVision at CUST |  | | | | | | | | |
+| next | Sun 3 Jan, 9 pm | 4 slides | FinVision at CUST |  | | | | | | | | |
+| next | Mon 4 Jan, 9 pm | Reel, 39 s | Filer ya non-filer? |  | | | | | | | | |
+| next | Wed 6 Jan, 9 pm | Swipe, 6 slides | PSX in 2026 |  | | | | | | | | |
+| next | Fri 8 Jan, 9 pm | Reel, 43 s | Sona, shares ya T-bills? |  | | | | | | | | |
+| hold | script waiting for the owner | Reel, 63 s | Pakki tip? |  | | | | | | | | |
+
+Views read from his profile on 2 Jan 2027, 2:51 pm: 117 followers, 5 posts, 7.1K views in 30 days, highlight "Join here". The exact posting dates are not known, so
+views are not yet comparable. **Covers: the profile grid cuts 240 px from the top and bottom of a 1080x1920 cover. Keep the title below y=300 and above y=1620.**
 
 Compare posts on sends per 1,000 reached and on average watch time. Review every Sunday; after 12 posts make more
 of the best type and drop the weakest.
