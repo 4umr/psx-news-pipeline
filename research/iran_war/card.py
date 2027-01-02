@@ -5,7 +5,7 @@ import yaml
 sys.path.insert(0, ".")
 from pipeline.notecard import Note  # noqa: E402
 cfg = yaml.safe_load(open("config.yaml")); O = "out/iran/"; os.makedirs(O, exist_ok=True)
-D = "Saturday 2 January 2027, 12:30 pm"; K = "Iran strikes explained"
+D = "Saturday 2 January 2027, 12:15 pm"; K = "Iran strikes explained"
 p = lambda v: (f"{v:+.1f}%", v)  # noqa: E731
 q = Note(cfg, K, D); q.h1("US and Israel have attacked Iran again. What is confirmed so far")
 q.para("The strikes began after midnight on Saturday, Iran time. Israel and US Central Command have both confirmed them, and US officials expect several days of fighting.", 27)
