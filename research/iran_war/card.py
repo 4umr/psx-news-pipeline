@@ -5,28 +5,27 @@ import yaml
 sys.path.insert(0, ".")
 from pipeline.notecard import Note  # noqa: E402
 cfg = yaml.safe_load(open("config.yaml")); O = "out/iran/"; os.makedirs(O, exist_ok=True)
-D = "Saturday 2 January 2027, 2:30 pm"; K = "Iran strikes explained"
+D = "Saturday 2 January 2027, 7:45 pm"; K = "Iran strikes explained"
 p = lambda v: (f"{v:+.1f}%", v)  # noqa: E731
-q = Note(cfg, K, D); q.h1("US and Israel have attacked Iran again. What is confirmed so far")
-q.para("The strikes began after midnight on Saturday, Iran time. Israel and US Central Command have both confirmed them, and US officials expect several days of fighting.", 27)
+q = Note(cfg, K, D); q.h1("The Iran war is back, and Gulf oil supply is already disrupted")
+q.para("US and Israeli strikes that began last night continue. At tonight's press conference Trump called them bigger than last year's opening attack. No ceasefire had been announced by 7:45 pm.", 27)
 q.points("Confirmed or officially stated", [
-    "Israel says hundreds of military targets were hit and a fourth wave is under way. The UN nuclear agency confirms Fordow was attacked, with no rise in radiation reported outside the site.",
-    "Iran fired missiles at Israel and the Gulf. In Dubai, falling debris killed one person and injured 12, Pakistanis among them.",
-    "Iran has ordered tankers not to dock at terminals in the Gulf and Gulf of Oman from 6:30 pm today, Pakistan time."], 26)
+    "Oil and gas: QatarEnergy has shut port operations at Ras Laffan and Mesaieed, and Iraq's crude loading is suspended. Iran says the Strait of Hormuz is closed. Pakistan buys LNG from Qatar.",
+    "Gulf: missile debris killed 12 in Riyadh and one person in Dubai. Iraq reports at least 42 killed in strikes there.",
+    "Pakistan condemned both the strikes on Iran and Iran's attacks on Gulf states, and offered to mediate."], 26)
 q.points("Not confirmed. Please do not forward as fact", [
-    "That Supreme Leader Mojtaba Khamenei is dead. Israel says he was hit and the result is being assessed. Trump put it at \"50-50, maybe 70-30\".",
-    "That a Gulf oil facility has been hit. No verified case so far.",
-    "The final death toll. Iranian media now say at least 49."], 26)
+    "That Supreme Leader Mojtaba Khamenei is dead. Israeli officials told the New York Times they believe he is. Iran's foreign minister says he is alive.",
+    "That refineries in Saudi Arabia and the UAE were hit. Iran claims it. We found no confirmation from either country.",
+    "The final death toll in Iran. Iranian media now say at least 161."], 26)
 q.exhibit("Dates to watch", "Pakistan time")
 q.table(["When", "What"], [
-    ("Today, 6:30 pm", "Iran's tanker ban starts: do ships keep loading?"),
-    ("Today, 7:00 pm", "Trump's press conference"),
+    ("Every day", "Do Qatar's ports and Iraq's loading restart?"),
     ("Sunday 3 January", "New US Congress sits, wants a vote to end the war"),
     ("Monday, about 4 am", "Oil trading reopens. Brent last closed at $90.33"),
     ("Monday morning", "PSX opens. KSE-100 last closed at 168,813"),
     ("Thursday 7 January", "Petrol levy deal with refineries ends"),
     ("Monday 25 January", "State Bank interest rate decision")], [33, 67], "ll")
-q.source("CNN, NBC, Al Jazeera, Newsquawk, Arab News, Clash Report (Brent). This is a moving story: check the time on this card.")
+q.source("CNN, New York Times, Bloomberg, OilPrice, Saudi civil defence, Arab News, Clash Report (Brent). This is a moving story: check the time on this card.")
 open(O + "card-1.png", "wb").write(q.png("1 of 2"))
 
 q = Note(cfg, K, D); q.h1("Sell on Monday? Buy refineries? What the last war showed")

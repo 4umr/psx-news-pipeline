@@ -13,15 +13,16 @@ def para(s, size=36, wt=400, gap=26):
     global y
     for ln in wrap(s, R - L, size, wt): t(L, y, ln, size, wt); y += size * 1.38
     y += gap - 10
-para("PSX on Monday: I expect the KSE-100 to fall 3% to 6%.", 46, 800, 30)
+para("PSX on Monday: I now expect the KSE-100 to fall 6% to 9%.", 46, 800, 30)
 n = lambda p: f"{round(K * (1 + p / 100), -2):,.0f}"  # noqa: E731
-for a, b, c in (("My base case", "-3% to -6%", f"{n(-3)} to {n(-6)}"), ("If oil terminals and supply get hit", "about -9%", f"near {n(-9)}"), ("If a ceasefire is announced", "sharp bounce", "last time, 8 April 2026: +9.3%")):
+for a, b, c in (("My base case", "-6% to -9%", f"{n(-6)} to {n(-9)}"), ("If Gulf refinery damage is confirmed", "near -10%", "most shares could lock at the lower limit"), ("If ceasefire talks start before the open", "-2% to -4%", f"{n(-2)} to {n(-4)}")):
     d.line((L * S, y * S, R * S, y * S), fill=LINE, width=S); t(L, y + 34, a, 29, 600); t(L, y + 72, c, 27, 400, MUTED); t(R, y + 52, b, 38, 800, GREEN if "bounce" in b else DOWN, "rm"); y += 106
 d.line((L * S, y * S, R * S, y * S), fill=LINE, width=S); y += 46
-para("Oil: analysts see Brent at $95, and above $100 if supply is hit.", 31)
+para("Why lower than my 3% to 6% this afternoon: Qatar has shut its gas ports, Iraq's oil loading has stopped and Iran says Hormuz is closed.", 31)
+para("Oil: analysts warn Brent could reach $100. It reopens about 4 am on Monday.", 31)
 para("Weakest last time: cement, autos, textile. Fastest to recover: oil and gas producers and refineries.", 31)
 para("Don't sell good shares in the first hour. Buy only in parts, with spare money.", 31, 700)
-y += 4; t(L, y, "Saturday 2 January 2027, 2:30 pm. Last close 168,813.", 23, 400, MUTED); y += 32
+y += 4; t(L, y, "Saturday 2 January 2027, 7:45 pm. Last close 168,813.", 23, 400, MUTED); y += 32
 t(L, y, "Our estimate, not a promise. General information. We may hold PSX shares.", 23, 400, MUTED); y += 44
 d.rectangle((0, 0, W * S, 12 * S), fill=GREEN); d.rectangle((0, 12 * S, W * S, 17 * S), fill=YELLOW)
 im.crop((0, 0, W * S, round(y * S))).resize((W, round(y)), Image.LANCZOS).save("out/iran/monday.png"); print(W, round(y))
